@@ -1045,10 +1045,12 @@ public sealed class UmpkClient : IAsyncDisposable
 
         // The end-of-tick marker (1.21.2+). Vanilla's client sends it every tick and the server uses the ticks it does NOT arrive in to notice the player stopped moving: without it receivedMovementThisTick latches true after the first movement packet and the server's record of the player's velocity never returns to zero. Sent last in the tick, after any movement, so the frame order matches vanilla's.
         if (_sendsTickEnd && _sink is { } tickSink && State.Self.HasSpawned)
+        {
+            await _movementReporter.ReportRequestedPositionAsync(SendMovementTickPacketAsync).ConfigureAwait(false);
             await SendTickPacketAsync(
                 () => tickSink.SendAsync(new ServerboundClientTickEndPacket(), CancellationToken.None),
                 "client_tick_end").ConfigureAwait(false);
-
+        }
     }
 
     private async ValueTask<IPacketSink> PrepareInteractionPacketSinkOnLoopAsync(CancellationToken session)

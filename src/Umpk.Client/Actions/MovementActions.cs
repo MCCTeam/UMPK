@@ -102,12 +102,29 @@ public sealed class MovementActions
     }
 
     /// <summary>Sends the current position (and rotation) to the server.</summary>
+    /// <remarks>Through 26.2 the packet leaves at once. The 26.3 server disconnects a client that sends two positions in one client tick, so there the session tick sends it: the returned task completes when the request is recorded, and all requests before that tick share one packet with the position the player has then.</remarks>
     public Task SendPositionAsync(CancellationToken ct = default)
-        => _sink.SendAsync(
+    {
+        if (_reporter.AllowsOnePositionPerTick)
+            return RequestPositionAsync(ct);
+
+        return _sink.SendAsync(
             new ServerboundMovePlayerPosRotPacket(
                 Self.Position.X, Self.Position.Y, Self.Position.Z, Self.Yaw, Self.Pitch, Self.OnGround,
                 HorizontalCollision: false),
             ct).AsTask();
+    }
+
+    private Task RequestPositionAsync(CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested)
+            return Task.FromCanceled(ct);
+        if (_services.CurrentSessionCancellation() is not { IsCancellationRequested: false })
+            return Task.FromException(new InvalidOperationException("The client is not connected."));
+
+        _reporter.RequestPosition();
+        return Task.CompletedTask;
+    }
 
     /// <summary>Toggles the sneak input state and notifies the server, on the channel the negotiated version actually reads the shift key from.</summary>
     /// <remarks>This is also how a rider leaves a vehicle because there is no separate dismount packet; the server dismounts when the shift input is active. Sending the wrong channel therefore costs the sneak state and the dismount together. On 1.21.6+ the old ordinals instead mean STOP_SLEEPING and START_SPRINTING, so using the wrong channel can trigger an unrelated action.</remarks>

@@ -9,9 +9,9 @@ public sealed class UmpkVersionTests
     [Fact]
     public void Current_IsTheVersionTheBuildStates()
     {
-        Assert.Equal("0.9.0", UmpkVersion.Current);
+        Assert.Equal("0.10.0", UmpkVersion.Current);
         Assert.Equal(0, UmpkVersion.Major);
-        Assert.Equal(9, UmpkVersion.Minor);
+        Assert.Equal(10, UmpkVersion.Minor);
         Assert.Equal(0, UmpkVersion.Patch);
     }
 

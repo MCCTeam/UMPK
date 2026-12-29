@@ -153,11 +153,13 @@ public sealed partial class ImmediateCarriedItemSynchronizationSessionTests
         {
             await PrepareInteractionCow(session);
             List<byte[]> frames = [];
+            // The disconnect cancels the action before DisconnectAsync returns, so the test must wait for the hook to hand the task over.
+            var disconnectStarted = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
             session.BeforeFramedWrite = frame =>
             {
                 frames.Add(frame.ToArray());
                 if (frames.Count == 2)
-                    disconnected = session.Client.DisconnectAsync(session.Token);
+                    disconnectStarted.TrySetResult(session.Client.DisconnectAsync(session.Token));
             };
             session.BeforeClientFlush = async cancellationToken =>
             {
@@ -173,13 +175,13 @@ public sealed partial class ImmediateCarriedItemSynchronizationSessionTests
             Exception? ended = await Record.ExceptionAsync(() => action.WaitAsync(session.Token));
             session.BeforeFramedWrite = null;
             session.BeforeClientFlush = null;
-            Assert.NotNull(disconnected);
             Assert.Equal(2, frames.Count);
+            disconnected = await disconnectStarted.Task.WaitAsync(session.Token);
             AssertCarriedFrame(session, frames[0], Selected);
             AssertInteractionFrame(session, frames[1], [EntityId, 0, 0xF9, 0xFF, 0x46, 0x67, 0x9E, 0xB1, 0]);
             Assert.True(ended is OperationCanceledException or ConnectionClosedException, ended?.ToString() ?? "The send completed across the controlled connection close.");
             FakeJavaServer oldPeer = session.Server;
-            await disconnected!.WaitAsync(session.Token);
+            await disconnected.WaitAsync(session.Token);
             await PeerEof(oldPeer, session.Token);
             await session.Restart("air");
             int start = session.ObservedOutbound.Count;

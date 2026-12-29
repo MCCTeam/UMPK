@@ -57,7 +57,7 @@ Play Clientbound 0x28 minecraft:move_entity_rot EntityMoveCodecs.MoveEntityRot r
 Play Clientbound 0x29 minecraft:move_vehicle marker n/a shape:opaque
 Play Clientbound 0x2A minecraft:open_book UiMiscCodecs.OpenBookV1_14 read:1 shape:opaque
 Play Clientbound 0x2B minecraft:open_screen ContainerCodecs.OpenScreenV1_14 fault:ComponentFormatException shape:opaque
-Play Clientbound 0x2C minecraft:open_sign_editor UiMiscCodecs.OpenSignEditorV1_14 read:9 shape:opaque
+Play Clientbound 0x2C minecraft:open_sign_editor UiMiscCodecs.OpenSignEditorV1_14 read:8 shape:opaque
 Play Clientbound 0x2D minecraft:ping UiMiscCodecs.PingV1_17 read:4 shape:opaque
 Play Clientbound 0x2E minecraft:place_ghost_recipe RecipeCodecs.PlaceGhostRecipeModern read:256 shape:opaque
 Play Clientbound 0x2F minecraft:player_abilities UiMiscCodecs.PlayerAbilitiesV1_8 read:9 shape:opaque

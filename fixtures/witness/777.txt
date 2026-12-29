@@ -120,7 +120,7 @@ Play Clientbound 0x37 minecraft:move_entity_pos_rot EntityMoveCodecs.MoveEntityP
 Play Clientbound 0x39 minecraft:move_entity_rot EntityMoveCodecs.MoveEntityRotV26_3 src:none
 Play Clientbound 0x3B minecraft:open_book UiMiscCodecs.OpenBookV1_14 src:none
 Play Clientbound 0x3C minecraft:open_screen ContainerCodecs.OpenScreenModern src:none
-Play Clientbound 0x3D minecraft:open_sign_editor UiMiscCodecs.OpenSignEditorV1_14 src:none
+Play Clientbound 0x3D minecraft:open_sign_editor UiMiscCodecs.OpenSignEditorV1_20 src:none
 Play Clientbound 0x3E minecraft:ping UiMiscCodecs.PingV1_17 src:none
 Play Clientbound 0x3F minecraft:pong_response UiMiscCodecs.PongResponseV1_20_2 src:none
 Play Clientbound 0x40 minecraft:place_ghost_recipe RecipeCodecs.PlaceGhostRecipeModern src:none

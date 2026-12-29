@@ -8031,3 +8031,4 @@ static Umpk.Protocol.Java.InboundDecodeLoss.operator !=(Umpk.Protocol.Java.Inbou
 static Umpk.Protocol.Java.InboundDecodeLoss.operator ==(Umpk.Protocol.Java.InboundDecodeLoss? left, Umpk.Protocol.Java.InboundDecodeLoss? right) -> bool
 static Umpk.Protocol.Java.InventoryUpdateLossScope.operator !=(Umpk.Protocol.Java.InventoryUpdateLossScope? left, Umpk.Protocol.Java.InventoryUpdateLossScope? right) -> bool
 static Umpk.Protocol.Java.InventoryUpdateLossScope.operator ==(Umpk.Protocol.Java.InventoryUpdateLossScope? left, Umpk.Protocol.Java.InventoryUpdateLossScope? right) -> bool
+static readonly Umpk.Protocol.Java.Codecs.UiMiscCodecs.OpenSignEditorV1_20 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundOpenSignEditorPacket!>!

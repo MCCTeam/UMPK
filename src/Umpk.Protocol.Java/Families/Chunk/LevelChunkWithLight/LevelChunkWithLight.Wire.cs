@@ -495,9 +495,8 @@ public static partial class ChunkCodecs
         Pre1_13ChunkWireBody wire = DecodePre1_13Structure(ref body);
 
         // Populate a queryable block grid from the bit-packed paletted sections ALONGSIDE the verbatim tail (the tail still drives byte-exact relay/re-encode). The section buffer carries inline block-light + sky-light nibble arrays whose size depends on the dimension's sky-light presence, which is not on the wire here, so the walk is attempted with sky-light present (overworld) and retried without it (nether/end); block-state ids are read identically either way, only the fixed light-array skip differs. Any structural surprise leaves the shell column so relay is never affected.
-        _ = flatState; // flat vs (id<<4)|meta only affects the value semantics, not the decode walk.
         ChunkColumn column =
-            TryBuildPre1_13Column(wire, out ChunkColumn built)
+            TryBuildPre1_13Column(wire, flatState, out ChunkColumn built)
                 ? built
                 : ChunkColumnFactory.Create(wire.X, wire.Z, sectionCount: 0);
         return new ClientboundLevelChunkPacket(wire.X, wire.Z, column, rawBody)

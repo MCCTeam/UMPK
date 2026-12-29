@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.IO.Pipelines;
 using Umpk.Protocol.Java;
 using Umpk.Protocol.Java.Transport;
 using Xunit;
@@ -304,6 +305,82 @@ public class ConnectionDisposeRaceTests
             "CloseAsync/DisposeAsync did not complete after the read loop was released.");
 
         await both; // rethrow if either call faulted
+    }
+
+    /// <summary>A close that completes the output between the buffer request and the advance of a frame must surface as the typed disconnect signal. The stream-backed writer that real sockets use rejects that advance with <see cref="ArgumentOutOfRangeException"/>, not <see cref="InvalidOperationException"/>.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CloseBetweenBufferRequestAndAdvance_ThrowsConnectionClosed(bool rawFrame)
+    {
+        var pipe = new AdvanceHookPipe();
+        await using var conn = new JavaConnection(pipe, new JavaConnectionOptions { ReadIdleTimeout = TimeSpan.Zero });
+        conn.BindCodec(new PlainEncodeBinding(), PacketFlow.Clientbound);
+        conn.Start();
+        Task? close = null;
+        pipe.BeforeAdvance = () =>
+        {
+            close = Task.Run(async () => await conn.CloseAsync(CloseReason.Local, CancellationToken.None));
+            Assert.True(pipe.OutputCompleted.Wait(TimeSpan.FromSeconds(20)), "The close never completed the output; test setup is broken.");
+        };
+
+        byte[] body = [1, 2, 3, 4];
+        var closed = await Assert.ThrowsAsync<ConnectionClosedException>(async () =>
+        {
+            if (rawFrame)
+                await conn.SendFrameAsync(1, body, CancellationToken.None);
+            else
+                await conn.SendAsync(body, CancellationToken.None);
+        });
+
+        Assert.Equal(CloseReason.Local, closed.Reason);
+        Assert.NotNull(close);
+        await close.WaitAsync(TimeSpan.FromSeconds(20));
+    }
+
+    /// <summary>The same exception on an open connection is a real fault, so it must not be reported as a disconnect.</summary>
+    [Fact]
+    public async Task AdvanceFaultOnAnOpenConnection_IsNotReportedAsAClose()
+    {
+        var pipe = new AdvanceHookPipe();
+        await using var conn = new JavaConnection(pipe, new JavaConnectionOptions { ReadIdleTimeout = TimeSpan.Zero });
+        conn.Start();
+        pipe.BeforeAdvance = () => throw new ArgumentOutOfRangeException("bytes");
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () => await conn.SendFrameAsync(1, new byte[] { 1 }, CancellationToken.None));
+    }
+
+    /// <summary>A transport with the stream-backed writer that <see cref="SocketDuplexPipe"/> uses. It runs a hook between the buffer request and the advance of a frame, and reports when a close has completed the writer.</summary>
+    private sealed class AdvanceHookPipe : IDuplexPipe
+    {
+        public AdvanceHookPipe() => Output = new HookWriter(PipeWriter.Create(new MemoryStream()), this);
+        public PipeReader Input { get; } = new Pipe().Reader;
+        public PipeWriter Output { get; }
+        public Action? BeforeAdvance { get; set; }
+        public ManualResetEventSlim OutputCompleted { get; } = new(initialState: false);
+
+        private sealed class HookWriter(PipeWriter inner, AdvanceHookPipe owner) : PipeWriter
+        {
+            public override void Advance(int bytes)
+            {
+                owner.BeforeAdvance?.Invoke();
+                inner.Advance(bytes);
+            }
+            public override Memory<byte> GetMemory(int sizeHint = 0) => inner.GetMemory(sizeHint);
+            public override Span<byte> GetSpan(int sizeHint = 0) => inner.GetSpan(sizeHint);
+            public override void CancelPendingFlush() => inner.CancelPendingFlush();
+            public override ValueTask<FlushResult> FlushAsync(CancellationToken cancellationToken = default) => inner.FlushAsync(cancellationToken);
+            public override void Complete(Exception? exception = null)
+            {
+                inner.Complete(exception);
+                owner.OutputCompleted.Set();
+            }
+            public override async ValueTask CompleteAsync(Exception? exception = null)
+            {
+                await inner.CompleteAsync(exception);
+                owner.OutputCompleted.Set();
+            }
+        }
     }
 
     /// <summary>Codec binding for <see cref="SendRacingReadLoopEofFirst_NeverHangs"/>: <see cref="TryEncode"/> signals <paramref name="entered"/> then blocks synchronously on <paramref name="release"/>, so the caller can park a sender holding the write lock for as long as needed. Decoding is irrelevant (nothing is read back in that test).</summary>

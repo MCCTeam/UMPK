@@ -9,16 +9,16 @@ namespace Umpk.Protocol.Java.Codecs;
 public static partial class ChunkCodecs
 {
     // Builds a populated ChunkColumn from the pre-1.13 section buffer, or false on a structural surprise. Read the sections named by the bitmask (bits-per- block, palette, packed long array with the pre-1.16 straddling bit rule), skipping each section's inline block-light (+ sky-light) nibble arrays, and ignore whatever trailing bytes follow the last decoded section (biomes / server padding / block-entity NBT are not needed for the block grid, and the verbatim RawBody already drives byte-exact relay).
-    private static bool TryBuildPre1_13Column(Pre1_13ChunkWireBody wire, out ChunkColumn column)
+    private static bool TryBuildPre1_13Column(Pre1_13ChunkWireBody wire, bool flatState, out ChunkColumn column)
     {
         // Sky-light presence is dimension-dependent and not on the wire here; overworld (present) is the common case and lets a wrong hypothesis self-correct: a bad light skip mis-aligns the next section header and the plausibility guards in ReadPre1_13Section reject it, so the no-sky-light pass is retried. Single-section columns decode identically under either hypothesis.
-        if (TryBuildPre1_13Column(wire, hasSkyLight: true, out column))
+        if (TryBuildPre1_13Column(wire, flatState, hasSkyLight: true, out column))
             return true;
 
-        return TryBuildPre1_13Column(wire, hasSkyLight: false, out column);
+        return TryBuildPre1_13Column(wire, flatState, hasSkyLight: false, out column);
     }
 
-    private static bool TryBuildPre1_13Column(Pre1_13ChunkWireBody wire, bool hasSkyLight, out ChunkColumn column)
+    private static bool TryBuildPre1_13Column(Pre1_13ChunkWireBody wire, bool flatState, bool hasSkyLight, out ChunkColumn column)
     {
         column = null!;
         try
@@ -45,7 +45,7 @@ public static partial class ChunkCodecs
                 if ((wire.AvailableSections & (1 << sy)) == 0)
                     continue;
 
-                int[]? states = ReadPre1_13Section(ref body);
+                int[]? states = ReadPre1_13Section(ref body, flatState);
                 if (states is null)
                     return false;
 
@@ -80,7 +80,7 @@ public static partial class ChunkCodecs
     }
 
     // Reads one pre-1.13 section's block-state portion (bits-per-block u8, palette, packed long array) and unpacks it to 4096 block-state ids using the pre-1.16 straddling bit layout (values may span a long boundary). Returns null on a structural surprise.
-    private static int[]? ReadPre1_13Section(ref PacketReader r)
+    private static int[]? ReadPre1_13Section(ref PacketReader r, bool flatState)
     {
         if (r.Remaining < 1)
             return null;
@@ -89,8 +89,8 @@ public static partial class ChunkCodecs
         if (bitsPerBlock == 0)
             bitsPerBlock = 4;
 
-        // Palette: a VarInt length, then that many VarInt ids. Length 0 means the direct/global palette (the packed values are the block-state ids themselves).
-        int paletteLen = r.ReadVarInt();
+        // Palette: a VarInt length, then that many VarInt ids. The direct/global palette (more than 8 bits; the packed values are the block-state ids themselves) has length 0 through 1.12.2 and no length field at all in 1.13-1.13.2.
+        int paletteLen = flatState && bitsPerBlock > BlockIndirectCeiling ? 0 : r.ReadVarInt();
         if (paletteLen < 0 || paletteLen > r.Remaining + 1)
             return null;
 

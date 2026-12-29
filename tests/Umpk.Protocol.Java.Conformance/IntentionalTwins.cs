@@ -38,12 +38,11 @@ internal static class IntentionalTwins
             Band: 107,
             Twin: 393,
             Why:
-            "ChunkCodecs.V1_9 and ChunkCodecs.V1_13 are one decode walk taking a flatState flag, and the " +
-            "flag is discarded (ChunkCodecs.V1_9To1_13.cs:61): the two eras differ in what a palette " +
-            "entry MEANS, (id << 4) | meta before the flattening and a flat state id after, and that is " +
-            "not on the wire. The 1.13 int[256] biome array is on the wire, but it sits inside the " +
-            "section buffer both codecs relay verbatim rather than decode, so nothing separates them. " +
-            "The pair is a removable copy until the biome tail is decoded structurally."),
+            "ChunkCodecs.V1_9 and ChunkCodecs.V1_13 relay the section buffer verbatim, so both re-encode " +
+            "every frame to the same bytes. They differ only in the decoded column: a direct section has " +
+            "a zero palette length through 1.12.2 and no palette field in 1.13. A misread column falls " +
+            "back to an empty one and does not reject the frame, so a witness cannot separate the pair. " +
+            "LevelChunkDirectPaletteTests covers the difference."),
 
         new TwinDeclaration(
             ProtocolPhase.Play,

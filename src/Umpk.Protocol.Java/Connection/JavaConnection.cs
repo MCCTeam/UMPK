@@ -298,7 +298,7 @@ public sealed class JavaConnection : IAsyncDisposable
     }
 
     /// <summary>
-    /// Writes the frame currently staged in <see cref="_encodeScratch"/> to the transport, translating the sibling half of the same disposal race <see cref="AcquireWriteLockAsync"/> guards against: a send that got past the post-acquire <see cref="ThrowIfClosed"/> check (because it read <c>_closed</c> as 0 a moment before <see cref="CloseAsync"/> flipped it) can still have <c>CloseAsync</c>'s <c>_pipe.Output.CompleteAsync()</c> land while <c>_frameWriter.WriteFrameAsync</c> is in flight to that same transport. On the in-memory pipe used by this project's tests that surfaces as <see cref="InvalidOperationException"/> ("Writing is not allowed after writer was completed."); a different <see cref="IDuplexPipe"/> could plausibly surface a subclass of it, most notably <see cref="ObjectDisposedException"/> - which the single <c>InvalidOperationException</c> clause below already catches, since it derives from it. Converted only when <see cref="_closed"/> is already 1.
+    /// Writes the frame currently staged in <see cref="_encodeScratch"/> to the transport, translating the sibling half of the same disposal race <see cref="AcquireWriteLockAsync"/> guards against: a send that got past the post-acquire <see cref="ThrowIfClosed"/> check (because it read <c>_closed</c> as 0 a moment before <see cref="CloseAsync"/> flipped it) can still have <c>CloseAsync</c>'s <c>_pipe.Output.CompleteAsync()</c> land while <c>_frameWriter.WriteFrameAsync</c> is in flight to that same transport. On the in-memory pipe used by this project's tests that surfaces as <see cref="InvalidOperationException"/> ("Writing is not allowed after writer was completed."); a different <see cref="IDuplexPipe"/> could plausibly surface a subclass of it, most notably <see cref="ObjectDisposedException"/> - which the <c>InvalidOperationException</c> check below already covers, since it derives from it. If the close lands between the buffer request and <c>Advance</c>, the buffer is gone and the writer throws <see cref="ArgumentOutOfRangeException"/> instead: the stream-backed writer that sockets use does so on every such close, and the in-memory pipe does so once its reader has completed too. Converted only when <see cref="_closed"/> is already 1.
     /// <para><c>_closed</c> means "closing or closed for any reason" - it is also set by the read loop's <c>Complete</c> on a READ-side-only fault (socket EOF, protocol violation, idle timeout), which completes only <c>_pipe.Input</c>, never <c>_pipe.Output</c>. So this gate can be open while the write path itself is completely healthy and undisposed, and in that state a genuine write-path bug (for example an <see cref="ArrayBufferWriter{T}"/> misuse in <c>_encodeScratch</c>) would be relabelled as a normal disconnect instead of surfacing as itself. That window is bounded but not instantaneous: it spans encode, compression, encryption and a `FlushAsync` that can block on backpressure. Deterministic framing faults remain visible on an open connection, where <c>_closed == 0</c> and this catch does not apply.</para>
     /// </summary>
     private async ValueTask<int> WriteEncodedFrameAsync(CancellationToken ct)
@@ -307,7 +307,7 @@ public sealed class JavaConnection : IAsyncDisposable
         {
             return await _frameWriter.WriteFrameAsync(_encodeScratch.WrittenMemory, ct).ConfigureAwait(false);
         }
-        catch (InvalidOperationException) when (_closed == 1)
+        catch (Exception ex) when (_closed == 1 && (ex is InvalidOperationException or ArgumentOutOfRangeException))
         {
             throw CreateClosedException();
         }
@@ -519,6 +519,7 @@ public sealed class JavaConnection : IAsyncDisposable
         object? decoded = null;
         bool known = false;
         bool skip = false;
+        UnmodeledItemComponentException? unmodeledLoss = null;
         bool resolved = false;
         ResolvedFrame resolvedFrame = default;
 
@@ -539,13 +540,14 @@ public sealed class JavaConnection : IAsyncDisposable
             }
             catch (UnmodeledItemComponentException ex)
             {
-                // The ONE decode fault that costs a packet instead of the session, and the only catch of this type anywhere. An item component patch named a component this era's table knows but UMPK does not model; compact component payloads carry no length prefix, so the rest of this frame is unreadable. The frame is length-delimited at the transport, though, so the packet is the right recovery boundary: drop it and keep the session.
+                // The one decode fault recovered at the packet boundary. An item component patch named a component this era's table knows but UMPK does not model; compact component payloads carry no length prefix, so the rest of this frame is unreadable. Inventory codec catches only attach already-read header context before this recovery owner abandons the packet.
                 //
                 // This deliberately ignores DecodeFailurePolicy. That policy governs FRAMING strictness, and this case is provably not a framing fault: the offending id came out of the era's own component table. An id outside that table never reaches here (it raises ProtocolViolationException) and still kills the connection, so a real desync cannot hide behind this branch.
                 ConnectionDiagnostics.UnmodeledComponents.Add(1);
                 ReportUnmodeledComponent(ex, wireId);
                 known = true;
                 skip = true;
+                unmodeledLoss = ex;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -592,9 +594,35 @@ public sealed class JavaConnection : IAsyncDisposable
             }
         }
 
-        // SkipFrameAndReport: the frame was observed and counted; drop it without delivery.
+        // Preserve default drop and frame-mode behavior. An opted-in item-mode play consumer receives this non-packet disposition through the same ordered channel as decoded packets.
         if (skip)
+        {
+            if (unmodeledLoss is null || !_options.DeliverUnmodeledPacketLosses || _decodeFilter is not null || Phase != ProtocolPhase.Play)
+                return;
+
+            var loss = new InboundDecodeLoss(Phase, InboundFlow, frame, unmodeledLoss.ComponentWireId, unmodeledLoss.ComponentId, unmodeledLoss.InventoryScope);
+            if (_bundleAccumulator is { IsAccumulating: true })
+            {
+                FrameDispatchSequence.ReadBundleIdentity(
+                    _binding!, resolved, in resolvedFrame, Phase, InboundFlow, wireId, live.AsSpan(0, bodyLen),
+                    out bool isDelimiter, out bool isTerminal);
+                if (!isDelimiter && isTerminal)
+                {
+                    throw new ProtocolViolationException(
+                        $"Terminal packet (wire id 0x{wireId:X2}) received inside a bundle.")
+                    {
+                        WireId = wireId,
+                    };
+                }
+
+                _bundleAccumulator.OfferLoss(loss);
+            }
+            else
+            {
+                await _inbound.Writer.WriteAsync(new InboundItem(loss), ct).ConfigureAwait(false);
+            }
             return;
+        }
 
         // Bundle accumulation (1.19.4+): between two bundle_delimiter frames, buffer the packets and deliver them atomically as one PacketBundle. Item mode only; a proxy relays frames verbatim and never assembles bundles. Delimiters are never terminal/compression/encryption points, so bundle frames bypass the pause gates below.
         //

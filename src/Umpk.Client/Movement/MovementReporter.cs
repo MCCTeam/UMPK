@@ -12,6 +12,8 @@ internal sealed class MovementReporter(ClientSessionServices services)
     private const int InputFlagsMinProtocol = 768;
     private const int NoShiftPlayerCommandMinProtocol = 771;
     private const int LegacyMovementCadenceMaxProtocol = 47;
+    private const int BlockEntityPublicationMinProtocol = 777;
+    private const int SinglePositionPerTickMinProtocol = 777;
     private const int PositionReminderTicks = 20;
 
     private Vec3d _lastPosition;
@@ -23,9 +25,17 @@ internal sealed class MovementReporter(ClientSessionServices services)
     private bool _inputPrimed;
     private bool _legacyShift;
     private int _positionReminder;
+    private volatile bool _positionRequested;
+
+    // 26.2 LocalPlayer.tick sends position during the entity phase; 26.3 Minecraft.tick calls LocalPlayer.sendChanges after tickBlockEntities.
+    internal bool ReportsAfterBlockEntities => services.Version.Version.Protocol >= BlockEntityPublicationMinProtocol;
+
+    // 26.3 ServerGamePacketListenerImpl.handleMovePlayer disconnects on a second position before handleClientTickEnd clears receivedPositionThisTick. 26.2 accepts any number.
+    internal bool AllowsOnePositionPerTick => services.Version.Version.Protocol >= SinglePositionPerTickMinProtocol;
 
     internal void Reset()
     {
+        _positionRequested = false;
         _lastPosition = default;
         _lastYaw = 0;
         _lastPitch = 0;
@@ -46,6 +56,23 @@ internal sealed class MovementReporter(ClientSessionServices services)
             _legacyShift = input.Sneak;
     }
 
+    /// <summary>Makes the current tick, or the next one, publish a position even if the player did not move. Safe off the session loop.</summary>
+    internal void RequestPosition() => _positionRequested = true;
+
+    /// <summary>Publishes a requested position that <see cref="ReportAsync"/> did not already carry, because physics, the camera or <c>AutoSendPosition</c> kept it from reporting. Runs immediately before the tick-end marker.</summary>
+    internal async ValueTask ReportRequestedPositionAsync(Func<object, string, ValueTask<bool>> send)
+    {
+        if (!_positionRequested)
+            return;
+
+        _positionRequested = false;
+        SelfState self = services.State.Self;
+        var packet = new ServerboundMovePlayerPosRotPacket(
+            self.Position.X, self.Position.Y, self.Position.Z, self.Yaw, self.Pitch, self.OnGround, HorizontalCollision: false);
+        if (!await send(packet, "move_player").ConfigureAwait(false))
+            _positionRequested = true;
+    }
+
     /// <summary>Publishes one eligible physics tick in vanilla order.</summary>
     internal async ValueTask ReportAsync(
         MovementInput requested,
@@ -62,7 +89,10 @@ internal sealed class MovementReporter(ClientSessionServices services)
             return;
 
         _positionReminder++;
-        bool moved = PositionReportPolicy.HasMoved(_lastPosition, state.Position)
+        bool positionRequested = _positionRequested;
+        _positionRequested = false;
+        bool moved = positionRequested
+            || PositionReportPolicy.HasMoved(_lastPosition, state.Position)
             || _positionReminder >= PositionReminderTicks;
         bool rotated = state.Yaw != _lastYaw || state.Pitch != _lastPitch;
         bool statusChanged = state.OnGround != _lastOnGround
@@ -90,7 +120,10 @@ internal sealed class MovementReporter(ClientSessionServices services)
             return;
 
         if (!await send(packet, "move_player").ConfigureAwait(false))
+        {
+            _positionRequested |= positionRequested;
             return;
+        }
 
         // These are success-dependent records. A failed send must leave the next tick owing the same edge. Position's reminder resets only for a packet that carries position.
         if (moved)

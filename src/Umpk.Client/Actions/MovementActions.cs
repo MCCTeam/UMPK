@@ -1,6 +1,7 @@
 using Umpk.Client.Internal;
 using Umpk.Client.Movement;
 using Umpk.Client.State;
+using Umpk.Game.Players;
 using Umpk.Geometry;
 using Umpk.Physics;
 using Umpk.Protocol.Java;
@@ -51,14 +52,28 @@ public sealed class MovementActions
         && _services.Wire.CanSendPlay(EntityPackets.Serverbound.PlayerInput);
 
     /// <summary>Rotates the player to face a world position and sends the rotation.</summary>
-    public async Task LookAtAsync(Vec3d target, CancellationToken ct = default)
+    public Task LookAtAsync(Vec3d target, CancellationToken ct = default) => LookAtAsync(target, send: true, ct);
+
+    /// <summary>Rotates toward a world position on the session loop without sending a standalone packet. The normal movement tick reports the turn.</summary>
+    public Task LookAtLocalAsync(Vec3d target, CancellationToken ct = default) => LookAtAsync(target, send: false, ct);
+
+    private Task LookAtAsync(Vec3d target, bool send, CancellationToken ct) =>
+        _services.Scheduler.IsCurrent
+            ? LookAtOnLoopAsync(target, send, ct)
+            : _services.Scheduler.InvokeAsync(() => new ValueTask(LookAtOnLoopAsync(target, send, ct)), ct);
+
+    private Task LookAtOnLoopAsync(Vec3d target, bool send, CancellationToken ct)
     {
-        Vec3d eye = Self.Position.Add(0, 1.62, 0);
+        ct.ThrowIfCancellationRequested();
+        Vec3d eye = _services.EyePosition;
         Vec3d delta = target.Subtract(eye);
         double horizontal = Math.Sqrt(delta.X * delta.X + delta.Z * delta.Z);
         float yaw = (float)(Math.Atan2(-delta.X, delta.Z) * 180.0 / Math.PI);
         float pitch = (float)(-Math.Atan2(delta.Y, horizontal) * 180.0 / Math.PI);
-        await SetRotationAsync(yaw, pitch, ct).ConfigureAwait(false);
+        if (send)
+            return SetRotationAsync(yaw, pitch, ct);
+        SetRotation(yaw, pitch);
+        return Task.CompletedTask;
     }
 
     /// <summary>The pitch limits vanilla clamps a turn to; see <see cref="SetRotation"/>.</summary>
@@ -87,12 +102,29 @@ public sealed class MovementActions
     }
 
     /// <summary>Sends the current position (and rotation) to the server.</summary>
+    /// <remarks>Through 26.2 the packet leaves at once. The 26.3 server disconnects a client that sends two positions in one client tick, so there the session tick sends it: the returned task completes when the request is recorded, and all requests before that tick share one packet with the position the player has then.</remarks>
     public Task SendPositionAsync(CancellationToken ct = default)
-        => _sink.SendAsync(
+    {
+        if (_reporter.AllowsOnePositionPerTick)
+            return RequestPositionAsync(ct);
+
+        return _sink.SendAsync(
             new ServerboundMovePlayerPosRotPacket(
                 Self.Position.X, Self.Position.Y, Self.Position.Z, Self.Yaw, Self.Pitch, Self.OnGround,
                 HorizontalCollision: false),
             ct).AsTask();
+    }
+
+    private Task RequestPositionAsync(CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested)
+            return Task.FromCanceled(ct);
+        if (_services.CurrentSessionCancellation() is not { IsCancellationRequested: false })
+            return Task.FromException(new InvalidOperationException("The client is not connected."));
+
+        _reporter.RequestPosition();
+        return Task.CompletedTask;
+    }
 
     /// <summary>Toggles the sneak input state and notifies the server, on the channel the negotiated version actually reads the shift key from.</summary>
     /// <remarks>This is also how a rider leaves a vehicle because there is no separate dismount packet; the server dismounts when the shift input is active. Sending the wrong channel therefore costs the sneak state and the dismount together. On 1.21.6+ the old ordinals instead mean STOP_SLEEPING and START_SPRINTING, so using the wrong channel can trigger an unrelated action.</remarks>

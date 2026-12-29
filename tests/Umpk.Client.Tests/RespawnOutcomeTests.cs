@@ -46,6 +46,24 @@ public sealed class RespawnOutcomeTests
         Assert.Equal(RespawnOutcome.Confirmed, outcome);
     }
 
+    /// <summary>On a busy thread pool the window can win the wait although the respawn arrived first, because the timer runs ahead of the queued completion. The answer must come from the respawn itself, not from the task that woke the wait.</summary>
+    [Fact]
+    public async Task Confirmed_WhenTheWindowExpiresRightAfterTheRespawn()
+    {
+        // Which task wins is up to the thread pool, so one attempt can miss the bad order.
+        for (int attempt = 0; attempt < 20; attempt++)
+        {
+            var clock = new ExpiringWindow();
+            Fixture fixture = Fixture.Build(healthAtRequest: 20f, time: clock);
+            Task<RespawnOutcome> pending = fixture.Actions.RespawnAsync();
+
+            fixture.PublishRespawned();
+            clock.Expire();
+
+            Assert.Equal(RespawnOutcome.Confirmed, await pending);
+        }
+    }
+
     /// <summary>A server ignores an ordinary respawn request while the player is alive and sends no response. No event arrives, so this genuinely waits out <see cref="SessionActions.DefaultRespawnConfirmationWindow"/>.</summary>
     [Fact]
     public async Task NotDead_WhenHealthIsPositiveAtRequest()
@@ -96,6 +114,33 @@ public sealed class RespawnOutcomeTests
         Assert.Equal(ClientCommandAction.PerformRespawn, sent.Action);
     }
 
+    /// <summary>A clock whose single timer expires only when the test says so.</summary>
+    private sealed class ExpiringWindow : TimeProvider
+    {
+        private Action? _expire;
+
+        public void Expire()
+        {
+            Assert.NotNull(_expire);
+            _expire();
+        }
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            Assert.Null(_expire);
+            Assert.Equal(SessionActions.DefaultRespawnConfirmationWindow, dueTime);
+            _expire = () => callback(state);
+            return new Timer();
+        }
+
+        private sealed class Timer : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+            public void Dispose() { }
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
+    }
+
     /// <summary>A hand-built harness (no live <c>UmpkClient</c>) plus a fake sink that can react to the single <c>client_command</c> packet as it is sent, so the arm-before-send ordering and the health-before-send capture are both observable without a live server.</summary>
     private sealed class Fixture
     {
@@ -122,7 +167,7 @@ public sealed class RespawnOutcomeTests
             _ = _events.PublishAsync(new Respawned());
         }
 
-        public static Fixture Build(float healthAtRequest, JavaVersion? version = null)
+        public static Fixture Build(float healthAtRequest, JavaVersion? version = null, TimeProvider? time = null)
         {
             JavaVersion effectiveVersion = version ?? JavaVersions.V1_8;
             var state = new ClientState(new ClientFeatures().Normalized());
@@ -139,6 +184,7 @@ public sealed class RespawnOutcomeTests
                 Logger = NullLogger.Instance,
                 Scheduler = new ChannelSessionScheduler(),
                 Events = events,
+                Time = time ?? TimeProvider.System,
             };
 
             var fixture = new Fixture(state, events);

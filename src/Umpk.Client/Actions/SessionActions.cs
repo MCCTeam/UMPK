@@ -54,10 +54,12 @@ public sealed class SessionActions
 
         await SendClientCommandAsync(ClientCommandAction.PerformRespawn, ct).ConfigureAwait(false);
 
-        Task completed = await Task.WhenAny(
-            respawned.Task, Task.Delay(DefaultRespawnConfirmationWindow, ct)).ConfigureAwait(false);
+        await Task.WhenAny(
+            respawned.Task, Task.Delay(DefaultRespawnConfirmationWindow, _services.Time, ct)).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        if (ReferenceEquals(completed, respawned.Task))
+
+        // Ask the respawn itself, not the task that ended the wait: on a busy thread pool the timer can overtake a respawn that arrived first.
+        if (respawned.Task.IsCompleted)
             return RespawnOutcome.Confirmed;
 
         return healthBeforeSend > 0f ? RespawnOutcome.NotDead : RespawnOutcome.Unconfirmed;

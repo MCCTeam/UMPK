@@ -203,11 +203,11 @@ public sealed class ModernStairPlacementSessionTests
     [InlineData(47)]
     [InlineData(107)]
     [InlineData(340)]
-    public async Task LegacyStairsRetainTheirSeparatePrecheckUncertainty(int protocol)
+    public async Task LegacyStairsPlaceOnStone(int protocol)
     {
         await using Session session = await Session.Create(protocol, "stone", physics: true);
         await session.Hold("oak_stairs");
-        await Use(session, Session.Target, Direction.Up, new(.5, 1, .5), BlockUseResult.Unknown);
+        await Use(session, Session.Target, Direction.Up, new(.5, 1, .5), BlockUseResult.Success);
     }
 
     private static async Task ConfigureCorner(Session session, BlockPos destination, Direction facing, string half, string shape)

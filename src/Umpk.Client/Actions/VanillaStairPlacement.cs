@@ -109,7 +109,7 @@ internal readonly record struct VanillaStairPlacement(bool Supported, bool Float
             && state.TryGetProperty("half", out half) && half is "top" or "bottom";
     }
 
-    private Direction Facing(float yaw)
+    internal Direction Facing(float yaw)
     {
         // Native Direction.fromYRot promotes the observed float, divides by double 90 and uses Java floor, including its saturating cast and wrapping decrement.
         double value = yaw / 90.0 + .5;

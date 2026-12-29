@@ -1,3 +1,4 @@
+using System.Globalization;
 using Umpk.Client.Internal;
 using Umpk.Client.State;
 using Umpk.Data.Java;
@@ -13,6 +14,8 @@ namespace Umpk.Client.Actions;
 
 public sealed partial class InteractionActions
 {
+    private static readonly Direction[] s_horizontal = [Direction.North, Direction.South, Direction.West, Direction.East];
+
     private async ValueTask<int?> SendBlockUseOnLoopAsync(BlockPos position, Direction face, Vec3d cursor, Hand hand, bool insideBlock, CancellationToken ct, CancellationToken session)
     {
         ct.ThrowIfCancellationRequested();
@@ -252,7 +255,7 @@ public sealed partial class InteractionActions
         VanillaStairPlacement stair = VanillaStairPlacement.ForProtocol(_services.Version.Version.Protocol);
         VanillaChainPlacement chain = VanillaChainPlacement.ForProtocol(_services.Version.Version.Protocol);
         VanillaLadderPlacement ladder = VanillaLadderPlacement.ForProtocol(_services.Version.Version.Protocol);
-        if (!block.PassiveUse && !suppressActivation && !activationPassesOffhand && !(hasActivation && activationResult == BlockUseResult.Pass) && (hasActivation || !stair.HasPassiveUse(clicked)))
+        if (!block.PassiveUse && !suppressActivation && !activationPassesOffhand && !(hasActivation && activationResult == BlockUseResult.Pass) && (hasActivation || !stair.HasPassiveUse(clicked) && !(itemKnown && PassesBlockItem(clicked))))
             return BlockUsePrediction.Unknown;
         if (!itemKnown)
             return BlockUsePrediction.Unknown;
@@ -331,6 +334,10 @@ public sealed partial class InteractionActions
                     _services.State.RegistryTags.Contains(RegistryIds.Block, Identifier.Minecraft("campfires"), clicked.Block.NetworkId),
                     _services.State.RegistryTags.Contains(RegistryIds.Block, Identifier.Minecraft("candles"), clicked.Block.NetworkId))
                 : BlockUsePrediction.Unknown;
+        // Placement does not read the item components outside Adventure mode, so a renamed block or a filled shulker box follows the same rule.
+        if (VanillaSupportedPlacement.TryGet(_services.Version.Version.Protocol, item.Item.Id, out VanillaSupportedPlacement supported)
+            && !ladder.Supports(item.Item.Id, data.TryGetItem(item.Item.Id, out ItemUseOnInfo supportedUse) ? supportedUse : default, clicked.Source))
+            return PredictSupportedPlacement(supported, supportedUse.PlacedBlock);
         if (!VanillaPillarPlacement.SupportsStack(_services.Version.Version.Protocol, item))
             return BlockUsePrediction.Unknown;
         if (VanillaHoneycombUse.TryPredict(_services.Version.Version.Protocol, item.Item.Id, clicked, out BlockUsePrediction waxUse))
@@ -345,7 +352,11 @@ public sealed partial class InteractionActions
         if (stair.Supports(item.Item.Id, use, clicked.Source))
             return PredictStairPlacement(stair, item.Item.Id);
         if (ladder.Supports(item.Item.Id, use, clicked.Source))
-            return ladder.SupportsStack(_services.Version.Version.Protocol, item) ? PredictLadderPlacement(ladder) : BlockUsePrediction.Unknown;
+        {
+            BlockUsePrediction stoneWall = ladder.SupportsStack(_services.Version.Version.Protocol, item) ? PredictLadderPlacement(ladder) : BlockUsePrediction.Unknown;
+            return stoneWall.Result == BlockUseResult.Unknown && VanillaSupportedPlacement.TryGet(_services.Version.Version.Protocol, item.Item.Id, out supported)
+                ? PredictSupportedPlacement(supported, use.PlacedBlock) : stoneWall;
+        }
         if (chain.Supports(item.Item.Id, use, clicked.Source))
             return PredictChainPlacement(chain, item.Item.Id);
         if (!IsOrdinaryCubeItem(item.Item.Id, use) || !_services.State.Features.Entities)
@@ -355,6 +366,11 @@ public sealed partial class InteractionActions
             && VanillaStoneLocalPlacement.ForProtocol(_services.Version.Version.Protocol).TryCreate(_services.Version.Version.Protocol, _services.State, position, face, item, out StonePlacementMutation placement))
             stonePlacement = placement;
         return cubePrediction;
+
+        // These blocks react only to a lead, to an igniter or to shears. Other items continue to their own use.
+        bool PassesBlockItem(BlockState state)
+            => _services.Version.Version.Protocol >= 393 && state.Block.Id.IsMinecraft && !item.IsEmpty && data.TryGetItem(item.Item.Id, out ItemUseOnInfo blockItem) && blockItem.PlacedBlock is not null
+                && (state.Block.Id.Path is "tnt" or "pumpkin" or "redstone_ore" or "deepslate_redstone_ore" || state.Block.Id.Path.EndsWith("_fence", StringComparison.Ordinal));
 
         bool IsOrdinaryCubeItem(Identifier id, ItemUseOnInfo contract)
             => contract.Kind == ItemUseOnKind.SimpleCubePlacement || VanillaPillarPlacement.Supports(_services.Version.Version.Protocol, id, contract, clicked.Source, JavaGameData.BlockShapes(_services.Version.Version.Protocol))
@@ -504,14 +520,259 @@ public sealed partial class InteractionActions
             return PredictPlacementObstruction(destination, preSend: false, grid.Boxes);
         }
 
-        BlockUsePrediction PredictPlacementObstruction(BlockPos destination, bool preSend, ReadOnlySpan<Aabb> shapes)
+        BlockUsePrediction PredictSupportedPlacement(VanillaSupportedPlacement rule, Identifier? placedBlock)
         {
+            int protocol = _services.Version.Version.Protocol;
+            if (clicked.IsAir || !VanillaSupportedPlacement.IsNativeItem(protocol, item)
+                || !_services.State.Features.Entities || !_services.State.EntityMembership.HasColumn(position)
+                || !TryReplacement(position, clicked, out BlockReplacementInfo replacement))
+                return BlockUsePrediction.Unknown;
+            if (rule.UpperFaceOnly && face != Direction.Up || rule.HorizontalFaceOnly && face.GetAxis() == Axis.Y || rule.ClickedBlockIsSupport && face == Direction.Down)
+                return BlockUsePrediction.Fail;
+            // From 1.13 a replaceable block does not make place for its own item. The stacking blocks add a layer or a piece instead.
+            bool replacesClicked = IsPlacedBlock(clicked) ? CanStack(clicked, clickedCell: true) : replacement.ReplacesClickedBlock;
+            // Before 1.13 redstone also tests the replaced block with its own placement rule.
+            if (replacesClicked && (rule.ClickedBlockIsSupport || rule.HorizontalFaceOnly || protocol < 393 && item.Item.Id.Path == "redstone"))
+                return BlockUsePrediction.Unknown;
+            BlockPos destination = replacesClicked ? position : position.Offset(face);
+            if (destination.Y < world.Dimension.MinY || destination.Y >= world.Dimension.MaxY)
+                return BlockUsePrediction.Fail;
+            if (!TryNeighbor(destination, out BlockState previous))
+                return BlockUsePrediction.Unknown;
+            if (!replacesClicked)
+            {
+                if (IsPlacedBlock(previous))
+                {
+                    if (!CanStack(previous, clickedCell: false))
+                        return BlockUsePrediction.Fail;
+                }
+                else if (!TryReplacement(destination, previous, out replacement))
+                    return BlockUsePrediction.Unknown;
+                else if (!replacement.AllowsPlacement)
+                    return BlockUsePrediction.Fail;
+            }
+            // In 1.13 corals and conduits can only take the place of a full water block. From 1.13.1 they are also placed out of water.
+            if (protocol == 393 && (item.Item.Id.Path == "conduit" || item.Item.Id.Path.EndsWith("_coral", StringComparison.Ordinal)) && !IsFullWater(previous))
+                return BlockUsePrediction.Fail;
+            if (rule.NeedsCellAbove && IsFree(destination.Above()) is var above && above is not true)
+                return above is false ? BlockUsePrediction.Fail : BlockUsePrediction.Unknown;
+            if (rule.NeedsCellAhead)
+            {
+                if (!float.IsFinite(_services.Self.Yaw))
+                    return BlockUsePrediction.Unknown;
+                BlockPos ahead = destination.Offset(VanillaStairPlacement.ForProtocol(protocol).Facing(_services.Self.Yaw));
+                bool? free = IsFree(ahead);
+                if (protocol < 393 && free is true)
+                    free = Supports(ahead.Below(), Direction.Up, SupportFace.Full);
+                if (free is not true)
+                    return free is false ? BlockUsePrediction.Fail : BlockUsePrediction.Unknown;
+                if (!world.Border.IsWithinBounds(ahead.X, ahead.Z, WorldBorderState.ContainmentEraForProtocol(protocol)))
+                    return BlockUsePrediction.Fail;
+            }
+            return IsSupported() switch
+            {
+                true => PredictPlacementObstruction(destination, preSend: false, VanillaSupportedPlacement.Shapes(rule.Envelope), rule.Envelope == PlacementEnvelope.Tall ? 1.5 : 1),
+                false => BlockUsePrediction.Fail,
+                null => BlockUsePrediction.Unknown,
+            };
+
+            bool IsPlacedBlock(BlockState state) => protocol >= 393 && placedBlock is Identifier placed && state.Block.Id == placed;
+
+            bool CanStack(BlockState state, bool clickedCell)
+            {
+                if (rule.StackProperty is not string property || !state.TryGetProperty(property, out string value) || !int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int amount))
+                    return false;
+                return property == "layers" ? amount < 8 && (!clickedCell || face == Direction.Up) : amount < 4 && !_services.Self.Sneaking;
+            }
+
+            // Level 0 is a source and the levels from 8 are falling water. Both have the full amount.
+            static bool IsFullWater(BlockState state)
+                => state.Block.Id.Path is "seagrass" or "tall_seagrass" or "bubble_column"
+                    || state.Block.Id.Path == "water" && state.TryGetProperty("level", out string level) && int.TryParse(level, NumberStyles.None, CultureInfo.InvariantCulture, out int value) && value is 0 or >= 8;
+
+            bool? IsFree(BlockPos cell)
+                => cell.Y >= world.Dimension.MaxY ? false
+                    : !TryNeighbor(cell, out BlockState state) || !TryReplacement(cell, state, out BlockReplacementInfo info) ? null
+                    : info.AllowsPlacement && !IsPlacedBlock(state);
+
+            bool TryNeighbor(BlockPos cell, out BlockState state)
+            {
+                state = default;
+                if (cell.Y < world.Dimension.MinY || cell.Y >= world.Dimension.MaxY || world.GetColumn(cell) is null || !_services.State.EntityMembership.HasColumn(cell))
+                    return false;
+                state = _services.State.JukeboxPrediction.GetBlock(world, cell);
+                return state.IsValid;
+            }
+
+            bool? Supports(BlockPos cell, Direction side, SupportFace part)
+            {
+                if (!TryNeighbor(cell, out BlockState state))
+                    return null;
+                string path = state.Block.Id.Path;
+                // Snow has its own lists: some full blocks do not carry it, and some blocks without a full support face do.
+                if (item.Item.Id.Path is "snow" or "snow_layer" && path is "ice" or "packed_ice" or "barrier")
+                    return false;
+                if (item.Item.Id.Path is "snow" or "snow_layer" && (VanillaSupportShape.IsLeaves(path) || path is "honey_block"))
+                    return true;
+                // Before 1.14 snow layers need an opaque cube below.
+                if (protocol < 477 && item.Item.Id.Path is "snow" or "snow_layer" && path is "mob_spawner" or "hopper" or "slime")
+                    return null;
+                // In 1.13 the top of a hopper carries plates and rails, but not levers and buttons.
+                if (protocol is >= 393 and < 477 && path == "hopper" && (item.Item.Id.Path == "lever" || item.Item.Id.Path.EndsWith("_button", StringComparison.Ordinal)))
+                    return null;
+                // Before 1.14 torches, pressure plates and redstone each accept some more upper faces.
+                if (protocol < 477 && side == Direction.Up && item.Item.Id.Path switch
+                {
+                    "torch" or "redstone_torch" => VanillaSupportShape.IsFence(path) || path.EndsWith("_wall", StringComparison.Ordinal) || path is "glass" or "stained_glass" || path.EndsWith("_stained_glass", StringComparison.Ordinal),
+                    "redstone" => path == "glowstone",
+                    _ => item.Item.Id.Path.EndsWith("_pressure_plate", StringComparison.Ordinal) && VanillaSupportShape.IsFence(path),
+                })
+                    return true;
+                bool? supported = VanillaSupportShape.Supports(protocol, state, side, part, JavaGameData.BlockShapes(protocol));
+                // Ladders and tripwire hooks did not attach to redstone sources before 1.16.
+                return supported is true && protocol < 735 && item.Item.Id.Path is "ladder" or "tripwire_hook" && state.Block.Id.Path is "redstone_block" or "observer" ? null : supported;
+            }
+
+            bool? Below(SupportFace part) => Supports(destination.Below(), Direction.Up, part);
+            bool? Above(SupportFace part) => Supports(destination.Above(), Direction.Down, part);
+            bool? Solid(BlockPos cell) => TryNeighbor(cell, out BlockState state) ? VanillaSupportShape.IsSolid(protocol, state, JavaGameData.BlockShapes(protocol)) : null;
+
+            bool? AnyWall(Func<Direction, bool?> test, bool? first)
+            {
+                bool? result = first;
+                foreach (Direction side in s_horizontal)
+                {
+                    if (result is true)
+                        return true;
+                    result = Either(result, test(side));
+                }
+                return result;
+            }
+
+            static bool? Either(bool? first, bool? second) => first is true || second is true ? true : first is null || second is null ? null : false;
+
+            bool? FullWall(Direction side) => Supports(destination.Offset(side), side.Opposite(), SupportFace.Full);
+
+            bool? IsSupported()
+            {
+                switch (rule.Support)
+                {
+                    case PlacementSupport.None:
+                        return true;
+                    case PlacementSupport.NotAirBelow:
+                        return TryNeighbor(destination.Below(), out BlockState below) ? !below.IsAir : null;
+                    case PlacementSupport.SolidBelow:
+                        return Solid(destination.Below());
+                    case PlacementSupport.FullBelow:
+                        return Below(SupportFace.Full);
+                    case PlacementSupport.RigidBelow:
+                        return Below(SupportFace.Rigid);
+                    case PlacementSupport.RigidOrCenterBelow:
+                        return Either(Below(SupportFace.Rigid), Below(SupportFace.Center));
+                    case PlacementSupport.CenterBelow:
+                        return Below(SupportFace.Center);
+                    case PlacementSupport.FullOrHopperBelow:
+                        return TryNeighbor(destination.Below(), out below) && below.Block.Id == Identifier.Minecraft("hopper") && protocol >= 477 ? true : Below(SupportFace.Full);
+                    case PlacementSupport.CenterBelowOrFullWall:
+                        return AnyWall(FullWall, Below(SupportFace.Center));
+                    case PlacementSupport.FullBelowOrFullWall:
+                        return AnyWall(FullWall, Below(SupportFace.Full));
+                    case PlacementSupport.SolidBelowOrSolidWall:
+                        return AnyWall(side => Solid(destination.Offset(side)), Solid(destination.Below()));
+                    case PlacementSupport.CenterBelowOrAbove:
+                        return Either(Below(SupportFace.Center), Above(SupportFace.Center));
+                    case PlacementSupport.FullAnySide:
+                        return AnyWall(FullWall, Either(Below(SupportFace.Full), Above(SupportFace.Full)));
+                    case PlacementSupport.FullWall:
+                        return AnyWall(FullWall, false);
+                    case PlacementSupport.FullWallOrAbove:
+                        return AnyWall(FullWall, Above(SupportFace.Full));
+                    case PlacementSupport.FullAbove:
+                        return Above(SupportFace.Full);
+                    case PlacementSupport.FullBelowOrAbove:
+                        return Either(Below(SupportFace.Full), Above(SupportFace.Full));
+                    case PlacementSupport.CenterAbove:
+                        return previous.IsAir ? Above(SupportFace.Center) : null;
+                    case PlacementSupport.FullAtClickedFace:
+                        return Supports(destination.Offset(face.Opposite()), face, SupportFace.Full);
+                    case PlacementSupport.SolidAtClickedFace:
+                        return Solid(destination.Offset(face.Opposite()));
+                    case PlacementSupport.Bell:
+                        // The upper and lower faces select one attachment. A horizontal face also tries the floor and the ceiling. Before 1.16 the ceiling needs a full face.
+                        SupportFace ceiling = protocol < 735 ? SupportFace.Full : SupportFace.Center;
+                        return face == Direction.Up ? Below(SupportFace.Full) : face == Direction.Down ? Above(ceiling)
+                            : Either(FullWall(face.Opposite()), Either(Below(SupportFace.Full), Above(ceiling)));
+                    case PlacementSupport.HangingSign:
+                        return AnyWall(side => face.GetAxis() == Axis.Y || side.GetAxis() == face.GetAxis() ? FullWall(side) : false, Above(SupportFace.Center));
+                    case PlacementSupport.Soil:
+                        return IsSoil();
+                    case PlacementSupport.LitSoil:
+                        return IsSoil() is true ? IsLit() ? true : null : IsSoil();
+                    case PlacementSupport.SugarCane:
+                        if (!TryNeighbor(destination.Below(), out below))
+                            return null;
+                        if (below.Block.Id.Path is "sugar_cane" or "reeds")
+                            return true;
+                        return IsSoil() is true ? AnyWall(side => TryNeighbor(destination.Below().Offset(side), out BlockState water) ? IsWater(water) || water.Block.Id.Path == "frosted_ice" : null, false) : IsSoil();
+                    case PlacementSupport.OpenSidesOnSoil:
+                        if (IsSoil() is not true)
+                            return IsSoil();
+                        // Native code accepts some other neighbors. Only air is certain here.
+                        foreach (Direction side in s_horizontal)
+                            if (!TryNeighbor(destination.Offset(side), out BlockState neighbor) || !neighbor.IsAir)
+                                return null;
+                        return TryNeighbor(destination.Above(), out BlockState top) && top.IsAir ? true : null;
+                    case PlacementSupport.Underwater:
+                        if (previous.Block.Id != Identifier.Minecraft("water") || !previous.TryGetProperty("level", out string level) || level != "0")
+                            return previous.IsAir ? false : null;
+                        return TryNeighbor(destination.Below(), out below) && below.Block.Id.Path != "magma_block" ? Below(SupportFace.Full) : null;
+                    case PlacementSupport.JungleWall:
+                        return AnyWall(side => TryNeighbor(destination.Offset(side), out BlockState log) ? log.Block.Id.Path is "jungle_log" or "jungle_wood" or "stripped_jungle_log" or "stripped_jungle_wood" : null, false);
+                    case PlacementSupport.NoSlab:
+                        // Two slabs can join, which depends on the item damage value.
+                        return clicked.Block.Id.Path.Contains("slab", StringComparison.Ordinal) || previous.Block.Id.Path.Contains("slab", StringComparison.Ordinal) ? null : true;
+                    case PlacementSupport.NoEqualNeighbor:
+                        foreach (Direction side in s_horizontal)
+                            if (!TryNeighbor(destination.Offset(side), out BlockState neighbor) || neighbor.Block.Id == item.Item.Id)
+                                return null;
+                        return true;
+                    default:
+                        return null;
+                }
+            }
+
+            bool? IsSoil() => TryNeighbor(destination.Below(), out BlockState ground)
+                ? VanillaPlacementSoil.Accepts(protocol, rule.Soil, ground, _services.State.RegistryTags) && (rule.Soil != PlacementSoil.Bamboo || previous.IsAir) : null;
+
+            // Crops need light level 8 or more. Received light can be missing in an empty section, where an open sky proves the same condition.
+            bool IsLit()
+            {
+                LightLevels light = world.GetLight(destination);
+                if (Math.Max(light.Sky, light.Block) >= 8)
+                    return true;
+                if (!world.Dimension.HasSkylight)
+                    return false;
+                for (BlockPos cell = destination; cell.Y < world.Dimension.MaxY; cell = cell.Above())
+                    if (!TryNeighbor(cell, out BlockState state) || !state.IsAir)
+                        return false;
+                return true;
+            }
+
+            static bool IsWater(BlockState state)
+                => state.Block.Id.Path is "water" or "flowing_water" || state.TryGetProperty("waterlogged", out string logged) && logged == "true";
+        }
+
+        BlockUsePrediction PredictPlacementObstruction(BlockPos destination, bool preSend, ReadOnlySpan<Aabb> shapes, double shapeHeight = 1)
+        {
+            // A block without a collision shape cannot be obstructed, so it needs no entity or player position.
+            if (shapes.IsEmpty)
+                return BlockUsePrediction.Success(_blockProfile.UseSwingIsLocal);
             if (_services.State.EntityMotion.IsLocalMountUnresolved || _services.ReadPhysicsState() is not { } physics || physics.BoundingBox.XSize <= 0 || physics.BoundingBox.YSize <= 0)
                 return BlockUsePrediction.Unknown;
             if (VanillaPlacementCollision.Intersects(destination, shapes, physics.BoundingBox, _blockProfile))
                 return preSend ? BlockUsePrediction.Rejected : BlockUsePrediction.Fail;
             _services.State.EntityGeometry.RefreshPlacementEnvelopes(_services.State.EntitiesOrNull);
-            Aabb destinationCell = Aabb.BlockAt(destination.X, destination.Y, destination.Z);
+            var destinationCell = new Aabb(destination.X, destination.Y, destination.Z, destination.X + 1, destination.Y + shapeHeight, destination.Z + 1);
             foreach (var entity in _services.State.Entities.All)
             {
                 if (entity.Id == _services.Self.EntityId || data.IsAlwaysNonObstructingEntity(entity.Type.Id)

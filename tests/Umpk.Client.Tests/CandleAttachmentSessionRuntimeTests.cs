@@ -253,8 +253,9 @@ public sealed class CandleAttachmentSessionRuntimeTests
         yield return [766, "open-off", "Unknown"];
         yield return [777, "open-off", "Unknown"];
         yield return [777, "pending-click", "Unknown"];
-        yield return [755, "secondary", "Unknown"];
-        yield return [777, "secondary", "Unknown"];
+        // The upper face of a cake does not support a candle.
+        yield return [755, "secondary", "Fail"];
+        yield return [777, "secondary", "Fail"];
         yield return [755, "cooldown", "Success"];
         yield return [777, "cooldown", "Success"];
         yield return [755, "adventure", "Success"];

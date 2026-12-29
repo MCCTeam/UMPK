@@ -185,8 +185,11 @@ public sealed class LadderStonePlacementSessionRuntimeTests
             await session.Block(clicked, "stone");
             await session.Block(destination, "air");
         }
-        if (scene is "synthesized" or "unloaded" or "no-physics" or "custom" or "other-support" or "vertical" or "clicked-air")
+        if (scene is "synthesized" or "unloaded" or "no-physics" or "custom" or "clicked-air")
             expected = BlockUseResult.Unknown;
+        // Cobblestone supports the ladder. The upper face of a lone block leaves no wall next to the ladder.
+        if (scene == "vertical")
+            expected = BlockUseResult.Fail;
         if (scene is "source-water" or "flowing-water")
         {
             BlockDefinition water = session.Client.State.Registries!.Blocks[Identifier.Minecraft("water")].Value;

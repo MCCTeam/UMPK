@@ -301,12 +301,18 @@ public sealed class ModernSlabPlacementSessionTests
     [InlineData(47)]
     [InlineData(107)]
     [InlineData(340)]
-    public async Task LegacySlabRulesRemainUnknown(int protocol)
+    public async Task LegacySlabsPlaceOnStoneButCanJoinAnotherSlab(int protocol)
     {
-        await using Session session = await Session.Create(protocol, "stone", physics: true);
-        await session.Hold("wooden_slab");
+        await using (Session session = await Session.Create(protocol, "stone", physics: true))
+        {
+            await session.Hold("wooden_slab");
+            await AssertPredictionAndUse(session, protocol, BlockUseResult.Success);
+        }
 
-        await AssertPredictionAndUse(session, protocol, BlockUseResult.Unknown);
+        // The item damage value decides whether two slabs join.
+        await using Session slab = await Session.Create(protocol, "wooden_slab", physics: true);
+        await slab.Hold("wooden_slab");
+        await AssertPredictionAndUse(slab, protocol, BlockUseResult.Unknown);
     }
 
     private static async Task AssertPredictionAndUse(Session session, int protocol, BlockUseResult expected, Hand hand = Hand.Main, Direction face = Direction.Up, Vec3d? cursor = null, bool inside = false)

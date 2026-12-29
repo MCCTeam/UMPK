@@ -28,6 +28,9 @@ internal sealed class ClientSessionServices
     /// <summary>The session's event bus, when one is wired. Nullable: a hand-built harness that constructs this record directly may leave it unset. An action whose verified outcome REFUSES rather than degrades when this is null, because a poll-only read cannot tell an observed refusal (a re-asserted block, a respawn that never arrives) from silence; see <see cref="Umpk.Client.Actions.InteractionActions.DigBlockVerifiedAsync"/>.</summary>
     public EventBus? Events { get; init; }
 
+    /// <summary>The clock behind the bounded waits that take one. Tests replace it to control when a window expires.</summary>
+    public TimeProvider Time { get; init; } = TimeProvider.System;
+
     /// <summary>The live connection phase, or <see cref="ProtocolPhase.Play"/> before connect. Needed by the action surfaces whose packet is registered in both the configuration and play phases under separate packet identities (the 1.21.6+ dialog response).</summary>
     public Func<ProtocolPhase> CurrentPhase { get; init; } = static () => ProtocolPhase.Play;
 

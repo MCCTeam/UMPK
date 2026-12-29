@@ -201,12 +201,16 @@ public class MiscUiCodecTests
     }
 
     [Fact]
-    public void OpenSignEditor_RoundTrips_BothWireLayouts()
+    public void OpenSignEditor_RoundTrips_EveryWireLayout()
     {
         var modern = new ClientboundOpenSignEditorPacket(new BlockPos(10, 64, -20), false);
-        var dm = CodecRoundTrip.Cycle(UiMiscCodecs.OpenSignEditorV1_14, modern);
+        var dm = CodecRoundTrip.Cycle(UiMiscCodecs.OpenSignEditorV1_20, modern);
         Assert.Equal(new BlockPos(10, 64, -20), dm.Pos);
         Assert.False(dm.IsFrontText);
+
+        // 1.14 to 1.19.4 have one text side, so the packet ends after the position.
+        var oneSided = new ClientboundOpenSignEditorPacket(new BlockPos(10, 64, -20), true);
+        Assert.Equal(oneSided, CodecRoundTrip.Cycle(UiMiscCodecs.OpenSignEditorV1_14, oneSided));
 
         var legacy = new ClientboundOpenSignEditorPacket(new BlockPos(5, 70, 5), true);
         Assert.Equal(new BlockPos(5, 70, 5), CodecRoundTrip.Cycle(UiMiscCodecs.OpenSignEditorV1_8, legacy).Pos);

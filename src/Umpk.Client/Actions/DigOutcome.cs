@@ -9,6 +9,6 @@ public enum DigOutcome
     /// <summary>The position was observed to read air after the dig: the block is gone.</summary>
     Broken = 1,
 
-    /// <summary>The server sent this exact position back with a non-air block: an observed refusal, not a guess from silence.</summary>
+    /// <summary>The block stands. Either the server sent this exact position back with a non-air block (an observed refusal, not a guess from silence), or vanilla rules never let this player finish it: the block is unbreakable, or the game mode does not allow the held item to break it.</summary>
     NotBroken = 2,
 }

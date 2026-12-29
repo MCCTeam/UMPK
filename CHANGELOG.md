@@ -2,6 +2,27 @@
 
 This file records notable changes to UMPK.
 
+## 0.10.0-beta - 2026-12-29
+
+### Added
+
+- Mine and place blocks like the vanilla client on all 50 supported protocols. UMPK calculates break times from measured block hardness, tool rules and player state. It sends the arm swing for a placement at the same point as vanilla.
+- Add `DigBlockInViewAsync`, `DigBlockInViewVerifiedAsync` and `LookAtLocalAsync`, and expose the player's eye position and height through `SelfEyePosition` and `SelfEyeHeight`.
+- Add version entries for Minecraft Java 26.1.1 and 26.1.2 (protocol 775).
+
+### Changed
+
+- On 26.3, `SendPositionAsync` completes when it records the request, and the next client tick sends the position. The 26.3 server disconnects a client that sends two positions in one tick. Earlier versions still send each position immediately.
+- `DigOutcome.NotBroken` also covers a block that the player can never break. Examples are bedrock, and a block that Adventure mode does not let the held item break.
+- The player size and eye height constants in `PlayerReach`, `PhysicsConstants` and `SqueezeLane` now have the exact vanilla values. The compiler copies constants into the code that uses them, so rebuild your project against this version.
+
+### Fixed
+
+- Stop the disconnect when a sign editor opens on 1.14 through 1.19.4.
+- Read chunk sections with more than 256 different block states on 1.13 through 1.13.2.
+- Report `ConnectionClosedException` instead of `ArgumentOutOfRangeException` when a session closes during a packet write.
+- Report a confirmed respawn when the respawn arrives at the same time as the end of the wait on a busy machine.
+
 ## 0.9.0-beta.7 - 2026-10-11
 
 - Reduce packet-processing allocations with cached session capabilities and callbacks, static border updates, and indexed applier dispatch.

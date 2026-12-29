@@ -12,8 +12,8 @@ namespace Umpk.Protocol.Java.Codecs;
 
 public static partial class UiMiscCodecs
 {
-    /// <summary>Open sign editor (770/776).</summary>
-    public static readonly PacketCodec<ClientboundOpenSignEditorPacket> OpenSignEditorV1_14 =
+    /// <summary>Open sign editor (763+): a block position and the front-text flag.</summary>
+    public static readonly PacketCodec<ClientboundOpenSignEditorPacket> OpenSignEditorV1_20 =
         PacketCodec<ClientboundOpenSignEditorPacket>.Of(
             static (ref PacketWriter w, ClientboundOpenSignEditorPacket p, PacketCodecContext _) =>
             {
@@ -22,6 +22,14 @@ public static partial class UiMiscCodecs
             },
             static (ref PacketReader r, PacketCodecContext _) =>
                 new ClientboundOpenSignEditorPacket(r.ReadBlockPos(BlockPosLayout.Packed114), r.ReadBool()));
+
+    /// <summary>Open sign editor (477 to 762): a block position only (no front-text flag).</summary>
+    public static readonly PacketCodec<ClientboundOpenSignEditorPacket> OpenSignEditorV1_14 =
+        PacketCodec<ClientboundOpenSignEditorPacket>.Of(
+            static (ref PacketWriter w, ClientboundOpenSignEditorPacket p, PacketCodecContext _) =>
+                w.WriteBlockPos(p.Pos, BlockPosLayout.Packed114),
+            static (ref PacketReader r, PacketCodecContext _) =>
+                new ClientboundOpenSignEditorPacket(r.ReadBlockPos(BlockPosLayout.Packed114), true));
 
     /// <summary>Open sign editor (47): a block position only (no front-text flag).</summary>
     public static readonly PacketCodec<ClientboundOpenSignEditorPacket> OpenSignEditorV1_8 =
@@ -37,6 +45,7 @@ public static partial class UiMiscCodecs
         // A bare pre-1.14 packed block position from 47 to 404; the front/back flag is a 1.20 addition and the pos packing moves at 1.14.
         bindings.Packet(UiPackets.Clientbound.OpenSignEditor)
             .From(JavaProtocols.V1_8, UiMiscCodecs.OpenSignEditorV1_8)
-            .From(JavaProtocols.V1_14, UiMiscCodecs.OpenSignEditorV1_14);
+            .From(JavaProtocols.V1_14, UiMiscCodecs.OpenSignEditorV1_14)
+            .From(JavaProtocols.V1_20, UiMiscCodecs.OpenSignEditorV1_20);
     }
 }

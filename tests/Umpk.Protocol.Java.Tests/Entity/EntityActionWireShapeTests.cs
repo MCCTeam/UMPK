@@ -26,6 +26,25 @@ public sealed class EntityActionWireShapeTests
         Assert.Equal(3, p.Action);
     }
 
+    // 1.20 added the front-text flag. Earlier servers send only the position.
+    [Theory]
+    [InlineData(477, false)]
+    [InlineData(754, false)]
+    [InlineData(762, false)]
+    [InlineData(763, true)]
+    [InlineData(776, true)]
+    public void OpenSignEditor_CarriesTheTextSideOnlyFrom1_20(int protocol, bool hasSide)
+    {
+        // x = -1, z = -1 and y = 5 in the 1.14 position layout.
+        byte[] position = [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xF0, 0x05];
+        byte[] frame = hasSide ? [.. position, 0] : position;
+        BoundPacketCodec codec = Clientbound(protocol, "open_sign_editor");
+        var sign = (ClientboundOpenSignEditorPacket)codec.DecodeFrame(frame);
+        Assert.Equal(new BlockPos(-1, 5, -1), sign.Pos);
+        Assert.Equal(!hasSide, sign.IsFrontText);
+        Assert.Equal(frame, codec.Encode(sign));
+    }
+
     [Theory]
     [InlineData(107)]
     [InlineData(404)]

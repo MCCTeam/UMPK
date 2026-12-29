@@ -18,7 +18,7 @@ public static partial class UiPackets
     }
 }
 
-/// <summary>Open sign editor: the sign block position, plus (770/776) a front-text flag.</summary>
+/// <summary>Open sign editor: the sign block position, plus a front-text flag from 1.20.</summary>
 public sealed record ClientboundOpenSignEditorPacket(BlockPos Pos, bool IsFrontText) : IPacket
 {
     /// <inheritdoc />

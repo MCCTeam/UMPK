@@ -140,7 +140,7 @@ Play          Clientbound minecraft:move_minecart_along_track              768- 
 Play          Clientbound minecraft:move_vehicle                           107- marker
 Play          Clientbound minecraft:open_book                              477- UiMiscCodecs.OpenBookV1_14
 Play          Clientbound minecraft:open_screen                            47-404 ContainerCodecs.OpenScreenV1_8 | 477-764 ContainerCodecs.OpenScreenV1_14 | 765-767 ContainerCodecs.OpenScreenV1_20_3 | 768-769 ContainerCodecs.OpenScreenV1_21_2 | 770- ContainerCodecs.OpenScreenModern
-Play          Clientbound minecraft:open_sign_editor                       47-404 UiMiscCodecs.OpenSignEditorV1_8 | 477- UiMiscCodecs.OpenSignEditorV1_14
+Play          Clientbound minecraft:open_sign_editor                       47-404 UiMiscCodecs.OpenSignEditorV1_8 | 477-762 UiMiscCodecs.OpenSignEditorV1_14 | 763- UiMiscCodecs.OpenSignEditorV1_20
 Play          Clientbound minecraft:ping                                   755- UiMiscCodecs.PingV1_17
 Play          Clientbound minecraft:place_ghost_recipe                     338- RecipeCodecs.PlaceGhostRecipeModern
 Play          Clientbound minecraft:player_abilities                       107- UiMiscCodecs.PlayerAbilitiesV1_8

@@ -7898,3 +7898,4 @@ const Umpk.Protocol.Java.Capture.UmpkCapFormat.FrameCountOffset = 19 -> int
 const Umpk.Protocol.Java.Capture.UmpkCapFormat.HeaderLength = 23 -> int
 const Umpk.Protocol.Java.Capture.UmpkCapFormat.RecordPrefixLength = 26 -> int
 const Umpk.Protocol.Java.Capture.UmpkCapFormat.Version = 1 -> int
+static readonly Umpk.Protocol.Java.Codecs.UiMiscCodecs.OpenSignEditorV1_20 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundOpenSignEditorPacket!>!

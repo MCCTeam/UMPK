@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 using Umpk.Protocol.Java.Crypto;
+using Umpk.Protocol.Java.Packets;
 using Umpk.Protocol.Java.Transport;
 
 namespace Umpk.Protocol.Java;
@@ -97,6 +98,9 @@ public sealed class JavaConnection : IAsyncDisposable
     /// <summary>The connection's current protocol phase.</summary>
     public ProtocolPhase Phase { get; private set; } = ProtocolPhase.Handshake;
 
+    /// <summary>The phase whose packet table the peer uses for the next frame this connection writes. It leaves <see cref="Phase"/> behind for a moment at a phase change: the peer changes its table when it reads the acknowledgement, so this value changes in the same write-lock hold that writes that packet. <see cref="Phase"/> follows when the consumer calls <see cref="SetPhase"/>.</summary>
+    private volatile ProtocolPhase _outboundPhase = ProtocolPhase.Handshake;
+
     /// <summary>The inbound flow this connection decodes. Set by role at bind time.</summary>
     public PacketFlow InboundFlow { get; private set; } = PacketFlow.Clientbound;
 
@@ -147,6 +151,7 @@ public sealed class JavaConnection : IAsyncDisposable
     public void SetPhase(ProtocolPhase phase)
     {
         Phase = phase;
+        _outboundPhase = phase;
         TaskCompletionSource? gate = Interlocked.Exchange(ref _phaseGate, null);
         gate?.TrySetResult();
     }
@@ -208,15 +213,19 @@ public sealed class JavaConnection : IAsyncDisposable
         {
             ThrowIfClosed();
             _encodeScratch.Clear();
-            if (!binding.TryEncode(packet, Phase, outbound, _encodeScratch))
+            ProtocolPhase phase = _outboundPhase;
+            if (!binding.TryEncode(packet, phase, outbound, _encodeScratch))
                 throw new ProtocolViolationException(
-                    $"Packet {packet.GetType().Name} is not valid to send in phase {Phase}.");
+                    $"Packet {packet.GetType().Name} is not valid to send in phase {phase}.");
 
             int wire = await WriteEncodedFrameAsync(ct).ConfigureAwait(false);
+            if (PhaseAfterSending(packet) is { } next)
+                _outboundPhase = next;
+
             Stats.AddOutbound(wire);
             ConnectionDiagnostics.BytesOut.Add(wire);
             ConnectionDiagnostics.PacketsOut.Add(1);
-            RaiseOutboundObservation(outbound, packet);
+            RaiseOutboundObservation(outbound, phase, packet);
         }
         finally
         {
@@ -225,12 +234,28 @@ public sealed class JavaConnection : IAsyncDisposable
     }
 
     /// <summary>Sends a raw frame (wire id + payload) without codec encoding. Ordered per connection.</summary>
-    public async ValueTask SendFrameAsync(int wireId, ReadOnlyMemory<byte> payload, CancellationToken ct)
+    public ValueTask SendFrameAsync(int wireId, ReadOnlyMemory<byte> payload, CancellationToken ct)
+        => SendPhaseFrameAsync(wireId, payload, requiredPhase: null, nextPhase: null, ct);
+
+    /// <summary>Sends a raw frame that belongs to one phase, or that ends one.</summary>
+    /// <param name="wireId">The wire id.</param>
+    /// <param name="payload">The frame body after the wire id.</param>
+    /// <param name="requiredPhase">The phase whose packet table <paramref name="wireId"/> comes from, or null for no check. The check runs under the write lock, so a phase change cannot come between the check and the write.</param>
+    /// <param name="nextPhase">The phase the peer decodes with after it reads this frame, or null when the frame changes nothing.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <exception cref="ProtocolViolationException">The connection is not in <paramref name="requiredPhase"/>. Nothing was written.</exception>
+    internal async ValueTask SendPhaseFrameAsync(
+        int wireId, ReadOnlyMemory<byte> payload, ProtocolPhase? requiredPhase, ProtocolPhase? nextPhase, CancellationToken ct)
     {
         await AcquireWriteLockAsync(ct).ConfigureAwait(false);
         try
         {
             ThrowIfClosed();
+            ProtocolPhase phase = _outboundPhase;
+            if (requiredPhase is { } required && required != phase)
+                throw new ProtocolViolationException(
+                    $"{required} frame 0x{wireId:X2} is not valid to send in phase {phase}.");
+
             _encodeScratch.Clear();
             Span<byte> idSpan = _encodeScratch.GetSpan(VarInt.MaxBytes);
             int n = VarInt.Write(wireId, idSpan);
@@ -239,10 +264,13 @@ public sealed class JavaConnection : IAsyncDisposable
             _encodeScratch.Advance(payload.Length);
 
             int wire = await WriteEncodedFrameAsync(ct).ConfigureAwait(false);
+            if (nextPhase is { } next)
+                _outboundPhase = next;
+
             Stats.AddOutbound(wire);
             ConnectionDiagnostics.BytesOut.Add(wire);
             ConnectionDiagnostics.PacketsOut.Add(1);
-            RaiseOutboundObservation(OutboundFlow, packet: null);
+            RaiseOutboundObservation(OutboundFlow, phase, packet: null);
         }
         finally
         {
@@ -314,7 +342,7 @@ public sealed class JavaConnection : IAsyncDisposable
     }
 
     /// <summary>Publishes an <see cref="OutboundPacketObserved"/> observation over the frame still sitting in <c>_encodeScratch</c> ([wire id VarInt][body]). Called under the write lock, so the scratch is stable for the duration of the callback. Returns immediately when nobody is listening, which is what keeps the send path free for a client with no raw-frame consumer.</summary>
-    private void RaiseOutboundObservation(PacketFlow flow, object? packet)
+    private void RaiseOutboundObservation(PacketFlow flow, ProtocolPhase phase, object? packet)
     {
         Action<PacketObservation>? observers = OutboundPacketObserved;
         if (observers is null)
@@ -327,8 +355,16 @@ public sealed class JavaConnection : IAsyncDisposable
             return;
 
         observers(new PacketObservation(
-            flow, Phase, wireId, segment.Array, segment.Offset + idBytes, segment.Count - idBytes, packet));
+            flow, phase, wireId, segment.Array, segment.Offset + idBytes, segment.Count - idBytes, packet));
     }
+
+    /// <summary>The phase the server decodes with after it reads <paramref name="packet"/>, or null when the packet does not end a phase. These three are vanilla's terminal serverbound packets after the handshake.</summary>
+    internal static ProtocolPhase? PhaseAfterSending(object packet) => packet switch
+    {
+        ServerboundLoginAcknowledgedPacket or ServerboundConfigurationAcknowledgedPacket => ProtocolPhase.Configuration,
+        ServerboundFinishConfigurationPacket => ProtocolPhase.Play,
+        _ => null,
+    };
 
     /// <summary>The flow this connection WRITES, i.e. the opposite of <see cref="InboundFlow"/>.</summary>
     private PacketFlow OutboundFlow

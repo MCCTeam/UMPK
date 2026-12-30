@@ -79,6 +79,7 @@ public sealed class ClientPluginContext
 
     /// <summary>Sends an outbound custom-payload frame on <paramref name="channel"/> (a serverbound <c>minecraft:custom_payload</c> carrying the channel identifier and <paramref name="data"/>). Lets a plugin reply on a custom channel.</summary>
     /// <exception cref="ActionNotSupportedException">The negotiated version has no serverbound play <c>custom_payload</c> wire id; ask <see cref="ClientActionCapabilities.CanSendPluginMessage"/> to branch instead of catching.</exception>
+    /// <exception cref="ProtocolViolationException">The connection is not in the play phase, which happens each time a proxy moves the player to another server. Nothing was sent, and the session continues. Send again after <see cref="Events.PhaseChanged"/> reports play.</exception>
     public ValueTask SendPluginMessageAsync(Identifier channel, ReadOnlyMemory<byte> data, CancellationToken ct = default)
         => _sendChannel(channel, data, ct);
 

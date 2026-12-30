@@ -32,7 +32,8 @@ internal static class LoginDriverWire
         var body = new ArrayBufferWriter<byte>();
         var writer = new PacketWriter(body);
         entry.Encode(ref writer, packet, PacketCodecContext.Registryless);
-        await connection.SendFrameAsync(wireId, body.WrittenMemory, ct).ConfigureAwait(false);
+        await connection.SendPhaseFrameAsync(
+            wireId, body.WrittenMemory, requiredPhase: null, JavaConnection.PhaseAfterSending(packet), ct).ConfigureAwait(false);
     }
 
     /// <summary>The wire id one registry gives an identifier, or -1 when it carries none.</summary>

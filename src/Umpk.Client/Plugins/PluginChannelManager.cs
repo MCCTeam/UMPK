@@ -31,6 +31,9 @@ internal sealed class PluginChannelManager
     private readonly Dictionary<Identifier, List<Action<ReadOnlyMemory<byte>>>> _playHandlers = [];
     private readonly Dictionary<Identifier, List<Action<ReadOnlyMemory<byte>>>> _configHandlers = [];
     private readonly HashSet<Identifier> _announced = [];
+
+    /// <summary>The channels this client has told the server about with <c>minecraft:register</c>. <see cref="SynchronizeAnnouncements"/> compares it with the play handlers.</summary>
+    private readonly HashSet<Identifier> _advertised = [];
     private IReadOnlySet<Identifier> _announcedSnapshot = new HashSet<Identifier>();
     private bool _playLive;
 
@@ -57,7 +60,6 @@ internal sealed class PluginChannelManager
     {
         ArgumentNullException.ThrowIfNull(onMessage);
 
-        bool announceNow = false;
         lock (_gate)
         {
             Dictionary<Identifier, List<Action<ReadOnlyMemory<byte>>>> map = MapFor(phase);
@@ -65,17 +67,13 @@ internal sealed class PluginChannelManager
             {
                 list = [];
                 map[channel] = list;
-
-                // Announce only on the empty-to-non-empty transition, mirroring the unregister sent on the last removal and avoiding redundant frames for additional handlers on one channel.
-                announceNow = phase == ProtocolPhase.Play && _playLive;
             }
 
             list.Add(onMessage);
         }
 
-        // Best-effort, per the convention: vanilla servers route plugin messages whether or not they were announced. A registration made before play (the client is Created, or this session has not reached play yet) is announced by OnPlayStarted instead.
-        if (announceNow)
-            AnnounceChannel(channel, register: true, ct);
+        // Best-effort, per the convention: vanilla servers route plugin messages whether or not they were announced. A registration made outside play (the client is Created, this session has not reached play yet, or the server has it in configuration) is announced by OnPlayStarted instead.
+        SynchronizeAnnouncements(ct);
 
         return new PluginChannelRegistration(channel, () => Unregister(phase, channel, onMessage, ct));
     }
@@ -153,19 +151,20 @@ internal sealed class PluginChannelManager
         return announced || routed;
     }
 
-    /// <summary>Called once per session, at the moment play begins, to put the register announce on the wire for every channel that already has a play handler. A registration made before the dial could not announce when it was made; this is where it does.</summary>
+    /// <summary>Called each time play begins: once when the session reaches it, and again after every return from configuration. It announces what changed while play was not live. A registration made before the dial, or during configuration, could not announce when it was made; this is where it does.</summary>
     public void OnPlayStarted(CancellationToken ct)
     {
-        Identifier[] channels;
         lock (_gate)
-        {
             _playLive = true;
-            channels = [.. _playHandlers.Keys];
-        }
 
-        foreach (Identifier channel in channels)
-            AnnounceChannel(channel, register: true, ct);
+        SynchronizeAnnouncements(ct);
+    }
 
+    /// <summary>Called before the client acknowledges a switch to configuration. The register convention is a play-phase one, so changes made from here on wait for <see cref="OnPlayStarted"/>.</summary>
+    public void OnPlaySuspended()
+    {
+        lock (_gate)
+            _playLive = false;
     }
 
     /// <summary>Called when a session ends. Handlers are owned by their registration handles (and, for the ones a plugin made, by <see cref="PluginHost.Detach"/>), so they are NOT dropped here. What resets is the announce gate, so a handler that outlives the session is announced again when the next one reaches play, and the server's announced set, which described the server that just went away.</summary>
@@ -174,6 +173,7 @@ internal sealed class PluginChannelManager
         lock (_gate)
         {
             _playLive = false;
+            _advertised.Clear();
             if (_announced.Count > 0)
             {
                 _announced.Clear();
@@ -295,27 +295,41 @@ internal sealed class PluginChannelManager
     private void Unregister(
         ProtocolPhase phase, Identifier channel, Action<ReadOnlyMemory<byte>> handler, CancellationToken ct)
     {
-        bool announce;
         lock (_gate)
         {
-            bool removedChannel = false;
             Dictionary<Identifier, List<Action<ReadOnlyMemory<byte>>>> map = MapFor(phase);
             if (map.TryGetValue(channel, out List<Action<ReadOnlyMemory<byte>>>? list))
             {
                 list.Remove(handler);
                 if (list.Count == 0)
-                {
                     map.Remove(channel);
-                    removedChannel = true;
-                }
             }
-
-            announce = removedChannel && phase == ProtocolPhase.Play && _playLive;
         }
 
-        if (announce)
-            AnnounceChannel(channel, register: false, ct);
+        SynchronizeAnnouncements(ct);
+    }
 
+    /// <summary>Announces the difference between the channels that have a play handler and the channels the server was told about. A channel is announced on its first handler and withdrawn on the last removal, so further handlers on one channel send nothing. Does nothing while play is not live.</summary>
+    private void SynchronizeAnnouncements(CancellationToken ct)
+    {
+        Identifier[] added;
+        Identifier[] removed;
+        lock (_gate)
+        {
+            if (!_playLive)
+                return;
+
+            added = [.. _playHandlers.Keys.Where(channel => !_advertised.Contains(channel))];
+            removed = [.. _advertised.Where(channel => !_playHandlers.ContainsKey(channel))];
+            _advertised.UnionWith(added);
+            _advertised.ExceptWith(removed);
+        }
+
+        foreach (Identifier channel in added)
+            AnnounceChannel(channel, register: true, ct);
+
+        foreach (Identifier channel in removed)
+            AnnounceChannel(channel, register: false, ct);
     }
 
     /// <summary>Starts the <c>minecraft:register</c>/<c>minecraft:unregister</c> announce for a channel and OBSERVES it. <see cref="Register"/> and <see cref="Unregister"/> are synchronous, so the send cannot be awaited by the caller; discarding the task instead meant a failed announce left no trace at all, and a channel the server was never told about looks exactly like a channel the server chose to ignore. A failure is logged and nothing else happens: the announce is advisory (vanilla servers route plugin messages whether or not they were announced), so it must not fail the registration the caller already holds a handle to.</summary>
@@ -327,6 +341,19 @@ internal sealed class PluginChannelManager
         try
         {
             await SendRegisterAsync(channel, register, ct).ConfigureAwait(false);
+        }
+        catch (ProtocolViolationException)
+        {
+            // The switch to configuration was acknowledged between the play-live check and this write, so nothing was sent. Take the change back; it goes out when play returns, or now if it already has.
+            lock (_gate)
+            {
+                if (register)
+                    _advertised.Remove(channel);
+                else
+                    _advertised.Add(channel);
+            }
+
+            SynchronizeAnnouncements(ct);
         }
         catch (Exception ex)
         {

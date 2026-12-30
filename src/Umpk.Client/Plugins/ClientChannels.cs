@@ -32,7 +32,7 @@ public sealed class ClientChannels
     /// <summary>Whether this version can carry a serverbound configuration-phase custom payload, that is whether it has a configuration phase at all (1.20.2+). False means <see cref="SendConfigurationAsync"/> would throw, and that a <see cref="RegisterConfiguration"/> handler can never fire.</summary>
     public bool CanSendConfiguration => _manager.CanSendConfiguration;
 
-    /// <summary>Registers a PLAY-phase handler for <paramref name="channel"/>. The first registration for a channel announces it to the server with <c>minecraft:register</c>; the last disposal announces <c>minecraft:unregister</c>. Registering before the dial defers that announce to the moment play begins.</summary>
+    /// <summary>Registers a PLAY-phase handler for <paramref name="channel"/>. The first registration for a channel announces it to the server with <c>minecraft:register</c>; the last disposal announces <c>minecraft:unregister</c>. Registering before the dial, or while the server has the client in configuration, defers that announce to the moment play begins.</summary>
     /// <returns>A handle that stops delivery on dispose.</returns>
     public PluginChannelRegistration RegisterPlay(Identifier channel, Action<ReadOnlyMemory<byte>> onMessage)
         => _manager.Register(ProtocolPhase.Play, channel, onMessage, CancellationToken.None);
@@ -47,6 +47,7 @@ public sealed class ClientChannels
 
     /// <summary>Sends a PLAY-phase custom payload on <paramref name="channel"/>. There is no "must be registered first" gate: vanilla routes a plugin message whether or not the channel was announced.</summary>
     /// <exception cref="ActionNotSupportedException">The negotiated version has no serverbound play <c>custom_payload</c> wire id; ask <see cref="ClientActionCapabilities.CanSendPluginMessage"/> to branch instead of catching.</exception>
+    /// <exception cref="ProtocolViolationException">The connection is not in the play phase, which happens each time a proxy moves the player to another server. Nothing was sent, and the session continues. Send again after <see cref="Events.PhaseChanged"/> reports play.</exception>
     /// <exception cref="InvalidOperationException">The client has no live connection.</exception>
     public ValueTask SendAsync(Identifier channel, ReadOnlyMemory<byte> data, CancellationToken ct = default)
         => _manager.SendAsync(channel, data, ct);

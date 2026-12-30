@@ -175,6 +175,7 @@ internal sealed class ConnectionApplier : IApplier
     /// </remarks>
     private async ValueTask ApplyStartConfigurationAsync(ApplierContext context, CancellationToken ct)
     {
+        context.LeavePlay?.Invoke();
         await context.Sink.SendAsync(new ServerboundConfigurationAcknowledgedPacket(), ct).ConfigureAwait(false);
 
         context.State.ResetForConfigurationReentry();

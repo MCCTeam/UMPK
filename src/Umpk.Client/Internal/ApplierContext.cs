@@ -75,13 +75,16 @@ internal sealed class ApplierContext
     /// </summary>
     public required Func<CancellationToken, ValueTask> EnterConfiguration { get; init; }
 
-    /// <summary>Runs the connect-time chat-signing setup: acquire the profile certificates and put <c>chat_session_update</c> on the wire. Invoked from the JOIN applier, never from the connect path, and never more than once per connection.</summary>
+    /// <summary>Applies a join packet to the chat-signing state: acquire the profile certificates if none are held, and put <c>chat_session_update</c> on the wire. Invoked from the JOIN applier for EVERY join packet, never from the connect path. The argument is the join packet's online-mode flag, which is only on the wire from 26.2.</summary>
     /// <remarks>
     /// <para>The join packet is the earliest moment a play-phase packet may be sent on protocols 761-763. Until then the server still decodes the login packet set, so sending <c>chat_session_update</c> earlier can be interpreted under the wrong table and close the connection.</para>
     /// <para>The standard client also sends the update only after the join packet.</para>
     /// <para>Null when the session has no chat signing to set up (no provider, or a version with no signing era), which is what keeps the offline path free of it.</para>
     /// </remarks>
-    public Func<CancellationToken, ValueTask>? AnnounceChatSession { get; init; }
+    public Func<bool, CancellationToken, ValueTask>? AnnounceChatSession { get; init; }
+
+    /// <summary>Replaces <see cref="SignatureCache"/> with an empty one. Invoked from the JOIN applier: the server that sent the join packet starts with an empty cache, so ids from the earlier server would resolve to the wrong signatures.</summary>
+    public Action? RestartSignatureCache { get; init; }
 
     /// <summary>Optional per-peer signed-chat verifier resolver (signing era, protocols 759-763). Null in the offline path where no profile keys are tracked; when present, the chat applier verifies inbound <c>player_chat</c> signatures through the session-side <c>SignedChatVerifier</c>.</summary>
     public Func<Guid, Umpk.Protocol.Java.Signing.SignedChatVerifier?>? ChatVerifierResolver { get; init; }
@@ -92,7 +95,7 @@ internal sealed class ApplierContext
     /// <summary>The 1.19.1/1.19.2 (v2) last-seen collector. When present, the chat applier records each inbound signed <c>player_chat</c> as a (sender, signature) pair so the next outbound signed chat or command folds the same window into its signature and repeats it on the packet. Null on the offline and non-v2 paths.</summary>
     public Umpk.Protocol.Java.Signing.LastSeenMessagesCollector? LegacyLastSeenCollector { get; init; }
 
-    /// <summary>The session's shared, per-CONNECTION <c>MessageSignatureCache</c> (vanilla's per-connection compression cache for <c>player_chat</c> last-seen entries; see <see cref="Umpk.Protocol.Java.Signing.MessageSignatureCache"/>). One instance for the whole connection, covering every sender, not one per peer -- resolves a v3 last-seen entry the server sent as a compact cache-id reference back to the signature bytes the sender actually signed over. Null only on the offline path, where no signing era is negotiated at all. It is non-null for EVERY signing era a session negotiates (v1, v2, v3 alike), because it is created whenever <see cref="ChatVerifierResolver"/> is (see <c>UmpkClient._chatSignatureCache</c>); v1 and v2 simply never consult it, since v1 has no last-seen window at all and v2's entries are always full by construction (see <c>Umpk.Client.Internal.SignedChatVerification.RecordForCache</c>).</summary>
+    /// <summary>The session's shared <c>MessageSignatureCache</c> (vanilla's compression cache for <c>player_chat</c> last-seen entries; see <see cref="Umpk.Protocol.Java.Signing.MessageSignatureCache"/>). One instance from one join packet to the next (<see cref="RestartSignatureCache"/>), covering every sender, not one per peer -- resolves a v3 last-seen entry the server sent as a compact cache-id reference back to the signature bytes the sender actually signed over. Null only on the offline path, where no signing era is negotiated at all. It is non-null for EVERY signing era a session negotiates (v1, v2, v3 alike), because it is created whenever <see cref="ChatVerifierResolver"/> is (see <c>UmpkClient._chatSignatureCache</c>); v1 and v2 simply never consult it, since v1 has no last-seen window at all and v2's entries are always full by construction (see <c>Umpk.Client.Internal.SignedChatVerification.RecordForCache</c>).</summary>
     public Umpk.Protocol.Java.Signing.MessageSignatureCache? SignatureCache { get; init; }
 
     /// <summary>Publishes an event on the loop (fire-and-await inline).</summary>

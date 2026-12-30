@@ -314,9 +314,12 @@ internal sealed class ConnectionApplier : IApplier
         context.State.Chat.ResetForJoin(
             tracksGlobalIndex: context.Version.Version.Protocol >= ChatApplier.FirstGlobalChatIndexProtocol);
 
+        // Each server behind a proxy starts with an empty signature cache, so this side starts over with every join packet too.
+        context.RestartSignatureCache?.Invoke();
+
         // Vanilla's placement, and the only safe one: handleLogin is where the client learns the server has switched its channel protocol to PLAY, so this is the earliest moment a play-phase packet may go out at all. Announcing at connect time instead raced the server's own switch and killed the session on 761-763; see ApplierContext.AnnounceChatSession.
         if (context.AnnounceChatSession is { } announceChatSession)
-            await announceChatSession(ct).ConfigureAwait(false);
+            await announceChatSession(join.OnlineMode, ct).ConfigureAwait(false);
 
         // After the registries are installed, so the seed resolves against this session's own attribute table rather than an empty one.
         SeedSelfAttributes(context);

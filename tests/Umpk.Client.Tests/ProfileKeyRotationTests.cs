@@ -1289,6 +1289,133 @@ public sealed class ProfileKeyRotationTests
         Assert.Null(observed);
     }
 
+    /// <summary>A second join retires the session, the message index and the last-seen window together, reuses the held key, and is not a key rotation.</summary>
+    [Fact]
+    public async Task SecondJoin_RestartsTheSessionAndTheLastSeenWindowWithTheHeldKey()
+    {
+        var clock = new MutableClock(DateTimeOffset.UnixEpoch);
+        PlayerCertificates held = Certificates("held", clock.GetUtcNow().AddDays(2), refreshIn: TimeSpan.FromDays(1));
+        var sink = new RecordingSink();
+        var provider = new CountingProvider(_ => held);
+        var state = new ChatState();
+        var coordinator = new ChatSigningCoordinator(
+            Sender, SessionId, ChatSignatureEra.V1_19_3, provider, clock, NullLogger.Instance, sink, state);
+        await coordinator.JoinAsync(announces: true, restartsSession: true, default);
+        ChatSigningState first = (await coordinator.EnsureAsync(default))!;
+        first.Session.Sign(held, ChatSignatureEra.V1_19_3, "hello", clock.GetUtcNow(), 1, []);
+        LastSeenMessagesTracker lobbyTracker = coordinator.Tracker!;
+        lobbyTracker.Add(new byte[256], out _);
+
+        // Past the fetch throttle, so only the reuse of the held key keeps the provider out of this join.
+        clock.Advance(TimeSpan.FromHours(3));
+        await coordinator.JoinAsync(announces: true, restartsSession: true, default);
+
+        ChatSigningState second = (await coordinator.EnsureAsync(default))!;
+        var announced = Assert.IsType<ServerboundChatSessionUpdatePacket>(sink.Packets[^1]);
+        Assert.Equal(2, sink.Packets.Count);
+        Assert.Equal(announced.SessionId, second.Session.SessionId);
+        Assert.NotEqual(SessionId, second.Session.SessionId);
+        Assert.Equal(0, second.Session.MessageIndex);
+        Assert.NotSame(lobbyTracker, coordinator.Tracker);
+        Assert.Same(coordinator.Tracker, second.Tracker);
+        Assert.Equal(0, second.Tracker!.Generate(out IReadOnlyList<byte[]> acknowledged).Offset);
+        Assert.Empty(acknowledged);
+        Assert.Equal(1, provider.Calls);
+        Assert.Equal(0, state.ProfileKeyRotations);
+    }
+
+    /// <summary>1.19.3 keeps the announced session on a second join and replaces only the last-seen window.</summary>
+    [Fact]
+    public async Task SecondJoin_WithoutASessionRestart_ReplacesOnlyTheLastSeenWindow()
+    {
+        var clock = new MutableClock(DateTimeOffset.UnixEpoch);
+        PlayerCertificates held = Certificates("held", clock.GetUtcNow().AddDays(2));
+        var sink = new RecordingSink();
+        var coordinator = new ChatSigningCoordinator(
+            Sender, SessionId, ChatSignatureEra.V1_19_3, new CountingProvider(_ => held), clock, NullLogger.Instance, sink);
+        await coordinator.JoinAsync(announces: true, restartsSession: false, default);
+        ChatSigningState first = (await coordinator.EnsureAsync(default))!;
+
+        await coordinator.JoinAsync(announces: true, restartsSession: false, default);
+
+        ChatSigningState second = (await coordinator.EnsureAsync(default))!;
+        Assert.Same(first.Session, second.Session);
+        Assert.NotSame(first.Tracker, second.Tracker);
+        Assert.Same(coordinator.Tracker, second.Tracker);
+        Assert.Single(sink.Packets);
+    }
+
+    /// <summary>A replacement key the tick already fetched is announced by the join itself, in one frame. An expired key is replaced, never announced.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SecondJoin_AnnouncesTheNewestUsableKeyOnce(bool prefetched)
+    {
+        var clock = new MutableClock(DateTimeOffset.UnixEpoch);
+        PlayerCertificates old = Certificates("old", clock.GetUtcNow().AddHours(8), refreshIn: TimeSpan.FromHours(6));
+        PlayerCertificates fresh = Certificates("fresh", clock.GetUtcNow().AddDays(4), refreshIn: TimeSpan.FromDays(3));
+        var sink = new RecordingSink();
+        var provider = new CountingProvider(call => call == 0 ? old : fresh);
+        var coordinator = new ChatSigningCoordinator(
+            Sender, SessionId, ChatSignatureEra.V1_19_3, provider, clock, NullLogger.Instance, sink);
+        await coordinator.JoinAsync(announces: true, restartsSession: true, default);
+        clock.Advance(prefetched ? TimeSpan.FromHours(7) : TimeSpan.FromHours(9));
+        if (prefetched)
+            await coordinator.BeginRefreshIfDue(default)!;
+
+        await coordinator.JoinAsync(announces: true, restartsSession: true, default);
+
+        Assert.Same(fresh, (await coordinator.EnsureAsync(default))!.Certificates);
+        Assert.Equal(2, provider.Calls);
+        Assert.Equal(2, sink.Packets.Count);
+        Assert.True(ProfileKeyMaterial.AnnouncesSameKey(
+            fresh, Assert.IsType<ServerboundChatSessionUpdatePacket>(sink.Packets[1]).Key));
+    }
+
+    /// <summary>A send that already holds the ordering lock finishes with the retired session BEFORE the join announces the new one.</summary>
+    [Fact]
+    public async Task SecondJoin_WaitsForASendInProgress()
+    {
+        var clock = new MutableClock(DateTimeOffset.UnixEpoch);
+        PlayerCertificates held = Certificates("held", clock.GetUtcNow().AddDays(2));
+        var sink = new GatedSink();
+        var coordinator = new ChatSigningCoordinator(
+            Sender, SessionId, ChatSignatureEra.V1_19_3, new CountingProvider(_ => held), clock, NullLogger.Instance, sink);
+        ChatActions chat = BuildChat(sink, coordinator);
+        await coordinator.JoinAsync(announces: true, restartsSession: true, default);
+        sink.Reset();
+
+        Task send = chat.SendChatAsync("in progress");
+        await sink.FirstChatEntered.WaitAsync(TimeSpan.FromSeconds(30));
+        Task join = coordinator.JoinAsync(announces: true, restartsSession: true, default).AsTask();
+        Assert.False(join.IsCompleted);
+        sink.Release();
+        await Task.WhenAll(send, join).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Collection(
+            sink.Packets,
+            packet => Assert.IsType<ServerboundSignedChatPacket>(packet),
+            packet => Assert.IsType<ServerboundChatSessionUpdatePacket>(packet));
+    }
+
+    /// <summary>A join that must not announce leaves nothing to sign with and starts no certificate request, on the send path or on the tick.</summary>
+    [Fact]
+    public async Task JoinWithoutAnAnnouncement_SuspendsSigningAndFetching()
+    {
+        var clock = new MutableClock(DateTimeOffset.UnixEpoch);
+        var sink = new RecordingSink();
+        var provider = new CountingProvider(_ => Certificates("offered", clock.GetUtcNow().AddDays(2)));
+        var coordinator = new ChatSigningCoordinator(
+            Sender, SessionId, ChatSignatureEra.V1_19_3, provider, clock, NullLogger.Instance, sink);
+
+        await coordinator.JoinAsync(announces: false, restartsSession: true, default);
+
+        Assert.Null(await coordinator.EnsureAsync(default));
+        Assert.Null(coordinator.BeginRefreshIfDue(default));
+        Assert.Equal(0, provider.Calls);
+        Assert.Empty(sink.Packets);
+    }
+
     /// <summary>A null coordinator is the ordinary unsigned path, not an error.</summary>
     [Fact]
     public async Task SendScope_WithNoCoordinator_RunsTheUnsignedPath()

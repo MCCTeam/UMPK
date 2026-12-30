@@ -54,6 +54,31 @@ public sealed class ApplierContextLifetimeTests
         Assert.Same(signatures, signature.SignatureCache);
     }
 
+    /// <summary>Every join packet starts an empty signature cache, also without a signing provider: verifying other players needs the cache, and the new server numbers its entries from an empty one.</summary>
+    [Fact]
+    public async Task EachJoinPacketStartsAnEmptySignatureCache()
+    {
+        await using UmpkClient client = CreateClient();
+        await using FakeJavaServer server = FakeJavaServer.Create();
+        SetField(client, "_sink", new PacketSink(server.ServerConnection));
+        var lobby = new MessageSignatureCache();
+        lobby.MarkDesynced("lobby");
+        SetField(client, "_chatSignatureCache", lobby);
+        var apply = typeof(UmpkClient).GetMethod("ApplyPacketAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .CreateDelegate<Func<object, ProtocolPhase, int, int, CancellationToken, bool, ValueTask>>(client);
+        var spawn = new CommonPlayerSpawnInfo(0, "minecraft:overworld", 0, 0, -1, false, false, null, 0, 63);
+        var join = new ClientboundLoginPacket(
+            1, false, ["minecraft:overworld"], 20, 8, 8, false, true, false, spawn, OnlineMode: false, EnforcesSecureChat: false, Legacy: null);
+
+        await apply(join, ProtocolPhase.Play, 0, 0, CancellationToken.None, true);
+
+        var current = (MessageSignatureCache?)typeof(UmpkClient)
+            .GetField("_chatSignatureCache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client);
+        Assert.NotNull(current);
+        Assert.NotSame(lobby, current);
+        Assert.False(current.IsDesynced);
+    }
+
     [Theory]
     [InlineData(ChatSignatureEra.V1_19)]
     [InlineData(ChatSignatureEra.V1_19_1)]

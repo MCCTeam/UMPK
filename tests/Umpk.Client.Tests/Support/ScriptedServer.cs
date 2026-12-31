@@ -31,14 +31,14 @@ internal static class ScriptedServer
     /// <summary>Drives handshake, login and configuration through to the start of play.</summary>
     public static Task DriveToPlayAsync(FakeJavaServer server, CancellationToken ct) => DriveToPlayAsync(server, Version, ct);
 
-    public static async Task DriveToPlayAsync(FakeJavaServer server, JavaVersion version, CancellationToken ct)
+    public static async Task DriveToPlayAsync(FakeJavaServer server, JavaVersion version, CancellationToken ct, Guid? playerId = null)
     {
         ProtocolDescriptor descriptor = version.Protocol;
         await server.NextFrameAsync(ct); // handshake
         server.ServerConnection.SetPhase(ProtocolPhase.Login);
         await server.NextFrameAsync(ct); // hello
         await SendAsync(server, descriptor, ProtocolPhase.Login,
-            new ClientboundLoginFinishedPacket(Guid.NewGuid(), "Tester", [], null), ct);
+            new ClientboundLoginFinishedPacket(playerId ?? Guid.NewGuid(), "Tester", [], null), ct);
         if (version.Features.ConfigurationPhase)
         {
             await server.NextFrameAsync(ct); // login_acknowledged

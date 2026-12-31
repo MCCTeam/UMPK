@@ -6,7 +6,7 @@ using Umpk.Protocol.Java.Signing;
 
 namespace Umpk.Client.Internal;
 
-/// <summary>Owns a live session's chat-signing state. Created once per session after login with the sender profile id, a fresh chat session id, and the version's signature era; it constructs the <see cref="ChatSigningSession"/> and resolves the player certificates from the host-supplied <see cref="IChatSigningProvider"/>, caching the resulting <see cref="ChatSigningState"/>.</summary>
+/// <summary>Owns a connection's chat-signing state. Created once per connection after login with the sender profile id, a fresh chat session id, and the version's signature era; it constructs the <see cref="ChatSigningSession"/> and resolves the player certificates from the host-supplied <see cref="IChatSigningProvider"/>, caching the resulting <see cref="ChatSigningState"/>.</summary>
 /// <remarks>
 /// <para><see cref="EnsureAsync"/> is the seam the send path awaits: it returns the cached state when the certificates are still current, installs a prefetched replacement when one is waiting, and returns null when no certificates are available so the caller falls back to the unsigned path.</para>
 /// <para><see cref="BeginRefreshIfDue"/> is the tick seam. It only FETCHES, off the session loop, and changes no signing state. Installing the fetched key and announcing it happen on the send path under this type's lock, so the <c>chat_session_update</c> frame can never land after a message that was already signed with the outgoing key. See <see cref="ReplaceCertificatesAsync"/> for why every replacement is refused outright on the pre-1.19.3 eras.</para>
@@ -22,7 +22,7 @@ internal sealed class ChatSigningCoordinator
 
     private readonly ChatSignatureEra _era;
     private readonly Guid _sender;
-    private readonly LastSeenMessagesTracker? _tracker;
+    private LastSeenMessagesTracker? _tracker;
     private readonly LastSeenMessagesCollector? _legacyCollector;
     private readonly IChatSigningProvider _provider;
     private readonly IPacketSink? _sink;
@@ -49,6 +49,10 @@ internal sealed class ChatSigningCoordinator
 
     private int _refreshing;
     private bool _pastConnect;
+    private bool _joined;
+
+    /// <summary>True while the current join must not announce a session, because the server said it does not authenticate players. Sends go out unsigned and no key is fetched until a later join clears it.</summary>
+    private bool _suspended;
     private bool _loggedRotationRefusal;
     private bool _loggedExpiredKeyInUse;
 
@@ -105,7 +109,8 @@ internal sealed class ChatSigningCoordinator
     }
 
     /// <summary>The 1.19.3+ last-seen acknowledgement tracker, shared between the inbound collection point (the chat applier) and the outbound signed-chat send. Null on the 1.19/1.19.1 eras, which do not use it.</summary>
-    public LastSeenMessagesTracker? Tracker => _tracker;
+    /// <remarks>A second join replaces the instance, so a reader must not hold it across joins.</remarks>
+    public LastSeenMessagesTracker? Tracker => Volatile.Read(ref _tracker);
 
     /// <summary>The 1.19.1/1.19.2 last-seen collector, shared between the inbound collection point (the chat applier) and the outbound signed chat and command sends. Null on every other era.</summary>
     public LastSeenMessagesCollector? LegacyCollector => _legacyCollector;
@@ -113,6 +118,86 @@ internal sealed class ChatSigningCoordinator
     /// <summary>Whether this era has any way to tell a server about a profile key it was not given at login, and therefore whether the client may ever replace its key mid-session.</summary>
     /// <remarks>True only on 1.19.3+ (protocol 761 and up), where <c>minecraft:chat_session_update</c> exists. Protocols 759 and 760 have no play-phase session-update packet; their only serverbound profile key is carried during login. The verified key is therefore fixed for the connection lifetime.</remarks>
     public bool CanAnnounceRotation => _era == ChatSignatureEra.V1_19_3;
+
+    /// <summary>Applies one join packet to the signing state. The first join announces the session this coordinator was created with. A later join on the same connection is a proxy moving the player to another backend server, which knows nothing about the earlier session.</summary>
+    /// <param name="announces">Whether this join announces a session at all. False leaves the player unsigned until the next join.</param>
+    /// <param name="restartsSession">Whether a later join retires the announced session (1.19.4 and up). When false (1.19.3), only the last-seen tracker is replaced, and the session id and message index continue.</param>
+    /// <param name="ct">The caller's token.</param>
+    /// <remarks>
+    /// <para>The whole transition runs under the send lock. A message is therefore signed either with the earlier session and written before the announcement, or with the new session and written after it.</para>
+    /// <para>A later join reuses the held key while it is still valid. It asks the provider only when no usable key is held, under the same throttle as a send.</para>
+    /// <para>1.19 through 1.19.2 announce the key in the login hello and keep the signature chain and the last-seen window for the whole connection, so a later join changes nothing there.</para>
+    /// </remarks>
+    public async ValueTask JoinAsync(bool announces, bool restartsSession, CancellationToken ct)
+    {
+        bool later;
+        await _lock.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            later = _joined;
+            _joined = true;
+            if (CanAnnounceRotation)
+            {
+                Volatile.Write(ref _suspended, !announces);
+                if (later)
+                {
+                    await RejoinAsync(announces, restartsSession, ct).ConfigureAwait(false);
+                    return;
+                }
+
+                if (!announces)
+                {
+                    _pastConnect = true;
+                    return;
+                }
+            }
+        }
+        finally
+        {
+            _lock.Release();
+        }
+
+        if (later)
+            return;
+
+        // Acquire certificates so the first signed send has them and any failure surfaces here.
+        await EnsureAsync(ct).ConfigureAwait(false);
+
+        // On 1.19.3+ signed chat is only accepted after the client announces its chat session and profile key.
+        await SendSessionUpdateAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Applies a second or later join on 1.19.3+. THE CALLER MUST HOLD <see cref="_lock"/>.</summary>
+    private async ValueTask RejoinAsync(bool announces, bool restartsSession, CancellationToken ct)
+    {
+        Volatile.Write(ref _tracker, new LastSeenMessagesTracker());
+        ChatSigningState? retired = _current;
+        if (!restartsSession && retired is not null)
+        {
+            Install(retired.Session, retired.Certificates);
+            return;
+        }
+
+        // Retire the session before anything can fail. The new server never saw it, so a message signed with it could only be refused.
+        Volatile.Write(ref _current, null);
+        if (!announces)
+            return;
+
+        PlayerCertificates? held = retired?.Certificates ?? Volatile.Read(ref _resolved);
+        if (_prefetched is { } prefetched)
+        {
+            _prefetched = null;
+            if (held is null || prefetched.ExpiresAt >= held.ExpiresAt)
+                held = prefetched;
+        }
+
+        if (held is null || held.IsExpired(_time.GetUtcNow()))
+            held = await FetchOnSendAsync(holdingExpired: held is not null, ct).ConfigureAwait(false);
+
+        // A new session id re-roots the signature chain at message index 0, also when the key is unchanged.
+        if (held is not null)
+            await ReplaceCertificatesAsync(held, ct, new ChatSigningSession(_sender, Guid.NewGuid())).ConfigureAwait(false);
+    }
 
     /// <summary>Resolves the join's certificates and announces them with <c>chat_session_update</c>, so an enforce-secure-profile server binds the session before any signed chat reaches it. No-op unless the era is 1.19.3+ and certificates are available.</summary>
     /// <remarks>
@@ -158,7 +243,7 @@ internal sealed class ChatSigningCoordinator
     /// </remarks>
     public Task? BeginRefreshIfDue(CancellationToken ct)
     {
-        if (!CanAnnounceRotation || _sink is null)
+        if (!CanAnnounceRotation || _sink is null || Volatile.Read(ref _suspended))
             return null;
 
         DateTimeOffset now = _time.GetUtcNow();
@@ -230,6 +315,9 @@ internal sealed class ChatSigningCoordinator
     /// <remarks>This method no longer decides on its own whether a candidate certificate is USABLE - that question, and the fresh clock read it needs, belongs entirely to <see cref="ReplaceCertificatesAsync"/> now (see that method's remarks: it is the single choke point). What remains here is: which candidate to try (the prefetch, or a fresh fetch), whether it is even worth trying (a staler prefetch than what is live, or nothing fetched at all), and which session identity a successful install should use (the connect-time join keeps <see cref="_session"/>; everything else lets <see cref="ReplaceCertificatesAsync"/> choose).</remarks>
     private async ValueTask<ChatSigningState?> ResolveAsync(CancellationToken ct)
     {
+        if (_suspended)
+            return null;
+
         // A rotation prefetched by the tick is installed HERE, under the same lock the caller then signs and sends inside, so the announcement frame cannot be overtaken by a message signed with the outgoing key. Doing the swap on the tick instead would leave exactly that window open.
         if (_prefetched is { } prefetched)
         {
@@ -469,7 +557,7 @@ internal sealed class ChatSigningCoordinator
     /// <summary>THE CHOKE POINT. Every path that can ever put a certificate into <see cref="_current"/> - the send path's own fetch, the tick's prefetched answer, the expiry-episode bonus fetch, and the connect-time join - funnels through this one method, and it refuses an already-expired candidate OUTRIGHT, before announcing OR installing anything. On 1.19.3+ a genuine replacement means a whole new chat session: a fresh session id, a signature chain re-rooted at message index 0, and a <c>chat_session_update</c> on the wire BEFORE anything is signed with the new key. On every earlier era it means doing nothing at all. Returns whether it actually installed something.</summary>
     /// <param name="certificates">The candidate. Refused outright when it is already expired.</param>
     /// <param name="ct">The caller's token.</param>
-    /// <param name="connectSession">Non-null ONLY for the connect-time join: the session id the client was CONSTRUCTED with, kept rather than rotated, and no rotation is counted. Every other caller passes null and gets either the session already installed (a same-key refresh) or a freshly randomised one (a genuine rotation).</param>
+    /// <param name="connectSession">Non-null ONLY for a join: the session that join announces, and no rotation is counted. The first join passes the session the client was CONSTRUCTED with, and a later join passes a new one. Every other caller passes null and gets either the session already installed (a same-key refresh) or a freshly randomised one (a genuine rotation).</param>
     /// <remarks>
     /// <para><b>Why the check lives here and not at a caller's return value.</b> A caller-specific guard cannot see candidates arriving through <see cref="_prefetched"/>. Checking expiry here, before either the wire write or <see cref="Install"/>, closes the send path, the tick/prefetch path, the bonus path and the connect-time join by construction: a fifth path added later cannot reintroduce this by forgetting a call-site check that was never its job to remember, because there is no other way into <see cref="Install"/> that carries an announcement.</para>
     /// <para>The clock is sampled FRESH here, not reused from whatever instant the caller fetched at: a certificate that was alive when <see cref="FetchOnSendAsync"/> or <see cref="FetchForRotationAsync"/> returned it can still die during the time between that return and this call actually running and the announcement this method is about to decide on is the one thing that must never go out for a key already known to be dead.</para>
@@ -513,7 +601,7 @@ internal sealed class ChatSigningCoordinator
             return true;
         }
 
-        // The connect-time join keeps the session the client was CONSTRUCTED with; every other caller that reaches here (the tick's prefetch, the send path's own fetch, the episode bonus) is a genuine rotation and gets a freshly randomised one.
+        // A join supplies the session it announces; every other caller that reaches here (the tick's prefetch, the send path's own fetch, the episode bonus) is a genuine rotation and gets a freshly randomised one.
         ChatSigningSession target = connectSession ?? new ChatSigningSession(_sender, Guid.NewGuid());
         await sink.SendAsync(new ServerboundChatSessionUpdatePacket(target.SessionId, announcement), ct)
             .ConfigureAwait(false);

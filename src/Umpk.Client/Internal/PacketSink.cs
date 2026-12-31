@@ -8,7 +8,7 @@ internal sealed class PacketSink(JavaConnection connection) : IPacketSink
     public ValueTask SendAsync(object packet, CancellationToken ct) => connection.SendAsync(packet, ct);
 
     public ValueTask SendFrameAsync(int wireId, ReadOnlyMemory<byte> payload, CancellationToken ct)
-        => connection.SendFrameAsync(wireId, payload, ct);
+        => connection.SendPhaseFrameAsync(wireId, payload, requiredPhase: ProtocolPhase.Play, nextPhase: null, ct);
 }
 
 /// <summary>A sink that resolves the live sink lazily, so actions/appliers can be constructed before the connection exists. Throws a descriptive error if used before connect.</summary>

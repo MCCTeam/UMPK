@@ -162,7 +162,7 @@ public sealed class ChatSessionAnnouncementOrderTests
     }
 
     /// <summary>The <c>ClientboundLoginPacket</c> frame out of the recorded corpus for this protocol: the join packet on 759-763 carries the whole registry blob and nothing hand-built is a faithful stand-in.</summary>
-    private static (int WireId, byte[] Body) RecordedJoinFrame(int protocol)
+    internal static (int WireId, byte[] Body) RecordedJoinFrame(int protocol)
     {
         string root = FindCorpusRoot();
         Assert.True(root is not null, "the corpus fixtures are missing");

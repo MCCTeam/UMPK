@@ -58,7 +58,15 @@ public sealed class UmpkClient : IAsyncDisposable
     private readonly Func<Identifier, ReadOnlyMemory<byte>, bool> _dispatchConfigurationChannel;
     private readonly Action<DisconnectInfo> _recordDisconnect;
     private readonly Func<CancellationToken, ValueTask> _enterConfiguration;
-    private readonly Func<CancellationToken, ValueTask> _announceChatSession;
+    private readonly Action _leavePlay;
+    private readonly Func<bool, CancellationToken, ValueTask> _announceChatSession;
+    private readonly Action _restartSignatureCache;
+
+    /// <summary>1.19.4: the first version whose login handler clears the chat session on every join packet.</summary>
+    private const int FirstSessionRestartProtocol = 762;
+
+    /// <summary>26.2: the first version whose join packet carries the online-mode flag, and whose client announces a chat session only when that flag is set.</summary>
+    private const int FirstJoinOnlineModeProtocol = 776;
 
     private readonly object _frameObserverGate = new();
 
@@ -68,8 +76,6 @@ public sealed class UmpkClient : IAsyncDisposable
     private ApplierContext? _applierContext;
     private ChatSigningCoordinator? _chatSigning;
 
-    // 0 until the join packet has run the deferred chat-signing setup, 1 afterwards. A one-shot per connection: a server that sends a second join packet on the same connection must not turn the connect-time announcement into a key rotation, which is what a second SendSessionUpdateAsync would be (its finally sets the coordinator's _pastConnect).
-    private int _chatSigningSetUp;
     private Func<Guid, SignedChatVerifier?>? _chatVerifiers;
     private MessageSignatureCache? _chatSignatureCache;
     private CancellationTokenSource? _sessionCts;
@@ -175,7 +181,9 @@ public sealed class UmpkClient : IAsyncDisposable
         _dispatchConfigurationChannel = _channels.DispatchConfiguration;
         _recordDisconnect = RecordDisconnect;
         _enterConfiguration = EnterConfigurationAsync;
-        _announceChatSession = SetUpChatSigningAsync;
+        _leavePlay = _channels.OnPlaySuspended;
+        _announceChatSession = JoinChatSessionAsync;
+        _restartSignatureCache = () => _chatSignatureCache = _chatSignatureCache is null ? null : new MessageSignatureCache();
 
         var chat = new ChatActions(
             deferredSink,
@@ -474,7 +482,7 @@ public sealed class UmpkClient : IAsyncDisposable
         _chatVerifiers = PeerChatVerifiers.CreateResolver(
             State, _settings.Version.Features.ChatSigning, TimeProvider.System, _logger);
 
-        // One signature cache for the whole connection, shared across every peer's verifier above (see ApplierContext.SignatureCache / SignedChatVerification.Verify): the server's own compression cache for player_chat last-seen entries is per-connection, not per-sender, so this side has to mirror that scope to resolve a cache-id reference no matter which peer's message carries it. Null exactly when _chatVerifiers is null (no signing era at all), for the same reason: a version with no chat signing never carries a last-seen window to resolve.
+        // One signature cache, shared across every peer's verifier above (see ApplierContext.SignatureCache / SignedChatVerification.Verify) and replaced by each join packet: the server's own compression cache for player_chat last-seen entries is per-connection, not per-sender, so this side has to mirror that scope to resolve a cache-id reference no matter which peer's message carries it. Null exactly when _chatVerifiers is null (no signing era at all), for the same reason: a version with no chat signing never carries a last-seen window to resolve.
         _chatSignatureCache = _chatVerifiers is not null ? new MessageSignatureCache() : null;
 
         // Install chat signing when a provider is configured and the negotiated version has a signing era. The client owns the session/era; the provider only yields certificates. Absent either, the send path stays unsigned.
@@ -484,10 +492,9 @@ public sealed class UmpkClient : IAsyncDisposable
             var coordinator = new ChatSigningCoordinator(
                 login.Uuid, Guid.NewGuid(), era, _settings.SigningProvider!, TimeProvider.System, _logger,
                 _sink, State.Chat, loginCertificates);
-            _chatSigning = coordinator;
 
-            // The setup itself is DEFERRED to the join packet; see SetUpChatSigningAsync. Arm it here, once per connection, so a reconnect through this same client runs it again.
-            Volatile.Write(ref _chatSigningSetUp, 0);
+            // The announcement itself is DEFERRED to the join packet; see JoinChatSessionAsync.
+            _chatSigning = coordinator;
         }
 
         Session = new SessionInfo
@@ -717,23 +724,23 @@ public sealed class UmpkClient : IAsyncDisposable
             throw new InvalidOperationException("An inbound bundle has an invalid decode-loss position.");
     }
 
-    /// <summary>The connect-time chat-signing setup, run from the JOIN applier rather than from the connect path: acquire the profile certificates, then announce the chat session. Idempotent per connection.</summary>
+    /// <summary>The chat-signing part of a join, run from the JOIN applier for every join packet rather than from the connect path: acquire the profile certificates if none are held, then announce the chat session.</summary>
     /// <remarks>
     /// <para>Why it cannot run at connect time is a wire fact, not a preference: a vanilla server switches its channel protocol to PLAY only when it sends its own first play packet (the join packet), so between login success and the join packet its inbound decoder still holds the LOGIN packet set. A <c>chat_session_update</c> sent in that window is looked up in a three-entry list by its play-phase wire id and the server dies with <c>IndexOutOfBoundsException: Index 32 out of bounds for length 3</c>, then disconnects with the login disconnect packet, which this client decodes under the play table as <c>add_entity</c>. See <see cref="Internal.ApplierContext.AnnounceChatSession"/> for the ordering contract.</para>
     /// <para>The certificate acquisition moved with the announcement deliberately: the coordinator announces a key in the same lock hold that installs it (<c>ReplaceCertificatesAsync</c>), so acquiring early and announcing late would put the frame on the wire at acquisition time anyway and reopen the window. Nothing can be signed before the join in any case.</para>
     /// </remarks>
-    private async ValueTask SetUpChatSigningAsync(CancellationToken ct)
+    private async ValueTask JoinChatSessionAsync(bool onlineMode, CancellationToken ct)
     {
-        if (_chatSigning is not { } coordinator || Interlocked.Exchange(ref _chatSigningSetUp, 1) != 0)
+        if (_chatSigning is not { } coordinator)
             return;
 
+        int protocol = _settings.Version.Version.Protocol;
         try
         {
-            // Acquire certificates so the first signed send has them and any failure surfaces here.
-            await coordinator.EnsureAsync(ct).ConfigureAwait(false);
-
-            // On 1.19.3+ signed chat is only accepted after the client announces its chat session and profile key. Send it once, on the join, before any signed chat.
-            await coordinator.SendSessionUpdateAsync(ct).ConfigureAwait(false);
+            await coordinator.JoinAsync(
+                announces: protocol < FirstJoinOnlineModeProtocol || onlineMode,
+                restartsSession: protocol >= FirstSessionRestartProtocol,
+                ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -769,7 +776,7 @@ public sealed class UmpkClient : IAsyncDisposable
 
     private ApplierContext GetApplierContext()
     {
-        Func<CancellationToken, ValueTask>? announce = _chatSigning is null ? null : _announceChatSession;
+        Func<bool, CancellationToken, ValueTask>? announce = _chatSigning is null ? null : _announceChatSession;
         if (_applierContext is { } current
             && ReferenceEquals(current.Sink, _sink)
             && ReferenceEquals(current.ChatVerifierResolver, _chatVerifiers)
@@ -808,7 +815,9 @@ public sealed class UmpkClient : IAsyncDisposable
             LegacyLastSeenCollector = _chatSigning?.LegacyCollector,
             SignatureCache = _chatSignatureCache,
             EnterConfiguration = _enterConfiguration,
+            LeavePlay = _leavePlay,
             AnnounceChatSession = announce,
+            RestartSignatureCache = _restartSignatureCache,
         };
     }
 
@@ -860,6 +869,8 @@ public sealed class UmpkClient : IAsyncDisposable
 
         if (Session is { } resumed)
             Session = resumed with { Phase = ProtocolPhase.Play };
+
+        _channels.OnPlayStarted(ct);
 
         await _eventBus.PublishAsync(new PhaseChanged(ProtocolPhase.Play)).ConfigureAwait(false);
     }

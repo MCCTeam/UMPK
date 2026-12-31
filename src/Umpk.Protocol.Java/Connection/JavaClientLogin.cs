@@ -413,9 +413,11 @@ public static class JavaClientLogin
                     ? options.PlayRegistries
                     : await options.BeforePlay(ct).ConfigureAwait(false);
                 InstallPlayRegistries(connection, finalized);
-                connection.SetPhase(ProtocolPhase.Play);
+
+                // The acknowledgement first: the server decodes with the configuration table until it reads this frame, so no play frame may be written before it. The parked read loop buffers whatever the server sends in reply.
                 await SendAsync(connection, descriptor, ProtocolPhase.Configuration,
                     new ServerboundFinishConfigurationPacket(), ct).ConfigureAwait(false);
+                connection.SetPhase(ProtocolPhase.Play);
                 return;
             }
             else if (frame.WireId == disconnectId && disconnectId >= 0)

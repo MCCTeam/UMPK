@@ -2,6 +2,20 @@
 
 This file records notable changes to UMPK.
 
+## 0.10.1-beta - 2026-12-31
+
+### Changed
+
+- `ClientChannels.SendAsync` throws `ProtocolViolationException` when a plugin sends a play message while the server has the client in the configuration phase (1.20.2 and later). This happens each time a proxy moves the player to another server. UMPK sends nothing and does not hold the message. Send it again after `PhaseChanged` reports play.
+
+### Fixed
+
+- Keep signed chat working after a proxy such as Velocity moves the player to another server. On 1.19.4 and later, each join packet now starts a new chat session and announces the player's key to the new server.
+- Clear the last-seen messages and the signature cache on each join packet on 1.19.3 and later, as vanilla does.
+- Announce the chat session on 26.2 and later only when the join packet has the online-mode flag.
+- Stop the disconnect when a plugin sends a message during a server switch on 1.20.2 and later.
+- Announce plugin channels that change during a server switch when play returns.
+
 ## 0.10.0-beta - 2026-12-29
 
 ### Added

@@ -75,6 +75,9 @@ internal sealed class ApplierContext
     /// </summary>
     public required Func<CancellationToken, ValueTask> EnterConfiguration { get; init; }
 
+    /// <summary>Runs before the configuration acknowledgement is written, which is the last frame the server reads with the play packet table. It holds back the plugin-channel announcements until play returns.</summary>
+    public Action? LeavePlay { get; init; }
+
     /// <summary>Applies a join packet to the chat-signing state: acquire the profile certificates if none are held, and put <c>chat_session_update</c> on the wire. Invoked from the JOIN applier for EVERY join packet, never from the connect path. The argument is the join packet's online-mode flag, which is only on the wire from 26.2.</summary>
     /// <remarks>
     /// <para>The join packet is the earliest moment a play-phase packet may be sent on protocols 761-763. Until then the server still decodes the login packet set, so sending <c>chat_session_update</c> earlier can be interpreted under the wrong table and close the connection.</para>

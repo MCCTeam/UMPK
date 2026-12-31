@@ -6,6 +6,7 @@ internal interface IPacketSink
     /// <summary>Sends a decoded packet object, resolving its wire id through the bound codec.</summary>
     ValueTask SendAsync(object packet, CancellationToken ct);
 
-    /// <summary>Sends a raw frame (wire id + payload) without codec encoding.</summary>
+    /// <summary>Sends a raw PLAY frame (wire id + payload) without codec encoding.</summary>
+    /// <exception cref="Umpk.Protocol.Java.ProtocolViolationException">The connection is not in the play phase, where the peer would read the wire id from another packet table. Nothing was written.</exception>
     ValueTask SendFrameAsync(int wireId, ReadOnlyMemory<byte> payload, CancellationToken ct);
 }

@@ -58,6 +58,7 @@ public sealed class UmpkClient : IAsyncDisposable
     private readonly Func<Identifier, ReadOnlyMemory<byte>, bool> _dispatchConfigurationChannel;
     private readonly Action<DisconnectInfo> _recordDisconnect;
     private readonly Func<CancellationToken, ValueTask> _enterConfiguration;
+    private readonly Action _leavePlay;
     private readonly Func<bool, CancellationToken, ValueTask> _announceChatSession;
     private readonly Action _restartSignatureCache;
 
@@ -180,6 +181,7 @@ public sealed class UmpkClient : IAsyncDisposable
         _dispatchConfigurationChannel = _channels.DispatchConfiguration;
         _recordDisconnect = RecordDisconnect;
         _enterConfiguration = EnterConfigurationAsync;
+        _leavePlay = _channels.OnPlaySuspended;
         _announceChatSession = JoinChatSessionAsync;
         _restartSignatureCache = () => _chatSignatureCache = _chatSignatureCache is null ? null : new MessageSignatureCache();
 
@@ -813,6 +815,7 @@ public sealed class UmpkClient : IAsyncDisposable
             LegacyLastSeenCollector = _chatSigning?.LegacyCollector,
             SignatureCache = _chatSignatureCache,
             EnterConfiguration = _enterConfiguration,
+            LeavePlay = _leavePlay,
             AnnounceChatSession = announce,
             RestartSignatureCache = _restartSignatureCache,
         };
@@ -866,6 +869,8 @@ public sealed class UmpkClient : IAsyncDisposable
 
         if (Session is { } resumed)
             Session = resumed with { Phase = ProtocolPhase.Play };
+
+        _channels.OnPlayStarted(ct);
 
         await _eventBus.PublishAsync(new PhaseChanged(ProtocolPhase.Play)).ConfigureAwait(false);
     }

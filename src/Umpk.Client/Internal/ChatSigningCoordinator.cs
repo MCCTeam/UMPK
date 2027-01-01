@@ -119,6 +119,9 @@ internal sealed class ChatSigningCoordinator
     /// <remarks>True only on 1.19.3+ (protocol 761 and up), where <c>minecraft:chat_session_update</c> exists. Protocols 759 and 760 have no play-phase session-update packet; their only serverbound profile key is carried during login. The verified key is therefore fixed for the connection lifetime.</remarks>
     public bool CanAnnounceRotation => _era == ChatSignatureEra.V1_19_3;
 
+    /// <summary>Whether a join packet has reached this connection's signing state. The client starts no tick refresh before that.</summary>
+    public bool HasJoined => Volatile.Read(ref _joined);
+
     /// <summary>Applies one join packet to the signing state. The first join announces the session this coordinator was created with. A later join on the same connection is a proxy moving the player to another backend server, which knows nothing about the earlier session.</summary>
     /// <param name="announces">Whether this join announces a session at all. False leaves the player unsigned until the next join.</param>
     /// <param name="restartsSession">Whether a later join retires the announced session (1.19.4 and up). When false (1.19.3), only the last-seen tracker is replaced, and the session id and message index continue.</param>
@@ -135,7 +138,7 @@ internal sealed class ChatSigningCoordinator
         try
         {
             later = _joined;
-            _joined = true;
+            Volatile.Write(ref _joined, true);
             if (CanAnnounceRotation)
             {
                 Volatile.Write(ref _suspended, !announces);

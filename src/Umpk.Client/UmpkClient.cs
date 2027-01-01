@@ -953,7 +953,10 @@ public sealed class UmpkClient : IAsyncDisposable
         State.Server.ExpireStaleTickRate(TimeProvider.System.GetTimestamp(), TimeProvider.System);
 
         // Vanilla tick behavior checks the profile key for a due refresh once a tick. This call only STARTS a background fetch and is never awaited here: it returns synchronously, does no I/O on the loop, and changes no signing state. The fetched key is installed and announced on the chat send path instead, so the announcement can never be overtaken by a message that was signed with the outgoing key.
-        _ = _chatSigning?.BeginRefreshIfDue(ct);
+        //
+        // Only a joined client refreshes. A fetch started earlier would close the hourly throttle that the join's own key request uses, and the join would then have no key to announce. Vanilla has the same rule from 1.21.2, where the refresh needs a chat session and only a join creates one. Its earlier clients can refresh before the join, but their join request waits for the open one. The world dimension covers a server switch, and HasJoined covers a reconnect, where the state still holds the previous session's world.
+        if (State.WorldDimension is not null && _chatSigning is { HasJoined: true } signing)
+            _ = signing.BeginRefreshIfDue(ct);
 
         // Plugin pre-tick, physics idle tick, plugin post-tick. Position cadence. A snapshot, not a live enumeration: RemoveAsync (and the collection's own end-of-session teardown) can mutate the attached-host set from off this loop between ticks.
         foreach (PluginHost host in Plugins.SnapshotHosts())

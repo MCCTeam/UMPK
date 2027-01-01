@@ -4,12 +4,14 @@ using Umpk.Client.Events;
 using Umpk.Client.Internal;
 using Umpk.Client.Tests.Support;
 using Umpk.Data.Java;
+using Umpk.Hosting;
 using Umpk.Protocol.Java;
 using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Packets;
 using Umpk.Protocol.Java.Signing;
 using Umpk.Protocol.Java.Transport;
 using Umpk.TestKit.Server;
+using Umpk.TestKit.Time;
 using Xunit;
 
 namespace Umpk.Client.Tests;
@@ -135,6 +137,45 @@ public sealed class ChatSessionRejoinTests
         Assert.Equal(1, session.Provider.Calls);
     }
 
+    /// <summary>A client tick can run between the first play packet and the join packet. It must leave the hourly key request to the join: a request still open when the join arrives closes the throttle, and the join then has no key to announce.</summary>
+    /// <remarks>The provider never answers a request that comes from work queued before the join was sent, so the outcome does not depend on timing.</remarks>
+    [Theory]
+    [InlineData(761)]
+    [InlineData(763)]
+    [InlineData(764)]
+    [InlineData(776)]
+    [InlineData(777)]
+    public async Task TickBeforeTheFirstJoin_LeavesTheKeyRequestToTheJoin(int protocol)
+    {
+        await using RejoinSession session = await RejoinSession.StartAsync(protocol, manualTicks: true);
+        await session.TickAsync();
+
+        ServerboundChatSessionUpdatePacket announced = await session.JoinAsync(onlineMode: true);
+
+        await session.Client.Actions.Chat.SendChatAsync("hello", session.Token);
+        AssertSigned(session, await session.NextChatAsync(), announced, index: 0);
+        Assert.Equal(1, session.Provider.Calls);
+    }
+
+    /// <summary>The client state keeps the previous session's world after a disconnect, so a reconnect of the same client must wait for its own join too.</summary>
+    [Theory]
+    [InlineData(763)]
+    [InlineData(777)]
+    public async Task TickBeforeTheFirstJoinAfterAReconnect_LeavesTheKeyRequestToTheJoin(int protocol)
+    {
+        await using RejoinSession session = await RejoinSession.StartAsync(protocol, manualTicks: true);
+        ServerboundChatSessionUpdatePacket first = await session.JoinAsync(onlineMode: true);
+
+        await session.ReconnectAsync();
+        await session.TickAsync();
+        ServerboundChatSessionUpdatePacket second = await session.JoinAsync(onlineMode: true);
+
+        Assert.NotEqual(first.SessionId, second.SessionId);
+        await session.Client.Actions.Chat.SendChatAsync("hello again", session.Token);
+        AssertSigned(session, await session.NextChatAsync(), second, index: 0);
+        Assert.Equal(2, session.Provider.Calls);
+    }
+
     private static void AssertSigned(
         RejoinSession session, ServerboundSignedChatPacket chat, ServerboundChatSessionUpdatePacket announced, int index)
     {
@@ -150,19 +191,21 @@ public sealed class ChatSessionRejoinTests
     private sealed class RejoinSession : IAsyncDisposable
     {
         private readonly CancellationTokenSource _cts = new(Budget);
-        private readonly FakeJavaServer _server;
         private readonly JavaVersion _version;
+        private readonly TestTickSource? _ticks;
+        private readonly JoinMarkingScheduler? _scheduler;
+        private FakeJavaServer _server;
         private int _joins;
         private int _sentJoins;
 
-        private RejoinSession(JavaVersion version)
+        private RejoinSession(JavaVersion version, bool manualTicks)
         {
             _version = version;
             _server = FakeJavaServer.Create();
-            Client = new UmpkClientBuilder()
+            UmpkClientBuilder builder = new UmpkClientBuilder()
                 .UseVersion(version)
                 .UseProfile(new GameProfile(Player, "Tester"))
-                .UseConnectionFactory(new PipeConnectionFactory(_server.ClientPipe))
+                .UseConnectionFactory(new PipeConnectionFactory(() => _server.ClientPipe))
                 .UseStaticRegistries(JavaGameData.Registries(version.Version.Protocol))
                 .UseChatSigning(Provider)
                 .ConfigureOptions(options => options.ChatCooldown = TimeSpan.Zero)
@@ -170,8 +213,16 @@ public sealed class ChatSessionRejoinTests
                 {
                     features.Physics = false;
                     features.Pathfinding = false;
-                })
-                .Build();
+                });
+            if (manualTicks)
+            {
+                _ticks = new TestTickSource();
+                _scheduler = new JoinMarkingScheduler();
+                Provider.Unanswered = () => _scheduler.InWorkQueuedBeforeJoin;
+                builder.UseTickSource(_ticks).UseScheduler(_scheduler);
+            }
+
+            Client = builder.Build();
             Client.Events.Subscribe<JoinedGame>(_ => Interlocked.Increment(ref _joins));
         }
 
@@ -181,18 +232,47 @@ public sealed class ChatSessionRejoinTests
 
         public CancellationToken Token => _cts.Token;
 
-        public static async Task<RejoinSession> StartAsync(int protocol)
+        public static async Task<RejoinSession> StartAsync(int protocol, bool manualTicks = false)
         {
             Assert.True(JavaVersions.TryGetByProtocol(protocol, out JavaVersion version));
-            var session = new RejoinSession(version);
-            Task connect = session.Client.ConnectAsync(new ServerEndpoint("test", 25565), session.Token);
-            await session.DriveLoginAsync();
-            await connect.WaitAsync(Budget, session.Token);
+            var session = new RejoinSession(version, manualTicks);
+            await session.ConnectAsync();
             return session;
+        }
+
+        /// <summary>Ends the connection and connects the same client to a new server, up to the point before its first join packet.</summary>
+        public async Task ReconnectAsync()
+        {
+            await Client.DisconnectAsync(Token);
+            await _server.DisposeAsync();
+            _server = FakeJavaServer.Create();
+            await ConnectAsync();
+        }
+
+        /// <summary>Runs one client tick to its end. Needs a session with manual ticks.</summary>
+        public async Task TickAsync()
+        {
+            long before = await Client.InvokeAsync(client => client.State.SessionTick, Token);
+            _ticks!.Advance();
+            while (await Client.InvokeAsync(client => client.State.SessionTick, Token) == before)
+                await Task.Yield();
+        }
+
+        private async Task ConnectAsync()
+        {
+            if (_scheduler is not null)
+                _scheduler.JoinSent = false;
+
+            Task connect = Client.ConnectAsync(new ServerEndpoint("test", 25565), Token);
+            await DriveLoginAsync();
+            await connect.WaitAsync(Budget, Token);
         }
 
         public async Task SendJoinAsync(bool onlineMode)
         {
+            if (_scheduler is not null)
+                _scheduler.JoinSent = true;
+
             _sentJoins++;
             if (_version.Features.ConfigurationPhase)
                 await SendBuiltJoinAsync(onlineMode);
@@ -271,6 +351,9 @@ public sealed class ChatSessionRejoinTests
         public async ValueTask DisposeAsync()
         {
             await Client.DisposeAsync();
+            if (_scheduler is not null)
+                await _scheduler.DisposeAsync();
+
             await _server.DisposeAsync();
             _cts.Dispose();
         }
@@ -284,10 +367,16 @@ public sealed class ChatSessionRejoinTests
 
         public int Calls { get; private set; }
 
-        public ValueTask<PlayerCertificates?> GetCertificatesAsync(CancellationToken cancellationToken)
+        /// <summary>Asked once for each request. True leaves that request open until its caller cancels it.</summary>
+        public Func<bool> Unanswered { get; set; } = () => false;
+
+        public async ValueTask<PlayerCertificates?> GetCertificatesAsync(CancellationToken cancellationToken)
         {
             Calls++;
-            return ValueTask.FromResult<PlayerCertificates?>(Certificates);
+            if (Unanswered())
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+
+            return Certificates;
         }
 
         private static PlayerCertificates CreateCertificates()
@@ -300,9 +389,48 @@ public sealed class ChatSessionRejoinTests
         }
     }
 
-    private sealed class PipeConnectionFactory(IDuplexPipe pipe) : IConnectionFactory
+    /// <summary>The default session loop, which also marks the work that was queued before the join packet was sent. The mark follows the work into the background tasks it starts, so the provider can tell a tick's request from the join's own.</summary>
+    private sealed class JoinMarkingScheduler : ISessionScheduler
+    {
+        private readonly ChannelSessionScheduler _inner = new();
+        private readonly AsyncLocal<bool> _queuedBeforeJoin = new();
+        private volatile bool _joinSent;
+
+        public bool JoinSent
+        {
+            set => _joinSent = value;
+        }
+
+        public bool InWorkQueuedBeforeJoin => _queuedBeforeJoin.Value;
+
+        public bool IsCurrent => _inner.IsCurrent;
+
+        public void Post(Action work) => _inner.Post(work);
+
+        public Task InvokeAsync(Action work, CancellationToken cancellationToken) => _inner.InvokeAsync(work, cancellationToken);
+
+        public Task<TResult> InvokeAsync<TResult>(Func<TResult> work, CancellationToken cancellationToken) =>
+            _inner.InvokeAsync(work, cancellationToken);
+
+        public Task InvokeAsync(Func<ValueTask> work, CancellationToken cancellationToken)
+        {
+            bool beforeJoin = !_joinSent;
+            return _inner.InvokeAsync(async () =>
+            {
+                _queuedBeforeJoin.Value = beforeJoin;
+                await work();
+            }, cancellationToken);
+        }
+
+        public Task<TResult> InvokeAsync<TResult>(Func<ValueTask<TResult>> work, CancellationToken cancellationToken) =>
+            _inner.InvokeAsync(work, cancellationToken);
+
+        public ValueTask DisposeAsync() => _inner.DisposeAsync();
+    }
+
+    private sealed class PipeConnectionFactory(Func<IDuplexPipe> pipe) : IConnectionFactory
     {
         public ValueTask<IDuplexPipe> ConnectAsync(ServerEndpoint endpoint, CancellationToken ct)
-            => ValueTask.FromResult(pipe);
+            => ValueTask.FromResult(pipe());
     }
 }

@@ -2,6 +2,12 @@
 
 This file records notable changes to UMPK.
 
+## 0.10.0-beta.2 - 2027-01-01
+
+### Fixed
+
+- Announce the chat session on 1.19.3 and later when a server sends another play packet before the join packet. A key request that started too early could leave chat unsigned until a later message.
+
 ## 0.10.0-beta.1 - 2026-12-31
 
 ### Changed

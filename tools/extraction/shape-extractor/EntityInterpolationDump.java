@@ -69,7 +69,9 @@ public final class EntityInterpolationDump {
         Class<?> step = MiningDump.cls("net.minecraft.world.entity.PositionStep");
         Constructor<?> constructor = step.getConstructor(MiningDump.cls(VECTOR),int.class);
         List<Object> steps = Arrays.asList(constructor.newInstance(vector(x+1,y,z),1),constructor.newInstance(vector(x+1,y+1,z),0),constructor.newInstance(vector(x+3,y+2,z-2),2));
-        Object value = method(PATH,"stepped","java.util.List").invoke(null,steps);
+        // 26.4 adds the start-immediately flag.
+        Method withStart = optional(PATH,"stepped","java.util.List,boolean");
+        Object value = withStart != null ? withStart.invoke(null,steps,false) : method(PATH,"stepped","java.util.List").invoke(null,steps);
         method(ENTITY,"moveOrInterpolateTo",PATH + ",float,float").invoke(entity,value,queued ? -170.0F : 90.0F,30.0F);
     }
     static void tick(Object entity, Object interpolation) throws Exception {

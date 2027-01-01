@@ -31,13 +31,13 @@ MinecraftOfficial/
 
 ## Download and decompile
 
-Download every stable release from 1.8 through 26.3, including patches. Snapshots and prereleases are excluded.
+Download every stable release from 1.8 through 26.4.1, including patches. Snapshots and prereleases are excluded.
 
 ```bash
-bash tools/decompile.sh --all-releases --through 26.3 --side both --download-only --install-runtimes --accept-eula
-bash tools/decompile.sh --all-releases --through 26.3
+bash tools/decompile.sh --all-releases --through 26.4.1 --side both --download-only --install-runtimes --accept-eula
+bash tools/decompile.sh --all-releases --through 26.4.1
 bash tools/decompile.sh --version 1.21.11 --side client
-bash tools/decompile.sh --all-releases --through 26.3 --verify
+bash tools/decompile.sh --all-releases --through 26.4.1 --verify
 ```
 
 Use `--accept-eula` only after accepting the Minecraft EULA. Without that flag, provisioning preserves an existing acceptance and writes `eula=false` for a new seed.

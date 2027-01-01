@@ -157,15 +157,17 @@ def jar_sha256(jar_path: Path) -> str:
 
 
 def load_catalog(versions_path: Path) -> tuple[dict[int, str], dict[int, list[str]]]:
-    """protocol -> representative name (the LAST catalog entry for that protocol),
-    protocol -> every catalog name mapping to it, in catalog order."""
+    """dataset protocol -> representative name (the LAST catalog entry with that protocol),
+    dataset protocol -> every catalog name served by that dataset, in catalog order.
+    A protocol that shares another protocol's dataset joins its members, so the arity guard covers it, but never represents it."""
     catalog = json.loads(versions_path.read_text(encoding="utf-8"))["versions"]
     representative: dict[int, str] = {}
     members: dict[int, list[str]] = {}
     for entry in catalog:
-        protocol = entry["protocol"]
-        representative[protocol] = entry["name"]  # last write wins: catalog order
-        members.setdefault(protocol, []).append(entry["name"])
+        dataset = int(entry["dataset"])
+        if entry["protocol"] == dataset:
+            representative[dataset] = entry["name"]  # last write wins: catalog order
+        members.setdefault(dataset, []).append(entry["name"])
     return representative, members
 
 

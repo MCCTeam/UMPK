@@ -238,7 +238,7 @@ def main() -> int:
     choice.add_argument('--version')
     choice.add_argument('--all-releases', action='store_true')
     parser.add_argument('--from-version', default='1.8')
-    parser.add_argument('--through', default='26.3')
+    parser.add_argument('--through', default='26.4.1')
     parser.add_argument('--root', type=Path, default=default_root())
     parser.add_argument('--side', type=str.lower, choices=('server', 'client', 'both'), default='server')
     parser.add_argument('--download-only', action='store_true')

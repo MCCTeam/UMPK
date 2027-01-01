@@ -77,7 +77,12 @@ int stateId = client.State.World.GetBlockStateId(pos);
 LightLevels light = client.State.World.GetLight(pos);
 BlockEntityData? sign = client.State.World.GetBlockEntity(pos);
 ChunkColumn? column = client.State.World.GetColumn(new ChunkPos(0, 0));
+RegistryEntry<BiomeDefinition> biome = client.State.World.GetBiome(pos);
 ```
+
+`GetBiome` works on every supported protocol. `biome.Id` is the name the server uses, such as `minecraft:plains` or a datapack's own biome. From 1.16.2 the names come from the server. Before that the ids are fixed, so the names come from `JavaGameData.Registries`, which the client needs through `UseStaticRegistries`. Check `biome.IsDefault` first: it is true outside loaded chunks and when the id has no known name. The value carries the name only, not temperature or colors.
+
+From 1.15 the server stores one biome per 4x4x4 cell, and `GetBiome` returns the cell that holds the block. Vanilla also blurs the borders between cells when it picks a biome for a single block, so a block next to a border can differ from the F3 screen.
 
 Also on `World`: `LoadedColumns`, `Border`, `Dimension`, `TimeOfDay`, `WorldAge`, and `CopyRegion(min, max, includeBiomes)`, which takes a `RegionSnapshot` for planning or analysis without holding a reference to live chunks.
 
@@ -95,7 +100,7 @@ Skip the check and the client integrates gravity against a world with no terrain
 
 ### World events
 
-`ChunkLoaded` and `ChunkUnloaded` carry a `ChunkPos`. `BlockChanged` fires for single and multi-block updates. `ChunkBiomesUpdated` carries a count. `LightUpdated`, `WorldBorderChanged`, `TimeChanged`, `SpawnPositionChanged`, `DifficultyChanged` cover the rest of the level state, and `BlockEventOccurred`, `LevelEventOccurred`, `ExplosionOccurred`, `ParticleSpawned`, `SoundPlayed` and `SoundStopped` cover the effects.
+`ChunkLoaded` and `ChunkUnloaded` carry a `ChunkPos`. `BlockChanged` fires for single and multi-block updates. `ChunkBiomesUpdated` carries a count and fires after the new biomes are in `World`, for example after `/fillbiome`. `LightUpdated`, `WorldBorderChanged`, `TimeChanged`, `SpawnPositionChanged`, `DifficultyChanged` cover the rest of the level state, and `BlockEventOccurred`, `LevelEventOccurred`, `ExplosionOccurred`, `ParticleSpawned`, `SoundPlayed` and `SoundStopped` cover the effects.
 
 One detail from the chunk path that is easy to get wrong and expensive to get wrong: a chunk packet that is not ground-up carries only the sections its bitmask names. Installing it as a whole-column replacement deletes every section it omits. Vanilla's server sends exactly that frame when 64 distinct block changes land in one chunk in one tick, for a column the client already holds. UMPK merges those rather than replacing, and both shapes publish the same `ChunkLoaded`, so a subscriber cannot tell how the column was framed.
 

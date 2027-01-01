@@ -9,7 +9,7 @@ using Umpk.Protocol.Java.Codecs;
 namespace Umpk.Data.Java;
 
 /// <summary>Per-version built-in game data exposed to composition roots (the client, tooling, tests). The generated per-version descriptors carry a packed item-name table (VarInt count, then VarInt-length prefixed UTF-8 identifiers indexed by network id); this type parses it into a populated item <see cref="Registry{T}"/> so the item-stack codecs can resolve ids at runtime. It also parses the per-band collision-shape tables into an <see cref="IBlockShapeSource"/> (see <see cref="BlockShapes"/>), which is what gives physics and pathfinding real block geometry.</summary>
-/// <remarks>This is the runtime source of the static item registry that a session installs into the codec context at the config-to-play pause (see <c>JavaClientLogin</c> / <c>UmpkClientBuilder.UseStaticRegistries</c>). The dimension/biome registries stay empty here: the dynamic registries (biomes, dimension types) arrive as config-phase <c>registry_data</c> and are a separate concern. Item ids are index-based from 1.13 onward (protocol 393+); the pre-1.13 legacy item codec resolves a <c>(id&lt;&lt;16)|damage</c> composite key instead, which the positional name table cannot express, so those versions carry a second generated table (<c>LegacyItemDefs</c>) pairing each name with its composite key. Both eras populate the same item registry, keyed by whatever the era's wire id is.</remarks>
+/// <remarks>This is the runtime source of the static item registry that a session installs into the codec context at the config-to-play pause (see <c>JavaClientLogin</c> / <c>UmpkClientBuilder.UseStaticRegistries</c>). The dimension-type registry stays empty here, and so does the biome registry from 1.16.2 (751): the server sends both. Before that the biome ids are fixed and unsent, so they are built in (see <see cref="JavaBiomes"/>). Item ids are index-based from 1.13 onward (protocol 393+); the pre-1.13 legacy item codec resolves a <c>(id&lt;&lt;16)|damage</c> composite key instead, which the positional name table cannot express, so those versions carry a second generated table (<c>LegacyItemDefs</c>) pairing each name with its composite key. Both eras populate the same item registry, keyed by whatever the era's wire id is.</remarks>
 public static partial class JavaGameData
 {
     private static readonly ConcurrentDictionary<int, RegistryAccess> Cache = new();
@@ -100,7 +100,7 @@ public static partial class JavaGameData
             .Add(BuildEntityTypes(protocol))
             .Add(BuildMenuTypes(protocol))
             .Add(new RegistryBuilder<DimensionTypeDefinition>(RegistryIds.DimensionType).Build())
-            .Add(new RegistryBuilder<BiomeDefinition>(RegistryIds.Biome).Build())
+            .Add(JavaBiomes.Build(protocol))
             .Add(BuildEnchantments(protocol))
             .Add(BuildMobEffects(protocol))
             // minecraft:attribute joins registry identity with the DefaultValue/MinValue/MaxValue that AttributeInstance consumes. Empty on 47-578, which carry no attribute registry and do not need one (their update_attributes names attributes by string). See BuildAttributes.

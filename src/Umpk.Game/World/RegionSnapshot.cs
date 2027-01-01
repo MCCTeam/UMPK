@@ -17,9 +17,9 @@ public sealed class RegionSnapshot
         PalettedSnapshot.Single(ChunkSection.BiomeCells, 0));
 
     private readonly SectionSnapshot?[] _sections;
+    private readonly ColumnBiomes?[]? _columnBiomes;
     private readonly World? _world;
     private readonly IBlockDataSource _blockData;
-    private readonly bool _hasBiomes;
     private readonly int _worldMinY;
     private readonly int _sectionXMin;
     private readonly int _sectionZMin;
@@ -34,7 +34,6 @@ public sealed class RegionSnapshot
         SizeY = sizeY;
         SizeZ = sizeZ;
         _blockData = world.BlockData;
-        _hasBiomes = includeBiomes;
         _worldMinY = world.Dimension.MinY;
 
         _sectionXMin = min.X >> 4;
@@ -45,6 +44,17 @@ public sealed class RegionSnapshot
         int sectionYCount = ((min.Y + sizeY - 1 - _worldMinY) >> 4) - _sectionYMin + 1;
 
         _sections = new SectionSnapshot?[_sectionXCount * _sectionZCount * sectionYCount];
+
+        if (includeBiomes)
+        {
+            // Only a reference per column, so a demand-faulted region takes these up front too.
+            _columnBiomes = new ColumnBiomes?[_sectionXCount * _sectionZCount];
+            for (int cz = 0; cz < _sectionZCount; cz++)
+                for (int cx = 0; cx < _sectionXCount; cx++)
+                    _columnBiomes[(cz * _sectionXCount) + cx] =
+                        world.GetColumn(new ChunkPos(cx + _sectionXMin, cz + _sectionZMin))?.Biomes;
+
+        }
 
         if (demandFaulted)
         {
@@ -82,7 +92,7 @@ public sealed class RegionSnapshot
     public bool IsDemandFaulted => _world is not null;
 
     /// <summary>True when biome ids were captured.</summary>
-    public bool HasBiomes => _hasBiomes;
+    public bool HasBiomes => _columnBiomes is not null;
 
     /// <summary>True when a world position falls inside the captured box.</summary>
     public bool Contains(BlockPos pos) =>
@@ -105,8 +115,12 @@ public sealed class RegionSnapshot
     /// <summary>The raw biome id at a world position; 0 outside the box or when biomes were not captured.</summary>
     public int GetBiomeId(BlockPos pos)
     {
-        if (!_hasBiomes || !Contains(pos))
+        if (_columnBiomes is null || !Contains(pos))
             return 0;
+
+        int column = (((pos.Z >> 4) - _sectionZMin) * _sectionXCount) + (pos.X >> 4) - _sectionXMin;
+        if (_columnBiomes[column] is { } biomes)
+            return biomes.GetBiomeId(pos.X & 15, pos.Y - _worldMinY, pos.Z & 15);
 
         return SectionAt(pos).GetBiomeId((pos.X & 15) >> 2, (pos.Y & 15) >> 2, (pos.Z & 15) >> 2);
     }

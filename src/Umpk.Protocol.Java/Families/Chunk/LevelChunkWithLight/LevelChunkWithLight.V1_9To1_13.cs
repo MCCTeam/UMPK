@@ -8,7 +8,7 @@ namespace Umpk.Protocol.Java.Codecs;
 /// <summary>The 1.13-1.13.2 (protocols 393-404) level-chunk codec. 1.13 predates the 1.14 chunk rework: the packet has no heightmaps (added at 1.14), each section carries block light + sky light inline (there is no separate update_light packet), and the chunk-level biome array is an <c>int[256]</c> at the tail of the buffer. The header carries int x, int z, bool groundUp, a VarInt bitmask, a VarInt-prefixed section buffer, and a block-entity NBT list. The section boundaries depend on dimension-specific sky-light presence, so the buffer and block-entity list are preserved verbatim after the header; the structural re-encode reproduces the frame byte-for-byte.</summary>
 public static partial class ChunkCodecs
 {
-    // Builds a populated ChunkColumn from the pre-1.13 section buffer, or false on a structural surprise. Read the sections named by the bitmask (bits-per- block, palette, packed long array with the pre-1.16 straddling bit rule), skipping each section's inline block-light (+ sky-light) nibble arrays, and ignore whatever trailing bytes follow the last decoded section (biomes / server padding / block-entity NBT are not needed for the block grid, and the verbatim RawBody already drives byte-exact relay).
+    // Builds a populated ChunkColumn from the pre-1.13 section buffer, or false on a structural surprise. Read the sections named by the bitmask (bits-per- block, palette, packed long array with the pre-1.16 straddling bit rule), skipping each section's inline block-light (+ sky-light) nibble arrays, then read the biome array a full chunk carries after the last section's light. Any server padding after that is ignored, and the verbatim RawBody already drives byte-exact relay.
     private static bool TryBuildPre1_13Column(Pre1_13ChunkWireBody wire, bool flatState, out ChunkColumn column)
     {
         // Sky-light presence is dimension-dependent and not on the wire here; overworld (present) is the common case and lets a wrong hypothesis self-correct: a bad light skip mis-aligns the next section header and the plausibility guards in ReadPre1_13Section reject it, so the no-sky-light pass is retried. Single-section columns decode identically under either hypothesis.
@@ -34,9 +34,6 @@ public static partial class ChunkCodecs
             // Section count = highest present section index + 1 (32 - leading-zeros of the 16-bit mask).
             int mask = wire.AvailableSections & 0xFFFF;
             int sectionCount = 32 - System.Numerics.BitOperations.LeadingZeroCount((uint)mask);
-            if (sectionCount <= 0)
-                return false;
-
             var work = ChunkColumnFactory.Create(wire.X, wire.Z, sectionCount);
             int lightBytes = hasSkyLight ? 4096 : 2048;
             int lastSection = sectionCount - 1;
@@ -49,7 +46,7 @@ public static partial class ChunkCodecs
                 if (states is null)
                     return false;
 
-                // Skip this section's light so the next section header aligns. The final section needs no skip (trailing biomes/padding are ignored); guard the skip against a short remainder.
+                // Skip this section's light so the next section header aligns. The final section's light is measured with the biomes below; guard the skip against a short remainder.
                 if (sy != lastSection)
                 {
                     if (body.Remaining < lightBytes)
@@ -70,6 +67,9 @@ public static partial class ChunkCodecs
                 work.SetSection(sy, section);
             }
 
+            if (wire.FullChunk)
+                work.SetBiomes(ReadBiomesAfterLastSection(data, body.ReadRemaining(), System.Numerics.BitOperations.PopCount((uint)mask), hasSkyLight, flatState));
+
             column = work;
             return true;
         }
@@ -77,6 +77,28 @@ public static partial class ChunkCodecs
         {
             return false;
         }
+    }
+
+    // Finds the biomes behind the last section's light. With two or more sections the sky-light hypothesis has already been proved by the section headers lining up. A single section fits both hypotheses, so what follows its blocks has to decide.
+    private static ColumnBiomes? ReadBiomesAfterLastSection(
+        ReadOnlySpan<byte> sections, ReadOnlySpan<byte> lightAndBiomes, int presentSections, bool hasSkyLight, bool intIds)
+    {
+        int light = 0;
+        if (presentSections > 0)
+        {
+            bool skyLight = hasSkyLight && lightAndBiomes.Length >= SectionLightBytes * 2;
+            if (skyLight && presentSections == 1)
+            {
+                // 1.9 (fixed in 1.9.1) sizes a section as 4096 longs instead of the 64 per bit it writes, and sends the surplus after the biomes as zeros. That surplus is longer than a light array, so without this check it would pass for sky light.
+                int bitsPerBlock = sections[0] == 0 ? 4 : sections[0];
+                int surplus = (SectionCellCount - (bitsPerBlock * 64)) * sizeof(long);
+                skyLight = lightAndBiomes.Length != SectionLightBytes + BlockColumnBiomeBytes(intIds) + surplus;
+            }
+
+            light = skyLight ? SectionLightBytes * 2 : SectionLightBytes;
+        }
+
+        return lightAndBiomes.Length < light ? null : ReadBlockColumnBiomes(lightAndBiomes[light..], intIds);
     }
 
     // Reads one pre-1.13 section's block-state portion (bits-per-block u8, palette, packed long array) and unpacks it to 4096 block-state ids using the pre-1.16 straddling bit layout (values may span a long boundary). Returns null on a structural surprise.

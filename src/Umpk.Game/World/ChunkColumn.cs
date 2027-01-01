@@ -18,6 +18,7 @@ public sealed class ChunkColumn
 
     // Heightmaps are optional per-column data (motion-blocking surface); stored as delivered.
     private int[]? _motionBlockingHeightmap;
+    private ColumnBiomes? _biomes;
 
     private readonly int _blockStateCount;
 
@@ -111,6 +112,32 @@ public sealed class ChunkColumn
         return section is null ? LightLevels.Dark : section.GetLight(worldX & 15, worldY & 15, worldZ & 15);
     }
 
+    /// <summary>The chunk-level biome array of a column from before 1.18, or null when the sections carry the biomes.</summary>
+    public ColumnBiomes? Biomes => Volatile.Read(ref _biomes);
+
+    /// <summary>Installs (or clears) the chunk-level biome array. Session-loop only.</summary>
+    public void SetBiomes(ColumnBiomes? biomes) => Volatile.Write(ref _biomes, biomes);
+
+    /// <summary>Reads the raw biome id at world coordinates within this column. Returns false outside the column's height, and for an absent section when the column has no chunk-level array.</summary>
+    public bool TryGetBiomeId(int worldX, int worldY, int worldZ, out int biomeId)
+    {
+        biomeId = 0;
+        if (worldY < MinY || worldY >= MaxY)
+            return false;
+
+        if (Biomes is { } biomes)
+        {
+            biomeId = biomes.GetBiomeId(worldX & 15, worldY - MinY, worldZ & 15);
+            return true;
+        }
+
+        if (GetSectionForY(worldY) is not { } section)
+            return false;
+
+        biomeId = section.GetBiomeId((worldX & 15) >> 2, (worldY & 15) >> 2, (worldZ & 15) >> 2);
+        return true;
+    }
+
     /// <summary>The block-entity at a world position, or null.</summary>
     public BlockEntityData? GetBlockEntity(BlockPos pos) =>
         _blockEntities.TryGetValue(pos, out BlockEntityData? data) ? data : null;
@@ -148,6 +175,7 @@ public sealed class ChunkColumn
             rebound._blockEntities[data.Position] = data;
 
         rebound._motionBlockingHeightmap = Volatile.Read(ref _motionBlockingHeightmap);
+        rebound._biomes = Volatile.Read(ref _biomes);
         return rebound;
     }
 

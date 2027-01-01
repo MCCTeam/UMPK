@@ -140,6 +140,16 @@ public sealed class ChunkSection
 
     }
 
+    /// <summary>Installs decoded direct biomes (packed raw ids, no palette), the form a server picks when a section holds more than eight biomes. Session-loop only.</summary>
+    public void SetDirectBiomes(int bitsPerEntry, long[] packedData)
+    {
+        ArgumentNullException.ThrowIfNull(packedData);
+        var decoded = new BitStorage(bitsPerEntry, BiomeCells, packedData);
+        for (int i = 0; i < BiomeCells; i++)
+            _biomes.Set(i, decoded.Get(i));
+
+    }
+
     /// <summary>Copies this section's block and biome cells into an immutable snapshot (region capture).</summary>
     public SectionSnapshot Capture() => new(_blocks.Capture(), _biomes.Capture());
 

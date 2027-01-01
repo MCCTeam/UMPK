@@ -29,7 +29,7 @@ internal static class WorldFactory
         {
             Registry<BlockDefinition> blocks = state.Registries?.Blocks ?? EmptyBlocks();
             var blockData = new RegistryBlockDataSource(blocks, isLegacy: protocol < 393);
-            world = new World(dimension, blockData, EmptyBiomes());
+            world = new World(dimension, blockData, state.Registries?.Biomes ?? EmptyBiomes());
         }
         state.InstallWorld(name, world);
         return true;
@@ -87,10 +87,9 @@ internal static class WorldFactory
         return Bind(DimensionTypes.FallbackFor(setup.DimensionName, protocol), worldName);
     }
 
+    /// <summary>The registry of a world whose biome names are unknown. It names nothing, so a lookup reports an unbound entry instead of a made-up plains.</summary>
     public static Registry<BiomeDefinition> EmptyBiomes()
-        => new RegistryBuilder<BiomeDefinition>(RegistryIds.Biome)
-            .Add(0, Identifier.Minecraft("plains"), new BiomeDefinition())
-            .Build();
+        => new RegistryBuilder<BiomeDefinition>(RegistryIds.Biome).Build();
 
     public static Registry<BlockDefinition> EmptyBlocks()
         => new RegistryBuilder<BlockDefinition>(RegistryIds.Block)

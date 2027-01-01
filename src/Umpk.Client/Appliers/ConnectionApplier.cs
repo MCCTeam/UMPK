@@ -88,7 +88,7 @@ internal sealed class ConnectionApplier : IApplier
                 context.State.RegistryTags.ApplyPlay(tags.Registries, context.Version.Version.Protocol);
                 return true;
 
-            // The typed dimension/chat/enchantment registries keep their existing owners. The internal777 tool owner also verifies the effective dynamic default definitions; every registry frame tells both phase owners that native dynamic contents are being rebuilt.
+            // The typed dimension/chat/enchantment/biome registries keep their existing owners. The internal777 tool owner also verifies the effective dynamic default definitions; every registry frame tells both phase owners that native dynamic contents are being rebuilt.
             case ClientboundConfigRegistryDataPacket registry:
                 context.State.RegistryTags.RecordConfigurationContents();
                 context.State.ToolTransformers.RecordContents(registry);
@@ -105,14 +105,18 @@ internal sealed class ConnectionApplier : IApplier
                 else if (registry.Registry == RegistryIds.Enchantment)
                     InstallServerRegistry(Enchantments.FromPackedEntries(registry.Entries), context, required: true);
 
+                else if (registry.Registry == RegistryIds.Biome)
+                    InstallServerRegistry(Biomes.FromPackedEntries(registry.Entries), context);
+
                 return true;
 
-            // 1.20.2/1.20.4 (764/765) send the same identifier as ONE NBT blob covering every registry (the combined registry payload) rather than a packet per registry; 1.20.5 split it. Both carry the dimension types and the chat types, and both are needed, or the band between the JoinGame blob and the packed entries would silently keep guessing bounds from the world's name and composing every chat line with the default decoration.
+            // 1.20.2/1.20.4 (764/765) send the same identifier as ONE NBT blob covering every registry (the combined registry payload) rather than a packet per registry; 1.20.5 split it. Both carry the dimension types, the chat types and the biomes, and all are needed, or the band between the JoinGame blob and the packed entries would silently keep guessing bounds from the world's name, composing every chat line with the default decoration and leaving every biome unnamed.
             case ClientboundConfigRegistryBlobPacket blob:
                 InstallServerRegistry(
                     DimensionTypes.FromJoinGameRegistry(blob.Registries, context.Version.Version.Protocol), context);
                 InstallServerRegistry(
                     ChatTypes.FromJoinGameRegistry(blob.Registries, context.Version.Features.ComponentEra), context);
+                InstallServerRegistry(Biomes.FromJoinGameRegistry(blob.Registries), context);
                 return true;
 
             case ClientboundServerDataPacket data:
@@ -285,11 +289,12 @@ internal sealed class ConnectionApplier : IApplier
 
     private static async ValueTask ApplyJoinAsync(ClientboundLoginPacket join, ApplierContext context, CancellationToken ct)
     {
-        // 735-763 ship the whole registry set inside this packet and nowhere else, so it has to be taken here, BEFORE the world is built from it. The chat types ride in the same blob from 759 (1.19, where chat decoration became the client's job) and are taken with it.
+        // 735-763 ship the whole registry set inside this packet and nowhere else, so it has to be taken here, BEFORE the world is built from it. The chat types ride in the same blob from 759 (1.19, where chat decoration became the client's job) and the biomes from 751 (1.16.2), so both are taken with it.
         InstallServerRegistry(
             DimensionTypes.FromJoinGameRegistry(join.JoinGameRegistry, context.Version.Version.Protocol), context);
         InstallServerRegistry(
             ChatTypes.FromJoinGameRegistry(join.JoinGameRegistry, context.Version.Features.ComponentEra), context);
+        InstallServerRegistry(Biomes.FromJoinGameRegistry(join.JoinGameRegistry), context);
 
         context.WorldSetup(new CommonWorldSetup(join.SpawnInfo.Dimension, join.SpawnInfo.DimensionTypeId)
         {

@@ -2059,6 +2059,7 @@ Umpk.Game.World.BlockHitResult.Face.get -> Umpk.Geometry.Direction
 Umpk.Game.World.BlockHitResult.Hit.get -> bool
 Umpk.Game.World.BlockHitResult.Point.get -> Umpk.Geometry.Vec3d
 Umpk.Game.World.ChunkColumn
+Umpk.Game.World.ChunkColumn.Biomes.get -> Umpk.Game.World.ColumnBiomes?
 Umpk.Game.World.ChunkColumn.BlockEntities.get -> System.Collections.Generic.IReadOnlyCollection<Umpk.Game.World.BlockEntityData!>!
 Umpk.Game.World.ChunkColumn.ChunkColumn(Umpk.Geometry.ChunkPos position, Umpk.Game.World.DimensionState! dimension, int blockStateCount = 0) -> void
 Umpk.Game.World.ChunkColumn.Dimension.get -> Umpk.Game.World.DimensionState!
@@ -2074,10 +2075,12 @@ Umpk.Game.World.ChunkColumn.MotionBlockingHeightmap.get -> System.Collections.Ge
 Umpk.Game.World.ChunkColumn.Position.get -> Umpk.Geometry.ChunkPos
 Umpk.Game.World.ChunkColumn.RemoveBlockEntity(Umpk.Geometry.BlockPos pos) -> bool
 Umpk.Game.World.ChunkColumn.SectionCount.get -> int
+Umpk.Game.World.ChunkColumn.SetBiomes(Umpk.Game.World.ColumnBiomes? biomes) -> void
 Umpk.Game.World.ChunkColumn.SetBlockEntity(Umpk.Game.World.BlockEntityData! data) -> void
 Umpk.Game.World.ChunkColumn.SetBlockStateId(int worldX, int worldY, int worldZ, int stateId) -> void
 Umpk.Game.World.ChunkColumn.SetMotionBlockingHeightmap(int[]? heightmap) -> void
 Umpk.Game.World.ChunkColumn.SetSection(int sectionIndex, Umpk.Game.World.ChunkSection? section) -> void
+Umpk.Game.World.ChunkColumn.TryGetBiomeId(int worldX, int worldY, int worldZ, out int biomeId) -> bool
 Umpk.Game.World.ChunkSection
 Umpk.Game.World.ChunkSection.BlockLight.get -> Umpk.Game.World.NibbleArray?
 Umpk.Game.World.ChunkSection.Capture() -> Umpk.Game.World.SectionSnapshot!
@@ -2087,10 +2090,13 @@ Umpk.Game.World.ChunkSection.GetLight(int x, int y, int z) -> Umpk.Game.World.Li
 Umpk.Game.World.ChunkSection.SetBiomeId(int x, int y, int z, int biomeId) -> void
 Umpk.Game.World.ChunkSection.SetBlockLight(Umpk.Game.World.NibbleArray? light) -> void
 Umpk.Game.World.ChunkSection.SetBlockStateId(int x, int y, int z, int stateId) -> void
+Umpk.Game.World.ChunkSection.SetDirectBiomes(int bitsPerEntry, long[]! packedData) -> void
 Umpk.Game.World.ChunkSection.SetIndirectBiomes(int[]! palette, int bitsPerEntry, long[]! packedData) -> void
 Umpk.Game.World.ChunkSection.SetSingleValueBiomes(int biomeId) -> void
 Umpk.Game.World.ChunkSection.SetSkyLight(Umpk.Game.World.NibbleArray? light) -> void
 Umpk.Game.World.ChunkSection.SkyLight.get -> Umpk.Game.World.NibbleArray?
+Umpk.Game.World.ColumnBiomes
+Umpk.Game.World.ColumnBiomes.GetBiomeId(int x, int heightAboveFloor, int z) -> int
 Umpk.Game.World.DimensionState
 Umpk.Game.World.DimensionState.DimensionName.get -> Umpk.Identifier
 Umpk.Game.World.DimensionState.DimensionState(Umpk.Game.Registries.RegistryEntry<Umpk.Game.Registries.DimensionTypeDefinition!> type, Umpk.Identifier dimensionName) -> void
@@ -3124,6 +3130,8 @@ static Umpk.Game.World.ChunkSection.Filled(int blockStateId, int biomeId = 0, in
 static Umpk.Game.World.ChunkSection.FromDirectBlocks(int directBits, long[]! packedData) -> Umpk.Game.World.ChunkSection!
 static Umpk.Game.World.ChunkSection.FromIndirectBlocks(int[]! palette, int bitsPerEntry, long[]! packedData, int blockStateCount = 0) -> Umpk.Game.World.ChunkSection!
 static Umpk.Game.World.ChunkSection.FromSingleValueBlocks(int blockStateId, int blockStateCount = 0) -> Umpk.Game.World.ChunkSection!
+static Umpk.Game.World.ColumnBiomes.FromBlockColumns(System.ReadOnlySpan<int> ids) -> Umpk.Game.World.ColumnBiomes!
+static Umpk.Game.World.ColumnBiomes.FromCells(System.ReadOnlySpan<int> ids) -> Umpk.Game.World.ColumnBiomes!
 static Umpk.Game.World.EntityHitResult.FromHit(int candidateIndex, Umpk.Geometry.Vec3d point, double distance) -> Umpk.Game.World.EntityHitResult
 static Umpk.Game.World.EntityHitResult.operator !=(Umpk.Game.World.EntityHitResult left, Umpk.Game.World.EntityHitResult right) -> bool
 static Umpk.Game.World.EntityHitResult.operator ==(Umpk.Game.World.EntityHitResult left, Umpk.Game.World.EntityHitResult right) -> bool
@@ -3301,8 +3309,13 @@ Umpk.Game.Blocks.BlockCollisionGrid.CanonicalFullBlock.get -> bool
 Umpk.Game.Registries.IBlockCollisionGridSource
 Umpk.Game.Registries.IBlockCollisionGridSource.GetCollisionGrid(Umpk.Game.Blocks.BlockState state) -> Umpk.Game.Blocks.BlockCollisionGrid?
 static Umpk.Game.Blocks.BlockCollisionGrid.CreateWithHorizontalOffset(System.ReadOnlySpan<double> xCoordinates, System.ReadOnlySpan<double> yCoordinates, System.ReadOnlySpan<double> zCoordinates, System.ReadOnlySpan<int> occupiedCells, System.ReadOnlySpan<Umpk.Geometry.Aabb> boxes, double maxHorizontalOffset) -> Umpk.Game.Blocks.BlockCollisionGrid!
+static Umpk.Game.Entities.VillagerDataNames.ProfessionName(int id) -> Umpk.Identifier?
+static Umpk.Game.Entities.VillagerDataNames.TypeName(int id) -> Umpk.Identifier?
 Umpk.Game.Blocks.BlockCollisionGrid.MaxHorizontalOffset.get -> double
 Umpk.Game.Blocks.BlockCollisionGrid.OffsetAt(Umpk.Geometry.BlockPos position) -> Umpk.Geometry.Vec3d
+Umpk.Game.Entities.Entity.VillagerData.get -> Umpk.Game.Entities.VillagerData?
+Umpk.Game.Entities.Entity.VillagerData.set -> void
+Umpk.Game.Entities.VillagerDataNames
 Umpk.Game.Registries.BlockReplacementInfo
 Umpk.Game.Registries.BlockReplacementInfo.BlockReplacementInfo() -> void
 Umpk.Game.Registries.BlockReplacementInfo.BlockReplacementInfo(bool ReplacesClickedBlock, bool AllowsPlacement) -> void

@@ -151,7 +151,7 @@ internal sealed class WorldApplier : IApplier
                 return true;
 
             case ClientboundChunksBiomesPacket biomes:
-                // own the chunks-biomes packet and surface it. Per-section biome-buffer application is deferred (no column-level apply helper exists; biomes arrive with the chunk on join).
+                ChunkBiomeUpdates.Apply(biomes, world, context.Version.Version.Protocol);
                 await context.PublishAsync(new ChunkBiomesUpdated(biomes.Chunks.Count)).ConfigureAwait(false);
                 return true;
 

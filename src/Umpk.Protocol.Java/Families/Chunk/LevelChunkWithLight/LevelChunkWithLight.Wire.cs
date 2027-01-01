@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Buffers.Binary;
 using Umpk.Game.Registries;
 using Umpk.Game.World;
 using Umpk.Geometry;
@@ -47,6 +48,12 @@ public static partial class ChunkCodecs
 
     // 1.15 chunk-level biomes: ChunkBiomeContainer is a fixed 1024 ints (BIOMES_SIZE) = 4096 bytes, present only on full chunks.
     private const int Biomes1_15ByteLength = 1024 * 4;
+
+    // One light array of a section: half a byte per block.
+    private const int SectionLightBytes = SectionCellCount / 2;
+
+    // Through 1.14.4 a full chunk carries one biome id per block column instead.
+    private const int BlockColumnBiomeCount = 16 * 16;
 
     /// <summary>Pre-1.18 chunk codec for protocols 477-498 (1.14-1.14.4): biomes ride in the buffer.</summary>
     public static readonly PacketCodec<ClientboundLevelChunkPacket> V1_14 = MakePre118(biomesBeforeBuffer: false);
@@ -112,6 +119,12 @@ public static partial class ChunkCodecs
                 work.SetSection(sy, section);
             }
 
+            // 1.14 appends 256 per-block ids to the section buffer and 1.15 sends 1024 cell ids ahead of it. The wire body already split them apart.
+            if (wire.FullChunk)
+                work.SetBiomes(wire.SeparateBiomes.Length > 0
+                    ? ReadCellBiomes(wire.SeparateBiomes)
+                    : ReadBlockColumnBiomes(wire.BiomesAndPadding, intIds: true));
+
             column = work;
             return true;
         }
@@ -119,6 +132,40 @@ public static partial class ChunkCodecs
         {
             return false;
         }
+    }
+
+    // The per-block biome array of a full chunk through 1.14.4: 256 ids, one byte each before 1.13 and one int each from it. A buffer too short to hold them leaves the biomes unknown and keeps the blocks.
+    private static ColumnBiomes? ReadBlockColumnBiomes(ReadOnlySpan<byte> data, bool intIds)
+    {
+        if (data.Length < BlockColumnBiomeBytes(intIds))
+            return null;
+
+        Span<int> ids = stackalloc int[BlockColumnBiomeCount];
+        for (int i = 0; i < ids.Length; i++)
+            ids[i] = intIds ? BinaryPrimitives.ReadInt32BigEndian(data[(i * 4)..]) : data[i];
+
+        return ColumnBiomes.FromBlockColumns(ids);
+    }
+
+    private static int BlockColumnBiomeBytes(bool intIds) => intIds ? BlockColumnBiomeCount * 4 : BlockColumnBiomeCount;
+
+    // 1.8 puts the light of every section between the blocks and the biomes, and nothing on the wire says whether the dimension has sky light. What is left after the blocks does: both light arrays or only the block light.
+    private static ColumnBiomes? ReadBiomesAfterAllLight(ReadOnlySpan<byte> lightAndBiomes, int litSections)
+    {
+        int blockLight = litSections * SectionLightBytes;
+        int bothLights = blockLight * 2;
+        int light = lightAndBiomes.Length >= bothLights ? bothLights : blockLight;
+        return lightAndBiomes.Length < light ? null : ReadBlockColumnBiomes(lightAndBiomes[light..], intIds: false);
+    }
+
+    // The fixed 1.15-1.16.1 cell array: 1024 ints.
+    private static ColumnBiomes ReadCellBiomes(ReadOnlySpan<byte> data)
+    {
+        int[] ids = new int[data.Length / 4];
+        for (int i = 0; i < ids.Length; i++)
+            ids[i] = BinaryPrimitives.ReadInt32BigEndian(data[(i * 4)..]);
+
+        return ColumnBiomes.FromCells(ids);
     }
 
     // Unpacks a pre-1.16 (straddling) block paletted container to 4096 raw block-state ids in YZX order. Values are packed contiguously and may span a long boundary (1.14.4/1.15.2 BitStorage). A single- value container fills with its one id; a direct container's packed values are raw ids; an indirect container maps packed indices through the palette.
@@ -275,7 +322,7 @@ public static partial class ChunkCodecs
         return new BitmaskChunkWireBody(x, z, fullChunk, forgetOldData, maskVarInt, maskBitset, heightmaps, tail);
     }
 
-    // Builds a populated ChunkColumn for 1.16-1.17.1 by parsing the opaque section buffer out of the verbatim Tail: [chunk-level biomes][VarInt bufferLen][section buffer][block-entity list]. The biome encoding is version-specific (1.16/1.16.1: fixed int[1024]; 1.16.2-1.17.1: VarInt array), gated by full-chunk presence, and must be skipped exactly to reach the buffer. Sections are the 1.16+ padded (non-straddling) paletted containers: short non-empty count, then one block container (biomes are chunk-level, no per-section biome container). Returns false on any structural surprise.
+    // Builds a populated ChunkColumn for 1.16-1.17.1 by parsing the opaque section buffer out of the verbatim Tail: [chunk-level biomes][VarInt bufferLen][section buffer][block-entity list]. The biome encoding is version-specific (1.16/1.16.1: fixed int[1024]; 1.16.2-1.17.1: VarInt array), gated by full-chunk presence, and must be consumed exactly to reach the buffer. Sections are the 1.16+ padded (non-straddling) paletted containers: short non-empty count, then one block container (biomes are chunk-level, no per-section biome container). Returns false on any structural surprise.
     private static bool TryBuildBitmaskColumn(BitmaskChunkWireBody wire, ChunkBitmaskWire era, out ChunkColumn column)
     {
         column = null!;
@@ -283,16 +330,17 @@ public static partial class ChunkCodecs
         {
             var r = new PacketReader(wire.Tail);
 
-            // skip the chunk-level biomes 1.16/1.16.1 (forgetOldData present): ChunkBiomeContainer = fixed 1024 ints, only on a full chunk. 1.16.2-1.16.5: VarInt array, only on a full chunk. 1.17/1.17.1 (no full-chunk flag): VarInt array, always present.
+            // the chunk-level biomes. 1.16/1.16.1 (forgetOldData present): ChunkBiomeContainer = fixed 1024 ints, only on a full chunk. 1.16.2-1.16.5: VarInt array, only on a full chunk. 1.17/1.17.1 (no full-chunk flag): VarInt array, always present.
             bool fullChunk = wire.FullChunk ?? true;
             bool biomesPresent = !era.HasFullChunk || fullChunk;
+            ColumnBiomes? biomes = null;
             if (biomesPresent)
                 if (era.HasForgetOldData)
                 {
                     if (r.Remaining < Biomes1_15ByteLength)
                         return false;
 
-                    _ = r.ReadBytes(Biomes1_15ByteLength);
+                    biomes = ReadCellBiomes(r.ReadBytes(Biomes1_15ByteLength));
                 }
                 else
                 {
@@ -300,8 +348,13 @@ public static partial class ChunkCodecs
                     if (biomeCount < 0 || biomeCount > r.Remaining)
                         return false;
 
-                    for (int i = 0; i < biomeCount; i++)
-                        _ = r.ReadVarInt();
+                    int[] ids = new int[biomeCount];
+                    for (int i = 0; i < ids.Length; i++)
+                        ids[i] = r.ReadVarInt();
+
+                    // A partial layer has no defined meaning, so it leaves the biomes unknown and keeps the blocks.
+                    if (ids.Length > 0 && ids.Length % (ChunkSection.BiomeSize * ChunkSection.BiomeSize) == 0)
+                        biomes = ColumnBiomes.FromCells(ids);
 
                 }
 
@@ -315,11 +368,11 @@ public static partial class ChunkCodecs
 
             // present sections (ascending) from the VarInt mask (1.16-1.16.5) or BitSet (1.17+)
             List<int> presentSections = PresentSections(wire);
-            if (presentSections.Count == 0)
-                return false;
 
-            int highest = presentSections[^1] + 1;
-            var work = ChunkColumnFactory.Create(wire.X, wire.Z, Math.Max(16, highest));
+            // A full chunk of air names no section and still states its biomes.
+            int sectionCount = presentSections.Count == 0 ? 0 : Math.Max(16, presentSections[^1] + 1);
+            var work = ChunkColumnFactory.Create(wire.X, wire.Z, sectionCount);
+            work.SetBiomes(biomes);
             foreach (int sy in presentSections)
             {
                 if (body.Remaining < ChunkSectionLayout.V1_14.MinSectionBytes)
@@ -671,9 +724,38 @@ public static partial class ChunkCodecs
         ChunkPalettedContainerWire blocks =
             ReadPalettedContainer(ref r, BlockIndirectCeiling, SectionCellCount, blockStates: true, layout.Framing);
         ChunkPalettedContainerWire biomes = layout.HasBiomeContainer
-            ? ReadPalettedContainer(ref r, BiomeIndirectCeiling, BiomeCellCount, blockStates: false, layout.Framing)
+            ? ReadBiomeContainer(ref r, layout.Framing)
             : new ChunkPalettedContainerWire(0, 0, null, []);
         return new ChunkSectionWire(nonEmpty, fluid, blocks, biomes);
+    }
+
+    private static ChunkPalettedContainerWire ReadBiomeContainer(ref PacketReader r, ChunkLongArrayFraming framing) =>
+        ReadPalettedContainer(ref r, BiomeIndirectCeiling, BiomeCellCount, blockStates: false, framing);
+
+    /// <summary>Decodes one chunk of a biome update (<see cref="ChunkBiomeEntry.Buffer"/>) into the biome container of each section, bottom first. Every container is unpacked once here, so a buffer that decodes can also be applied.</summary>
+    /// <param name="buffer">The chunk's biome buffer. A server sizes it from an estimate that can run a few bytes long, and vanilla ignores what follows the last section.</param>
+    /// <param name="sectionCount">The number of sections in the chunk's world; the wire does not carry it.</param>
+    /// <param name="layout">The section layout of the session's chunk frames, whose containers this buffer shares.</param>
+    /// <exception cref="ProtocolViolationException">The buffer does not hold that many well-formed containers.</exception>
+    internal static IReadOnlyList<ChunkPalettedContainerWire> DecodeBiomeUpdate(byte[] buffer, int sectionCount, ChunkSectionLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(buffer);
+        var reader = new PacketReader(buffer);
+        var sections = new ChunkPalettedContainerWire[sectionCount];
+        try
+        {
+            for (int i = 0; i < sections.Length; i++)
+            {
+                sections[i] = ReadBiomeContainer(ref reader, layout.Framing);
+                ApplyBiomes(ChunkSection.Filled(0), sections[i]);
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException or IndexOutOfRangeException or ArithmeticException)
+        {
+            throw new ProtocolViolationException("A chunk biome container is malformed.", ex);
+        }
+
+        return sections;
     }
 
     // A paletted container carries a bits byte followed by a single value when bits is zero, a palette plus packed long array in indirect mode, or a bare packed long array in direct mode. SECTION_STATES stores linear palettes (wire bits 1-4) at a fixed 4 bits (FOUR_BITS_LINEAR); biome widths are the wire byte directly. The only per-era difference is how the long array is framed (see ChunkLongArrayFraming).
@@ -779,7 +861,7 @@ public static partial class ChunkCodecs
         return ChunkSection.FromDirectBlocks(blocks.BitsPerEntry, blocks.Data);
     }
 
-    private static void ApplyBiomes(ChunkSection section, ChunkPalettedContainerWire biomes)
+    internal static void ApplyBiomes(ChunkSection section, ChunkPalettedContainerWire biomes)
     {
         if (biomes.IsSingleValue)
         {
@@ -790,7 +872,9 @@ public static partial class ChunkCodecs
         if (biomes.Palette is { } palette)
             section.SetIndirectBiomes(palette, biomes.BitsPerEntry, biomes.Data);
 
-        // Direct biomes are rare and the gameplay store defaults them; the wire model retains them for re-encode regardless.
+        else
+            section.SetDirectBiomes(biomes.BitsPerEntry, biomes.Data);
+
     }
 
     private static int[] ReadPalette(ref PacketReader r)
@@ -880,6 +964,9 @@ public static partial class ChunkCodecs
 
             column.SetSection(sy, section);
         }
+
+        if (body.GroundUp)
+            column.SetBiomes(ReadBiomesAfterAllLight(body.Remainder, present));
 
         return column;
     }

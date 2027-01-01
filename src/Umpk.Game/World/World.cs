@@ -144,7 +144,7 @@ public sealed class World
     /// <para>Every protocol from 1.8 to 1.16.5 carries a full-chunk (ground-up) flag because the server re-sends a chunk mid-session carrying ONLY the sections that changed: once 64 distinct block changes accumulate in one chunk in one tick, vanilla abandons the per-block and multi-block forms and broadcasts a chunk packet instead. That packet contains only the masked sections. Installing such a frame with <see cref="LoadColumn(ChunkColumn)"/> would erase every section it did not carry.</para>
     /// <para>An absent section is the wire's own record of what the frame omitted: the decoders only <c>SetSection</c> for the bits the packet's mask names, so a null slot here means "not carried", never "carried and empty". A carried section that is genuinely all air is a real, non-null section and does replace what was there.</para>
     /// <para>With no column loaded there is nothing to merge into and the column is installed whole. That case is not reachable from a vanilla server, which only sends a non-full frame for a column it has already sent in full, so this keeps the sections the frame does carry rather than inventing a buffering rule vanilla does not have.</para>
-    /// <para>This keeps the existing column's block-entity store and heightmap. Pre-1.17 codecs do not populate those fields. A codec that starts populating them requires corresponding merge logic.</para>
+    /// <para>This keeps the existing column's biomes, block-entity store and heightmap. Only a full frame carries biomes, and pre-1.17 codecs do not populate the other two. A codec that starts populating them requires corresponding merge logic.</para>
     /// </remarks>
     public void MergeColumnSections(ChunkColumn column)
     {
@@ -192,14 +192,12 @@ public sealed class World
     public void SetBlock(BlockPos pos, BlockState state) => SetBlockStateId(pos, state.StateId);
 
     /// <summary>The biome entry at a position; the default (unbound) entry outside loaded chunks or for unknown ids.</summary>
+    /// <remarks>This is the biome the server stored for the cell that holds the block: one block column through 1.14.4, and a 4x4x4 cell from 1.15. From 1.15 vanilla also blurs cell borders with the hashed world seed when it picks a biome for one block, so a block next to a border can differ.</remarks>
     public RegistryEntry<BiomeDefinition> GetBiome(BlockPos pos)
     {
-        ChunkColumn? column = GetColumn(pos);
-        ChunkSection? section = column?.GetSectionForY(pos.Y);
-        if (section is null)
+        if (GetColumn(pos) is not { } column || !column.TryGetBiomeId(pos.X, pos.Y, pos.Z, out int biomeId))
             return default;
 
-        int biomeId = section.GetBiomeId((pos.X & 15) >> 2, (pos.Y & 15) >> 2, (pos.Z & 15) >> 2);
         return _biomes.TryGet(biomeId, out RegistryEntry<BiomeDefinition> entry) ? entry : default;
     }
 

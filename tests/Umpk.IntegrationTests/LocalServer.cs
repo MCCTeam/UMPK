@@ -30,6 +30,9 @@ public sealed class LocalServer : IAsyncDisposable
     /// <summary>The TCP port owned by this isolated server instance.</summary>
     public int ServerPort => _port;
 
+    /// <summary>The server's private working directory, deleted on disposal.</summary>
+    public string WorkDirectory => _workDir;
+
     /// <summary>The captured server stdout/stderr so far.</summary>
     public string LogText
     {
@@ -48,13 +51,15 @@ public sealed class LocalServer : IAsyncDisposable
     /// <param name="ct">Cancellation for the boot wait.</param>
     /// <param name="port">The isolated server listener port.</param>
     /// <param name="rconPort">The matching reserved RCON port, even though RCON is disabled here.</param>
+    /// <param name="prepare">Edits the cloned directory before the boot, for a test that needs its own seed or player data. Receives the directory.</param>
     public static async Task<LocalServer> StartAsync(
         string sourceServerDir,
         string? javaExe = null,
         TimeSpan? bootTimeout = null,
         CancellationToken ct = default,
         int port = Port,
-        int rconPort = RconPort)
+        int rconPort = RconPort,
+        Action<string>? prepare = null)
     {
         ArgumentNullException.ThrowIfNull(sourceServerDir);
         if (!Directory.Exists(sourceServerDir))
@@ -63,6 +68,7 @@ public sealed class LocalServer : IAsyncDisposable
         TimeSpan timeout = bootTimeout ?? TimeSpan.FromSeconds(120);
         string workDir = Path.Combine(Path.GetTempPath(), "umpk-itest-" + Guid.NewGuid().ToString("N"));
         CopyDirectory(sourceServerDir, workDir);
+        prepare?.Invoke(workDir);
         RewriteServerProperties(workDir, port, rconPort);
         File.WriteAllText(Path.Combine(workDir, "eula.txt"), "eula=true\n");
 
@@ -123,6 +129,15 @@ public sealed class LocalServer : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(command);
         await _process.StandardInput.WriteLineAsync(command.AsMemory(), ct).ConfigureAwait(false);
         await _process.StandardInput.FlushAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Stops the server and waits for it to exit, which saves the world. The working directory stays until disposal so a test can read what was saved.</summary>
+    public async Task StopAsync(TimeSpan timeout, CancellationToken ct)
+    {
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeoutCts.CancelAfter(timeout);
+        await SendConsoleAsync("stop", ct).ConfigureAwait(false);
+        await _process.WaitForExitAsync(timeoutCts.Token).ConfigureAwait(false);
     }
 
     private async Task WaitForReadyAsync(TimeSpan timeout, CancellationToken ct)

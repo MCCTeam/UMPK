@@ -77,7 +77,12 @@ int stateId = client.State.World.GetBlockStateId(pos);
 LightLevels light = client.State.World.GetLight(pos);
 BlockEntityData? sign = client.State.World.GetBlockEntity(pos);
 ChunkColumn? column = client.State.World.GetColumn(new ChunkPos(0, 0));
+RegistryEntry<BiomeDefinition> biome = client.State.World.GetBiome(pos);
 ```
+
+`GetBiome` works on every supported protocol. `biome.Id` is the name the server uses, such as `minecraft:plains` or a datapack's own biome. From 1.16.2 the names come from the server. Before that the ids are fixed, so the names come from `JavaGameData.Registries`, which the client needs through `UseStaticRegistries`. Check `biome.IsDefault` first: it is true outside loaded chunks and when the id has no known name. The value carries the name only, not temperature or colors.
+
+From 1.15 the server stores one biome per 4x4x4 cell, and `GetBiome` returns the cell that holds the block. Vanilla also blurs the borders between cells when it picks a biome for a single block, so a block next to a border can differ from the F3 screen.
 
 Also on `World`: `LoadedColumns`, `Border`, `Dimension`, `TimeOfDay`, `WorldAge`, and `CopyRegion(min, max, includeBiomes)`, which takes a `RegionSnapshot` for planning or analysis without holding a reference to live chunks.
 
@@ -95,7 +100,7 @@ Skip the check and the client integrates gravity against a world with no terrain
 
 ### World events
 
-`ChunkLoaded` and `ChunkUnloaded` carry a `ChunkPos`. `BlockChanged` fires for single and multi-block updates. `ChunkBiomesUpdated` carries a count. `LightUpdated`, `WorldBorderChanged`, `TimeChanged`, `SpawnPositionChanged`, `DifficultyChanged` cover the rest of the level state, and `BlockEventOccurred`, `LevelEventOccurred`, `ExplosionOccurred`, `ParticleSpawned`, `SoundPlayed` and `SoundStopped` cover the effects.
+`ChunkLoaded` and `ChunkUnloaded` carry a `ChunkPos`. `BlockChanged` fires for single and multi-block updates. `ChunkBiomesUpdated` carries a count and fires after the new biomes are in `World`, for example after `/fillbiome`. `LightUpdated`, `WorldBorderChanged`, `TimeChanged`, `SpawnPositionChanged`, `DifficultyChanged` cover the rest of the level state, and `BlockEventOccurred`, `LevelEventOccurred`, `ExplosionOccurred`, `ParticleSpawned`, `SoundPlayed` and `SoundStopped` cover the effects.
 
 One detail from the chunk path that is easy to get wrong and expensive to get wrong: a chunk packet that is not ground-up carries only the sections its bitmask names. Installing it as a whole-column replacement deletes every section it omits. Vanilla's server sends exactly that frame when 64 distinct block changes land in one chunk in one tick, for a column the client already holds. UMPK merges those rather than replacing, and both shapes publish the same `ChunkLoaded`, so a subscriber cannot tell how the column was framed.
 
@@ -112,6 +117,20 @@ IEnumerable<Entity> close = entities.Nearby(client.State.Self.Position, range: 1
 Also `All`, `Count`, `TryGet`, plus `Add`, `Remove`, `SetVehicle` and `SetPassengers`, which the applier uses.
 
 An `Entity` carries `Id`, `Uuid`, `Type` (a `RegistryEntry<EntityTypeDefinition>`), `Position`, `Velocity`, `Yaw`, `Pitch`, `HeadYaw`, `OnGround`, `Pose`, `CustomName`, `Metadata`, `Attributes`, `Effects`, `Equipment`, `Passengers`, `Vehicle`, `LeashHolder`, and `PlayerProfile` for players.
+
+`VillagerData` holds the raw type, profession and level of a villager or zombie villager from 1.14 on. `EntitySnapshot.Villager` has the same data with names instead of ids:
+
+```csharp
+foreach (EntitySnapshot entity in await client.Snapshots.EntitiesAsync())
+{
+    if (entity.Villager is { } villager)
+    {
+        Console.WriteLine($"{villager.ProfessionId} from {villager.TypeId}, level {villager.Level}");
+    }
+}
+```
+
+An unemployed villager has the profession `minecraft:none`. From 1.19.3 a server does not send values that equal the default, so UMPK fills in vanilla's default at spawn: plains, no profession, level 1. A zombie villager has no fixed default from 1.21.9 on. If the server leaves its data out there, `Villager` is null.
 
 The applier handles spawn and despawn, relative and absolute movement, head look, velocity, metadata, effects, attributes, passengers, equipment, item pickup and entity status. It also carries a decade of wire differences: `add_entity` is the spawn-object packet on every version below 1.14, with a type id in an id space disjoint from `add_mob`'s, and the two merged at 1.14. Getting that wrong does not produce a miss, it produces a wrong entity name.
 

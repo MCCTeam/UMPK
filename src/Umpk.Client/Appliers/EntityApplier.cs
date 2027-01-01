@@ -488,6 +488,7 @@ internal sealed class EntityApplier : IApplier
             Pitch = SignedPacketAngle(pitch),
             HeadYaw = SignedPacketAngle(headYaw),
             Velocity = velocity,
+            VillagerData = VillagerDefaults.For(type.Id, context.Version.Version.Protocol),
         };
 
         // The spawn packet carries the uuid but never the name, so the profile comes from the tab list. A spawn that beats its own tab-list entry onto the wire leaves this null; UiApplier backfills it when the entry lands, so the ordering does not decide whether a name is ever resolvable.
@@ -534,6 +535,14 @@ internal sealed class EntityApplier : IApplier
         {
             entity.Metadata.Set(entry.Index, entry.Value);
             ProjectSemanticMetadata(entity);
+
+            // Only villagers and zombie villagers have a value of this kind, so the kind identifies the field on every era. Vanilla raises a level below 1 to 1.
+            if (entry.Value.Kind == MetadataValueKind.VillagerData)
+            {
+                VillagerData villager = entry.Value.AsVillagerData();
+                entity.VillagerData = villager with { Level = Math.Max(1, villager.Level) };
+            }
+
             context.State.EntityGeometry.ObserveMetadata(entity, entry.Index);
         }
     }

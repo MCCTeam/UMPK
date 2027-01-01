@@ -42,6 +42,9 @@ public sealed record EntitySnapshot(
     int? VehicleId,
     ItemStack? CarriedItem = null)
 {
+    /// <summary>The type, profession and level of a villager or zombie villager. Null for every other entity, on versions before 1.14, and for a 1.21.9+ zombie villager the server never described.</summary>
+    public VillagerSnapshot? Villager { get; init; }
+
     /// <summary>Projects an <see cref="EntitySnapshot"/> from a live tracked entity. Pure; no session loop involved.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="entity"/> is null.</exception>
     public static EntitySnapshot Project(Entity entity)
@@ -77,6 +80,9 @@ public sealed record EntitySnapshot(
             effects,
             passengers,
             entity.Vehicle?.Id,
-            entity.CarriedItem as ItemStack);
+            entity.CarriedItem as ItemStack)
+        {
+            Villager = entity.VillagerData is { } villager ? VillagerSnapshot.Project(villager) : null,
+        };
     }
 }

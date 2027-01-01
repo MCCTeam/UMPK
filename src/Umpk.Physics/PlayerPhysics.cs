@@ -40,6 +40,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
     // Environment flags refreshed each tick.
     private bool _inWater;
     private bool _isUnderWater;
+    private bool _swimHeld;
     private bool _inLava;
     private bool _onClimbable;
 
@@ -106,6 +107,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
             _conditions = _conditions with { RefreshScaleDimensions = true };
         _inWater = false;
         _isUnderWater = false;
+        _swimHeld = false;
         _inLava = false;
         _waterHeight = 0;
         _lavaHeight = 0;
@@ -174,6 +176,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         _dimensionsScale = state.DimensionsScale ?? (_conditions.Scale is not null ? 1F : null);
         _inWater = state.InWater;
         _isUnderWater = state.IsUnderWater;
+        _swimHeld = state.IsSwimming;
         _inLava = state.InLava;
         _waterHeight = state.InWater ? 1.0 : 0.0; // refreshed by the next Step's environment pass
         _lavaHeight = state.InLava ? 1.0 : 0.0;
@@ -340,6 +343,8 @@ public sealed class PlayerPhysics : IPistonPushTarget
         ApplyFluidPushing();
 
         BlockState feet = _world.GetBlock(BlockPos.Containing(_position.X, _position.Y, _position.Z));
+        // A swim starts with the eyes under water and then lasts while the body touches it, so a sprinting swimmer at the surface still swims. Only the 26.4 ledge hop reads this.
+        _swimHeld = _sprinting && _inWater && !_conditions.CreativeFlying && (_swimHeld || _eyeInWater && IsWater(feet));
         _onClimbable = !feet.IsDefault && feet.IsClimbable;
 
         // Compute scaffolding contact here rather than in HandleOnClimbable because this is where the feet cell is already in hand: zero extra world reads, and BlockState.IsScaffolding short-circuits on the climbable flag before it ever compares a name.
@@ -350,6 +355,12 @@ public sealed class PlayerPhysics : IPistonPushTarget
     /// <remarks>This runs from <see cref="UpdateEnvironment"/>, which is the first thing <see cref="Step"/> does, before tiny velocities are zeroed and before travel. The order is load-bearing: the minimum-push floor reads the pre-zeroing velocity, and the resulting 0.0045 impulse is above the 0.003 zeroing threshold, so a stationary player in a current starts moving instead of being zeroed back to rest every tick.</remarks>
     private void ApplyFluidPushing()
     {
+        if (_profile.FluidInteraction == FluidInteractionEra.Combined)
+        {
+            ApplyCombinedCurrents();
+            return;
+        }
+
         ApplyCurrent(_waterFlow, _waterFlowCells, PhysicsConstants.WaterPushScale);
         ApplyCurrent(
             _lavaFlow,
@@ -358,6 +369,32 @@ public sealed class PlayerPhysics : IPistonPushTarget
                 ? PhysicsConstants.LavaPushScaleUltraWarm
                 : PhysicsConstants.LavaPushScale);
     }
+
+    /// <summary>Sums the impulse of every fluid and applies it once. The minimum push tests the speed that would result, not the speed before the push.</summary>
+    private void ApplyCombinedCurrents()
+    {
+        Vec3d impulse = AveragedImpulse(_waterFlow, _waterFlowCells, PhysicsConstants.WaterPushScale)
+            .Add(AveragedImpulse(
+                _lavaFlow,
+                _lavaFlowCells,
+                _conditions.UltraWarmDimension
+                    ? PhysicsConstants.LavaPushScaleUltraWarm
+                    : PhysicsConstants.LavaPushScale));
+        double x = _velocity.X + impulse.X;
+        double z = _velocity.Z + impulse.Z;
+        double length = impulse.Length();
+        if (x * x + z * z < PhysicsConstants.CombinedPushSpeedThresholdSqr
+            && length > PhysicsConstants.CombinedPushEpsilon
+            && length < PhysicsConstants.FluidPushMinimum)
+            impulse = impulse.Normalize().Scale(PhysicsConstants.FluidPushMinimum);
+
+        _velocity = _velocity.Add(impulse);
+    }
+
+    private static Vec3d AveragedImpulse(Vec3d accumulated, int cells, double scale) =>
+        cells == 0 || accumulated.LengthSqr() < PhysicsConstants.CombinedPushEpsilon
+            ? Vec3d.Zero
+            : accumulated.Scale(1.0 / cells).Scale(scale);
 
     private void ApplyCurrent(Vec3d accumulated, int cells, double scale)
     {
@@ -837,6 +874,21 @@ public sealed class PlayerPhysics : IPistonPushTarget
             return;
         }
 
+        if (_profile.FluidInteraction == FluidInteractionEra.Combined)
+        {
+            double requiredHeight = _onGround ? GetFluidJumpThreshold() : 0.0;
+            if (_waterHeight > requiredHeight || _lavaHeight > requiredHeight)
+                JumpInLiquid();
+
+            else if (_onGround && _noJumpDelay == 0)
+            {
+                JumpFromGround();
+                _noJumpDelay = PhysicsConstants.JumpDelayTicks;
+            }
+
+            return;
+        }
+
         double fluidHeight = _inLava ? _lavaHeight : _waterHeight;
         bool inWaterAndHasFluidHeight = _inWater && fluidHeight > 0.0;
         double fluidJumpThreshold = GetFluidJumpThreshold();
@@ -1065,11 +1117,14 @@ public sealed class PlayerPhysics : IPistonPushTarget
     /// <summary>
     /// A player pressed against a bank whose box, offset by the delta movement and raised by <c>0.6F</c> of the tick's net vertical travel, is free of blocks and liquid gets a <c>0.3F</c> vertical velocity: this is what lets a swimmer climb out onto a shore.
     ///
-    /// <para>This clause is present in every supported era and in both fluid arms, so it is not era-gated.</para>
+    /// <para>This clause is present in every supported era and in both fluid arms. From 26.4 it also needs the player to jump or swim.</para>
     /// </summary>
     /// <param name="oldY">The entity Y captured before relative and collision-aware movement.</param>
     private void JumpOutOfFluid(double oldY)
     {
+        if (_profile.FluidInteraction == FluidInteractionEra.Combined && !_jumping && !_swimHeld)
+            return;
+
         Vec3d movement = _velocity;
         if (_horizontalCollision
             && IsFree(movement.X, movement.Y + PhysicsConstants.FluidLedgeProbeUp - _position.Y + oldY, movement.Z))

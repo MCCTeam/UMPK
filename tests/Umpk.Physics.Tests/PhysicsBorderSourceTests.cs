@@ -20,8 +20,14 @@ public sealed class PhysicsBorderSourceTests
     [InlineData(767, 9.9, EntityPose.Standing)]
     [InlineData(767, 12.0, EntityPose.Crouching)]
     [InlineData(777, 8.0, EntityPose.Crouching)]
+    [InlineData(778, 8.0, EntityPose.Crouching)]
+    [InlineData(779, 8.0, EntityPose.Crouching)]
     [InlineData(777, 9.9, EntityPose.Standing)]
+    [InlineData(778, 9.9, EntityPose.Standing)]
+    [InlineData(779, 9.9, EntityPose.Standing)]
     [InlineData(777, 12.0, EntityPose.Crouching)]
+    [InlineData(778, 12.0, EntityPose.Crouching)]
+    [InlineData(779, 12.0, EntityPose.Crouching)]
     public void PoseClearanceUsesTheCurrentBodyAtTheBorder(int protocol, double x, EntityPose expectedPose)
     {
         // 26.3-client-decompiled net/minecraft/world/entity/player/Player.java: canPlayerFitWithinBlocksAndEntitiesWhen supplies this entity to noCollision; an obstructed swimming box prevents a pose change. The measured border predicate keeps its native proximity guard even outside the border.
@@ -42,6 +48,8 @@ public sealed class PhysicsBorderSourceTests
     [InlineData(766)]
     [InlineData(767)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void PoseClearanceReadsBorderReplacementAndTheReseededBody(int protocol)
     {
         var world = new BorderWorld(protocol);

@@ -59,6 +59,8 @@ public sealed class NativePlayerDimensionsTests
     [InlineData(404, 1.5399999618530273)]
     [InlineData(477, 1.2699999809265137)]
     [InlineData(777, 1.2699999809265137)]
+    [InlineData(778, 1.2699999809265137)]
+    [InlineData(779, 1.2699999809265137)]
     public void LoadedSnapshotsAndPoseCopiesUseTheEngineEra(int protocol, double crouchEyeHeight)
     {
         var modern = new PlayerPhysics(new FixtureWorld(), PhysicsProfile.Modern);

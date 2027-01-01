@@ -1,4 +1,10 @@
 #nullable enable
+const Umpk.Physics.PhysicsConstants.CombinedPushEpsilon = 9.999999747378752E-06 -> double
+const Umpk.Physics.PhysicsConstants.CombinedPushSpeedThresholdSqr = 9E-06 -> double
+static Umpk.Physics.PhysicsProfile.FluidInteractionForProtocol(int protocol) -> Umpk.Physics.FluidInteractionEra
+Umpk.Physics.FluidInteractionEra
+Umpk.Physics.FluidInteractionEra.Combined = 1 -> Umpk.Physics.FluidInteractionEra
+Umpk.Physics.FluidInteractionEra.PerFluid = 0 -> Umpk.Physics.FluidInteractionEra
 Umpk.Physics.IPhysicsWorldView.CollidesWithBorder(in Umpk.Geometry.Aabb box, Umpk.Geometry.Vec3d sourcePosition) -> bool
 Umpk.Physics.PhysicsCollisionQuery
 Umpk.Physics.PhysicsCollisionQuery.PhysicsCollisionQuery(Umpk.Physics.IPhysicsWorldView! world) -> void
@@ -103,6 +109,8 @@ Umpk.Physics.PhysicsProfile.CrouchHeight.get -> double
 Umpk.Physics.PhysicsProfile.ElytraAvailable.get -> bool
 Umpk.Physics.PhysicsProfile.ElytraAvailable.init -> void
 Umpk.Physics.PhysicsProfile.Equals(Umpk.Physics.PhysicsProfile? other) -> bool
+Umpk.Physics.PhysicsProfile.FluidInteraction.get -> Umpk.Physics.FluidInteractionEra
+Umpk.Physics.PhysicsProfile.FluidInteraction.init -> void
 Umpk.Physics.PhysicsProfile.FluidMovement.get -> Umpk.Physics.FluidMovementEra
 Umpk.Physics.PhysicsProfile.FluidMovement.init -> void
 Umpk.Physics.PhysicsProfile.PhysicsProfile() -> void

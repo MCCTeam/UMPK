@@ -45,6 +45,8 @@ public sealed class PlayerCorrectionTests
     [InlineData(404)]
     [InlineData(498)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void CorrectionPreservesTheHeldJumpDelay(int protocol)
     {
         var engine = new PlayerPhysics(new FixtureWorld().Floor(-1, 1, -1, 1, 63, BlockKind.Stone), PhysicsProfile.ForProtocol(protocol));

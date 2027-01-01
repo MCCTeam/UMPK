@@ -140,6 +140,12 @@ public static class PhysicsConstants
     /// <summary>The magnitude the scaled push is raised to when the entity is essentially stationary and the push would otherwise be smaller (vanilla literal 0.0045000000000000005).</summary>
     public const double FluidPushMinimum = 0.0045000000000000005;
 
+    /// <summary>The squared horizontal speed, current included, below which the 26.4 minimum push applies.</summary>
+    public const double CombinedPushSpeedThresholdSqr = 9.0E-6;
+
+    /// <summary>The 26.4 floor for both an accumulated current (squared length) and a summed impulse (length).</summary>
+    public const double CombinedPushEpsilon = 1.0E-5F;
+
     /// <summary>The vertical component added to a FALLING fluid's flow when it runs against a solid face before the final normalization.</summary>
     public const double FluidFallingFlowDownward = -6.0;
 

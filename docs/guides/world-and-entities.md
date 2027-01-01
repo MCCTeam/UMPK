@@ -118,6 +118,20 @@ Also `All`, `Count`, `TryGet`, plus `Add`, `Remove`, `SetVehicle` and `SetPassen
 
 An `Entity` carries `Id`, `Uuid`, `Type` (a `RegistryEntry<EntityTypeDefinition>`), `Position`, `Velocity`, `Yaw`, `Pitch`, `HeadYaw`, `OnGround`, `Pose`, `CustomName`, `Metadata`, `Attributes`, `Effects`, `Equipment`, `Passengers`, `Vehicle`, `LeashHolder`, and `PlayerProfile` for players.
 
+`VillagerData` holds the raw type, profession and level of a villager or zombie villager from 1.14 on. `EntitySnapshot.Villager` has the same data with names instead of ids:
+
+```csharp
+foreach (EntitySnapshot entity in await client.Snapshots.EntitiesAsync())
+{
+    if (entity.Villager is { } villager)
+    {
+        Console.WriteLine($"{villager.ProfessionId} from {villager.TypeId}, level {villager.Level}");
+    }
+}
+```
+
+An unemployed villager has the profession `minecraft:none`. From 1.19.3 a server does not send values that equal the default, so UMPK fills in vanilla's default at spawn: plains, no profession, level 1. A zombie villager has no fixed default from 1.21.9 on. If the server leaves its data out there, `Villager` is null.
+
 The applier handles spawn and despawn, relative and absolute movement, head look, velocity, metadata, effects, attributes, passengers, equipment, item pickup and entity status. It also carries a decade of wire differences: `add_entity` is the spawn-object packet on every version below 1.14, with a type id in an id space disjoint from `add_mob`'s, and the two merged at 1.14. Getting that wrong does not produce a miss, it produces a wrong entity name.
 
 ### Entity events

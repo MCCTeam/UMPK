@@ -3309,8 +3309,13 @@ Umpk.Game.Blocks.BlockCollisionGrid.CanonicalFullBlock.get -> bool
 Umpk.Game.Registries.IBlockCollisionGridSource
 Umpk.Game.Registries.IBlockCollisionGridSource.GetCollisionGrid(Umpk.Game.Blocks.BlockState state) -> Umpk.Game.Blocks.BlockCollisionGrid?
 static Umpk.Game.Blocks.BlockCollisionGrid.CreateWithHorizontalOffset(System.ReadOnlySpan<double> xCoordinates, System.ReadOnlySpan<double> yCoordinates, System.ReadOnlySpan<double> zCoordinates, System.ReadOnlySpan<int> occupiedCells, System.ReadOnlySpan<Umpk.Geometry.Aabb> boxes, double maxHorizontalOffset) -> Umpk.Game.Blocks.BlockCollisionGrid!
+static Umpk.Game.Entities.VillagerDataNames.ProfessionName(int id) -> Umpk.Identifier?
+static Umpk.Game.Entities.VillagerDataNames.TypeName(int id) -> Umpk.Identifier?
 Umpk.Game.Blocks.BlockCollisionGrid.MaxHorizontalOffset.get -> double
 Umpk.Game.Blocks.BlockCollisionGrid.OffsetAt(Umpk.Geometry.BlockPos position) -> Umpk.Geometry.Vec3d
+Umpk.Game.Entities.Entity.VillagerData.get -> Umpk.Game.Entities.VillagerData?
+Umpk.Game.Entities.Entity.VillagerData.set -> void
+Umpk.Game.Entities.VillagerDataNames
 Umpk.Game.Registries.BlockReplacementInfo
 Umpk.Game.Registries.BlockReplacementInfo.BlockReplacementInfo() -> void
 Umpk.Game.Registries.BlockReplacementInfo.BlockReplacementInfo(bool ReplacesClickedBlock, bool AllowsPlacement) -> void

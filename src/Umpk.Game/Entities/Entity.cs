@@ -71,6 +71,9 @@ public sealed class Entity
     /// <summary>The stack carried by a dropped-item entity, or null when absent/empty/not yet received.</summary>
     public IMetadataSlot? CarriedItem { get; set; }
 
+    /// <summary>The biome type, profession and level of a villager or zombie villager, or null for any other entity and while the values are unknown.</summary>
+    public VillagerData? VillagerData { get; set; }
+
     /// <summary>The attribute map (base values plus modifiers).</summary>
     public AttributeMap Attributes { get; }
 

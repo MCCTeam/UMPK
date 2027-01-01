@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Umpk.Nbt;
 using Umpk.Text;
 
@@ -18,4 +19,7 @@ public sealed record ClientboundConfigTransferPacket(string Host, int Port) : IP
 {
     /// <inheritdoc />
     public PacketType Type => LoginFamilyPackets.Config.Transfer;
+
+    /// <summary>The 26.4+ connection properties to present to the new server in the handshake address. Empty on older eras, which do not carry them.</summary>
+    public IReadOnlyDictionary<string, string> Properties { get; init; } = ReadOnlyDictionary<string, string>.Empty;
 }

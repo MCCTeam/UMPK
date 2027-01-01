@@ -145,7 +145,7 @@ internal sealed partial class EntityMotionState
 
 internal readonly record struct ShulkerPushProfile(bool HasRules, bool RecordsPredictedMovement, bool ClipsRemoteHorizontalVelocity)
 {
-    internal static ShulkerPushProfile ForProtocol(int protocol) => new(protocol is >= 770 and <= 777, protocol == 777, protocol < 777);
+    internal static ShulkerPushProfile ForProtocol(int protocol) => new(protocol is >= 770 and <= 779, protocol >= 777, protocol < 777);
 
     internal bool IncludesSection(Aabb query, Vec3d position)
     {

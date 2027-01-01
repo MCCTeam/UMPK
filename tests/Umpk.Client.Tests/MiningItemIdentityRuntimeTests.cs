@@ -66,6 +66,8 @@ public sealed class MiningItemIdentityRuntimeTests
     [InlineData(766)]
     [InlineData(769)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task FlattenedDamageRemainsPartOfTheTagOrComponentIdentity(int protocol)
         => await AssertRestartAsync(protocol, "diamond_pickaxe");
 
@@ -103,6 +105,8 @@ public sealed class MiningItemIdentityRuntimeTests
     [InlineData(765)]
     [InlineData(766)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task CountChangesRetainTheTargetButNbtOrComponentsRestartIt(int protocol)
     {
         await using var fixture = new Fixture(protocol, "bedrock");
@@ -117,7 +121,7 @@ public sealed class MiningItemIdentityRuntimeTests
             Assert.Equal(new[] { 0 }, fixture.ActionsSent.Select(packet => packet.Action));
             await fixture.HoldAsync("diamond_pickaxe", 1, unbreakable: true);
             await fixture.TickAsync();
-            Assert.Equal(new[] { 0, protocol == 777 ? 2 : 1, 0 }, fixture.ActionsSent.Select(packet => packet.Action));
+            Assert.Equal(new[] { 0, protocol >= 777 ? 2 : 1, 0 }, fixture.ActionsSent.Select(packet => packet.Action));
         }
         finally
         {
@@ -137,7 +141,7 @@ public sealed class MiningItemIdentityRuntimeTests
             await fixture.TickAsync();
             await fixture.HoldAsync(item, 2, unbreakable);
             await fixture.TickAsync();
-            Assert.Equal(new[] { 0, protocol == 777 ? 2 : 1, 0 }, fixture.ActionsSent.Select(packet => packet.Action));
+            Assert.Equal(new[] { 0, protocol >= 777 ? 2 : 1, 0 }, fixture.ActionsSent.Select(packet => packet.Action));
         }
         finally
         {

@@ -82,7 +82,7 @@ RegistryEntry<BiomeDefinition> biome = client.State.World.GetBiome(pos);
 
 `GetBiome` works on every supported protocol. `biome.Id` is the name the server uses, such as `minecraft:plains` or a datapack's own biome. From 1.16.2 the names come from the server. Before that the ids are fixed, so the names come from `JavaGameData.Registries`, which the client needs through `UseStaticRegistries`. Check `biome.IsDefault` first: it is true outside loaded chunks and when the id has no known name. The value carries the name only, not temperature or colors.
 
-From 1.15 the server stores one biome per 4x4x4 cell, and `GetBiome` returns the cell that holds the block. Vanilla also blurs the borders between cells when it picks a biome for a single block, so a block next to a border can differ from the F3 screen.
+From 1.15 through 26.3 the server stores one biome per 4x4x4 cell, and `GetBiome` returns the cell that holds the block. Vanilla also blurs the borders between cells when it picks a biome for a single block, so a block next to a border can differ from the F3 screen. From 26.4 the server sends one biome per block, and `GetBiome` returns exactly that.
 
 Also on `World`: `LoadedColumns`, `Border`, `Dimension`, `TimeOfDay`, `WorldAge`, and `CopyRegion(min, max, includeBiomes)`, which takes a `RegionSnapshot` for planning or analysis without holding a reference to live chunks.
 

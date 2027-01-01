@@ -47,7 +47,7 @@ public sealed class BlockReplacementTableTests
     [MemberData(nameof(Protocols))]
     public void EveryGeneratedRuleMatchesTheNativeDataset(int protocol)
     {
-        string file = Path.Combine(FixturePaths.RepoRoot(), "data", "java", protocol.ToString(CultureInfo.InvariantCulture), "block-replacement.json");
+        string file = Path.Combine(FixturePaths.RepoRoot(), "data", "java", (protocol == 779 ? 778 : protocol).ToString(CultureInfo.InvariantCulture), "block-replacement.json");
         using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(file));
         JsonElement root = document.RootElement, overrides = root.GetProperty("below_overrides");
         IBlockInteractionSource source = JavaGameData.BlockInteractionData(protocol);

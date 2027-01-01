@@ -890,6 +890,8 @@ Umpk.Game.Items.Components.ConsumableComponent.Deconstruct(out float ConsumeSeco
 Umpk.Game.Items.Components.ConsumableComponent.Equals(Umpk.Game.Items.Components.ConsumableComponent? other) -> bool
 Umpk.Game.Items.Components.ConsumableComponent.HasConsumeParticles.get -> bool
 Umpk.Game.Items.Components.ConsumableComponent.HasConsumeParticles.init -> void
+Umpk.Game.Items.Components.ConsumableComponent.HasSound.get -> bool
+Umpk.Game.Items.Components.ConsumableComponent.HasSound.init -> void
 Umpk.Game.Items.Components.ConsumableComponent.OnConsumeEffects.get -> System.Collections.Generic.IReadOnlyList<Umpk.Game.Items.Components.ConsumeEffectEntry!>!
 Umpk.Game.Items.Components.ConsumableComponent.OnConsumeEffects.init -> void
 Umpk.Game.Items.Components.ConsumableComponent.Sound.get -> Umpk.Game.Items.Components.SoundEventRef!
@@ -1051,6 +1053,8 @@ Umpk.Game.Items.Components.EquippableComponent.EquipOnInteract.init -> void
 Umpk.Game.Items.Components.EquippableComponent.EquipSound.get -> Umpk.Game.Items.Components.SoundEventRef!
 Umpk.Game.Items.Components.EquippableComponent.EquipSound.init -> void
 Umpk.Game.Items.Components.EquippableComponent.EquippableComponent(int Slot, Umpk.Game.Items.Components.SoundEventRef! EquipSound, Umpk.Identifier? AssetId, Umpk.Identifier? CameraOverlay, Umpk.Game.Items.Components.HolderSetRef? AllowedEntities, bool Dispensable, bool Swappable, bool DamageOnHurt, bool EquipOnInteract = false, bool CanBeSheared = false, Umpk.Game.Items.Components.SoundEventRef? ShearingSound = null) -> void
+Umpk.Game.Items.Components.EquippableComponent.HasEquipSound.get -> bool
+Umpk.Game.Items.Components.EquippableComponent.HasEquipSound.init -> void
 Umpk.Game.Items.Components.EquippableComponent.ShearingSound.get -> Umpk.Game.Items.Components.SoundEventRef?
 Umpk.Game.Items.Components.EquippableComponent.ShearingSound.init -> void
 Umpk.Game.Items.Components.EquippableComponent.Slot.get -> int
@@ -1453,6 +1457,8 @@ Umpk.Game.Items.Components.TooltipDisplayComponent.HiddenComponents.get -> Syste
 Umpk.Game.Items.Components.TooltipDisplayComponent.HiddenComponents.init -> void
 Umpk.Game.Items.Components.TooltipDisplayComponent.HideTooltip.get -> bool
 Umpk.Game.Items.Components.TooltipDisplayComponent.HideTooltip.init -> void
+Umpk.Game.Items.Components.TooltipDisplayComponent.SplitLines.get -> bool
+Umpk.Game.Items.Components.TooltipDisplayComponent.SplitLines.init -> void
 Umpk.Game.Items.Components.TooltipDisplayComponent.TooltipDisplayComponent(bool HideTooltip, System.Collections.Generic.IReadOnlyList<int>! HiddenComponents) -> void
 Umpk.Game.Items.Components.TooltipStyleComponent
 Umpk.Game.Items.Components.TooltipStyleComponent.<Clone>$() -> Umpk.Game.Items.Components.TooltipStyleComponent!
@@ -3422,3 +3428,8 @@ static Umpk.Game.Items.Components.BlockPredicateComponentMatchers.operator !=(Um
 static Umpk.Game.Items.Components.BlockPredicateComponentMatchers.operator ==(Umpk.Game.Items.Components.BlockPredicateComponentMatchers? left, Umpk.Game.Items.Components.BlockPredicateComponentMatchers? right) -> bool
 static Umpk.Game.Items.Components.BlockPredicatePartialMatcher.operator !=(Umpk.Game.Items.Components.BlockPredicatePartialMatcher? left, Umpk.Game.Items.Components.BlockPredicatePartialMatcher? right) -> bool
 static Umpk.Game.Items.Components.BlockPredicatePartialMatcher.operator ==(Umpk.Game.Items.Components.BlockPredicatePartialMatcher? left, Umpk.Game.Items.Components.BlockPredicatePartialMatcher? right) -> bool
+Umpk.Game.World.ChunkSection.GetBiomeIdAtBlock(int x, int y, int z) -> int
+Umpk.Game.World.ChunkSection.HasBlockBiomes.get -> bool
+Umpk.Game.World.ChunkSection.SetDirectBlockBiomes(int bitsPerEntry, long[]! packedData) -> void
+Umpk.Game.World.ChunkSection.SetIndirectBlockBiomes(int[]! palette, int bitsPerEntry, long[]! packedData) -> void
+Umpk.Game.World.SectionSnapshot.GetBiomeIdAtBlock(int x, int y, int z) -> int

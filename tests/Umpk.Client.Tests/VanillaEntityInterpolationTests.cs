@@ -51,7 +51,7 @@ public sealed class VanillaEntityInterpolationTests
         {
             JsonElement row = cases[index.GetInt32()], initial = row.GetProperty("initial");
             JsonElement pos = initial.GetProperty("position"), rot = initial.GetProperty("rotation");
-            var controller = new VanillaEntityInterpolation(profile, new Vec3d(pos[0].GetDouble(), pos[1].GetDouble(), pos[2].GetDouble()), rot[0].GetSingle(), rot[1].GetSingle(), row.GetProperty("width").GetSingle(), row.GetProperty("height").GetSingle(), row.GetProperty("length").GetInt32());
+            var controller = new VanillaEntityInterpolation(profile, new Vec3d(pos[0].GetDouble(), pos[1].GetDouble(), pos[2].GetDouble()), rot[0].GetSingle(), rot[1].GetSingle(), row.GetProperty("width").GetSingle(), row.GetProperty("height").GetSingle(), row.GetProperty("length").GetInt32(), NativeUpdateInterval(profile));
             var queries = new List<Aabb>();
             bool Collision(Aabb box) { queries.Add(box); return true; }
             AssertState(controller, initial, $"{release} {row.GetProperty("name")} initial");
@@ -95,6 +95,7 @@ public sealed class VanillaEntityInterpolationTests
             "1.21.6" => VanillaInterpolationProfile.Handler,
             "1.21.9" => VanillaInterpolationProfile.DeduplicatingHandler,
             "26.3" => VanillaInterpolationProfile.Stepped,
+            "26.4" => VanillaInterpolationProfile.WeightedSteps,
             _ => throw new InvalidOperationException("Unknown native trace group"),
         };
 
@@ -107,7 +108,7 @@ public sealed class VanillaEntityInterpolationTests
         double x = name == "world_border" ? 29999990.12345 : 1.5;
         double z = name == "world_border" ? -29999990.12345 : 1.5;
         const double y = 64.0;
-        var controller = new VanillaEntityInterpolation(profile, new Vec3d(x, y, z), name == "wrap_rotation" ? 170.0F : 0.0F, 0.0F, 0.6F, 1.8F, length);
+        var controller = new VanillaEntityInterpolation(profile, new Vec3d(x, y, z), name == "wrap_rotation" ? 170.0F : 0.0F, 0.0F, 0.6F, 1.8F, length, NativeUpdateInterval(profile));
         var queries = new List<Aabb>();
         bool Collision(Aabb box) { queries.Add(box); return clear; }
         foreach (JsonElement tick in native.GetProperty("ticks").EnumerateArray())
@@ -147,6 +148,10 @@ public sealed class VanillaEntityInterpolationTests
             AssertQueries(queries, tick.GetProperty("collision_queries"), context);
         }
     }
+
+    // The traces drive a player, whose entity type updates every two ticks. Only 26.4 reads that interval apart from the interpolation length.
+    private static int? NativeUpdateInterval(VanillaInterpolationProfile profile)
+        => profile == VanillaInterpolationProfile.WeightedSteps ? 2 : null;
 
     private static void AssertQueries(List<Aabb> queries, JsonElement expected, string context)
     {

@@ -22,7 +22,7 @@ public sealed class LaterAdventureSessionTests
 {
     public static IEnumerable<object[]> IdentityCases()
     {
-        foreach (int protocol in new[] { 774, 775, 776, 777 })
+        foreach (int protocol in new[] { 774, 775, 776, 777, 778, 779 })
             foreach (string scenario in new[] { "simple", "concrete", "presence", "duplicate-presence" })
                 yield return [protocol, scenario];
     }
@@ -51,7 +51,7 @@ public sealed class LaterAdventureSessionTests
             bool reset = scenario is "presence" or "duplicate-presence";
             List<IPacket> continued = await session.Tick();
             if (reset)
-                Assert.Collection(continued, packet => AssertAction(packet, protocol, protocol == 777 ? 2 : 1), packet => AssertAction(packet, protocol, 0), packet => AssertSwing(packet, protocol));
+                Assert.Collection(continued, packet => AssertAction(packet, protocol, protocol >= 777 ? 2 : 1), packet => AssertAction(packet, protocol, 0), packet => AssertSwing(packet, protocol));
             else
                 AssertSwing(Assert.Single(continued), protocol);
             int stopAfter = reset ? 6 : 3;
@@ -65,7 +65,7 @@ public sealed class LaterAdventureSessionTests
                 }
                 else
                 {
-                    Assert.Collection(packets, packet => AssertAction(packet, protocol, protocol == 777 ? 3 : 2), packet => AssertSwing(packet, protocol));
+                    Assert.Collection(packets, packet => AssertAction(packet, protocol, protocol >= 777 ? 3 : 2), packet => AssertSwing(packet, protocol));
                     Assert.False(action.IsCompleted);
                     await session.Complete(action, Assert.IsType<ServerboundPlayerActionPacket>(packets[0]));
                     Assert.True(action.IsCompletedSuccessfully);
@@ -87,6 +87,8 @@ public sealed class LaterAdventureSessionTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task KnownMissingPermissionRetainsHeldRequestUntilFreshMatchingFrame(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -116,7 +118,7 @@ public sealed class LaterAdventureSessionTests
 
     public static IEnumerable<object[]> UnknownCases()
     {
-        foreach (int protocol in new[] { 774, 775, 776, 777 })
+        foreach (int protocol in new[] { 774, 775, 776, 777, 778, 779 })
             foreach (string missing in new[] { "tag", "range", "block-entity" })
                 yield return [protocol, missing];
     }
@@ -160,7 +162,11 @@ public sealed class LaterAdventureSessionTests
     [InlineData(774, false)]
     [InlineData(774, true)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public async Task KnownEmptyAdventureDataFailsClickBeforePeerFrameWhileKeepingPrediction(int protocol, bool placement)
     {
         await using Session session = await Session.Create(protocol);
@@ -185,7 +191,7 @@ public sealed class LaterAdventureSessionTests
 
     public static IEnumerable<object[]> PlacementCases()
     {
-        foreach (int protocol in new[] { 774, 775, 776, 777 })
+        foreach (int protocol in new[] { 774, 775, 776, 777, 778, 779 })
             foreach (string outcome in new[] { "allow", "deny", "unknown" })
                 yield return [protocol, outcome];
     }
@@ -209,14 +215,14 @@ public sealed class LaterAdventureSessionTests
         BlockUsePrediction actual = await session.Client.InvokeAsync(client => client.Actions.Interaction.PredictBlockUse(BlockUseSession.Target, Direction.Up, new Vec3d(.5, 1, .5), Hand.Main), session.Token);
         BlockUsePrediction expected = outcome switch
         {
-            "allow" => BlockUsePrediction.Success(localSwing: protocol == 777),
+            "allow" => BlockUsePrediction.Success(localSwing: protocol >= 777),
             "deny" => BlockUsePrediction.Pass,
             _ => BlockUsePrediction.Unknown,
         };
         Assert.Equal(expected, actual);
         List<IPacket> sent = await session.Use(Hand.Main);
         Assert.IsType<ServerboundUseItemOnPacket>(sent[0]);
-        if (outcome == "allow" && protocol != 777)
+        if (outcome == "allow" && protocol < 777)
             Assert.IsType<ServerboundSwingPacket>(Assert.Single(sent.Skip(1)));
         else
             Assert.Single(sent);
@@ -256,7 +262,7 @@ public sealed class LaterAdventureSessionTests
         Assert.Equal(expected, action.Action);
         Assert.Equal(Session.Target, action.Position);
         Assert.Equal((byte)Direction.North, action.Direction);
-        if (expected == (protocol == 777 ? 2 : 1))
+        if (expected == (protocol >= 777 ? 2 : 1))
             Assert.Equal(0, action.Sequence);
         else
             Assert.True(action.Sequence > 0);
@@ -264,7 +270,7 @@ public sealed class LaterAdventureSessionTests
 
     private static void AssertSwing(IPacket packet, int protocol)
     {
-        if (protocol == 777)
+        if (protocol >= 777)
             Assert.IsType<ServerboundPunchPacket>(packet);
         else
         {

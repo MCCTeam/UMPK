@@ -40,6 +40,7 @@
     "minecraft:packed_ice": 0.98,
     "minecraft:frosted_ice": 0.98,
     "minecraft:blue_ice": 0.989,
+    "minecraft:brittle_ice": 0.98,
     "minecraft:slime_block": 0.8,
     "minecraft:slime": 0.8
   },
@@ -85,6 +86,7 @@
     "ominous": { "kind": "bool" },
     "open": { "kind": "bool" },
     "persistent": { "kind": "bool" },
+    "playlist_mode": { "kind": "bool" },
     "powered": { "kind": "bool" },
     "short": { "kind": "bool" },
     "shrieking": { "kind": "bool" },

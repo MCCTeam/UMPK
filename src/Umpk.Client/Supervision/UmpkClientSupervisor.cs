@@ -231,7 +231,7 @@ public sealed class UmpkClientSupervisor : IAsyncDisposable
         client.Events.Subscribe<Disconnected>(d => ended.TrySetResult(d.Info));
         var transfer = new TaskCompletionSource<ServerEndpoint>(TaskCreationOptions.RunContinuationsAsynchronously);
         client.Events.Subscribe<ServerTransferRequested>(request =>
-            transfer.TrySetResult(new ServerEndpoint(request.Host, checked((ushort)request.Port))));
+            transfer.TrySetResult(new ServerEndpoint(request.Host, checked((ushort)request.Port)) { Properties = request.Properties.Count == 0 ? null : request.Properties }));
 
         // Same reason, for the play <-> configuration re-entry: see OnSessionStatusChanged.
         client.StatusChanged += OnSessionStatusChanged;

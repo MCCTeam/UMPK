@@ -24,6 +24,9 @@ public sealed record ClientboundMoveEntityPosRotPacket(
 
     /// <summary>The 26.3+ stepped deltas. Empty on older eras (and on 26.3 zero-step frames); the legacy delta fields mirror the first step where one exists so era-blind consumers keep working.</summary>
     public IReadOnlyList<EntityMoveStep> Steps { get; init; } = [];
+
+    /// <summary>The 26.4+ flag that makes the receiver start the stepped path at once instead of finishing the one in progress. Always false on older eras and on zero-step frames, which do not carry it.</summary>
+    public bool StartImmediately { get; init; }
 }
 
 /// <summary>One 26.3+ relative-move step: the tick delay plus the short deltas applied when it elapses.</summary>

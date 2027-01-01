@@ -209,13 +209,7 @@ public static partial class WorldEffectCodecs
                 w.WriteOptionalStruct(p.Knockback, static (ref PacketWriter ww, Vec3d v) => WriteVec3(ref ww, v));
                 ParticleCodec.WriteModern(ref w, p.Particle ?? throw new ProtocolViolationException("A 1.21.9 explosion requires an explosion particle."));
                 SoundCodec.WriteHolder(ref w, p.Sound ?? throw new ProtocolViolationException("A 1.21.9 explosion requires an explosion sound."));
-                w.WriteList(p.BlockParticles, static (ref PacketWriter ew, ExplosionParticleInfo info) =>
-                {
-                    ParticleCodec.WriteModern(ref ew, info.Particle);
-                    ew.WriteFloat(info.Scaling);
-                    ew.WriteFloat(info.Speed);
-                    ew.WriteVarInt(info.Weight);
-                });
+                WriteBlockParticles(ref w, p.BlockParticles);
                 if (hasPlaySoundField)
                     w.WriteBool(p.PlaySound);
             },
@@ -227,11 +221,7 @@ public static partial class WorldEffectCodecs
                 Vec3d? knockback = ReadOptionalVec3(ref r);
                 ParticleData particle = ParticleCodec.ReadModern(ref r, shapes, components, ctx);
                 SoundEventHolder sound = SoundCodec.ReadHolder(ref r);
-                ExplosionParticleInfo[] blockParticles = r.ReadList((ref PacketReader er) =>
-                {
-                    ParticleData bp = ParticleCodec.ReadModern(ref er, shapes, components, ctx);
-                    return new ExplosionParticleInfo(bp, er.ReadFloat(), er.ReadFloat(), er.ReadVarInt());
-                });
+                ExplosionParticleInfo[] blockParticles = ReadBlockParticles(ref r, shapes, components, ctx);
                 bool play = !hasPlaySoundField || r.ReadBool();
                 return new ClientboundExplodePacket(center, 0f, [], 0f, 0f, 0f, knockback, particle, sound, radius, blockCount, blockParticles) { PlaySound = play };
             },
@@ -239,10 +229,62 @@ public static partial class WorldEffectCodecs
                 ? WireShape.Of("vec3,float,int,optional_vec3,particle,sound,weighted_particles,bool")
                 : WireShape.Opaque);
 
+    /// <summary>26.4 (778) explosion: center, radius, block count, an optional particle, an optional sound holder and the weighted block-particle list. The knockback and the playSound bool are gone.</summary>
+    public static readonly PacketCodec<ClientboundExplodePacket> ExplodeV26_4 =
+        PacketCodec<ClientboundExplodePacket>.Of(
+            static (ref PacketWriter w, ClientboundExplodePacket p, PacketCodecContext _) =>
+            {
+                if (p.Knockback is not null)
+                    throw new ProtocolViolationException("A 26.4 explosion has no knockback field; send add_entity_motion instead.");
+
+                WriteVec3(ref w, p.Center);
+                w.WriteFloat(p.Radius);
+                w.WriteInt(p.BlockCount);
+                w.WriteBool(p.Particle is not null);
+                if (p.Particle is { } particle)
+                    ParticleCodec.WriteModern(ref w, particle);
+
+                w.WriteBool(p.Sound is not null);
+                if (p.Sound is { } sound)
+                    SoundCodec.WriteHolder(ref w, sound);
+
+                WriteBlockParticles(ref w, p.BlockParticles);
+            },
+            static (ref PacketReader r, PacketCodecContext ctx) =>
+            {
+                Vec3d center = ReadVec3(ref r);
+                float radius = r.ReadFloat();
+                int blockCount = r.ReadInt();
+                ParticleData? particle = r.ReadBool()
+                    ? ParticleCodec.ReadModern(ref r, ParticleCodec.ModernV26_4, ItemPacketCodecShared.Table778, ctx)
+                    : null;
+                SoundEventHolder? sound = r.ReadBool() ? SoundCodec.ReadHolder(ref r) : null;
+                ExplosionParticleInfo[] blockParticles = ReadBlockParticles(ref r, ParticleCodec.ModernV26_4, ItemPacketCodecShared.Table778, ctx);
+                return new ClientboundExplodePacket(center, 0f, [], 0f, 0f, 0f, null, particle, sound, radius, blockCount, blockParticles) { PlaySound = sound is not null };
+            },
+            WireShape.Of("vec3,float,int,optional_particle,optional_sound,weighted_particles"));
+
+    private static void WriteBlockParticles(ref PacketWriter w, IReadOnlyList<ExplosionParticleInfo> particles) =>
+        w.WriteList(particles, static (ref PacketWriter ew, ExplosionParticleInfo info) =>
+        {
+            ParticleCodec.WriteModern(ref ew, info.Particle);
+            ew.WriteFloat(info.Scaling);
+            ew.WriteFloat(info.Speed);
+            ew.WriteVarInt(info.Weight);
+        });
+
+    private static ExplosionParticleInfo[] ReadBlockParticles(
+        ref PacketReader r, IReadOnlyDictionary<int, ParticleOptionShape> shapes, ItemComponentTable components, PacketCodecContext ctx) =>
+        r.ReadList((ref PacketReader er) =>
+        {
+            ParticleData particle = ParticleCodec.ReadModern(ref er, shapes, components, ctx);
+            return new ExplosionParticleInfo(particle, er.ReadFloat(), er.ReadFloat(), er.ReadVarInt());
+        });
+
     /// <summary>Adds this packet's timelines to the binding table.</summary>
     internal static void DeclareExplode(PacketBindings bindings)
     {
-        // The explosion frame has seven wire eras:
+        // The explosion frame has eight wire eras:
         //   47-754  1.8-1.16.5    float center, strength, INT-counted offsets, float motion
         //   755-760 1.17-1.19.2   the same with a VarInt-counted list
         //   761-764 1.19.3-1.20.2 the same with a DOUBLE center
@@ -250,6 +292,7 @@ public static partial class WorldEffectCodecs
         //   768-772 1.21.2-1.21.8 center, optional knockback, particle, sound holder
         //   773-776 1.21.9-26.2   + radius, block count, weighted block-particle list
         //   777     26.3          + trailing bool playSound
+        //   778-    26.4          - knockback and playSound, particle and sound optional
         //
         // From 768, particle ids and item-particle payloads also follow the active particle registry and item-component table. The bindings therefore use the same boundaries as level-particles.
         bindings.Packet(WorldPackets.Clientbound.Explode)
@@ -265,6 +308,7 @@ public static partial class WorldEffectCodecs
             .From(JavaProtocols.V1_21_11, WorldEffectCodecs.ExplodeV1_21_11)
             .From(JavaProtocols.V26_1, WorldEffectCodecs.ExplodeV26_1)
             .From(JavaProtocols.V26_2, WorldEffectCodecs.ExplodeV26_2)
-            .From(JavaProtocols.V26_3, WorldEffectCodecs.ExplodeV26_3);
+            .From(JavaProtocols.V26_3, WorldEffectCodecs.ExplodeV26_3)
+            .From(JavaProtocols.V26_4, WorldEffectCodecs.ExplodeV26_4);
     }
 }

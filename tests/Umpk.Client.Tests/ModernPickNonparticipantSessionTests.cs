@@ -28,7 +28,7 @@ public sealed class ModernPickNonparticipantSessionTests
 
     public static IEnumerable<object[]> Nonparticipants()
     {
-        foreach (int protocol in Enumerable.Range(769, 9))
+        foreach (int protocol in Enumerable.Range(769, 11))
             foreach (string kind in Excluded)
                 foreach (bool far in new[] { false, true })
                     foreach (bool held in new[] { false, true })
@@ -77,7 +77,7 @@ public sealed class ModernPickNonparticipantSessionTests
 
     public static IEnumerable<object[]> ConservativeCases()
     {
-        foreach (int protocol in new[] { 769, 777 })
+        foreach (int protocol in new[] { 769, 777, 778, 779 })
             foreach (string kind in Unclassified)
                 foreach (bool far in new[] { false, true })
                     foreach (bool held in new[] { false, true })
@@ -135,7 +135,7 @@ public sealed class ModernPickNonparticipantSessionTests
 
     public static IEnumerable<object[]> ExplicitCases()
     {
-        foreach (int protocol in new[] { 769, 777 })
+        foreach (int protocol in new[] { 769, 777, 778, 779 })
             foreach (string kind in Unclassified)
                 yield return [protocol, kind];
     }
@@ -164,7 +164,7 @@ public sealed class ModernPickNonparticipantSessionTests
 
     public static IEnumerable<object[]> ReplacementCases()
     {
-        foreach (int protocol in new[] { 769, 777 })
+        foreach (int protocol in new[] { 769, 777, 778, 779 })
             foreach (string kind in Excluded)
                 yield return [protocol, kind];
     }
@@ -197,6 +197,8 @@ public sealed class ModernPickNonparticipantSessionTests
     [Theory]
     [InlineData(769)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task SessionTeardownCancelsHeldViewMiningAndClosesThePeer(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -212,8 +214,12 @@ public sealed class ModernPickNonparticipantSessionTests
     [Theory]
     [InlineData(769, false)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(769, true)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public async Task MissingTerrainCannotBecomeClearFromAnEntityExclusion(int protocol, bool held)
     {
         await using Session session = await Session.Create(protocol);
@@ -375,14 +381,14 @@ public sealed class ModernPickNonparticipantSessionTests
     private static void AssertAbort(IReadOnlyList<IPacket> packets, int protocol)
     {
         var action = Assert.IsType<ServerboundPlayerActionPacket>(Assert.Single(packets));
-        Assert.Equal(protocol == 777 ? 2 : 1, action.Action);
+        Assert.Equal(protocol >= 777 ? 2 : 1, action.Action);
         Assert.Equal(Session.Target, action.Position);
         Assert.Equal((byte)Direction.Down, action.Direction);
     }
 
     private static void AssertSwing(IPacket packet, int protocol)
     {
-        if (protocol == 777)
+        if (protocol >= 777)
             Assert.IsType<ServerboundPunchPacket>(packet);
         else
             Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(packet).Hand);

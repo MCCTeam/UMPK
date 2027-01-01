@@ -60,4 +60,8 @@ public sealed record CommandArgumentData(
     int ParserId,
     string? ParserName,
     ArgumentParserProperties? Properties,
-    Identifier? SuggestionProvider);
+    Identifier? SuggestionProvider)
+{
+    /// <summary>The fixed suggestions of a <c>minecraft:literal</c> suggestion provider (26.4+); null for every other provider.</summary>
+    public ImmutableArray<string>? SuggestionLiterals { get; init; }
+}

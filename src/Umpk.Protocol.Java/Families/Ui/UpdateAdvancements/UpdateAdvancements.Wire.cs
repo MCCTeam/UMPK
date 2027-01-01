@@ -96,6 +96,10 @@ public static partial class AdvancementCodecs
     public static readonly PacketCodec<ClientboundUpdateAdvancementsPacket> UpdateAdvancementsV26_3 =
         MakeUpdateAdvancementsV26_3(ItemStackCodecs.ComponentsV26_3);
 
+    /// <summary>Update advancements (protocol 778): the 26.3 layout under the 26.4 component era.</summary>
+    public static readonly PacketCodec<ClientboundUpdateAdvancementsPacket> UpdateAdvancementsV26_4 =
+        MakeUpdateAdvancementsV26_3(ItemStackCodecs.ComponentsV26_4);
+
     /// <summary>Builds a 26.3 update-advancements codec: the 26.1 layout whose added elements each carry trailing Float x and Float y, and whose DisplayInfo carries no inner coordinates.</summary>
     /// <param name="table">The protocol's component era table.</param>
     /// <returns>The codec.</returns>
@@ -149,6 +153,7 @@ public static partial class AdvancementCodecs
             .From(JavaProtocols.V1_21_11, AdvancementCodecs.UpdateAdvancementsV1_21_11)
             .From(JavaProtocols.V26_1, AdvancementCodecs.UpdateAdvancementsV26_1)
             .From(JavaProtocols.V26_2, AdvancementCodecs.UpdateAdvancementsV26_2)
-            .From(JavaProtocols.V26_3, AdvancementCodecs.UpdateAdvancementsV26_3);
+            .From(JavaProtocols.V26_3, AdvancementCodecs.UpdateAdvancementsV26_3)
+            .From(JavaProtocols.V26_4, AdvancementCodecs.UpdateAdvancementsV26_4);
     }
 }

@@ -136,7 +136,11 @@ public sealed class PistonPushEndToEndTests
     [InlineData(776, false)]
     [InlineData(776, true)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public async Task PistonDisplacementReachesTheWireInItsNativePlayerPhase(int protocol, bool blockEvent)
     {
         using var budget = new CancellationTokenSource(Budget);
@@ -170,7 +174,7 @@ public sealed class PistonPushEndToEndTests
             if (reported.Count == 1)
                 lastReported = reported[0].X;
 
-            int visibleStep = protocol == 777 ? tick : tick - 1;
+            int visibleStep = protocol >= 777 ? tick : tick - 1;
             Assert.Equal(start.X + (blockEvent ? displacements[visibleStep] : 0), lastReported, BoxWidthTolerance);
             Assert.Equal(start.X + (blockEvent ? displacements[tick] : 0), client.State.Self.Position.X, BoxWidthTolerance);
         }
@@ -182,6 +186,8 @@ public sealed class PistonPushEndToEndTests
     [InlineData(770)]
     [InlineData(774)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task FrozenPistonAdvancesOnlyOnGrantedWorldSteps(int protocol)
     {
         using var budget = new CancellationTokenSource(Budget);

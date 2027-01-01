@@ -22,6 +22,9 @@ public readonly record struct LoginWire(
     bool ReasonLegacyComponents,
     bool ReasonCollapsesLiteral)
 {
+    /// <summary>True when login-finished ends with the connection-option flags (26.4+).</summary>
+    internal bool FinishedHasOptions { get; init; }
+
     internal static LoginWire V1_8 { get; } = new(
         RawUuid: false, HelloHasProfileId: false, FinishedHasProperties: false,
         FinishedHasSessionId: false, HelloHasShouldAuthenticate: false, ReasonLegacyComponents: true,
@@ -33,6 +36,8 @@ public readonly record struct LoginWire(
         ReasonCollapsesLiteral: true);
 
     internal static LoginWire V26_2 { get; } = V1_21_5 with { FinishedHasSessionId = true };
+
+    internal static LoginWire V26_4 { get; } = V26_2 with { FinishedHasOptions = true };
 
     /// <summary>The 1.16-1.18.2 (protocols 735-758) login wire: login-start is name-only (no profile id), the encryption request has no authenticate flag, disconnect reasons use the legacy component dialect, and login-finished carries a 16-byte UUID as four big-endian ints, byte-identical to a raw UUID, plus the name with no property array.</summary>
     internal static LoginWire V1_16 { get; } = new(
@@ -48,5 +53,6 @@ public readonly record struct LoginWire(
         $"rawuuid={(RawUuid ? 1 : 0)},helloprofile={(HelloHasProfileId ? 1 : 0)}," +
         $"finishedprops={(FinishedHasProperties ? 1 : 0)},finishedsession={(FinishedHasSessionId ? 1 : 0)}," +
         $"helloauth={(HelloHasShouldAuthenticate ? 1 : 0)},legacyreason={(ReasonLegacyComponents ? 1 : 0)}," +
-        $"literalreason={(ReasonCollapsesLiteral ? 1 : 0)}";
+        $"literalreason={(ReasonCollapsesLiteral ? 1 : 0)}" +
+        (FinishedHasOptions ? ",finishedoptions=1" : string.Empty); // Written only when set, so the earlier eras keep their pinned shape tokens.
 }

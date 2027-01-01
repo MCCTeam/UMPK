@@ -20,6 +20,8 @@ public sealed class RemotePlayerVelocityLiveTests(ITestOutputHelper output)
         { "1.20.2", 764 },
         { "1.21.5", 770 },
         { "26.3", 777 },
+        { "26.4", 778 },
+        { "26.4.1", 779 },
     };
 
     [NightlyTheory]

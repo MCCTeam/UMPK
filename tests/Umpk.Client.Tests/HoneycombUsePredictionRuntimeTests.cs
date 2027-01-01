@@ -98,6 +98,8 @@ public sealed class HoneycombUsePredictionRuntimeTests
     [InlineData(578, (int)BlockUseResult.Pass)]
     [InlineData(754, (int)BlockUseResult.Pass)]
     [InlineData(777, (int)BlockUseResult.Unknown)]
+    [InlineData(778, (int)BlockUseResult.Unknown)]
+    [InlineData(779, (int)BlockUseResult.Unknown)]
     public async Task EarlierDefaultPassAndLaterTransformerOwnershipRemainSeparate(int protocol, int expected)
     {
         await using Session session = await Session.Create(protocol, "stone");

@@ -15,7 +15,7 @@ using Session = Support.BlockUseSession;
 
 public sealed partial class ToolTransformer777SessionRuntimeTests
 {
-    private static readonly int[] StatueActivationProtocols = [773, 774, 775, 776, 777];
+    private static readonly int[] StatueActivationProtocols = [773, 774, 775, 776, 777, 778, 779];
     private static readonly (string Input, string Target, int Index, int TargetIndex)[] StatueActivationMappings =
     [
         ("exposed_copper_golem_statue", "copper_golem_statue", 1, 0),
@@ -32,7 +32,7 @@ public sealed partial class ToolTransformer777SessionRuntimeTests
         foreach (int protocol in StatueActivationProtocols)
         {
             // Original registry observations bind all 32 states of every family; default is min+1.
-            int first = protocol switch { 773 or 774 => 27085, 775 => 27287, 776 => 29760, _ => 33117 };
+            int first = protocol switch { 773 or 774 => 27085, 775 => 27287, 776 => 29760, 777 => 33117, _ => 35194 };
             foreach (var mapping in StatueActivationMappings)
                 foreach (Hand hand in new[] { Hand.Main, Hand.Off })
                     yield return [protocol, mapping.Input, mapping.Target, first + mapping.Index * 32 + 1, first + mapping.TargetIndex * 32 + 1, hand];
@@ -90,7 +90,7 @@ public sealed partial class ToolTransformer777SessionRuntimeTests
             4 or 5 or 6 or 9 or 10 or 11 => BlockUseResult.Pass,
             12 => BlockUseResult.Success,
             15 => BlockUseResult.Consume,
-            16 when protocol != 777 => BlockUseResult.Success,
+            16 when protocol < 777 => BlockUseResult.Success,
             17 => BlockUseResult.Success,
             _ => BlockUseResult.Unknown,
         };
@@ -98,9 +98,9 @@ public sealed partial class ToolTransformer777SessionRuntimeTests
         int expectedBeforeUse = protocol == 777 && expected == BlockUseResult.Success ? transformed : original;
         if (context == 13)
         {
-            int expectedStored = protocol switch { 773 or 774 => 27214, 775 => 27416, 776 => 29889, _ => 33246 };
+            int expectedStored = protocol switch { 773 or 774 => 27214, 775 => 27416, 776 => 29889, 777 => 33246, _ => 35323 };
             Assert.Equal(expectedStored, original);
-            expectedBeforeUse = protocol switch { 773 or 774 => 15090, 775 or 776 => 15292, _ => 18649 };
+            expectedBeforeUse = protocol switch { 773 or 774 => 15090, 775 or 776 => 15292, 777 => 18649, _ => 19478 };
         }
         await StatueActivationUse(session, Hand.Main, expected, expectedBeforeUse, unavailableTerrain: context == 13);
         if (context == 17)
@@ -112,7 +112,7 @@ public sealed partial class ToolTransformer777SessionRuntimeTests
     }
 
     private static Task<Session> StatueActivationReady(int protocol, string block, bool terrain = true, bool definitions = true)
-        => Session.Create(protocol, block, terrain: terrain, observeWrites: true, configurationPackets: protocol == 777 && definitions ? [NativePacket()] : []);
+        => Session.Create(protocol, block, terrain: terrain, observeWrites: true, configurationPackets: protocol >= 777 && definitions ? [NativePacket(protocol)] : []);
 
     private static async Task StatueActivationTags(Session session, string[] names, bool omitTag = false, bool wrongRegistry = false)
     {
@@ -146,7 +146,7 @@ public sealed partial class ToolTransformer777SessionRuntimeTests
         List<IPacket> packets;
         try { packets = await session.Use(hand); }
         finally { session.BeforeClientWrite = null; }
-        BlockUseSwing swing = expected == BlockUseResult.Success ? session.Protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = expected == BlockUseResult.Success ? session.Protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
         Assert.Equal(new BlockUsePrediction(true, expected, swing), preview);
         Assert.Equal(swing == BlockUseSwing.Packet ? 2 : 1, packets.Count);
         var use = Assert.IsType<ServerboundUseItemOnPacket>(packets[0]);

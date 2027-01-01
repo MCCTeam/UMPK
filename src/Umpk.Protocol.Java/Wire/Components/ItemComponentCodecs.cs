@@ -275,7 +275,10 @@ internal static partial class ItemComponentCodecs
         static v => ((BaseColorComponent)v).Color);
 
     /// <summary><c>minecraft:tooltip_display</c> (770/776): a boolean followed by a VarInt-counted list of component wire ids.</summary>
-    public static ItemComponentCodec TooltipDisplay { get; } = new TooltipDisplayCodecImpl();
+    public static ItemComponentCodec TooltipDisplay { get; } = new TooltipDisplayCodecImpl(hasSplitLines: false);
+
+    /// <summary><c>minecraft:tooltip_display</c> from 778: the 770 form with a leading split-lines boolean.</summary>
+    public static ItemComponentCodec TooltipDisplayV26_4 { get; } = new TooltipDisplayCodecImpl(hasSplitLines: true);
 
     /// <summary><c>minecraft:custom_model_data</c> on 770/776: four lists (float, bool, string, int). The colors list uses fixed four-byte integers rather than VarInts.</summary>
     public static ItemComponentCodec CustomModelData { get; } = new CustomModelDataCodecImpl();
@@ -1981,19 +1984,23 @@ internal static partial class ItemComponentCodecs
             ops.Int((int)((MapPostProcessingComponent)value).Kind);
     }
 
-    /// <summary>BOOL then a VarInt-counted list of component wire ids.</summary>
-    private sealed class TooltipDisplayCodecImpl() : ItemComponentCodec(DataComponents.TooltipDisplay)
+    /// <summary>BOOL then a VarInt-counted list of component wire ids, after a split-lines BOOL from 778.</summary>
+    private sealed class TooltipDisplayCodecImpl(bool hasSplitLines) : ItemComponentCodec(DataComponents.TooltipDisplay)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
+            bool splitLines = !hasSplitLines || reader.ReadBool();
             bool hideTooltip = reader.ReadBool();
             int[] hidden = reader.ReadList(static (ref PacketReader r) => r.ReadVarInt());
-            return new TooltipDisplayComponent(hideTooltip, hidden);
+            return new TooltipDisplayComponent(hideTooltip, hidden) { SplitLines = splitLines };
         }
 
         public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context)
         {
             var display = (TooltipDisplayComponent)value;
+            if (hasSplitLines)
+                writer.WriteBool(display.SplitLines);
+
             writer.WriteBool(display.HideTooltip);
             writer.WriteList(display.HiddenComponents, static (ref PacketWriter w, int id) => w.WriteVarInt(id));
         }
@@ -2002,7 +2009,10 @@ internal static partial class ItemComponentCodecs
         {
             // The data form is {hide_tooltip: bool, hidden_components: [component id strings]}, both optional fields that vanilla omits at their defaults.
             var display = (TooltipDisplayComponent)value;
-            var map = new List<(int, int)>(2);
+            var map = new List<(int, int)>(3);
+            if (hasSplitLines && !display.SplitLines)
+                map.Add((ops.String("split_lines"), ops.Boolean(false)));
+
             if (display.HideTooltip)
                 map.Add((ops.String("hide_tooltip"), ops.Boolean(true)));
 

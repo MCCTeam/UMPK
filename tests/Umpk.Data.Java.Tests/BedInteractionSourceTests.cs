@@ -62,6 +62,8 @@ public sealed class BedInteractionSourceTests
     [InlineData(0)]
     [InlineData(477)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     [InlineData(int.MaxValue)]
     public void MissingBedMeasurementsRemainUnknown(int protocol)
     {

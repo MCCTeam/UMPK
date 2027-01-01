@@ -61,7 +61,11 @@ public sealed partial class ImmediateCarriedItemSynchronizationSessionTests
     [InlineData(776, 0)]
     [InlineData(776, 1)]
     [InlineData(777, 0)]
+    [InlineData(778, 0)]
+    [InlineData(779, 0)]
     [InlineData(777, 1)]
+    [InlineData(778, 1)]
+    [InlineData(779, 1)]
     public Task NativeLocationInteractionUsesTheRealOwnedViewHit(int protocol, int hand)
         => WithEntityInteraction(protocol, spawnCow: true, async session =>
         {
@@ -130,7 +134,11 @@ public sealed partial class ImmediateCarriedItemSynchronizationSessionTests
     [InlineData(775, "villager", .6, 1.95)]
     [InlineData(776, "armor_stand", .5, 1.975)]
     [InlineData(777, "zombie", .6, 1.95)]
+    [InlineData(778, "zombie", .6, 1.95)]
+    [InlineData(779, "zombie", .6, 1.95)]
     [InlineData(777, "item_frame", .75, .75)]
+    [InlineData(778, "item_frame", .75, .75)]
+    [InlineData(779, "item_frame", .75, .75)]
     public Task OrdinaryEntitiesOffTheViewRayCanBeInteractedWith(int protocol, string kind, double width, double height)
         => WithEntityInteraction(protocol, spawnCow: false, async session =>
         {

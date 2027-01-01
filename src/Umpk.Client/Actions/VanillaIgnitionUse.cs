@@ -7,7 +7,7 @@ namespace Umpk.Client.Actions;
 internal readonly record struct VanillaIgnitionUse(bool HasRules, bool LightsCandles, bool UsesComponents, bool LocalSwing)
 {
     // Original 1.16–26.3 clients: both item methods accept canLight on synchronized campfire tags; 1.17 adds candles. SUCCESS changes from shouldSwing to CLIENT in1.21.2 and PREDICTED in26.3, where the inherited swing sends no serverbound animation.
-    public static VanillaIgnitionUse ForProtocol(int protocol) => new(protocol is >= 735 and <= 777, protocol >= 755, protocol >= 766, protocol == 777);
+    public static VanillaIgnitionUse ForProtocol(int protocol) => new(protocol is >= 735 and <= 779, protocol >= 755, protocol >= 766, protocol >= 777);
 
     public bool Supports(Identifier item) => HasRules && item.IsMinecraft && item.Path is "flint_and_steel" or "fire_charge";
 

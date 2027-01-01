@@ -19,7 +19,7 @@ namespace Umpk.IntegrationTests;
 /// <remarks>Packet descriptors and codecs are discovered through data and can otherwise be removed by native trimming. The socket bridge copies bytes without interpreting them, leaving framing, compression, and phase transitions to the normal client and server paths.</remarks>
 public sealed class AotPublishSmokeTests
 {
-    private const int SessionProtocol = 777;
+    private const int SessionProtocol = 779;
     private const int ModernCorpusProtocol = 776;
 
     [AotSmokeFact]

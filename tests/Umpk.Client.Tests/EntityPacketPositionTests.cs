@@ -67,6 +67,8 @@ public sealed class EntityPacketPositionTests
     [InlineData(760, 1.10009765625, 65.2, -2.3)]
     [InlineData(761, 1.100341796875, 65.2, -2.3)]
     [InlineData(777, 1.100341796875, 65.2, -2.3)]
+    [InlineData(778, 1.100341796875, 65.2, -2.3)]
+    [InlineData(779, 1.100341796875, 65.2, -2.3)]
     public async Task RelativePacketsUseTheNativeCoordinateGrid(int protocol, double x, double y, double z)
     {
         foreach (bool rotation in new[] { false, true })
@@ -97,6 +99,8 @@ public sealed class EntityPacketPositionTests
     [InlineData(751, 1.1, 65.2, -2.3)]
     [InlineData(761, 1.1, 65.2, -2.3)]
     [InlineData(777, 1.1, 65.2, -2.3)]
+    [InlineData(778, 1.1, 65.2, -2.3)]
+    [InlineData(779, 1.1, 65.2, -2.3)]
     public async Task RotationOnlyUsesTheEraSpecificPacketBase(int protocol, double x, double y, double z)
     {
         (ApplierHarness harness, Entity entity) = Create(protocol);

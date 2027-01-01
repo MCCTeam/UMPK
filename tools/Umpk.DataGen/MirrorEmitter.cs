@@ -18,6 +18,7 @@ internal sealed partial class Emitter
         ("V26_1", 775),
         ("V26_2", 776),
         ("V26_3", 777),
+        ("V26_4", 778),
     ];
 
     // Entity-metadata serializer tables, one per distinct EntityDataSerializers registration order.
@@ -49,6 +50,7 @@ internal sealed partial class Emitter
         ("V26_1", 775),
         ("V26_2", 776),
         ("V26_3", 777),
+        ("V26_4", 778),
     ];
 
     // minecraft:command_argument_type orderings, from 1.19 onward where an argument node names its parser by registry id rather than by resource-location string.
@@ -63,6 +65,7 @@ internal sealed partial class Emitter
         ("V771", 771),
         ("V776", 776),
         ("V777", 777),
+        ("V778", 778),
     ];
 
     /// <summary>The <c>metadata.json</c> <c>codec</c> value for each <c>ModernMetadataSerializer</c> member. Everything Holder-based or enum-shaped is a plain VarInt registry id on the wire and collapses onto one kind; an unmapped codec name is a hard failure, because guessing would bind a new serializer to a byte width nobody chose.</summary>

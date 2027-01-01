@@ -21,7 +21,7 @@ public class PaintingVariantComponentTests
     public static TheoryData<int, int> WireIds => new()
     {
         { 770, 89 }, { 771, 89 }, { 772, 89 }, { 773, 89 },
-        { 774, 97 }, { 775, 102 }, { 776, 103 }, { 777, 109 },
+        { 774, 97 }, { 775, 102 }, { 776, 103 }, { 777, 109 }, { 778, 110 }, { 779, 110 },
     };
 
     [Theory]
@@ -60,6 +60,8 @@ public class PaintingVariantComponentTests
     [Theory]
     [InlineData(770, 89)]
     [InlineData(777, 109)]
+    [InlineData(778, 110)]
+    [InlineData(779, 110)]
     public void InlineHolder_RoundTripsEveryField(int protocol, int wireId)
     {
         byte[] frame = SetSlotFrame(wireId, static (ref PacketWriter writer) =>

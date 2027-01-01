@@ -192,7 +192,7 @@ public sealed class World
     public void SetBlock(BlockPos pos, BlockState state) => SetBlockStateId(pos, state.StateId);
 
     /// <summary>The biome entry at a position; the default (unbound) entry outside loaded chunks or for unknown ids.</summary>
-    /// <remarks>This is the biome the server stored for the cell that holds the block: one block column through 1.14.4, and a 4x4x4 cell from 1.15. From 1.15 vanilla also blurs cell borders with the hashed world seed when it picks a biome for one block, so a block next to a border can differ.</remarks>
+    /// <remarks>This is the biome the server stored for the cell that holds the block: one block column through 1.14.4, a 4x4x4 cell from 1.15, and one block from 26.4. From 1.15 through 26.3 vanilla also blurs cell borders with the hashed world seed when it picks a biome for one block, so a block next to a border can differ.</remarks>
     public RegistryEntry<BiomeDefinition> GetBiome(BlockPos pos)
     {
         if (GetColumn(pos) is not { } column || !column.TryGetBiomeId(pos.X, pos.Y, pos.Z, out int biomeId))

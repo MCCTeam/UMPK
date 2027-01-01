@@ -17,7 +17,7 @@ public sealed class EnchantmentFinalLevelAdmissionTests
 
     public static IEnumerable<object[]> LevelCases()
     {
-        int[] protocols = [766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777];
+        int[] protocols = [766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779];
         string[] scenarios = ["empty", "zero", "upper", "negative", "wide", "min-int", "max-int", "negative-shadowed-zero", "wide-shadowed-upper", "valid-shadowed-negative", "valid-shadowed-wide", "other-key-cannot-shadow", "interleaved-shadow", "invalid-valid-invalid"];
         foreach (int protocol in protocols)
             foreach (bool stored in new[] { false, true })
@@ -90,7 +90,11 @@ public sealed class EnchantmentFinalLevelAdmissionTests
     [InlineData(770, false)]
     [InlineData(770, true)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public void FinalMapGuardPreservesPayloadFramingAndLegacyConstructorOrder(int protocol, bool stored)
     {
         BoundPacketCodec bound = BoundCodec.At(protocol, PacketFlow.Clientbound, "minecraft:container_set_slot");
@@ -183,10 +187,11 @@ public sealed class EnchantmentFinalLevelAdmissionTests
         (768 or 769, true) => 33,
         (770 or 771 or 772 or 773, false) => 10,
         (770 or 771 or 772 or 773, true) => 34,
-        (774 or 775 or 776 or 777, false) => 13,
+        (774 or 775 or 776 or 777 or 778 or 779, false) => 13,
         (774, true) => 41,
         (775 or 776, true) => 42,
         (777, true) => 45,
+        (778 or 779, true) => 46,
         _ => throw new ArgumentOutOfRangeException(nameof(protocol)),
     };
 

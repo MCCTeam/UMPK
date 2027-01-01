@@ -1,5 +1,7 @@
 using System.Buffers;
+using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Text.Json;
 using Umpk.Client.Actions;
 using Umpk.Data.Java;
 using Umpk.Game.Items;
@@ -379,14 +381,41 @@ public sealed partial class ToolTransformer777SessionRuntimeTests
         return value.Copy();
     }
 
-    private static ClientboundConfigRegistryDataPacket NativePacket()
+    [Theory]
+    [InlineData(778)]
+    [InlineData(779)]
+    public void Native26Point4FrameMatchesOnlyItsOwnAxeDefinition(int protocol)
     {
-        byte[] bytes = Convert.FromBase64String(NativeRegistryBody);
-        Assert.True(JavaVersions.TryGetByProtocol(777, out JavaVersion version));
+        ClientboundConfigRegistryDataPacket packet = NativePacket(protocol), previous = NativePacket();
+        Assert.Equal(new[] { "axe", "hoe", "honeycomb", "shovel" }, packet.Entries.Select(entry => entry.Id.Path));
+        foreach (string family in Families)
+        {
+            NbtTag? current = Assert.Single(packet.Entries, entry => entry.Id.Path == family).Data, before = Assert.Single(previous.Entries, entry => entry.Id.Path == family).Data;
+            Assert.True(Umpk.Client.Internal.VanillaToolTransformerDefinitions.Matches(Identifier.Minecraft(family), current, protocol));
+            Assert.Equal(family != "axe", Umpk.Client.Internal.VanillaToolTransformerDefinitions.Matches(Identifier.Minecraft(family), before, protocol));
+            Assert.Equal(family != "axe", Umpk.Client.Internal.VanillaToolTransformerDefinitions.Matches(Identifier.Minecraft(family), current, 777));
+        }
+    }
+
+    private static byte[] NativeBodyV26_4()
+    {
+        using Stream stream = typeof(ToolTransformer777SessionRuntimeTests).Assembly.GetManifestResourceStream("Umpk.Client.Tests.Fixtures.BlockTransformers.native.json")!;
+        using JsonDocument document = JsonDocument.Parse(stream);
+        using var gzip = new GZipStream(new MemoryStream(document.RootElement.GetProperty("body_gzip").GetBytesFromBase64()), CompressionMode.Decompress);
+        using var body = new MemoryStream();
+        gzip.CopyTo(body);
+        Assert.Equal(document.RootElement.GetProperty("body_sha256").GetString(), Convert.ToHexStringLower(SHA256.HashData(body.ToArray())));
+        return body.ToArray();
+    }
+
+    private static ClientboundConfigRegistryDataPacket NativePacket(int protocol = 777)
+    {
+        byte[] bytes = protocol == 777 ? Convert.FromBase64String(NativeRegistryBody) : NativeBodyV26_4();
+        Assert.True(JavaVersions.TryGetByProtocol(protocol, out JavaVersion version));
         PhaseRegistry registry = version.Protocol.GetRegistry(ProtocolPhase.Configuration, PacketFlow.Clientbound);
         Assert.True(registry.TryGetInbound(7, out BoundPacketCodec codec));
         Assert.Equal(Identifier.Minecraft("registry_data"), codec.Type.Id);
-        var context = new PacketCodecContext(JavaGameData.Registries(777), IConnectionCodecState.Empty);
+        var context = new PacketCodecContext(JavaGameData.Registries(protocol), IConnectionCodecState.Empty);
         var packet = Assert.IsType<ClientboundConfigRegistryDataPacket>(codec.Decode(bytes, context));
         Assert.Equal(Transformers, packet.Registry);
         var output = new ArrayBufferWriter<byte>();

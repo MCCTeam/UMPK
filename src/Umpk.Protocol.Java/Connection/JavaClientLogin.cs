@@ -21,6 +21,9 @@ public sealed record JavaLoginOptions
     /// <summary>The server port as dialed, sent in the handshake.</summary>
     public required ushort ServerPort { get; init; }
 
+    /// <summary>Connection properties to append to the handshake address. Only 26.4 and later can carry them; earlier versions ignore them.</summary>
+    public IReadOnlyDictionary<string, string>? ServerProperties { get; init; }
+
     /// <summary>The player profile id sent in login-start (usually derived from the username offline).</summary>
     public Guid ProfileId { get; init; } = Guid.Empty;
 
@@ -106,7 +109,7 @@ public static class JavaClientLogin
         // Handshake (next state = 2, login).
         await SendAsync(connection, descriptor, ProtocolPhase.Handshake,
             new ServerboundHandshakePacket(
-                version.Version.Protocol, options.ServerHost, options.ServerPort, options.TransferIntent ? 3 : 2), ct)
+                version.Version.Protocol, HandshakeAddress(version.Version.Protocol, options), options.ServerPort, options.TransferIntent ? 3 : 2), ct)
             .ConfigureAwait(false);
         connection.SetPhase(ProtocolPhase.Login);
 
@@ -135,6 +138,17 @@ public static class JavaClientLogin
         return RunConfigurationPhaseAsync(connection, version.Protocol, options, ct);
     }
 
+    /// <summary>Whether the address of a handshake may carry connection properties after a question mark.</summary>
+    private static bool AddressCarriesProperties(int protocol) => protocol >= JavaProtocols.V26_4;
+
+    /// <summary>Whether vanilla's client announces its mod list (<c>minecraft:mod_list</c>) right after its brand.</summary>
+    private static bool ClientAnnouncesModList(int protocol) => protocol >= JavaProtocols.V26_4;
+
+    private static string HandshakeAddress(int protocol, JavaLoginOptions options) =>
+        AddressCarriesProperties(protocol)
+            ? HandshakeCodecs.AddressWithProperties(options.ServerHost, options.ServerProperties)
+            : options.ServerHost;
+
     private static async Task<LoginResult> RunLoginPhaseAsync(
         JavaConnection connection, ProtocolDescriptor descriptor, JavaLoginOptions options, bool hasConfigPhase, CancellationToken ct)
     {
@@ -145,6 +159,12 @@ public static class JavaClientLogin
         int finishedId = WireIdOf(loginIn, Identifier.Minecraft("login_finished"));
         int disconnectId = WireIdOf(loginIn, Identifier.Minecraft("login_disconnect"));
         int cookieRequestId = WireIdOf(loginIn, Identifier.Minecraft("cookie_request"));
+
+        // 26.4 replaces hello and login_compression with these three.
+        int keyRequestId = WireIdOf(loginIn, LoginPackets.Clientbound.KeyRequest.Id);
+        int setupCompressionId = WireIdOf(loginIn, LoginPackets.Clientbound.SetupCompression.Id);
+        int applyOptionsId = WireIdOf(loginIn, LoginPackets.Clientbound.ApplyOptions.Id);
+        var connectionSwitch = new LoginConnectionSwitch();
 
         bool isAuthenticated = false;
         await foreach (InboundFrame frame in connection.ReceiveFramesAsync(ct).ConfigureAwait(false))
@@ -159,6 +179,26 @@ public static class JavaClientLogin
                 if (threshold >= 0)
                     connection.EnableCompression(threshold);
 
+            }
+            else if (frame.WireId == keyRequestId && keyRequestId >= 0)
+            {
+                var request = (ClientboundKeyRequestPacket)DecodeLogin(connection, loginIn, frame, suppressEvidence: true);
+                await RespondKeyExchangeAsync(connection, descriptor, options, request, connectionSwitch, ct).ConfigureAwait(false);
+                isAuthenticated = request.ShouldAuthenticate;
+            }
+            else if (frame.WireId == setupCompressionId && setupCompressionId >= 0)
+            {
+                connectionSwitch.SetCompressionThreshold(
+                    ((ClientboundSetupCompressionPacket)DecodeLogin(connection, loginIn, frame)).Threshold);
+            }
+            else if (frame.WireId == applyOptionsId && applyOptionsId >= 0)
+            {
+                // The read loop is parked behind this frame. The acknowledgement itself still goes out without the new options.
+                LoginConnectionOptions enabled = ((ClientboundApplyOptionsPacket)DecodeLogin(connection, loginIn, frame)).Options;
+                connectionSwitch.ApplyClientInbound(connection, enabled);
+                await SendAsync(connection, descriptor, ProtocolPhase.Login, new ServerboundOptionsAppliedPacket(), ct).ConfigureAwait(false);
+                connectionSwitch.ApplyClientOutbound(connection, enabled);
+                connection.ReleaseEncryptionGate();
             }
             else if (frame.WireId == customQueryId && customQueryId >= 0)
             {
@@ -188,10 +228,12 @@ public static class JavaClientLogin
 
                 if (hasConfigPhase)
                 {
-                    // Acknowledge login, entering configuration (terminal packet).
+                    // Acknowledge login, entering configuration (terminal packet). On 26.4+ this packet can also switch options on: the server already uses them behind this frame, and the acknowledgement is the client's last frame without them.
+                    connectionSwitch.ApplyClientInbound(connection, finished.Options);
                     connection.SetPhase(ProtocolPhase.Configuration);
                     await SendAsync(connection, descriptor, ProtocolPhase.Login,
                         new ServerboundLoginAcknowledgedPacket(), ct).ConfigureAwait(false);
+                    connectionSwitch.ApplyClientOutbound(connection, finished.Options);
                 }
                 else
                 {
@@ -230,9 +272,7 @@ public static class JavaClientLogin
         var hello = (ClientboundHelloPacket)DecodeRequired(
             connection, entry, payload.Span, BindingContext(connection), suppressEvidence: true);
 
-        if (hello.ShouldAuthenticate && (options.Authenticator is null || options.Credentials is null))
-            throw new ProtocolViolationException(
-                "Server requested session authentication but no session authenticator or credentials were configured (online mode required).");
+        RequireAuthenticator(hello.ShouldAuthenticate, options);
 
         if (options.ProfileKey is not null && options.ProfileCertificates is null)
         {
@@ -263,6 +303,58 @@ public static class JavaClientLogin
         // Vanilla enables encryption immediately after sending the key response, before the next read.
         connection.EnableEncryption(sharedSecret);
         return hello.ShouldAuthenticate;
+    }
+
+    /// <summary>Answers the 26.4+ key request: agree on the session keys with a fresh X25519 key, join at the session service when the server asks for it, then send the client key with the signature over the exchange. Encryption itself starts later, at <c>apply_options</c>.</summary>
+    private static async Task RespondKeyExchangeAsync(
+        JavaConnection connection, ProtocolDescriptor descriptor, JavaLoginOptions options,
+        ClientboundKeyRequestPacket request, LoginConnectionSwitch connectionSwitch, CancellationToken ct)
+    {
+        RequireAuthenticator(request.ShouldAuthenticate, options);
+
+        byte[] privateKey = X25519.GeneratePrivateKey();
+        LoginSessionKeys keys;
+        byte[] clientKey;
+        try
+        {
+            clientKey = X25519.ExportSubjectPublicKeyInfo(X25519.GetPublicKey(privateKey));
+            byte[] sharedSecret = X25519.DeriveSharedSecret(privateKey, X25519.ImportSubjectPublicKeyInfo(request.PublicKey));
+            keys = LoginKeyExchange.Derive(
+                sharedSecret, descriptor.Version.Protocol, request.Salt, request.ShouldAuthenticate,
+                request.ServerName, request.PublicKey, options.Username, clientKey);
+            CryptographicOperations.ZeroMemory(sharedSecret);
+        }
+        catch (CryptographicException ex)
+        {
+            throw new ProtocolViolationException("The server's login key is not a usable X25519 key.", ex);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(privateKey);
+        }
+
+        if (request.ShouldAuthenticate)
+            await options.Authenticator!.JoinServerAsync(keys.SessionServerId, options.Credentials!, ct).ConfigureAwait(false);
+
+        connectionSwitch.SetKeys(keys);
+        await SendAsync(connection, descriptor, ProtocolPhase.Login,
+            new ServerboundKeyExchangePacket(clientKey, keys.Signature), ct).ConfigureAwait(false);
+    }
+
+    private static void RequireAuthenticator(bool shouldAuthenticate, JavaLoginOptions options)
+    {
+        if (shouldAuthenticate && (options.Authenticator is null || options.Credentials is null))
+            throw new ProtocolViolationException(
+                "Server requested session authentication but no session authenticator or credentials were configured (online mode required).");
+    }
+
+    /// <summary>Decodes a login frame whose codec must exist on this protocol.</summary>
+    private static object DecodeLogin(JavaConnection connection, PhaseRegistry loginIn, in InboundFrame frame, bool suppressEvidence = false)
+    {
+        if (!loginIn.TryGetInbound(frame.WireId, out BoundPacketCodec entry) || !entry.IsImplemented)
+            throw new ProtocolViolationException($"Login wire id 0x{frame.WireId:X2} has no implemented codec.");
+
+        return DecodeRequired(connection, entry, frame.Payload, BindingContext(connection), suppressEvidence);
     }
 
     /// <summary>Builds the encryption response, choosing which of vanilla's two arms to fill in. The signed challenge is built only when the protocol's <c>key</c> packet actually HAS a second arm - the 1.19/1.19.1 Either shape, per <c>LoginCodecs.KeyPacketIsEitherWrapped</c>, which is the same era condition that binds <c>LoginCodecs.KeyV1_19</c> - and only when a profile key was presented at login-start, which is what makes the server demand it.</summary>
@@ -327,9 +419,16 @@ public static class JavaClientLogin
 
         // Send client information immediately so the server can proceed. Skipped on a play-to-configuration re-entry, where vanilla's client sends the acknowledgement and nothing else: see JavaConfigurationOptions.AnnounceClientInformation. Brand BEFORE client information, which is the order vanilla sends them in; see JavaConfigurationOptions.AnnounceBrand.
         if (options.AnnounceBrand is { } clientBrand)
+        {
             await SendAsync(connection, descriptor, ProtocolPhase.Configuration,
                 new ServerboundConfigCustomPayloadPacket(BrandChannel, EncodeBrand(clientBrand)), ct)
                 .ConfigureAwait(false);
+
+            // Vanilla 26.4 follows its brand with its mod list, which is an empty map for an unmodified client.
+            if (ClientAnnouncesModList(descriptor.Version.Protocol))
+                await SendAsync(connection, descriptor, ProtocolPhase.Configuration,
+                    new ServerboundConfigCustomPayloadPacket(ModListChannel, [0]), ct).ConfigureAwait(false);
+        }
 
         if (options.AnnounceClientInformation is { } announce)
             await SendAsync(connection, descriptor, ProtocolPhase.Configuration,
@@ -607,6 +706,8 @@ public static class JavaClientLogin
 
     /// <summary>The channel a client announces its brand on, from 1.13 onward.</summary>
     private static readonly Identifier BrandChannel = Identifier.Minecraft("brand");
+
+    private static readonly Identifier ModListChannel = Identifier.Minecraft("mod_list");
 
     /// <summary>Encodes a brand as the custom payload's body: one length-prefixed UTF-8 string.</summary>
     private static byte[] EncodeBrand(string brand)

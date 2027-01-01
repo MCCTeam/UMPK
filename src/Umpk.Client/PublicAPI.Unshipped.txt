@@ -845,6 +845,8 @@ Umpk.Client.Events.ServerTransferRequested.Host.get -> string!
 Umpk.Client.Events.ServerTransferRequested.Host.init -> void
 Umpk.Client.Events.ServerTransferRequested.Port.get -> int
 Umpk.Client.Events.ServerTransferRequested.Port.init -> void
+Umpk.Client.Events.ServerTransferRequested.Properties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Umpk.Client.Events.ServerTransferRequested.Properties.init -> void
 Umpk.Client.Events.ServerTransferRequested.ServerTransferRequested(string! Host, int Port) -> void
 Umpk.Client.Events.SignEditorOpened
 Umpk.Client.Events.SignEditorOpened.<Clone>$() -> Umpk.Client.Events.SignEditorOpened!

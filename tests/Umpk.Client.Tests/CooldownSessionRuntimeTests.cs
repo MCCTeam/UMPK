@@ -23,7 +23,7 @@ public sealed class CooldownSessionRuntimeTests
 {
     public static IEnumerable<object[]> TickCases()
     {
-        foreach (int protocol in new[] { 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777 })
+        foreach (int protocol in new[] { 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779 })
             foreach (bool frozen in new[] { false, true })
                 yield return [protocol, frozen];
     }
@@ -44,7 +44,7 @@ public sealed class CooldownSessionRuntimeTests
         Assert.True(await session.Active());
         await session.Tick();
         Assert.False(await session.Active());
-        Assert.Equal(protocol == 777 ? 1 : 2, (await session.Use()).Count);
+        Assert.Equal(protocol >= 777 ? 1 : 2, (await session.Use()).Count);
         await session.Cooldown(10);
         await session.Cooldown(1);
         await session.Tick();
@@ -66,6 +66,8 @@ public sealed class CooldownSessionRuntimeTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task MissingTerrainUsesTheNativePlayerTickBoundary(int protocol)
     {
         await using var session = await Session.Create(protocol, terrain: false);
@@ -80,7 +82,7 @@ public sealed class CooldownSessionRuntimeTests
         for (int tick = 0; tick < 3; tick++)
             await session.Tick();
         Assert.False(await session.Active());
-        Assert.Equal(protocol == 777 ? 1 : 2, (await session.Use()).Count);
+        Assert.Equal(protocol >= 777 ? 1 : 2, (await session.Use()).Count);
     }
 
     [Theory]
@@ -95,6 +97,8 @@ public sealed class CooldownSessionRuntimeTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task AnUnloadDoesNotUndoALatchedModernPlayerLoad(int protocol)
     {
         await using var session = await Session.Create(protocol);
@@ -118,6 +122,8 @@ public sealed class CooldownSessionRuntimeTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ABlockUpdateDoesNotEstablishNativePlayerTickTerrain(int protocol)
     {
         await using var session = await Session.Create(protocol, terrain: false);
@@ -145,6 +151,8 @@ public sealed class CooldownSessionRuntimeTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task InventoryOnlyUsesReceivedChunkHeadersWithoutRetainingTerrain(int protocol)
     {
         await using var session = await Session.Create(protocol, terrainStorage: false);
@@ -169,6 +177,8 @@ public sealed class CooldownSessionRuntimeTests
     [InlineData(774)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task InventoryOnlyRespawnCannotReuseEarlierPlayerReadiness(int protocol)
     {
         await using var session = await Session.Create(protocol, terrainStorage: false);

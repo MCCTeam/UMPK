@@ -15,7 +15,7 @@ public sealed partial class JukeboxSequencedPredictionSessionTests
 {
     public static IEnumerable<object[]> ContextualAckCases()
     {
-        foreach (int protocol in new[] { 761, 777 })
+        foreach (int protocol in new[] { 761, 777, 778, 779 })
         {
             yield return [protocol, "powder_threshold", "powder_snow", false, false, -20000, 3.0, false, false];
             yield return [protocol, "powder_falling", "powder_snow", false, false, -20001, 3.0, false, true];
@@ -105,6 +105,8 @@ public sealed partial class JukeboxSequencedPredictionSessionTests
     [Theory]
     [InlineData(761)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task AckUsesNavigationAppliedSneakWhenManualSelfSneakIsFalse(int protocol)
     {
         await using Session session = await Session.Create(protocol, "stone_button", physics: true);

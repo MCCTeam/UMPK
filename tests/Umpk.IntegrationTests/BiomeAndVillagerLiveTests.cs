@@ -28,6 +28,7 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
     private const int FirstNamedBiomeStorageProtocol = 757;
     private const int FirstFillBiomeProtocol = 762;
     private const int FirstRandomZombieVillagerProtocol = 773;
+    private const int FirstBlockBiomeProtocol = 778;
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
@@ -73,7 +74,7 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
                 await AssertVillagersAsync(server, client, protocol, ct.Token);
 
             if (protocol >= FirstFillBiomeProtocol)
-                await FillBiomesAsync(server, client, ct.Token);
+                await FillBiomesAsync(server, client, protocol, ct.Token);
 
             seen.Add(await client.InvokeAsync(static c => CollectBiomes(c.State.World), ct.Token));
             await client.DisconnectAsync(CancellationToken.None);
@@ -144,9 +145,13 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
     {
         var biomes = new Dictionary<BlockPos, (int, string)>();
         foreach (ChunkColumn column in world.LoadedColumns)
-            for (int y = column.MinY; y < column.MaxY; y += 4)
-                for (int z = 0; z < 16; z += column.Biomes is null ? 4 : 1)
-                    for (int x = 0; x < 16; x += column.Biomes is null ? 4 : 1)
+        {
+            // With one biome per block, a step of 7 still reaches every height inside a section, and both places that FillBiomesAsync changes.
+            bool perBlock = Enumerable.Range(0, column.SectionCount).Any(i => column.GetSection(i)?.HasBlockBiomes == true);
+            int step = column.Biomes is null && !perBlock ? 4 : 1;
+            for (int y = column.MinY; y < column.MaxY; y += perBlock ? 7 : 4)
+                for (int z = 0; z < 16; z += step)
+                    for (int x = 0; x < 16; x += step)
                     {
                         var pos = new BlockPos((column.Position.X * 16) + x, y, (column.Position.Z * 16) + z);
                         int id = column.TryGetBiomeId(pos.X, pos.Y, pos.Z, out int known) ? known : -1;
@@ -154,10 +159,12 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
                         biomes[pos] = (id, biome.IsDefault ? "?" : biome.Id.ToString());
                     }
 
+        }
+
         return biomes;
     }
 
-    private static async Task FillBiomesAsync(LocalServer server, UmpkClient client, CancellationToken ct)
+    private static async Task FillBiomesAsync(LocalServer server, UmpkClient client, int protocol, CancellationToken ct)
     {
         Vec3d at = client.State.Self.Position;
         int baseX = (int)Math.Floor(at.X) & ~15;
@@ -173,8 +180,15 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
         // A whole section of one biome is the single-value form.
         await server.SendConsoleAsync(Invariant($"fillbiome {baseX} 48 {baseZ} {baseX + 15} 63 {baseZ + 15} minecraft:mushroom_fields"), ct);
 
+        // From 26.4 one block can differ from the rest of its 4x4x4 cell.
+        var single = new BlockPos(baseX + 5, 41, baseZ + 6);
+        if (protocol >= FirstBlockBiomeProtocol)
+            await server.SendConsoleAsync(Invariant($"fillbiome {single.X} {single.Y} {single.Z} {single.X} {single.Y} {single.Z} minecraft:cherry_grove"), ct);
+
         bool Arrived() =>
             world.GetBiome(new BlockPos(baseX + 15, 63, baseZ + 15)).Id == Identifier.Minecraft("mushroom_fields")
+            && (protocol < FirstBlockBiomeProtocol || (world.GetBiome(single).Id == Identifier.Minecraft("cherry_grove")
+                && world.GetBiome(new BlockPos(single.X + 1, single.Y, single.Z)).Id != Identifier.Minecraft("cherry_grove")))
             && Enumerable.Range(0, FilledBiomes.Length).All(i =>
                 world.GetBiome(new BlockPos(baseX + (i % 4 * 4), 32, baseZ + (i / 4 * 4))).Id == Identifier.Minecraft(FilledBiomes[i]));
 

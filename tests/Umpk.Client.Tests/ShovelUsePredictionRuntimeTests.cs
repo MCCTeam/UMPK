@@ -226,7 +226,11 @@ public sealed class ShovelUsePredictionRuntimeTests
 
     [Theory]
     [InlineData(777, Hand.Main)]
+    [InlineData(778, Hand.Main)]
+    [InlineData(779, Hand.Main)]
     [InlineData(777, Hand.Off)]
+    [InlineData(778, Hand.Off)]
+    [InlineData(779, Hand.Off)]
     public async Task TheDataDrivenTransformerEraIsNotInferredFromTheOldClass(int protocol, Hand hand)
     {
         await using var harness = new Harness(protocol);

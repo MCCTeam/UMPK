@@ -3,6 +3,9 @@ namespace Umpk;
 /// <summary>A server address as the user expressed it: host name (or IP literal) plus port. SRV resolution and DNS happen later, behind <c>IServerAddressResolver</c> in the protocol package.</summary>
 public sealed record ServerEndpoint(string Host, ushort Port = ServerEndpoint.DefaultJavaPort)
 {
+    /// <summary>Connection properties to present to the server in the handshake address. Only Java 26.4 and later can carry them; for earlier versions they are ignored. Null means none.</summary>
+    public IReadOnlyDictionary<string, string>? Properties { get; init; }
+
     /// <summary>The default Java Edition server port.</summary>
     public const ushort DefaultJavaPort = 25565;
 

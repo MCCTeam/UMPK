@@ -28,7 +28,7 @@ public sealed class RespawnCodecBoundaryTests
         477, 480, 485, 490, 498, 573, 575, 578,
         735, 736, 751, 753, 754, 755, 756, 757, 758,
         759, 760, 761, 762, 763, 764, 765, 766, 767,
-        768, 769, 770, 771, 772, 773, 774, 775, 776, 777,
+        768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779,
     ];
 
     /// <summary>The literal table's protocol column, read by <c>AllProtocolTableCoverageTests</c>.</summary>
@@ -356,15 +356,44 @@ public sealed class RespawnCodecBoundaryTests
         Assert.Equal(frame, Respawn(protocol).Encode(p));
     }
 
+    /// <summary>778 onward: the 768 shape without the hashed seed and the debug-world bool.</summary>
+    private static byte[] Frame778(int dimensionTypeId) =>
+        Cat(
+            VarInt(dimensionTypeId), Str(Nether), [1], [0], [1], [0],
+            VarInt(300), VarInt(63), [3]);
+
+    [Theory]
+    [InlineData(778)]
+    [InlineData(779)]
+    public void Respawn_OmitsSeedAndDebug(int protocol)
+    {
+        byte[] frame = Frame778(4);
+        ClientboundRespawnPacket p = Decode(protocol, frame);
+        Assert.Equal(4, p.SpawnInfo!.DimensionTypeId);
+        Assert.Equal(Nether, p.SpawnInfo.Dimension);
+        Assert.Equal(0, p.SpawnInfo.Seed);
+        Assert.Equal(1, p.SpawnInfo.GameType);
+        Assert.False(p.SpawnInfo.IsDebug);
+        Assert.True(p.SpawnInfo.IsFlat);
+        Assert.Equal(300, p.SpawnInfo.PortalCooldown);
+        Assert.Equal(63, p.SpawnInfo.SeaLevel);
+        Assert.Equal(3, p.DataToKeep);
+        Assert.Equal(frame, Respawn(protocol).Encode(p));
+        AssertRejects(777, frame, "the 26.3 codec must not accept a 26.4 respawn frame");
+        AssertRejects(protocol, Frame768(4), "the 26.4 codec must not accept a 26.3 respawn frame");
+    }
+
     /// <summary>The dimension type is a PLAIN registry id, not the <c>holder(...)</c> scheme where a leading 0 introduces an inline value. The overworld's id is commonly 0, and reading that as "inline" made the decoder parse the dimension resource key's own length prefix as an NBT tag type: a respawn in the overworld reported <c>Unknown NBT tag type 19</c> and ended the session, 19 being the length of <c>minecraft:overworld</c>.</summary>
     [Theory]
     [InlineData(766)]
     [InlineData(768)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void ADimensionTypeIdOfZero_IsARegistryId_NotAnInlineNbtValue(int protocol)
     {
-        byte[] frame = protocol < 768 ? Frame766(0) : Frame768(0);
+        byte[] frame = protocol < 768 ? Frame766(0) : protocol < 778 ? Frame768(0) : Frame778(0);
         ClientboundRespawnPacket p = Decode(protocol, frame);
         Assert.Equal(0, p.SpawnInfo!.DimensionTypeId);
         Assert.Equal(Nether, p.SpawnInfo.Dimension);
@@ -420,6 +449,8 @@ public sealed class RespawnCodecBoundaryTests
     [InlineData(768, 39)]   // ... + varint(63) sea level
     [InlineData(776, 39)]
     [InlineData(777, 39)]
+    [InlineData(778, 30)]   // ... without the i64 seed and the debug bool
+    [InlineData(779, 30)]
     public void ModernBands_EncodeToTheirOwnExactWidth(int protocol, int expected)
     {
         var nbt = new NbtCompound();

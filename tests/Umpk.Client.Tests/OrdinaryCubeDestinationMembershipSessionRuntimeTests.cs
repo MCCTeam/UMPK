@@ -14,7 +14,7 @@ using Session = Support.BlockUseSession;
 
 public sealed class OrdinaryCubeDestinationMembershipSessionRuntimeTests
 {
-    private static readonly int[] ModernBoundaries = [498, 735, 755, 759, 766, 770, 777];
+    private static readonly int[] ModernBoundaries = [498, 735, 755, 759, 766, 770, 777, 778, 779];
     private static readonly int[] LegacyControls = [47, 315, 340];
     private static readonly Direction[] Edges = [Direction.West, Direction.North];
     private static readonly string[] Availability = ["synthesized-air", "synthesized-solid", "unloaded-air", "known-air", "known-void-air", "known-solid"];
@@ -63,12 +63,12 @@ public sealed class OrdinaryCubeDestinationMembershipSessionRuntimeTests
         Assert.True(queried.IsValid);
         Assert.Equal(Identifier.Minecraft(member ? storedName : "void_air"), queried.Block.Id);
         // Unknown is the library availability policy. Native EmptyLevelChunk write failure is a separate source fact; this test does not claim a native result was measured.
-        BlockUsePrediction expected = !member ? BlockUsePrediction.Unknown : availability == "known-solid" ? BlockUsePrediction.Fail : BlockUsePrediction.Success(protocol == 777);
+        BlockUsePrediction expected = !member ? BlockUsePrediction.Unknown : availability == "known-solid" ? BlockUsePrediction.Fail : BlockUsePrediction.Success(protocol >= 777);
         await AssertUse(session, clicked, face, expected);
         Assert.Equal(member, session.Client.State.EntityMembership.HasColumn(destination));
         Assert.Equal(stored.StateId, session.Client.State.World.GetBlock(destination).StateId);
         // Original successful default stone placement consumes one item before USE; ACK restores terrain independently of inventory correction.
-        int expectedCount = protocol is >= 766 and <= 777 && availability == "known-air" ? 0 : 1;
+        int expectedCount = protocol is >= 766 and <= 779 && availability == "known-air" ? 0 : 1;
         Assert.Equal(expectedCount, session.Client.State.Inventory.GetSlot(36).Count);
     }
 

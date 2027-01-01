@@ -7,7 +7,7 @@ namespace Umpk.Client.Actions;
 /// <summary>Original default-chain placement geometry; dry states represent the identical native wet/dry collision boxes.</summary>
 internal readonly record struct VanillaChainPlacement(bool Supported, bool FixedVertical, bool CopperNames)
 {
-    public static VanillaChainPlacement ForProtocol(int protocol) => new(protocol is >= 735 and <= 777, protocol <= 736, protocol >= 773);
+    public static VanillaChainPlacement ForProtocol(int protocol) => new(protocol is >= 735 and <= 779, protocol <= 736, protocol >= 773);
 
     public bool Supports(Identifier item, ItemUseOnInfo use, IBlockDataSource blocks)
         => Supported && item.IsMinecraft && !blocks.IsLegacy && use.Kind == ItemUseOnKind.Unknown && use.PlacedBlock == item

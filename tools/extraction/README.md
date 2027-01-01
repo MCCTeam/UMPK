@@ -145,6 +145,12 @@ python3 tools/extraction/extract_item_attack.py --measurements /absolute/fresh-i
 
 The extractor verifies the maintained helper hash and report hashes, reads protocol identifiers from the verified client jars, requires every registered item and rejects differing protocol aliases. Canonical nulls mean measured component absence. Generated prototypes preserve the native sound holders and minimum charge while allowing stack patches to remove or override them. These measurements do not execute input handling or establish attack-charge tick order.
 
+## 26.4 and 26.4.1
+
+The `data/java/778/` dataset serves protocols 778 (26.4) and 779 (26.4.1). Both releases were extracted and measured separately, and the results were equal. Several measurers look for one dataset directory per protocol, so a full-catalogue run needs a temporary `779` copy of the `778` directory. `extract_mapped_farm_geometry.py` still stops at protocol 777, and `shape_extractor.py --native-slab-refs` is specific to 26.3.
+
+The placement rule of `minecraft:jukebox` is `unknown` from 26.4, because its block now overrides `getStateForPlacement`.
+
 ## Validation
 
 ```bash

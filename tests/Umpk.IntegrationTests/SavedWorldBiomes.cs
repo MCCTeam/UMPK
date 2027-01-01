@@ -55,7 +55,10 @@ internal sealed class SavedWorldBiomes
             while (1 << bits < palette.Count)
                 bits++;
 
-            int cell = (((y & 15) >> 2) * 16) + (cellZ * 4) + cellX;
+            // 26.4 saves one biome per block. The older 64 cells fit in 7 longs, and 4096 blocks need at least 64.
+            int cell = data.Value.Length >= 64
+                ? ((y & 15) * 256) + ((z & 15) * 16) + (x & 15)
+                : (((y & 15) >> 2) * 16) + (cellZ * 4) + cellX;
             int perLong = 64 / bits;
             long index = (data.Value[cell / perLong] >> (cell % perLong * bits)) & ((1L << bits) - 1);
             return ((NbtString)palette[(int)index]).Value;

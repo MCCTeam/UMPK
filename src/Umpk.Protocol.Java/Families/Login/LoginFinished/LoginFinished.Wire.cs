@@ -18,6 +18,9 @@ public static partial class LoginCodecs
     /// <summary>The 776 login finished: the game profile plus the trailing session-id UUID 26.2 added.</summary>
     public static readonly PacketCodec<ClientboundLoginFinishedPacket> FinishedV26_2 = Finished(LoginWire.V26_2);
 
+    /// <summary>The 778 login finished: the 776 form plus the trailing connection-option flags 26.4 added.</summary>
+    public static readonly PacketCodec<ClientboundLoginFinishedPacket> FinishedV26_4 = Finished(LoginWire.V26_4);
+
     /// <summary>1.16-1.18.2 login finished (16-byte UUID + name, no property array).</summary>
     public static readonly PacketCodec<ClientboundLoginFinishedPacket> FinishedV1_16 = Finished(LoginWire.V1_16);
 
@@ -43,6 +46,9 @@ public static partial class LoginCodecs
                 if (wire.FinishedHasSessionId)
                     w.WriteUuid(p.SessionId ?? Guid.Empty);
 
+                if (wire.FinishedHasOptions)
+                    w.WriteByte((byte)p.Options);
+
             },
             (ref PacketReader r, PacketCodecContext _) =>
             {
@@ -60,21 +66,23 @@ public static partial class LoginCodecs
                     })
                     : [];
                 Guid? session = wire.FinishedHasSessionId ? r.ReadUuid() : null;
-                return new ClientboundLoginFinishedPacket(uuid, name, props, session);
+                LoginConnectionOptions options = wire.FinishedHasOptions ? (LoginConnectionOptions)r.ReadByte() : LoginConnectionOptions.None;
+                return new ClientboundLoginFinishedPacket(uuid, name, props, session) { Options = options };
             },
             WireShape.OfEra("login_finished", wire));
 
     /// <summary>Adds this packet's timelines to the binding table.</summary>
     internal static void DeclareLoginFinished(PacketBindings bindings)
     {
-        // The uuid is a string through 1.15.2 and a 16-byte integer array from 1.16; the profile property array begins at 1.19. Protocols 766/767 (1.20.5-1.21.1) carry the deprecated trailing strict-error-handling bool (introduced 1.20.5, removed 1.21.2), and 26.2 appends the session id.
+        // The uuid is a string through 1.15.2 and a 16-byte integer array from 1.16; the profile property array begins at 1.19. Protocols 766/767 (1.20.5-1.21.1) carry the deprecated trailing strict-error-handling bool (introduced 1.20.5, removed 1.21.2), 26.2 appends the session id, and 26.4 appends the connection-option flags.
         bindings.Packet(LoginPackets.Clientbound.LoginFinished)
             .From(JavaProtocols.V1_8, LoginCodecs.FinishedV1_8)
             .From(JavaProtocols.V1_16, LoginCodecs.FinishedV1_16)
             .From(JavaProtocols.V1_19, LoginCodecs.FinishedV1_19)
             .From(JavaProtocols.V1_20_5, LoginCodecs.FinishedV1_20_5)
             .From(JavaProtocols.V1_21_2, LoginCodecs.FinishedV1_19)
-            .From(JavaProtocols.V26_2, LoginCodecs.FinishedV26_2);
+            .From(JavaProtocols.V26_2, LoginCodecs.FinishedV26_2)
+            .From(JavaProtocols.V26_4, LoginCodecs.FinishedV26_4);
     }
 
     /// <summary>766/767 login finished: raw UUID + name + properties + strict-error-handling bool.</summary>

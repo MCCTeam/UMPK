@@ -31,6 +31,8 @@ public sealed class PaintingVariantLiveTests
         { "26.1", 775 },
         { "26.2", 776 },
         { "26.3", 777 },
+        { "26.4", 778 },
+        { "26.4.1", 779 },
     };
 
     [NightlyTheory]

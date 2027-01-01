@@ -57,7 +57,7 @@ public sealed class ServerVersionNegotiationTests
         Assert.True(negotiation.Succeeded);
         Assert.Equal(VersionNegotiationFailure.None, negotiation.Failure);
         Assert.NotNull(negotiation.Status);
-        Assert.Same(JavaVersions.V26_3, negotiation.Version);
+        Assert.Same(JavaVersions.V26_4_1, negotiation.Version);
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public sealed class ServerVersionNegotiationTests
         Assert.True(negotiation.Succeeded);
         Assert.Equal(VersionNegotiationFailure.None, negotiation.Failure);
         Assert.Equal(999999, negotiation.Status?.Protocol);
-        Assert.Same(JavaVersions.V26_3, negotiation.Version);
+        Assert.Same(JavaVersions.V26_4_1, negotiation.Version);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class ServerVersionNegotiationTests
             new ServerEndpoint("127.0.0.1", server.Port), ct: Ct());
 
         Assert.True(negotiation.Succeeded);
-        Assert.Same(JavaVersions.V26_3, negotiation.Version);
+        Assert.Same(JavaVersions.V26_4_1, negotiation.Version);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public sealed class ServerVersionNegotiationTests
             new ServerEndpoint("127.0.0.1", server.Port), ct: Ct());
 
         Assert.True(negotiation.Succeeded);
-        Assert.Same(JavaVersions.V26_3, negotiation.Version);
+        Assert.Same(JavaVersions.V26_4_1, negotiation.Version);
         Assert.Equal(VersionNegotiationFailure.None, negotiation.Failure);
     }
 
@@ -165,7 +165,7 @@ public sealed class ServerVersionNegotiationTests
             new ServerEndpoint("127.0.0.1", server.Port), ct: Ct());
 
         Assert.True(negotiation.Succeeded);
-        Assert.Same(JavaVersions.V26_3, negotiation.Version);
+        Assert.Same(JavaVersions.V26_4_1, negotiation.Version);
     }
 
     [Fact]

@@ -14,6 +14,7 @@ public sealed class PacketTypeSingletonTests
     private static readonly string[] EraSplitIdentities =
     [
         "Configuration/Clientbound minecraft:registry_data => ClientboundConfigRegistryBlobPacket | ClientboundConfigRegistryDataPacket",
+        "Login/Serverbound minecraft:key => ServerboundKeyExchangePacket | ServerboundKeyPacket",
         "Play/Clientbound minecraft:set_score => ClientboundLegacySetScorePacket | ClientboundSetScorePacket",
         "Play/Serverbound minecraft:chat => ServerboundLegacyChatPacket | ServerboundSignedChatPacket",
         "Play/Serverbound minecraft:chat_command => ServerboundChatCommandPacket | ServerboundSignedChatCommandPacket",

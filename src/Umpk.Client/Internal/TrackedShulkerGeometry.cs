@@ -24,7 +24,7 @@ internal sealed class TrackedShulkerGeometry
 
     public static bool TryCreate(Entity entity, int protocol, out TrackedShulkerGeometry? geometry)
     {
-        if (entity.Type.Id == ShulkerType && protocol is >= 770 and <= 777)
+        if (entity.Type.Id == ShulkerType && protocol is >= 770 and <= 779)
         {
             geometry = new TrackedShulkerGeometry(entity, protocol);
             return true;

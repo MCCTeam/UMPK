@@ -2,7 +2,7 @@
 
 ## Project overview
 
-UMPK is a .NET 10 library for the Minecraft Java protocol. One codebase supports 50 protocol datasets from protocol 47 through 777. Vanilla source, official artifacts, and real packet captures are the acceptance oracle.
+UMPK is a .NET 10 library for the Minecraft Java protocol. One codebase supports 52 protocols, from 47 through 779. Vanilla source, official artifacts, and real packet captures are the acceptance oracle.
 
 ## Local skills
 
@@ -55,7 +55,7 @@ export UMPK_JAVA25="$MINECRAFT_OFFICIAL_ROOT/runtimes/java25/bin/java"
 
 Official jars and available mappings live in `downloads/<version>/`. Server source lives in `<version>-decompiled/`. Client source lives in `<version>-client-decompiled/` when requested. Check `artifacts.json` and `.complete.json` before using them as evidence. Legacy trees marked `obfuscated-no-community-mappings` do not provide readable MCP names.
 
-Use `bash tools/decompile.sh --version <version>` for server source. Add `--side client` for client source. Use `--all-releases --through 26.3 --side both --download-only` to provision both jars across the stable release range. Add `--accept-eula` only with the user's EULA acceptance. Never commit official artifacts, source trees, worlds, credentials, or raw logs.
+Use `bash tools/decompile.sh --version <version>` for server source. Add `--side client` for client source. Use `--all-releases --through 26.4.1 --side both --download-only` to provision both jars across the stable release range. Add `--accept-eula` only with the user's EULA acceptance. Never commit official artifacts, source trees, worlds, credentials, or raw logs.
 
 Use `bash tools/start-server.sh <version> --port <unused-port> --rcon-port <unused-rcon-port>` for an isolated local server. The launcher copies a seed into a fresh run directory. Keep shared seeds unchanged during live tests. Stop only processes owned by the run. Server startup and RCON readiness do not prove client behavior.
 

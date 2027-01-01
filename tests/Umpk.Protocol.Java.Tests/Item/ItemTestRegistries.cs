@@ -21,6 +21,9 @@ internal static class ItemTestRegistries
     /// <summary><c>minecraft:emerald</c> as protocol 485 (1.14.2) numbers it.</summary>
     public const int Emerald1142 = 759;
 
+    /// <summary><c>minecraft:diamond_sword</c> as protocol 778 (26.4) numbers it. Seeded for the packets the vanilla 26.4 codecs wrote.</summary>
+    public const int DiamondSword26_4 = 1073;
+
     /// <summary>A legacy base item id (1.8 numeric item id) present as a composite base entry.</summary>
     public const int LegacyBaseItemId = 267; // diamond sword in 1.8
 
@@ -49,6 +52,7 @@ internal static class ItemTestRegistries
             .Add(FilledMap, Identifier.Minecraft("filled_map"), new ItemDefinition(64))
             .Add(Diamond1142, Identifier.Minecraft("diamond"), new ItemDefinition(64))
             .Add(Emerald1142, Identifier.Minecraft("emerald"), new ItemDefinition(64))
+            .Add(DiamondSword26_4, Identifier.Minecraft("diamond_sword_26_4"), new ItemDefinition(1))
             // Legacy composites: base item (damage 0) and a subtype block variant. Keyed under distinct identifiers so the (id<<16)|damage composite network ids stay one-to-one with keys.
             .Add(Composite(LegacyBaseItemId, 0), Identifier.Minecraft("legacy_diamond_sword"), new ItemDefinition(1))
             .Add(Composite(LegacyBlockItemId, LegacyBlockSubtype), Identifier.Minecraft("legacy_red_wool"), new ItemDefinition(64))

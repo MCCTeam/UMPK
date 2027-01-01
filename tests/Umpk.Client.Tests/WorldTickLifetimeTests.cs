@@ -10,7 +10,7 @@ namespace Umpk.Client.Tests;
 public sealed class WorldTickLifetimeTests
 {
     public static IEnumerable<object[]> VersionsAndFeatures() =>
-        from protocol in Enumerable.Range(765, 13)
+        from protocol in Enumerable.Range(765, 15)
         from terrain in new[] { false, true }
         select new object[] { protocol, terrain };
 

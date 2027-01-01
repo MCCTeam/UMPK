@@ -18,6 +18,8 @@ public sealed class CopperStatuePropertyTests
     [InlineData(775, 27287)]
     [InlineData(776, 29760)]
     [InlineData(777, 33117)]
+    [InlineData(778, 35194)]
+    [InlineData(779, 35194)]
     public void NativeCopperStatueStatesRetainPoseFacingAndWaterlogging(int protocol, int firstNativeState)
     {
         Registry<BlockDefinition> blocks = JavaGameData.Registries(protocol).Blocks;

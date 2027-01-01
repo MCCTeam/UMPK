@@ -94,7 +94,7 @@ public sealed partial class JukeboxSequencedPredictionSessionTests
     {
         BlockUsePrediction prediction = await session.Client.InvokeAsync(_ => Prediction(session), session.Token);
         Assert.True(prediction.SendPacket);
-        Assert.Equal(prediction.Result == BlockUseResult.Success ? session.Protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None, prediction.Swing);
+        Assert.Equal(prediction.Result == BlockUseResult.Success ? session.Protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None, prediction.Swing);
         Assert.Empty(await session.Barrier());
         return prediction.Result;
     }

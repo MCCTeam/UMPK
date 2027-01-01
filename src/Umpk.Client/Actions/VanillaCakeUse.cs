@@ -14,7 +14,7 @@ internal readonly record struct CakeAttachment(int State, ItemStack RemainingSta
 internal readonly record struct VanillaCakeUse(bool HasRules, bool AlwaysHandles, bool EmptyHandConsumesWithoutSwing, bool InvulnerableCanEat, bool MainHandFallbackOnly, bool ClampNutritionLower, bool AttachesCandles, bool UsesInfiniteMaterials)
 {
     // All75 retained client methods: cake always handles through1.10.2;1.11 adds eat-or-empty;1.15 introduces CONSUME and permits invulnerable eating. The main-hand fallback begins1.20.5;1.21 clamps nutrition at zero.
-    internal static VanillaCakeUse ForProtocol(int protocol) => new(protocol is >= 47 and <= 777, protocol <= 210, protocol >= 573, protocol >= 573, protocol >= 766, protocol >= 767, protocol is >= 755 and <= 777, protocol >= 767);
+    internal static VanillaCakeUse ForProtocol(int protocol) => new(protocol is >= 47 and <= 779, protocol <= 210, protocol >= 573, protocol >= 573, protocol >= 766, protocol >= 767, protocol is >= 755 and <= 779, protocol >= 767);
 
     internal bool Supports(BlockState state) => HasRules && state.IsValid && state.Block.Id.IsMinecraft && state.Block.Id.Path == "cake";
 

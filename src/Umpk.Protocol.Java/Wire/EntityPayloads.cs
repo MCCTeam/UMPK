@@ -15,13 +15,20 @@ public abstract record EntityPositionPath
     {
     }
 
+    /// <summary>The head yaw, in degrees, that a 26.4+ <c>entity_position_sync</c> sends with its path. Null everywhere else: older eras send head rotation only through <c>rotate_head</c>.</summary>
+    public float? HeadYRot { get; init; }
+
     /// <summary>A straight destination: one absolute position.</summary>
     /// <param name="Position">The destination.</param>
     public sealed record Linear(Vec3d Position) : EntityPositionPath;
 
     /// <summary>A stepped destination: timed position knots.</summary>
     /// <param name="Steps">The knots, in wire order.</param>
-    public sealed record Stepped(IReadOnlyList<PositionPathStep> Steps) : EntityPositionPath;
+    public sealed record Stepped(IReadOnlyList<PositionPathStep> Steps) : EntityPositionPath
+    {
+        /// <summary>The 26.4+ flag that makes the receiver start the path at once instead of finishing the one in progress. Always false on 26.3, which has no such field.</summary>
+        public bool StartImmediately { get; init; }
+    }
 }
 
 /// <summary>One 26.3+ position-path knot: an absolute position reached after a tick offset.</summary>

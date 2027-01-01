@@ -22,11 +22,11 @@ public sealed class BoneMealWheatSessionRuntimeTests
 
     public static IEnumerable<object[]> BoundaryCases() => new[] { 765 }.SelectMany(protocol => new[] { 0, 7 }.SelectMany(age => new[] { Hand.Main, Hand.Off }.Select(hand => new object[] { protocol, age, hand })));
 
-    public static IEnumerable<object[]> AdmittedBoundaryCases() => new[] { 767, 777 }.SelectMany(protocol => new[] { 0, 7 }.SelectMany(age => new[] { Hand.Main, Hand.Off }.Select(hand => new object[] { protocol, age, hand })));
+    public static IEnumerable<object[]> AdmittedBoundaryCases() => new[] { 767, 777, 778, 779 }.SelectMany(protocol => new[] { 0, 7 }.SelectMany(age => new[] { Hand.Main, Hand.Off }.Select(hand => new object[] { protocol, age, hand })));
 
-    public static IEnumerable<object[]> ComponentWheatCases() => Enumerable.Range(767, 11).SelectMany(protocol => new[] { 0, 6, 7 }.SelectMany(age => new[] { Hand.Main, Hand.Off }.SelectMany(hand => new[] { GameMode.Survival, GameMode.Creative }.Where(mode => !(protocol is 767 or 777 && age is 0 or 7 && mode == GameMode.Survival)).Select(mode => new object[] { protocol, age, hand, mode }))));
+    public static IEnumerable<object[]> ComponentWheatCases() => Enumerable.Range(767, 13).SelectMany(protocol => new[] { 0, 6, 7 }.SelectMany(age => new[] { Hand.Main, Hand.Off }.SelectMany(hand => new[] { GameMode.Survival, GameMode.Creative }.Where(mode => !(protocol is 767 or 777 && age is 0 or 7 && mode == GameMode.Survival)).Select(mode => new object[] { protocol, age, hand, mode }))));
 
-    public static IEnumerable<object[]> ComponentContextCases() => Enumerable.Range(767, 11).SelectMany(protocol => new[] { Hand.Main, Hand.Off }.SelectMany(hand => new[] { "adventure", "cooldown", "spectator", "custom", "custom-adventure", "clone", "missing-terrain", "unload", "respawn" }.Select(context => new object[] { protocol, hand, context })));
+    public static IEnumerable<object[]> ComponentContextCases() => Enumerable.Range(767, 13).SelectMany(protocol => new[] { Hand.Main, Hand.Off }.SelectMany(hand => new[] { "adventure", "cooldown", "spectator", "custom", "custom-adventure", "clone", "missing-terrain", "unload", "respawn" }.Select(context => new object[] { protocol, hand, context })));
 
     [Fact]
     public async Task CanonicalWheatMatchesTheOriginalEightStateAgeAndEmptySupportSchema()
@@ -197,7 +197,7 @@ public sealed class BoneMealWheatSessionRuntimeTests
     [Fact]
     public async Task ComponentWheatUsesEachCachedProtocolRegistryAndTheNativeEightAgeSchema()
     {
-        foreach (int protocol in Enumerable.Range(766, 12))
+        foreach (int protocol in Enumerable.Range(766, 14))
         {
             await using Session session = await Ready(protocol, 0);
             RegistryEntry<BlockDefinition> wheat = JavaGameData.Registries(protocol).Blocks[Identifier.Minecraft("wheat")];
@@ -286,7 +286,7 @@ public sealed class BoneMealWheatSessionRuntimeTests
             Assert.False(use.WorldBorderHit);
             Assert.False(action.IsCompleted);
             bool success = expected == BlockUseResult.Success;
-            BlockUseSwing expectedSwing = !success ? BlockUseSwing.None : session.Protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet;
+            BlockUseSwing expectedSwing = !success ? BlockUseSwing.None : session.Protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet;
             bool swing = expectedSwing == BlockUseSwing.Packet;
             // These assertions run only after the real public caller has emitted and the fake peer has decoded/round-tripped its framed packet group.
             Assert.Equal(swing ? 2 : 1, packets.Count);

@@ -1,4 +1,40 @@
 #nullable enable
+override sealed Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties.Equals(Umpk.Protocol.Java.Packets.ArgumentParserProperties? other) -> bool
+override sealed Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties.Equals(Umpk.Protocol.Java.Packets.ArgumentParserProperties? other) -> bool
+override sealed Umpk.Protocol.Java.Packets.PatternArgumentProperties.Equals(Umpk.Protocol.Java.Packets.ArgumentParserProperties? other) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties.<Clone>$() -> Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties!
+override Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties.ToString() -> string!
+override Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties.<Clone>$() -> Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties!
+override Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties.ToString() -> string!
+override Umpk.Protocol.Java.Packets.PatternArgumentProperties.<Clone>$() -> Umpk.Protocol.Java.Packets.PatternArgumentProperties!
+override Umpk.Protocol.Java.Packets.PatternArgumentProperties.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.PatternArgumentProperties.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.PatternArgumentProperties.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket.ToString() -> string!
 Umpk.Protocol.Java.BoundPacketCodec
 Umpk.Protocol.Java.BoundPacketCodec.CodecIdentity.get -> string!
 Umpk.Protocol.Java.BoundPacketCodec.DatasetIdentifier.get -> Umpk.Identifier
@@ -2068,14 +2104,105 @@ override sealed Umpk.Protocol.Java.Packets.SlotDisplay.WithAnyPotion.Equals(Umpk
 override sealed Umpk.Protocol.Java.Packets.SlotDisplay.WithRemainder.Equals(Umpk.Protocol.Java.Packets.SlotDisplay? other) -> bool
 override sealed Umpk.Protocol.Java.Packets.TrimPatternDisplay.Nested.Equals(Umpk.Protocol.Java.Packets.TrimPatternDisplay? other) -> bool
 override sealed Umpk.Protocol.Java.Packets.TrimPatternDisplay.Registry.Equals(Umpk.Protocol.Java.Packets.TrimPatternDisplay? other) -> bool
+static readonly Umpk.Protocol.Java.Codecs.AdvancementCodecs.UpdateAdvancementsV26_4 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundUpdateAdvancementsPacket!>!
+static readonly Umpk.Protocol.Java.Codecs.ChunkCodecs.V26_4 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundLevelChunkPacket!>!
+static readonly Umpk.Protocol.Java.Codecs.ConfigurationCodecs.CommandsV26_4 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket!>!
+static readonly Umpk.Protocol.Java.Codecs.ConfigurationCodecs.TransferV26_4 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundConfigTransferPacket!>!
+static readonly Umpk.Protocol.Java.Codecs.HandshakeCodecs.IntentionV26_4 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ServerboundHandshakePacket!>!
+static readonly Umpk.Protocol.Java.Codecs.JoinGameCodecs.V26_4 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundLoginPacket!>!
+static readonly Umpk.Protocol.Java.Codecs.LoginCodecs.ApplyOptions -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket!>!
+static readonly Umpk.Protocol.Java.Codecs.LoginCodecs.FinishedV26_4 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundLoginFinishedPacket!>!
+static readonly Umpk.Protocol.Java.Codecs.LoginCodecs.KeyExchange -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket!>!
+static readonly Umpk.Protocol.Java.Codecs.LoginCodecs.KeyRequest -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket!>!
+static readonly Umpk.Protocol.Java.Codecs.LoginCodecs.OptionsApplied -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket!>!
+static readonly Umpk.Protocol.Java.Codecs.LoginCodecs.SetupCompression -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket!>!
+static readonly Umpk.Protocol.Java.Codecs.PlayCommonCodecs.TransferV26_4 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundTransferPacket!>!
+static readonly Umpk.Protocol.Java.Codecs.WorldEffectCodecs.ExplodeV26_4 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundExplodePacket!>!
+static readonly Umpk.Protocol.Java.Codecs.WorldEffectCodecs.LevelParticlesV26_4 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundLevelParticlesPacket!>!
+static readonly Umpk.Protocol.Java.Codecs.WorldStateCodecs.RespawnV26_4 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundRespawnPacket!>!
+static readonly Umpk.Protocol.Java.Packets.EntityPackets.Clientbound.AddEntityMotion -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket!>!
+static readonly Umpk.Protocol.Java.Packets.LoginFamilyPackets.Config.Commands -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket!>!
+static readonly Umpk.Protocol.Java.Packets.LoginPackets.Clientbound.ApplyOptions -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket!>!
+static readonly Umpk.Protocol.Java.Packets.LoginPackets.Clientbound.KeyRequest -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket!>!
+static readonly Umpk.Protocol.Java.Packets.LoginPackets.Clientbound.SetupCompression -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket!>!
+static readonly Umpk.Protocol.Java.Packets.LoginPackets.Serverbound.KeyExchange -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket!>!
+static readonly Umpk.Protocol.Java.Packets.LoginPackets.Serverbound.OptionsApplied -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket!>!
 static Umpk.Protocol.Java.Codecs.ChunkCodecs.DecodeStructure(Umpk.Protocol.Java.Packets.ClientboundLevelChunkPacket! packet) -> Umpk.Protocol.Java.Codecs.ChunkWireBody!
 static Umpk.Protocol.Java.Codecs.ChunkCodecs.DecodeStructure(Umpk.Protocol.Java.Packets.ClientboundMapChunkBulkPacket! packet) -> Umpk.Protocol.Java.Codecs.ChunkWireBody!
+static Umpk.Protocol.Java.Codecs.CommandTreeCodecs.V26_4.get -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundCommandsPacket!>!
+static Umpk.Protocol.Java.Codecs.CommonSpawnInfoWire.V26_4.get -> Umpk.Protocol.Java.Codecs.CommonSpawnInfoWire
 static Umpk.Protocol.Java.Codecs.PacketCodec<T>.Of(Umpk.Protocol.Java.Codecs.PacketEncoder<T>! encode, Umpk.Protocol.Java.Codecs.PacketDecoder<T>! decode, Umpk.Protocol.Java.Codecs.WireShape! shape) -> Umpk.Protocol.Java.Codecs.PacketCodec<T>!
+static Umpk.Protocol.Java.Codecs.ParticleCodec.ModernV26_4.get -> System.Collections.Generic.IReadOnlyDictionary<int, Umpk.Protocol.Java.Codecs.ParticleOptionShape>!
 static Umpk.Protocol.Java.Codecs.WireShape.Of(string! fields, string? eraToken = null) -> Umpk.Protocol.Java.Codecs.WireShape!
 static Umpk.Protocol.Java.Codecs.WireShape.OfEra<TEra>(string! kind, TEra era) -> Umpk.Protocol.Java.Codecs.WireShape!
 static Umpk.Protocol.Java.Codecs.WireShape.Opaque.get -> Umpk.Protocol.Java.Codecs.WireShape!
+static Umpk.Protocol.Java.Packets.ArgumentTypeRegistry.V26_4.get -> Umpk.Protocol.Java.Packets.ArgumentTypeRegistry!
 static Umpk.Protocol.Java.Packets.ChunkBlockEntity.operator !=(Umpk.Protocol.Java.Packets.ChunkBlockEntity? left, Umpk.Protocol.Java.Packets.ChunkBlockEntity? right) -> bool
 static Umpk.Protocol.Java.Packets.ChunkBlockEntity.operator ==(Umpk.Protocol.Java.Packets.ChunkBlockEntity? left, Umpk.Protocol.Java.Packets.ChunkBlockEntity? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket? left, Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket? left, Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket? left, Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket? left, Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket? left, Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket? left, Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket? left, Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket? left, Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket? left, Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket? left, Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties.operator !=(Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties? left, Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties? right) -> bool
+static Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties.operator ==(Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties? left, Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties? right) -> bool
+static Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties.operator !=(Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties? left, Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties? right) -> bool
+static Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties.operator ==(Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties? left, Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties? right) -> bool
+static Umpk.Protocol.Java.Packets.PatternArgumentProperties.operator !=(Umpk.Protocol.Java.Packets.PatternArgumentProperties? left, Umpk.Protocol.Java.Packets.PatternArgumentProperties? right) -> bool
+static Umpk.Protocol.Java.Packets.PatternArgumentProperties.operator ==(Umpk.Protocol.Java.Packets.PatternArgumentProperties? left, Umpk.Protocol.Java.Packets.PatternArgumentProperties? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket? left, Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket? left, Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket? left, Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket? left, Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket? right) -> bool
+Umpk.Protocol.Java.JavaLoginOptions.ServerProperties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+Umpk.Protocol.Java.JavaLoginOptions.ServerProperties.init -> void
+Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket
+Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket!
+Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.ClientboundAddEntityMotionPacket(int EntityId, byte[]! ImpulseRaw) -> void
+Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.Deconstruct(out int EntityId, out byte[]! ImpulseRaw) -> void
+Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.EntityId.get -> int
+Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.EntityId.init -> void
+Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.ImpulseRaw.get -> byte[]!
+Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.ImpulseRaw.init -> void
+Umpk.Protocol.Java.Packets.ClientboundAddEntityMotionPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket
+Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket!
+Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket.ClientboundApplyOptionsPacket(Umpk.Protocol.Java.Packets.LoginConnectionOptions Options) -> void
+Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket.Deconstruct(out Umpk.Protocol.Java.Packets.LoginConnectionOptions Options) -> void
+Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket.Options.get -> Umpk.Protocol.Java.Packets.LoginConnectionOptions
+Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket.Options.init -> void
+Umpk.Protocol.Java.Packets.ClientboundApplyOptionsPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket
+Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket!
+Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket.ClientboundConfigCommandsPacket(Umpk.Protocol.Java.Packets.CommandTreeData! Tree) -> void
+Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket.Deconstruct(out Umpk.Protocol.Java.Packets.CommandTreeData! Tree) -> void
+Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket.Tree.get -> Umpk.Protocol.Java.Packets.CommandTreeData!
+Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket.Tree.init -> void
+Umpk.Protocol.Java.Packets.ClientboundConfigCommandsPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundConfigTransferPacket.Properties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Umpk.Protocol.Java.Packets.ClientboundConfigTransferPacket.Properties.init -> void
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket!
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.ClientboundKeyRequestPacket(long Salt, string! ServerName, byte[]! PublicKey, bool ShouldAuthenticate) -> void
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.Deconstruct(out long Salt, out string! ServerName, out byte[]! PublicKey, out bool ShouldAuthenticate) -> void
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.PublicKey.get -> byte[]!
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.PublicKey.init -> void
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.Salt.get -> long
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.Salt.init -> void
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.ServerName.get -> string!
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.ServerName.init -> void
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.ShouldAuthenticate.get -> bool
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.ShouldAuthenticate.init -> void
+Umpk.Protocol.Java.Packets.ClientboundKeyRequestPacket.Type.get -> Umpk.Protocol.Java.PacketType!
 Umpk.Protocol.Java.Packets.ClientboundLevelEventPacket
 Umpk.Protocol.Java.Packets.ClientboundLevelEventPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundLevelEventPacket!
 Umpk.Protocol.Java.Packets.ClientboundLevelEventPacket.ClientboundLevelEventPacket(int EffectId, Umpk.Geometry.BlockPos Position, int Data, bool Global) -> void
@@ -2182,6 +2309,8 @@ Umpk.Protocol.Java.Packets.ClientboundLoginFinishedPacket.<Clone>$() -> Umpk.Pro
 Umpk.Protocol.Java.Packets.ClientboundLoginFinishedPacket.ClientboundLoginFinishedPacket(System.Guid Uuid, string! Username, System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.GameProfileProperty!>! Properties, System.Guid? SessionId) -> void
 Umpk.Protocol.Java.Packets.ClientboundLoginFinishedPacket.Deconstruct(out System.Guid Uuid, out string! Username, out System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.GameProfileProperty!>! Properties, out System.Guid? SessionId) -> void
 Umpk.Protocol.Java.Packets.ClientboundLoginFinishedPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundLoginFinishedPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundLoginFinishedPacket.Options.get -> Umpk.Protocol.Java.Packets.LoginConnectionOptions
+Umpk.Protocol.Java.Packets.ClientboundLoginFinishedPacket.Options.init -> void
 Umpk.Protocol.Java.Packets.ClientboundLoginFinishedPacket.Properties.get -> System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.GameProfileProperty!>!
 Umpk.Protocol.Java.Packets.ClientboundLoginFinishedPacket.Properties.init -> void
 Umpk.Protocol.Java.Packets.ClientboundLoginFinishedPacket.SessionId.get -> System.Guid?
@@ -2284,6 +2413,8 @@ Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosPacket.EntityId.init -> void
 Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosPacket? other) -> bool
 Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosPacket.OnGround.get -> bool
 Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosPacket.OnGround.init -> void
+Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosPacket.StartImmediately.get -> bool
+Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosPacket.StartImmediately.init -> void
 Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosPacket.Steps.get -> System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.EntityMoveStep!>!
 Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosPacket.Steps.init -> void
 Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosPacket.Type.get -> Umpk.Protocol.Java.PacketType!
@@ -2304,6 +2435,8 @@ Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosRotPacket.OnGround.get -> boo
 Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosRotPacket.OnGround.init -> void
 Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosRotPacket.Pitch.get -> float
 Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosRotPacket.Pitch.init -> void
+Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosRotPacket.StartImmediately.get -> bool
+Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosRotPacket.StartImmediately.init -> void
 Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosRotPacket.Steps.get -> System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.EntityMoveStep!>!
 Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosRotPacket.Steps.init -> void
 Umpk.Protocol.Java.Packets.ClientboundMoveEntityPosRotPacket.Type.get -> Umpk.Protocol.Java.PacketType!
@@ -3023,6 +3156,14 @@ Umpk.Protocol.Java.Packets.ClientboundSetTitlesAnimationPacket.FadeOut.init -> v
 Umpk.Protocol.Java.Packets.ClientboundSetTitlesAnimationPacket.Stay.get -> int
 Umpk.Protocol.Java.Packets.ClientboundSetTitlesAnimationPacket.Stay.init -> void
 Umpk.Protocol.Java.Packets.ClientboundSetTitlesAnimationPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket
+Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket!
+Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket.ClientboundSetupCompressionPacket(int Threshold) -> void
+Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket.Deconstruct(out int Threshold) -> void
+Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket.Threshold.get -> int
+Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket.Threshold.init -> void
+Umpk.Protocol.Java.Packets.ClientboundSetupCompressionPacket.Type.get -> Umpk.Protocol.Java.PacketType!
 Umpk.Protocol.Java.Packets.ClientboundShowDialogPacket
 Umpk.Protocol.Java.Packets.ClientboundShowDialogPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundShowDialogPacket!
 Umpk.Protocol.Java.Packets.ClientboundShowDialogPacket.ClientboundShowDialogPacket(int? RegistryId, Umpk.Nbt.NbtTag? InlineDialog) -> void
@@ -3197,6 +3338,8 @@ Umpk.Protocol.Java.Packets.ClientboundTransferPacket.Host.get -> string!
 Umpk.Protocol.Java.Packets.ClientboundTransferPacket.Host.init -> void
 Umpk.Protocol.Java.Packets.ClientboundTransferPacket.Port.get -> int
 Umpk.Protocol.Java.Packets.ClientboundTransferPacket.Port.init -> void
+Umpk.Protocol.Java.Packets.ClientboundTransferPacket.Properties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Umpk.Protocol.Java.Packets.ClientboundTransferPacket.Properties.init -> void
 Umpk.Protocol.Java.Packets.ClientboundTransferPacket.Type.get -> Umpk.Protocol.Java.PacketType!
 Umpk.Protocol.Java.Packets.ClientboundUpdateAdvancementsPacket
 Umpk.Protocol.Java.Packets.ClientboundUpdateAdvancementsPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundUpdateAdvancementsPacket!
@@ -3323,6 +3466,8 @@ Umpk.Protocol.Java.Packets.CommandArgumentData.ParserName.get -> string?
 Umpk.Protocol.Java.Packets.CommandArgumentData.ParserName.init -> void
 Umpk.Protocol.Java.Packets.CommandArgumentData.Properties.get -> Umpk.Protocol.Java.Packets.ArgumentParserProperties?
 Umpk.Protocol.Java.Packets.CommandArgumentData.Properties.init -> void
+Umpk.Protocol.Java.Packets.CommandArgumentData.SuggestionLiterals.get -> System.Collections.Immutable.ImmutableArray<string!>?
+Umpk.Protocol.Java.Packets.CommandArgumentData.SuggestionLiterals.init -> void
 Umpk.Protocol.Java.Packets.CommandArgumentData.SuggestionProvider.get -> Umpk.Identifier?
 Umpk.Protocol.Java.Packets.CommandArgumentData.SuggestionProvider.init -> void
 Umpk.Protocol.Java.Packets.CommandNodeData
@@ -3403,6 +3548,18 @@ Umpk.Protocol.Java.Packets.CommonPlayerSpawnInfo.Seed.init -> void
 Umpk.Protocol.Java.Packets.ConfigurationPackets
 Umpk.Protocol.Java.Packets.ConfigurationPackets.Clientbound
 Umpk.Protocol.Java.Packets.ConfigurationPackets.Serverbound
+Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties
+Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties.ContextKeySetArgumentProperties(int ContextKeySetId) -> void
+Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties.ContextKeySetId.get -> int
+Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties.ContextKeySetId.init -> void
+Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties.Deconstruct(out int ContextKeySetId) -> void
+Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties.Equals(Umpk.Protocol.Java.Packets.ContextKeySetArgumentProperties? other) -> bool
+Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties
+Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties.CenterCorrect.get -> bool
+Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties.CenterCorrect.init -> void
+Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties.CoordinatesArgumentProperties(bool CenterCorrect) -> void
+Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties.Deconstruct(out bool CenterCorrect) -> void
+Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties.Equals(Umpk.Protocol.Java.Packets.CoordinatesArgumentProperties? other) -> bool
 Umpk.Protocol.Java.Packets.CriterionProgressEntry
 Umpk.Protocol.Java.Packets.CriterionProgressEntry.<Clone>$() -> Umpk.Protocol.Java.Packets.CriterionProgressEntry!
 Umpk.Protocol.Java.Packets.CriterionProgressEntry.CriterionId.get -> string!
@@ -3434,6 +3591,10 @@ Umpk.Protocol.Java.Packets.EntityArgumentProperties.SingleTarget.init -> void
 Umpk.Protocol.Java.Packets.EntityPackets
 Umpk.Protocol.Java.Packets.EntityPackets.Clientbound
 Umpk.Protocol.Java.Packets.EntityPackets.Serverbound
+Umpk.Protocol.Java.Packets.EntityPositionPath.HeadYRot.get -> float?
+Umpk.Protocol.Java.Packets.EntityPositionPath.HeadYRot.init -> void
+Umpk.Protocol.Java.Packets.EntityPositionPath.Stepped.StartImmediately.get -> bool
+Umpk.Protocol.Java.Packets.EntityPositionPath.Stepped.StartImmediately.init -> void
 Umpk.Protocol.Java.Packets.ExplosionBlock
 Umpk.Protocol.Java.Packets.ExplosionBlock.Deconstruct(out sbyte Dx, out sbyte Dy, out sbyte Dz) -> void
 Umpk.Protocol.Java.Packets.ExplosionBlock.Dx.get -> sbyte
@@ -3600,6 +3761,10 @@ Umpk.Protocol.Java.Packets.LightUpdateData.SkyYMask.get -> long[]!
 Umpk.Protocol.Java.Packets.LightUpdateData.SkyYMask.init -> void
 Umpk.Protocol.Java.Packets.LightUpdateData.TrustEdges.get -> bool
 Umpk.Protocol.Java.Packets.LightUpdateData.TrustEdges.init -> void
+Umpk.Protocol.Java.Packets.LoginConnectionOptions
+Umpk.Protocol.Java.Packets.LoginConnectionOptions.Compression = 2 -> Umpk.Protocol.Java.Packets.LoginConnectionOptions
+Umpk.Protocol.Java.Packets.LoginConnectionOptions.Encryption = 1 -> Umpk.Protocol.Java.Packets.LoginConnectionOptions
+Umpk.Protocol.Java.Packets.LoginConnectionOptions.None = 0 -> Umpk.Protocol.Java.Packets.LoginConnectionOptions
 Umpk.Protocol.Java.Packets.LoginFamilyPackets
 Umpk.Protocol.Java.Packets.LoginFamilyPackets.Config
 Umpk.Protocol.Java.Packets.LoginFamilyPackets.Login
@@ -3720,6 +3885,14 @@ Umpk.Protocol.Java.Packets.EntityPositionPath.Stepped.Equals(Umpk.Protocol.Java.
 Umpk.Protocol.Java.Packets.EntityPositionPath.Stepped.Stepped(System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.PositionPathStep!>! Steps) -> void
 Umpk.Protocol.Java.Packets.EntityPositionPath.Stepped.Steps.get -> System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.PositionPathStep!>!
 Umpk.Protocol.Java.Packets.EntityPositionPath.Stepped.Steps.init -> void
+Umpk.Protocol.Java.Packets.PatternArgumentProperties
+Umpk.Protocol.Java.Packets.PatternArgumentProperties.Deconstruct(out string! Pattern, out Umpk.Text.Component? ErrorMessage) -> void
+Umpk.Protocol.Java.Packets.PatternArgumentProperties.Equals(Umpk.Protocol.Java.Packets.PatternArgumentProperties? other) -> bool
+Umpk.Protocol.Java.Packets.PatternArgumentProperties.ErrorMessage.get -> Umpk.Text.Component?
+Umpk.Protocol.Java.Packets.PatternArgumentProperties.ErrorMessage.init -> void
+Umpk.Protocol.Java.Packets.PatternArgumentProperties.Pattern.get -> string!
+Umpk.Protocol.Java.Packets.PatternArgumentProperties.Pattern.init -> void
+Umpk.Protocol.Java.Packets.PatternArgumentProperties.PatternArgumentProperties(string! Pattern, Umpk.Text.Component? ErrorMessage) -> void
 Umpk.Protocol.Java.Packets.PositionMoveRotation
 Umpk.Protocol.Java.Packets.PositionMoveRotation.<Clone>$() -> Umpk.Protocol.Java.Packets.PositionMoveRotation!
 Umpk.Protocol.Java.Packets.PositionMoveRotation.Deconstruct(out Umpk.Geometry.Vec3d Position, out Umpk.Geometry.Vec3d DeltaMovement, out float YRot, out float XRot) -> void
@@ -7781,6 +7954,20 @@ static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.SetCommandBl
 static readonly Umpk.Protocol.Java.Signing.ChatFilterMask.FilteredStyle -> Umpk.Text.Style!
 static readonly Umpk.Protocol.Java.Signing.ChatFilterMask.FullyFiltered -> Umpk.Protocol.Java.Signing.ChatFilterMask!
 static readonly Umpk.Protocol.Java.Signing.ChatFilterMask.PassThrough -> Umpk.Protocol.Java.Signing.ChatFilterMask!
+Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket!
+Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.Deconstruct(out byte[]! PublicKey, out byte[]! Signature) -> void
+Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.Equals(Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.PublicKey.get -> byte[]!
+Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.PublicKey.init -> void
+Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.ServerboundKeyExchangePacket(byte[]! PublicKey, byte[]! Signature) -> void
+Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.Signature.get -> byte[]!
+Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.Signature.init -> void
+Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket
+Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket!
+Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket.ServerboundOptionsAppliedPacket() -> void
+Umpk.Protocol.Java.Packets.ServerboundOptionsAppliedPacket.Type.get -> Umpk.Protocol.Java.PacketType!
 virtual Umpk.Protocol.Java.Codecs.ChunkWireBody.EqualityContract.get -> System.Type!
 virtual Umpk.Protocol.Java.Codecs.ChunkWireBody.Equals(Umpk.Protocol.Java.Codecs.ChunkWireBody? other) -> bool
 virtual Umpk.Protocol.Java.Codecs.ChunkWireBody.PrintMembers(System.Text.StringBuilder! builder) -> bool
@@ -8032,3 +8219,6 @@ static Umpk.Protocol.Java.InboundDecodeLoss.operator ==(Umpk.Protocol.Java.Inbou
 static Umpk.Protocol.Java.InventoryUpdateLossScope.operator !=(Umpk.Protocol.Java.InventoryUpdateLossScope? left, Umpk.Protocol.Java.InventoryUpdateLossScope? right) -> bool
 static Umpk.Protocol.Java.InventoryUpdateLossScope.operator ==(Umpk.Protocol.Java.InventoryUpdateLossScope? left, Umpk.Protocol.Java.InventoryUpdateLossScope? right) -> bool
 static readonly Umpk.Protocol.Java.Codecs.UiMiscCodecs.OpenSignEditorV1_20 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundOpenSignEditorPacket!>!
+Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket
+Umpk.Protocol.Java.Packets.TimeArgumentProperties.Max.get -> int
+Umpk.Protocol.Java.Packets.TimeArgumentProperties.Max.init -> void

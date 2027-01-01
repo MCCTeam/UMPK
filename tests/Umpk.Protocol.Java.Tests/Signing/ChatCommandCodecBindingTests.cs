@@ -21,7 +21,7 @@ public sealed class ChatCommandCodecBindingTests
 
     /// <summary>Every protocol that declares a serverbound <c>chat_command</c> (1.19 through 26.2).</summary>
     public static TheoryData<int> ChatCommandProtocols =>
-        [759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777];
+        [759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779];
 
     /// <summary>The pre-1.19 protocols, where the packet does not exist and the chat path IS the command path.</summary>
     public static TheoryData<int> PreSigningProtocols =>

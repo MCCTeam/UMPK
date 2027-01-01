@@ -33,6 +33,8 @@ public sealed class ChatSessionRejoinTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ServerSwitch_AnnouncesANewSessionAndSignsFromIndexZero(int protocol)
     {
         await using RejoinSession session = await RejoinSession.StartAsync(protocol);
@@ -59,6 +61,8 @@ public sealed class ChatSessionRejoinTests
     [Theory]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ServerSwitch_FollowsTheOnlineModeFlagOfEachJoin(int protocol)
     {
         await using RejoinSession session = await RejoinSession.StartAsync(protocol);
@@ -145,6 +149,8 @@ public sealed class ChatSessionRejoinTests
     [InlineData(764)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task TickBeforeTheFirstJoin_LeavesTheKeyRequestToTheJoin(int protocol)
     {
         await using RejoinSession session = await RejoinSession.StartAsync(protocol, manualTicks: true);
@@ -161,6 +167,8 @@ public sealed class ChatSessionRejoinTests
     [Theory]
     [InlineData(763)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task TickBeforeTheFirstJoinAfterAReconnect_LeavesTheKeyRequestToTheJoin(int protocol)
     {
         await using RejoinSession session = await RejoinSession.StartAsync(protocol, manualTicks: true);

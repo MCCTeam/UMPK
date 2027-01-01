@@ -150,7 +150,7 @@ internal sealed class UnknownEntityCollisionContextException() : InvalidOperatio
 /// <summary>Complete original-class inheritance audit for ordinary source actors across the measured modern datasets.</summary>
 internal static class ModernHardCollisionProfile
 {
-    public static bool Supports(int protocol) => protocol is >= 770 and <= 777;
+    public static bool Supports(int protocol) => protocol is >= 770 and <= 779;
 
     public static bool HasNoHardPeerBox(Identifier type, int protocol)
     {

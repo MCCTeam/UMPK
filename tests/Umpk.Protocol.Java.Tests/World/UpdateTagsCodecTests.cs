@@ -21,6 +21,8 @@ public sealed class UpdateTagsCodecTests
     [InlineData(763, 0)]
     [InlineData(764, 0)]
     [InlineData(777, 0)]
+    [InlineData(778, 0)]
+    [InlineData(779, 0)]
     public void NativeTagLayoutsDecodeAndRoundTripThroughThePlayBinding(int protocol, int fixedRegistries)
     {
         byte[] frame = Frame(fixedRegistries);

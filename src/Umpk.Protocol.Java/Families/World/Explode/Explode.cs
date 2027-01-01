@@ -16,7 +16,7 @@ public static partial class WorldPackets
 }
 
 /// <summary>
-/// Explosion. Seven wire eras:
+/// Explosion. Eight wire eras:
 /// <list type="bullet">
 /// <item>47-754: float center, strength, an <c>int</c>-counted block-offset list, float player motion.</item>
 /// <item>755-760: the same with a VarInt-counted list (1.17 moved to <c>readList</c>).</item>
@@ -26,6 +26,7 @@ public static partial class WorldPackets
 /// <item>768-772: center, optional knockback, one particle, a sound holder.</item>
 /// <item>773-776: the 768 body with radius and block count inserted and a weighted block-particle list.</item>
 /// <item>777: the 773 body plus a trailing bool playSound.</item>
+/// <item>778: the 773 body without the knockback, and with the particle and the sound each optional. The knockback arrives as <see cref="ClientboundAddEntityMotionPacket"/> instead.</item>
 /// </list>
 /// Era-absent fields default to null/empty/zero.
 /// </summary>
@@ -35,9 +36,9 @@ public static partial class WorldPackets
 /// <param name="LegacyMotionX">The player knockback X as a bare float (47-767).</param>
 /// <param name="LegacyMotionY">The player knockback Y as a bare float (47-767).</param>
 /// <param name="LegacyMotionZ">The player knockback Z as a bare float (47-767).</param>
-/// <param name="Knockback">The optional player knockback vector (768+).</param>
-/// <param name="Particle">The explosion particle (768+).</param>
-/// <param name="Sound">The explosion sound (768+).</param>
+/// <param name="Knockback">The optional player knockback vector (768-777).</param>
+/// <param name="Particle">The explosion particle (768+). Optional from 778.</param>
+/// <param name="Sound">The explosion sound (768+). Optional from 778.</param>
 /// <param name="Radius">The explosion radius (773+).</param>
 /// <param name="BlockCount">The destroyed-block count (773+).</param>
 /// <param name="BlockParticles">The weighted block-particle list (773+).</param>
@@ -62,7 +63,7 @@ public sealed record ClientboundExplodePacket(
     /// <inheritdoc />
     public PacketType Type => WorldPackets.Clientbound.Explode;
 
-    /// <summary>Whether the explosion plays its sound, sent only on 26.3+ (777) as a trailing bool after the weighted block-particle list. Defaults to <c>true</c>; older eras carry no such field and always play the sound.</summary>
+    /// <summary>Whether the explosion plays its sound, sent only on 26.3 (777) as a trailing bool after the weighted block-particle list. Older eras carry no such field and always play the sound. From 26.4 (778) it says whether <see cref="Sound"/> is present.</summary>
     public bool PlaySound { get; init; } = true;
 }
 

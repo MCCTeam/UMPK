@@ -22,6 +22,8 @@ public sealed partial class JukeboxSequencedPredictionSessionTests
     [InlineData(477, false)]
     [InlineData(761, false)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(47, true)]
     [InlineData(340, true)]
     [InlineData(393, true)]
@@ -29,9 +31,11 @@ public sealed partial class JukeboxSequencedPredictionSessionTests
     [InlineData(477, true)]
     [InlineData(761, true)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public async Task ProjectedStaticOutlinePreservesNativeClipAndHeldMiningWhilePublicViewKeepsReceivedState(int protocol, bool outwardBoundary)
     {
-        bool button = protocol == 777;
+        bool button = protocol >= 777;
         await using Session session = await Session.Create(protocol, button ? "stone_button" : "jukebox");
         int received = session.Client.State.World.GetBlock(Session.Target).StateId;
         if (!button)
@@ -105,7 +109,7 @@ public sealed partial class JukeboxSequencedPredictionSessionTests
                     int startIndex = protocol == 47 ? 1 : 0;
                     var start = Assert.IsType<ServerboundPlayerActionPacket>(group[startIndex]);
                     Assert.Equal((0, Session.Target, (byte)face, protocol >= 759 ? (int?)2 : null), (start.Action, start.Position, start.Direction, start.Sequence));
-                    if (protocol == 777)
+                    if (protocol >= 777)
                     {
                         Assert.IsType<ServerboundPunchPacket>(group[1]);
                         Assert.IsType<ServerboundPunchPacket>(group[2]);
@@ -130,7 +134,7 @@ public sealed partial class JukeboxSequencedPredictionSessionTests
                 if (started)
                 {
                     var abort = Assert.IsType<ServerboundPlayerActionPacket>(Assert.Single(released));
-                    Assert.Equal((protocol == 777 ? 2 : 1, Session.Target, (byte)Direction.Down, protocol >= 759 ? (int?)0 : null), (abort.Action, abort.Position, abort.Direction, abort.Sequence));
+                    Assert.Equal((protocol >= 777 ? 2 : 1, Session.Target, (byte)Direction.Down, protocol >= 759 ? (int?)0 : null), (abort.Action, abort.Position, abort.Direction, abort.Sequence));
                 }
                 else
                     Assert.Empty(released);

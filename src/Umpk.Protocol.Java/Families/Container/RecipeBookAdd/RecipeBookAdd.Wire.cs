@@ -40,7 +40,8 @@ internal static partial class RecipeCodecs
             // only a field assertion separates them, never a round trip.
             .From(JavaProtocols.V26_1, RecipeCodecs.RecipeBookAdd(RecipeBookWire.V26_1(Table775)))
             .From(JavaProtocols.V26_2, RecipeCodecs.RecipeBookAdd(RecipeBookWire.V26_1(Table776)))
-            .From(JavaProtocols.V26_3, RecipeCodecs.RecipeBookAdd(RecipeBookWire.V26_3(Table777)));
+            .From(JavaProtocols.V26_3, RecipeCodecs.RecipeBookAdd(RecipeBookWire.V26_3(Table777)))
+            .From(JavaProtocols.V26_4, RecipeCodecs.RecipeBookAdd(RecipeBookWire.V26_3(Table778)));
     }
 }
 

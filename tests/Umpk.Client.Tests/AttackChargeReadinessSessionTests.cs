@@ -16,7 +16,7 @@ public sealed partial class AttackInputTickPipelineTests
 {
     public static IEnumerable<object[]> PrePositionChargeCases()
     {
-        foreach (int protocol in new[] { 774, 775, 776, 777 })
+        foreach (int protocol in new[] { 774, 775, 776, 777, 778, 779 })
             foreach (bool terrain in new[] { false, true })
                 foreach (bool physics in new[] { false, true })
                     foreach (bool frozen in new[] { false, true })
@@ -72,13 +72,13 @@ public sealed partial class AttackInputTickPipelineTests
             List<object> actions = await ReadChargeThroughTickEnd(server, client, version, ct);
             if (terrain)
             {
-                Assert.Equal(protocol == 777 ? 1 : 2, actions.Count);
+                Assert.Equal(protocol >= 777 ? 1 : 2, actions.Count);
                 var stab = Assert.IsType<ServerboundPlayerActionPacket>(actions[0]);
-                Assert.Equal(protocol == 777 ? 8 : 7, stab.Action);
+                Assert.Equal(protocol >= 778 ? 9 : protocol == 777 ? 8 : 7, stab.Action);
                 Assert.Equal(default, stab.Position);
                 Assert.Equal((byte)Direction.Down, stab.Direction);
                 Assert.Equal(0, stab.Sequence);
-                if (protocol != 777)
+                if (protocol < 777)
                     Assert.IsType<ServerboundSwingPacket>(actions[1]);
             }
             else

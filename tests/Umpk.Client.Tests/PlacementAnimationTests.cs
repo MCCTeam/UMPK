@@ -635,6 +635,8 @@ public sealed class PlacementAnimationTests
     [InlineData(770, false)]
     [InlineData(776, false)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     public async Task SpectatorBlockUsePreservesNativeSwingResult(int protocol, bool swings)
     {
         await using var harness = new Harness(protocol);
@@ -752,7 +754,7 @@ public sealed class PlacementAnimationTests
 
     public static IEnumerable<object[]> ShulkerPlacementCases()
     {
-        foreach (int protocol in new[] { 770, 771, 772, 773, 774, 775, 776, 777 })
+        foreach (int protocol in new[] { 770, 771, 772, 773, 774, 775, 776, 777, 778, 779 })
         {
             yield return [protocol, 1.5, 64.0, Direction.Down, 0, 1.0, true];
             yield return [protocol, 1.5, 64.0, Direction.Down, 1, 1.0, false];
@@ -823,7 +825,7 @@ public sealed class PlacementAnimationTests
                 State.Inventory.SetSlot(0, 36, new ItemStack(item, 32));
             var services = new ClientSessionServices { Version = version!, Options = new(), Policies = new(), State = State, Wire = new(version!), Logger = NullLogger.Instance, Scheduler = Scheduler, ReadPhysicsState = () => Physics, CurrentSessionCancellation = () => Connected ? SessionLifetime.Token : null };
             Actions = new InteractionActions(Sink, services, _sequences);
-            if (fixedCrystalContext && protocol is >= 769 and <= 777)
+            if (fixedCrystalContext && protocol is >= 769 and <= 779)
             {
                 State.EntityMembership.LoadColumn(new ChunkPos(0, 0));
                 var physics = new PhysicsEngineHolder(services, JavaGameData.BlockShapes(protocol), NullLogger.Instance);

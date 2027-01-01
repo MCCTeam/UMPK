@@ -13,11 +13,15 @@ internal static class LoginBindings
         LoginChannelCodecs.DeclareCookieResponseLogin(bindings);
         LoginChannelCodecs.DeclareCustomQuery(bindings);
         LoginChannelCodecs.DeclareCustomQueryAnswer(bindings);
+        LoginCodecs.DeclareApplyOptions(bindings);
         LoginCodecs.DeclareHello(bindings);
         LoginCodecs.DeclareKey(bindings);
+        LoginCodecs.DeclareKeyRequest(bindings);
         LoginCodecs.DeclareLoginAcknowledged(bindings);
         LoginCodecs.DeclareLoginCompression(bindings);
         LoginCodecs.DeclareLoginDisconnect(bindings);
         LoginCodecs.DeclareLoginFinished(bindings);
+        LoginCodecs.DeclareOptionsApplied(bindings);
+        LoginCodecs.DeclareSetupCompression(bindings);
     }
 }

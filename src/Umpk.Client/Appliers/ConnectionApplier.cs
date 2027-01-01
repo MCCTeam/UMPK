@@ -160,11 +160,11 @@ internal sealed class ConnectionApplier : IApplier
                 return true;
 
             case ClientboundTransferPacket transfer:
-                await ApplyTransferAsync(transfer.Host, transfer.Port, context).ConfigureAwait(false);
+                await ApplyTransferAsync(transfer.Host, transfer.Port, transfer.Properties, context).ConfigureAwait(false);
                 return true;
 
             case ClientboundConfigTransferPacket configTransfer:
-                await ApplyTransferAsync(configTransfer.Host, configTransfer.Port, context).ConfigureAwait(false);
+                await ApplyTransferAsync(configTransfer.Host, configTransfer.Port, configTransfer.Properties, context).ConfigureAwait(false);
                 return true;
 
             default:
@@ -182,7 +182,7 @@ internal sealed class ConnectionApplier : IApplier
         context.LeavePlay?.Invoke();
         await context.Sink.SendAsync(new ServerboundConfigurationAcknowledgedPacket(), ct).ConfigureAwait(false);
 
-        context.State.ResetForConfigurationReentry();
+        context.State.ResetForConfigurationReentry(keepsCommands: context.Version.Version.Protocol >= JavaProtocols.V26_4);
         context.Sequences.ResetLifetime();
 
         // Vanilla holds the chunk-batch estimator on the play listener (chunk batch size calculator behavior), so the re-entry starts the negotiation over at the initial estimate rather than carrying the previous world's rate into the new one.
@@ -247,8 +247,8 @@ internal sealed class ConnectionApplier : IApplier
         await context.Sink.SendAsync(response, ct).ConfigureAwait(false);
     }
 
-    private static async ValueTask ApplyTransferAsync(string host, int port, ApplierContext context) =>
-        await context.PublishAsync(new ServerTransferRequested(host, port)).ConfigureAwait(false);
+    private static async ValueTask ApplyTransferAsync(string host, int port, IReadOnlyDictionary<string, string> properties, ApplierContext context) =>
+        await context.PublishAsync(new ServerTransferRequested(host, port) { Properties = properties }).ConfigureAwait(false);
 
     /// <summary>Answers the keep-alive and records the exchange. The response must carry the request's id verbatim: the server compares it against its stored challenge and disconnects on a mismatch.</summary>
     private static async ValueTask ApplyKeepAliveAsync(

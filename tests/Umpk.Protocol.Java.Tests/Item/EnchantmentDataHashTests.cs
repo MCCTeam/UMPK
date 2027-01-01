@@ -17,7 +17,7 @@ public sealed class EnchantmentDataHashTests
 
     public static IEnumerable<object[]> Cases()
     {
-        foreach (int protocol in new[] { 770, 771, 772, 773, 774, 775, 776, 777 })
+        foreach (int protocol in new[] { 770, 771, 772, 773, 774, 775, 776, 777, 778, 779 })
             foreach (bool stored in new[] { false, true })
                 foreach (string scenario in new[] { "empty", "one", "two", "upper", "zero", "two-keys", "reordered", "invalid-earlier-shadowed-positive", "positive-then-zero", "positive-then-positive" })
                     yield return [protocol, stored, scenario];
@@ -67,9 +67,17 @@ public sealed class EnchantmentDataHashTests
     [InlineData(770, true, false)]
     [InlineData(770, true, true)]
     [InlineData(777, false, false)]
+    [InlineData(778, false, false)]
+    [InlineData(779, false, false)]
     [InlineData(777, false, true)]
+    [InlineData(778, false, true)]
+    [InlineData(779, false, true)]
     [InlineData(777, true, false)]
+    [InlineData(778, true, false)]
+    [InlineData(779, true, false)]
     [InlineData(777, true, true)]
+    [InlineData(778, true, true)]
+    [InlineData(779, true, true)]
     public void NestedEnchantmentKeepsKnownDataErrorsDistinctFromUnavailableHashes(int protocol, bool stored, bool zero)
     {
         ItemComponentTable table = Table(protocol);
@@ -91,6 +99,8 @@ public sealed class EnchantmentDataHashTests
     [Theory]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void DistinctUnresolvedWireHoldersCannotBecomeAnInventedKnownMap(int protocol)
     {
         byte[] received = Compose(protocol, false, [(998, 0), (999, 1)]);
@@ -178,13 +188,14 @@ public sealed class EnchantmentDataHashTests
     }
 
     private static int WireId(int protocol, bool stored) => stored
-        ? protocol switch { <= 773 => 34, 774 => 41, 775 or 776 => 42, 777 => 45, _ => throw new ArgumentOutOfRangeException(nameof(protocol)) }
+        ? protocol switch { <= 773 => 34, 774 => 41, 775 or 776 => 42, 777 => 45, 778 or 779 => 46, _ => throw new ArgumentOutOfRangeException(nameof(protocol)) }
         : protocol <= 773 ? 10 : 13;
 
     private static ItemComponentTable Table(int protocol) => protocol switch
     {
         770 => ItemStackCodecs.ComponentsV1_21_5,
         777 => ItemStackCodecs.ComponentsV26_3,
+        778 or 779 => ItemStackCodecs.ComponentsV26_4,
         _ => throw new ArgumentOutOfRangeException(nameof(protocol)),
     };
 

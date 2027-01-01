@@ -19,7 +19,7 @@ using Session = Support.BlockUseSession;
 
 public sealed class IgnitionUsePredictionRuntimeTests
 {
-    private static readonly int[] BoundaryProtocols = [735, 755, 765, 766, 767, 768, 776, 777];
+    private static readonly int[] BoundaryProtocols = [735, 755, 765, 766, 767, 768, 776, 777, 778, 779];
     private static readonly string[] Items = ["flint_and_steel", "fire_charge"];
 
     public static IEnumerable<object[]> CatalogCases() => JavaVersions.All.Select(version => version.Version.Protocol).Distinct().Where(protocol => protocol is >= 735 and <= 777).SelectMany(protocol => new[] { Hand.Main, Hand.Off }.Select(hand => new object[] { protocol, hand }));
@@ -164,7 +164,7 @@ public sealed class IgnitionUsePredictionRuntimeTests
         BlockUsePrediction prediction = await session.Client.InvokeAsync(client => client.Actions.Interaction.PredictBlockUse(Session.Target, face, hit, hand), session.Token);
         Assert.True(prediction.SendPacket);
         Assert.Equal(expected, prediction.Result);
-        BlockUseSwing swing = expected == BlockUseResult.Success ? protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = expected == BlockUseResult.Success ? protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
         Assert.Equal(swing, prediction.Swing);
         Task action = session.Client.Actions.Interaction.PlaceBlockAsync(Session.Target, face, hit, hand, insideBlock: true, ct: session.Token);
         await session.Client.InvokeAsync(_ => true, session.Token);

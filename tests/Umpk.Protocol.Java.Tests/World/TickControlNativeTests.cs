@@ -57,6 +57,8 @@ public sealed class TickControlNativeTests
     [Theory]
     [InlineData(765)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void BoundFramesRejectTruncationAndTrailingData(int protocol)
     {
         BoundPacketCodec state = BoundCodec.At(protocol, PacketFlow.Clientbound, "minecraft:ticking_state");

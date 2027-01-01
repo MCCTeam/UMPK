@@ -11,6 +11,7 @@ internal readonly record struct BlockInteractionProfile(bool InitialSwingBeforeS
     private const int InstantBuildCriterionIntroduced = 770;
     private const int ExponentialMiningFatigueIntroduced = 777;
     private const int DestroyDirectionActionIntroduced = 777;
+    private const int CancelUseActionIntroduced = 778;
     private const int ItemToolComponentIntroduced = 766;
     private const int NamedMiningEnchantmentsIntroduced = 393;
     private const int NbtMiningEnchantmentLevelClampIntroduced = 573;
@@ -26,6 +27,9 @@ internal readonly record struct BlockInteractionProfile(bool InitialSwingBeforeS
 
     public bool AirUsePublishesPosition { get; init; }
 
+    /// <summary>26.4 inserts CANCEL_USE_ITEM after RELEASE_USE_ITEM, which moves the actions after it by one.</summary>
+    public bool HasCancelUseAction { get; init; }
+
     public bool PredictCreativeStoneRemoval { get; init; }
 
     public MiningEnchantmentFormat MiningEnchantments { get; init; }
@@ -33,6 +37,7 @@ internal readonly record struct BlockInteractionProfile(bool InitialSwingBeforeS
     public static BlockInteractionProfile ForProtocol(int protocol)
         => new(protocol < OffHandIntroduced, protocol >= InstantBuildCriterionIntroduced, protocol >= ExponentialMiningFatigueIntroduced, protocol >= DestroyDirectionActionIntroduced, protocol >= ItemToolComponentIntroduced, protocol >= LocalPredictedUseSwingIntroduced, protocol >= VoxelPlacementObstructionIntroduced, protocol >= EmptyThinShapesIntroduced, protocol < SpectatorConsumeResultIntroduced, protocol >= ChargedPiercingAttackIntroduced, protocol >= TeleportStopsDestroyingIntroduced, protocol < ItemBlockPlacementPrecheckRemoved)
         {
+            HasCancelUseAction = protocol >= CancelUseActionIntroduced,
             PredictCreativeStoneRemoval = protocol is 766 or 769,
             MiningEnchantments = protocol < NamedMiningEnchantmentsIntroduced ? MiningEnchantmentFormat.NumericShortNbt : protocol < NbtMiningEnchantmentLevelClampIntroduced ? MiningEnchantmentFormat.NamedIntNbt : protocol < ItemToolComponentIntroduced ? MiningEnchantmentFormat.ClampedNamedIntNbt : MiningEnchantmentFormat.Components,
             ProjectedOutlineClipModel = protocol < 393 ? BlockRayClipModel.LegacyBox : protocol < 477 ? BlockRayClipModel.VoxelForwardInside : BlockRayClipModel.VoxelOppositeInside,
@@ -43,7 +48,7 @@ internal readonly record struct BlockInteractionProfile(bool InitialSwingBeforeS
     // 26.3 inserts CHANGE_DESTROY_DIRECTION after START; every following wire enum ordinal moves by one. The packet's public Action remains the actual wire ordinal.
     public int AbortDestroyAction => HasDestroyDirectionAction ? 2 : 1;
     public int StopDestroyAction => HasDestroyDirectionAction ? 3 : 2;
-    public int StabAction => HasDestroyDirectionAction ? 8 : 7;
+    public int StabAction => 7 + (HasDestroyDirectionAction ? 1 : 0) + (HasCancelUseAction ? 1 : 0);
 
     public bool CanBreakInstantly(SelfState player)
         => InstantBreakUsesAbilities ? player.InstantBuild : player.GameMode == GameMode.Creative;

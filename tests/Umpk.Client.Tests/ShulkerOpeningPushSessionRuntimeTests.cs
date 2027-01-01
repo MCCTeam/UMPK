@@ -25,7 +25,7 @@ public sealed class ShulkerOpeningPushSessionRuntimeTests
 
     public static IEnumerable<object[]> FaceCases()
     {
-        foreach (int protocol in new[] { 770, 777 })
+        foreach (int protocol in new[] { 770, 777, 778, 779 })
             foreach (Direction face in Enum.GetValues<Direction>())
                 yield return [protocol, face];
     }

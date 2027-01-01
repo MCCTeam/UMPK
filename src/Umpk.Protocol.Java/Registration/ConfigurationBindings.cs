@@ -11,6 +11,7 @@ internal static class ConfigurationBindings
     {
         ConfigurationCodecs.DeclareClearDialogConfiguration(bindings);
         ConfigurationCodecs.DeclareClientInformationConfiguration(bindings);
+        ConfigurationCodecs.DeclareCommandsConfiguration(bindings);
         ConfigurationCodecs.DeclareCookieRequestConfiguration(bindings);
         ConfigurationCodecs.DeclareCookieResponseConfiguration(bindings);
         ConfigurationCodecs.DeclareCustomClickActionConfiguration(bindings);

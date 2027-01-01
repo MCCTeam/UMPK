@@ -50,7 +50,7 @@ public sealed class DoorActivationSessionRuntimeTests
                     int lower = session.Client.State.World.GetBlock(Session.Target.Below()).StateId;
                     bool handles = (name != "iron_door" || protocol <= 210) && (hand == Hand.Main || protocol < 766);
                     List<IPacket> sent = await session.Use(hand);
-                    AssertUse(sent, protocol, hand, handles && protocol != 777, ItemStack.Empty);
+                    AssertUse(sent, protocol, hand, handles && protocol < 777, ItemStack.Empty);
                     Assert.Equal(clicked, session.Client.State.World.GetBlock(Session.Target).StateId);
                     Assert.Equal(lower, session.Client.State.World.GetBlock(Session.Target.Below()).StateId);
                     Assert.True(session.Client.State.Inventory.GetSlot(36).IsEmpty);
@@ -63,7 +63,7 @@ public sealed class DoorActivationSessionRuntimeTests
 
     public static IEnumerable<object[]> ContextCases()
     {
-        foreach (int protocol in new[] { 47, 107, 210, 315, 340, 393, 498, 573, 761, 765, 766, 768, 776, 777 })
+        foreach (int protocol in new[] { 47, 107, 210, 315, 340, 393, 498, 573, 761, 765, 766, 768, 776, 777, 778, 779 })
             foreach (int scenario in Enumerable.Range(0, 10))
                 if (protocol != 47 || scenario is not (3 or 5 or 6 or 9))
                     yield return [protocol, scenario];
@@ -107,7 +107,7 @@ public sealed class DoorActivationSessionRuntimeTests
         bool handles = scenario is not (1 or 3 or 8) && (scenario != 6 || protocol < 766);
         if (scenario == 7)
             handles = protocol < 768;
-        AssertUse(await session.Use(hand), protocol, hand, handles && protocol != 777, session.Client.State.Inventory.GetSlot(hand == Hand.Main ? 36 : 45));
+        AssertUse(await session.Use(hand), protocol, hand, handles && protocol < 777, session.Client.State.Inventory.GetSlot(hand == Hand.Main ? 36 : 45));
     }
 
     public static IEnumerable<object[]> LegacyLowerCases() => Protocols.Where(protocol => protocol < 393).SelectMany(protocol => Enumerable.Range(0, 6).Select(scenario => new object[] { protocol, scenario }));
@@ -123,7 +123,7 @@ public sealed class DoorActivationSessionRuntimeTests
         AssertUse(await session.Use(Hand.Main), protocol, Hand.Main, scenario >= 3, ItemStack.Empty);
     }
 
-    public static IEnumerable<object[]> AvailabilityCases() => new[] { 47, 315, 340, 393, 498, 765, 766, 777 }.SelectMany(protocol => new[] { Wood(protocol), "iron_door" }.Select(name => new object[] { protocol, name }));
+    public static IEnumerable<object[]> AvailabilityCases() => new[] { 47, 315, 340, 393, 498, 765, 766, 777, 778, 779 }.SelectMany(protocol => new[] { Wood(protocol), "iron_door" }.Select(name => new object[] { protocol, name }));
 
     [Theory]
     [MemberData(nameof(AvailabilityCases))]
@@ -132,7 +132,7 @@ public sealed class DoorActivationSessionRuntimeTests
         await using Session session = await Session.Create(protocol, name, terrain: false);
         Assert.False(session.Client.State.EntityMembership.HasColumn(Session.Target));
         AssertUse(await session.Use(Hand.Main), protocol, Hand.Main, false, ItemStack.Empty);
-        bool swing = (name != "iron_door" || protocol <= 210) && protocol != 777;
+        bool swing = (name != "iron_door" || protocol <= 210) && protocol < 777;
         await session.Terrain();
         await session.Block(Session.Target, name);
         Assert.Empty(await session.Barrier());
@@ -165,11 +165,13 @@ public sealed class DoorActivationSessionRuntimeTests
     [InlineData(766)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task NativeDoorPassContinuesIntoOrdinaryBlockItemUse(int protocol)
     {
         await using Session session = await Session.Create(protocol, "iron_door", physics: true);
         await session.Hold("stone");
-        AssertUse(await session.Use(Hand.Main), protocol, Hand.Main, protocol != 777, session.Client.State.Inventory.GetSlot(36));
+        AssertUse(await session.Use(Hand.Main), protocol, Hand.Main, protocol < 777, session.Client.State.Inventory.GetSlot(36));
         Assert.True(session.Client.State.World.GetBlock(Session.Target.Above()).IsAir);
         Assert.Equal(1, session.Client.State.Inventory.GetSlot(36).Count);
     }

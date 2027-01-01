@@ -17,8 +17,8 @@ using Session = Support.BlockUseSession;
 
 public sealed class ChainPlacementSessionRuntimeTests
 {
-    private static readonly int[] Protocols = [735, 736, 751, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777];
-    private static readonly int[] Boundaries = [735, 751, 773, 777];
+    private static readonly int[] Protocols = [735, 736, 751, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779];
+    private static readonly int[] Boundaries = [735, 751, 773, 777, 778, 779];
     private static readonly string[] CopperNames = ["iron_chain", "copper_chain", "exposed_copper_chain", "weathered_copper_chain", "oxidized_copper_chain", "waxed_copper_chain", "waxed_exposed_copper_chain", "waxed_weathered_copper_chain", "waxed_oxidized_copper_chain"];
     private static readonly string[] Scenarios = ["occupied", "custom", "no-physics", "synthesized", "unloaded", "source-water", "flowing-water", "offhand", "cooldown", "adventure-clear", "adventure-occupied", "creative", "floating", "clicked-air", "activation", "spectator"];
     private static string DefaultChain(int protocol) => protocol < 773 ? "chain" : "iron_chain";
@@ -29,13 +29,13 @@ public sealed class ChainPlacementSessionRuntimeTests
     public static IEnumerable<object[]> ContextCases() => Boundaries.SelectMany(protocol => Scenarios.Select(scene => new object[] { protocol, scene }));
 
     [Fact]
-    public void TheExactRegisteredCatalogRetainsAllFourHundredNativeRodStates()
+    public void TheExactRegisteredCatalogRetainsEveryNativeRodState()
     {
-        Assert.Equal(28, Protocols.Length);
-        Assert.Equal(68, ItemCases().Count());
-        Assert.Equal(24, FaceCases().Count());
-        Assert.Equal(60, BodyCases().Count());
-        Assert.Equal(64, ContextCases().Count());
+        Assert.Equal(30, Protocols.Length);
+        Assert.Equal(86, ItemCases().Count());
+        Assert.Equal(36, FaceCases().Count());
+        Assert.Equal(90, BodyCases().Count());
+        Assert.Equal(96, ContextCases().Count());
         int states = 0;
         foreach (int protocol in Protocols)
         {
@@ -77,7 +77,7 @@ public sealed class ChainPlacementSessionRuntimeTests
                 }
             }
         }
-        Assert.Equal(400, states);
+        Assert.Equal(508, states);
     }
 
     [Theory]
@@ -210,7 +210,7 @@ public sealed class ChainPlacementSessionRuntimeTests
             await session.Send(new ClientboundBlockChangedAckPacket(use.Sequence));
         }
         await action.WaitAsync(session.Token);
-        BlockUseSwing swing = expected == BlockUseResult.Success ? session.Protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = expected == BlockUseResult.Success ? session.Protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
         // The complete public action runs before these assertions, so the old producer's packet-only result remains genuine runtime red evidence.
         Assert.Equal(swing == BlockUseSwing.Packet ? 2 : 1, packets.Count);
         if (swing == BlockUseSwing.Packet)

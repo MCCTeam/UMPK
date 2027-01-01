@@ -1,0 +1,260 @@
+{
+  "_provenance": {
+    "kind": "extracted", "version": "26.4", "protocol": 778, "client_sha256": "14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3", "server_sha256": "1b7108022d738aa558ae4834cc361f9fc0082f63b9d4962f21b191866e62465d", "measurement_sha256": "ad027244963412d2324a088091c868a0cf21309138c8b639ea5a905e09a4b8d9",
+    "transition_sha256": "b587562758536266dacfc26ed44dbf5bb2c84c6d0686368c4c467362edbfce5b", "native_witnesses": 3888, "living_source_sha256": "8391a6845ea38bf19585f4ec57968c32ace866f8080955aff88fffd8c9dad778", "scope": "Original vanilla villager dimensions, age/pose callbacks and bounds refresh; controlled world inputs, no entity/world tick or attribute-scale sweep",
+    "aliases": [
+      {
+        "version": "26.4.1", "protocol": 779, "client_sha256": "32a48281531d930e37901a7dda4bfa945f4ad92cbd3bd00308bfcc63a52809a1", "server_sha256": "ca9ff6a1b27e603d4abb3660eb00884019675471f8cfe99a4f4659d2c79ffa96", "measurement_sha256": "1588d6200b753ab7a28f7e8e6756a5dcfda023064ce21414dce9e6506fb8ea80", "transition_sha256": "5adf8a78f90ddc671cfdb5bdef63fce4b200d0fc014bdb4d90e6ccbfeafa7776",
+        "native_witnesses": 3888, "living_source_sha256": "8391a6845ea38bf19585f4ec57968c32ace866f8080955aff88fffd8c9dad778"
+      }
+    ],
+    "entity_roles": {
+      "minecraft:cat": {
+        "measurement_sha256": "78dbcd0697f397539eb2d41159ac2733c271db4e1d6414b1a657fa93337a8176", "native_witnesses": 3888, "scope": "Original vanilla dimensions and metadata/pose callbacks; controlled world inputs, no entity/world tick or attribute-scale sweep",
+        "aliases": [{"version": "26.4.1", "protocol": 779, "measurement_sha256": "4c9f81bcf6ff5a45672c39f1ad49ded20b195638e1d59eac75b87868976a2ac0", "client_sha256": "32a48281531d930e37901a7dda4bfa945f4ad92cbd3bd00308bfcc63a52809a1", "server_sha256": "ca9ff6a1b27e603d4abb3660eb00884019675471f8cfe99a4f4659d2c79ffa96"}]
+      },
+      "minecraft:cow": {
+        "measurement_sha256": "337bcdb5cf72a6c06a3373ef44fcfe8f964527556e60633c1d538867d7138720", "native_witnesses": 3888, "scope": "Original vanilla dimensions and metadata/pose callbacks; controlled world inputs, no entity/world tick or attribute-scale sweep",
+        "aliases": [{"version": "26.4.1", "protocol": 779, "measurement_sha256": "48ada6dbda949dc914025600117d50c44abc929d31ca4db9be777536287a2457", "client_sha256": "32a48281531d930e37901a7dda4bfa945f4ad92cbd3bd00308bfcc63a52809a1", "server_sha256": "ca9ff6a1b27e603d4abb3660eb00884019675471f8cfe99a4f4659d2c79ffa96"}]
+      },
+      "minecraft:horse": {
+        "measurement_sha256": "f206bc774f51052038a36ce22db1eaa1e67b8143d29c47f899f1ecad9e38282c", "native_witnesses": 3888, "scope": "Original vanilla dimensions and metadata/pose callbacks; controlled world inputs, no entity/world tick or attribute-scale sweep",
+        "aliases": [{"version": "26.4.1", "protocol": 779, "measurement_sha256": "74b68b80b429b686a70784505cd3b7b9dbced4d11eb08383a43384456a909f27", "client_sha256": "32a48281531d930e37901a7dda4bfa945f4ad92cbd3bd00308bfcc63a52809a1", "server_sha256": "ca9ff6a1b27e603d4abb3660eb00884019675471f8cfe99a4f4659d2c79ffa96"}]
+      },
+      "minecraft:iron_golem": {
+        "measurement_sha256": "967da71a5d04e0ff23cc4112118d3b91410320c42cd13d0d647f6cdd4adae415", "native_witnesses": 972, "scope": "Original vanilla dimensions and metadata/pose callbacks; controlled world inputs, no entity/world tick or attribute-scale sweep",
+        "aliases": [{"version": "26.4.1", "protocol": 779, "measurement_sha256": "c8435a1eebf95f41a571764936bdd3a6a87453a367ef8dd77420bea799c62e2f", "client_sha256": "32a48281531d930e37901a7dda4bfa945f4ad92cbd3bd00308bfcc63a52809a1", "server_sha256": "ca9ff6a1b27e603d4abb3660eb00884019675471f8cfe99a4f4659d2c79ffa96"}]
+      },
+      "minecraft:player": {
+        "measurement_sha256": "ad027244963412d2324a088091c868a0cf21309138c8b639ea5a905e09a4b8d9", "transition_sha256": "ad2f3fde50a53aa521a8dfea09e46253bba3f21fe736db08e1452d3bdc28226f", "native_witnesses": 972, "client_sha256": "14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3", "server_sha256": "1b7108022d738aa558ae4834cc361f9fc0082f63b9d4962f21b191866e62465d",
+        "sources_sha256": {"net/minecraft/world/entity/Entity.java": "f1ab288b93596b36a0fc083ea33936ade777fa3d8f04b309e427b76eb2e7ccfa", "net/minecraft/world/entity/LivingEntity.java": "8391a6845ea38bf19585f4ec57968c32ace866f8080955aff88fffd8c9dad778", "net/minecraft/world/entity/player/Player.java": "03476b378f11b1c391ed77d7648c209274035df9849c620a34aed374e8a11a86"},
+        "scope": "Original Player dimensions and pose/position callbacks under controlled client-world inputs; default attribute scale, no entity/world ticks or rider positioning",
+        "aliases": [
+          {
+            "version": "26.4.1", "protocol": 779, "measurement_sha256": "1588d6200b753ab7a28f7e8e6756a5dcfda023064ce21414dce9e6506fb8ea80", "transition_sha256": "ad2f3fde50a53aa521a8dfea09e46253bba3f21fe736db08e1452d3bdc28226f", "native_witnesses": 972, "client_sha256": "32a48281531d930e37901a7dda4bfa945f4ad92cbd3bd00308bfcc63a52809a1",
+            "server_sha256": "ca9ff6a1b27e603d4abb3660eb00884019675471f8cfe99a4f4659d2c79ffa96",
+            "sources_sha256": {"net/minecraft/world/entity/Entity.java": "f1ab288b93596b36a0fc083ea33936ade777fa3d8f04b309e427b76eb2e7ccfa", "net/minecraft/world/entity/LivingEntity.java": "8391a6845ea38bf19585f4ec57968c32ace866f8080955aff88fffd8c9dad778", "net/minecraft/world/entity/player/Player.java": "03476b378f11b1c391ed77d7648c209274035df9849c620a34aed374e8a11a86"},
+            "scope": "Original Player dimensions and pose/position callbacks under controlled client-world inputs; default attribute scale, no entity/world ticks or rider positioning"
+          }
+        ]
+      }
+    },
+    "role_probe": {
+      "maintained_tool": "tools/extraction/shape-extractor/MappedRoleGeometryDump.java", "maintained_sha256": "25158ca709ebae38a6c9cd12d3de2e6939a4dd26ab3f98c541801b20e6473b8e", "measured_source_sha256": "dc46b4095fdbf37d116add8c90e3ba702a4450fac02fdda17707e5bc3519aeda",
+      "note": "Villager, cat, cow, horse and iron golem used a copy of the maintained probe with a different entity allowlist and the baby selector enabled for every listed type except the iron golem. Chicken, pig and sheep used the maintained source."
+    },
+    "mapped_farm_roles": {
+      "measurements": ["26.4-measurements-20270101-v1/farm-geometry"], "scope": "Original factory, actual type, native registry ID/key, strict child observations, age/pose callbacks, refresh and position with controlled world inputs; no entity/world ticks; default attributes only", "source_audit_sha256": "da49373a4ce8778bf374abd12930e2a9399858ce673bcce250e48b25af778243",
+      "helper_source_sha256": {
+        "PushDump.java": "14dab35dde7676dfffcaad0e65d989cd4d94a91d598facc62a689c5594f602b1", "MiningDump.java": "743825a4bc345112acc351ad3edb67249cff026a85ffaf2f2aefef9c8b45c669", "EntityPlacementProbe.java": "3754dde71a04e66e07e302a1fe7edda7da2f0dbbd3d8c75799e6a6550a56133b", "EntityPlacementGeometry.java": "3de8700051bc8d000ecdb759bc2e81ba21db21c8070cb2f86b3ec032691b7c9c",
+        "MappedRoleGeometryDump.java": "25158ca709ebae38a6c9cd12d3de2e6939a4dd26ab3f98c541801b20e6473b8e"
+      },
+      "helper_class_sha256": "f65be16840187aa4accd6fcbddf957a3d7ccdec52435d3757668083db6e532c1",
+      "releases": [
+        {
+          "version": "26.4", "entity": "minecraft:chicken", "protocol": 778, "registry_numeric_id": 26, "registry_class": "net.minecraft.world.entity.animal.chicken.Chicken", "measurement_sha256": "f163a1fa04c9775ea1f236090a9ef8a54521200959a1e21839232a0297f592a8", "client_sha256": "14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3",
+          "server_sha256": "1b7108022d738aa558ae4834cc361f9fc0082f63b9d4962f21b191866e62465d", "mappings_sha256": null,
+          "sources_sha256": {
+            ".complete.json": "095be60404159e8c917cf2df8155471d87f10a6ed2fe3649a083153f596f8915", "net/minecraft/core/DefaultedMappedRegistry.java": "e1f68cb1054fa466c5a7d74146ff93d9c473d58a01acba3edb176145c212cd03", "net/minecraft/network/syncher/EntityDataAccessor.java": "66d9577765b26a2c71c19330f13f6a6f9651925e5f0b73e9d8a2f760634d548a",
+            "net/minecraft/network/syncher/SynchedEntityData.java": "f07e9577b7168eb4c65efd5de455835c18966fa8a1ed1f40d0fefcb9ce9c5cca", "net/minecraft/world/entity/AgeableMob.java": "219d3276ec05053f9c97cc35cfb98bcaa6e66b0b76d0003d76404db7c48587d6", "net/minecraft/world/entity/Entity.java": "f1ab288b93596b36a0fc083ea33936ade777fa3d8f04b309e427b76eb2e7ccfa",
+            "net/minecraft/world/entity/EntityDimensions.java": "657f4fa951451c6bde01b89b30569c7674f7e2c81b344c7c565eafbf9eeaa19a", "net/minecraft/world/entity/EntityType.java": "de843ead5d46134ad4d38c6c0f143ca9d7cb54f10a7f99f8926cee287e60501a", "net/minecraft/world/entity/LivingEntity.java": "8391a6845ea38bf19585f4ec57968c32ace866f8080955aff88fffd8c9dad778",
+            "net/minecraft/world/entity/Mob.java": "5ed0f4a620f760286c6227ecdf367ee3b523afa843d07263016137373be9f717", "net/minecraft/world/entity/PathfinderMob.java": "b1d653cc9f8d3ff0c2db4146ec220eba662761b858806ad51f9e5510bc61a078", "net/minecraft/world/entity/Pose.java": "1f4b9bf6d1f2324edfa9b149ac01b945b8fd45a3fdbb356e82238e79bcf06601",
+            "net/minecraft/world/entity/animal/Animal.java": "0a5e282374983fa8ce5ebf66db2180f8bfd9536b62ea08a72c36c2c470667515", "net/minecraft/world/entity/animal/chicken/Chicken.java": "4dd80359b198ba45a3e92bc180f35d71f9e719444b2713f0bea4cdf8897e080b", "net/minecraft/world/level/Level.java": "239c0879cb9a41f0abce69e9ff8d1d66728717d0bd20de0ceb05199d78d5d969",
+            "net/minecraft/world/phys/AABB.java": "fa7d85f3019dcea6a8438bbaba7b1bf5674f4188248efb252e5a65cc89093818"
+          },
+          "preservation": {"unchanged_class_files": 11760, "unsigned_jar_sha256": "8177a758cccaed1e98e5572e83d0e4fd44ba991351eae4f03c6fe013d9762fb7", "classes_sha256": "e72ff8040ac5fe5b20bded8e7ee6f533664e7a619542a00a3fda714680e19e5e"},
+          "source_contract": {
+            "receipt_sha256": "88f516d1252d9af09c49d7801081109271131b3d71f177c50f7021b194fb943e", "factory": {"source": "net/minecraft/world/entity/EntityTypes.java", "field": "CHICKEN", "actor": "net.minecraft.world.entity.animal.chicken.Chicken", "key": "EntityTypeIds.CHICKEN", "key_source": "net/minecraft/world/entity/EntityTypeIds.java"},
+            "registry": {"api_sources": ["net/minecraft/core/IdMap.java", "net/minecraft/core/Registry.java"], "key_source": "net/minecraft/core/Registry.java", "implementation_source": "net/minecraft/core/DefaultedMappedRegistry.java", "runtime_method": "getId"},
+            "sources_sha256": {
+              "net/minecraft/core/DefaultedMappedRegistry.java": "e1f68cb1054fa466c5a7d74146ff93d9c473d58a01acba3edb176145c212cd03", "net/minecraft/core/IdMap.java": "b9e633465359146095065e2a89d7df1fff43bdf06aecec269b9a8473c0bc04af", "net/minecraft/core/Registry.java": "08dfb83ce4027e9490c9a94a8fb2b83468ba39ef90263617d4bc0e2aef7b5de5",
+              "net/minecraft/world/entity/EntityTypeIds.java": "e0011f956264ac0200ee299e84d42cab770675184b3584a00c9b63702c95bc5f", "net/minecraft/world/entity/EntityTypes.java": "fa19bc15b615e2cdad09978f715ed353c5a0800ee1fbbee21966d65e68c7b181"
+            }
+          }
+        },
+        {
+          "version": "26.4", "entity": "minecraft:pig", "protocol": 778, "registry_numeric_id": 103, "registry_class": "net.minecraft.world.entity.animal.pig.Pig", "measurement_sha256": "cd28642549f7ef43bb10f8787e4fa82f101a7e37c3be8ac3f5f9f2ad2681d011", "client_sha256": "14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3",
+          "server_sha256": "1b7108022d738aa558ae4834cc361f9fc0082f63b9d4962f21b191866e62465d", "mappings_sha256": null,
+          "sources_sha256": {
+            ".complete.json": "095be60404159e8c917cf2df8155471d87f10a6ed2fe3649a083153f596f8915", "net/minecraft/core/DefaultedMappedRegistry.java": "e1f68cb1054fa466c5a7d74146ff93d9c473d58a01acba3edb176145c212cd03", "net/minecraft/network/syncher/EntityDataAccessor.java": "66d9577765b26a2c71c19330f13f6a6f9651925e5f0b73e9d8a2f760634d548a",
+            "net/minecraft/network/syncher/SynchedEntityData.java": "f07e9577b7168eb4c65efd5de455835c18966fa8a1ed1f40d0fefcb9ce9c5cca", "net/minecraft/world/entity/AgeableMob.java": "219d3276ec05053f9c97cc35cfb98bcaa6e66b0b76d0003d76404db7c48587d6", "net/minecraft/world/entity/Entity.java": "f1ab288b93596b36a0fc083ea33936ade777fa3d8f04b309e427b76eb2e7ccfa",
+            "net/minecraft/world/entity/EntityDimensions.java": "657f4fa951451c6bde01b89b30569c7674f7e2c81b344c7c565eafbf9eeaa19a", "net/minecraft/world/entity/EntityType.java": "de843ead5d46134ad4d38c6c0f143ca9d7cb54f10a7f99f8926cee287e60501a", "net/minecraft/world/entity/LivingEntity.java": "8391a6845ea38bf19585f4ec57968c32ace866f8080955aff88fffd8c9dad778",
+            "net/minecraft/world/entity/Mob.java": "5ed0f4a620f760286c6227ecdf367ee3b523afa843d07263016137373be9f717", "net/minecraft/world/entity/PathfinderMob.java": "b1d653cc9f8d3ff0c2db4146ec220eba662761b858806ad51f9e5510bc61a078", "net/minecraft/world/entity/Pose.java": "1f4b9bf6d1f2324edfa9b149ac01b945b8fd45a3fdbb356e82238e79bcf06601",
+            "net/minecraft/world/entity/animal/Animal.java": "0a5e282374983fa8ce5ebf66db2180f8bfd9536b62ea08a72c36c2c470667515", "net/minecraft/world/entity/animal/pig/Pig.java": "59924a78e29631640ad81d79e14fed62d3dddc39c0a15895be3855b6be737f69", "net/minecraft/world/level/Level.java": "239c0879cb9a41f0abce69e9ff8d1d66728717d0bd20de0ceb05199d78d5d969",
+            "net/minecraft/world/phys/AABB.java": "fa7d85f3019dcea6a8438bbaba7b1bf5674f4188248efb252e5a65cc89093818"
+          },
+          "preservation": {"unchanged_class_files": 11760, "unsigned_jar_sha256": "8177a758cccaed1e98e5572e83d0e4fd44ba991351eae4f03c6fe013d9762fb7", "classes_sha256": "e72ff8040ac5fe5b20bded8e7ee6f533664e7a619542a00a3fda714680e19e5e"},
+          "source_contract": {
+            "receipt_sha256": "3b32efa4da921ab08d4f6ab1bc478b73227e8cb519f6ea060b644b3d5a3cf47c", "factory": {"source": "net/minecraft/world/entity/EntityTypes.java", "field": "PIG", "actor": "net.minecraft.world.entity.animal.pig.Pig", "key": "EntityTypeIds.PIG", "key_source": "net/minecraft/world/entity/EntityTypeIds.java"},
+            "registry": {"api_sources": ["net/minecraft/core/IdMap.java", "net/minecraft/core/Registry.java"], "key_source": "net/minecraft/core/Registry.java", "implementation_source": "net/minecraft/core/DefaultedMappedRegistry.java", "runtime_method": "getId"},
+            "sources_sha256": {
+              "net/minecraft/core/DefaultedMappedRegistry.java": "e1f68cb1054fa466c5a7d74146ff93d9c473d58a01acba3edb176145c212cd03", "net/minecraft/core/IdMap.java": "b9e633465359146095065e2a89d7df1fff43bdf06aecec269b9a8473c0bc04af", "net/minecraft/core/Registry.java": "08dfb83ce4027e9490c9a94a8fb2b83468ba39ef90263617d4bc0e2aef7b5de5",
+              "net/minecraft/world/entity/EntityTypeIds.java": "e0011f956264ac0200ee299e84d42cab770675184b3584a00c9b63702c95bc5f", "net/minecraft/world/entity/EntityTypes.java": "fa19bc15b615e2cdad09978f715ed353c5a0800ee1fbbee21966d65e68c7b181"
+            }
+          }
+        },
+        {
+          "version": "26.4", "entity": "minecraft:sheep", "protocol": 778, "registry_numeric_id": 116, "registry_class": "net.minecraft.world.entity.animal.sheep.Sheep", "measurement_sha256": "9a79e3aac1e488a13e656a05304a7a5d8b4201ddf00e8c24063bfb83ea1f90a8", "client_sha256": "14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3",
+          "server_sha256": "1b7108022d738aa558ae4834cc361f9fc0082f63b9d4962f21b191866e62465d", "mappings_sha256": null,
+          "sources_sha256": {
+            ".complete.json": "095be60404159e8c917cf2df8155471d87f10a6ed2fe3649a083153f596f8915", "net/minecraft/core/DefaultedMappedRegistry.java": "e1f68cb1054fa466c5a7d74146ff93d9c473d58a01acba3edb176145c212cd03", "net/minecraft/network/syncher/EntityDataAccessor.java": "66d9577765b26a2c71c19330f13f6a6f9651925e5f0b73e9d8a2f760634d548a",
+            "net/minecraft/network/syncher/SynchedEntityData.java": "f07e9577b7168eb4c65efd5de455835c18966fa8a1ed1f40d0fefcb9ce9c5cca", "net/minecraft/world/entity/AgeableMob.java": "219d3276ec05053f9c97cc35cfb98bcaa6e66b0b76d0003d76404db7c48587d6", "net/minecraft/world/entity/Entity.java": "f1ab288b93596b36a0fc083ea33936ade777fa3d8f04b309e427b76eb2e7ccfa",
+            "net/minecraft/world/entity/EntityDimensions.java": "657f4fa951451c6bde01b89b30569c7674f7e2c81b344c7c565eafbf9eeaa19a", "net/minecraft/world/entity/EntityType.java": "de843ead5d46134ad4d38c6c0f143ca9d7cb54f10a7f99f8926cee287e60501a", "net/minecraft/world/entity/LivingEntity.java": "8391a6845ea38bf19585f4ec57968c32ace866f8080955aff88fffd8c9dad778",
+            "net/minecraft/world/entity/Mob.java": "5ed0f4a620f760286c6227ecdf367ee3b523afa843d07263016137373be9f717", "net/minecraft/world/entity/PathfinderMob.java": "b1d653cc9f8d3ff0c2db4146ec220eba662761b858806ad51f9e5510bc61a078", "net/minecraft/world/entity/Pose.java": "1f4b9bf6d1f2324edfa9b149ac01b945b8fd45a3fdbb356e82238e79bcf06601",
+            "net/minecraft/world/entity/animal/Animal.java": "0a5e282374983fa8ce5ebf66db2180f8bfd9536b62ea08a72c36c2c470667515", "net/minecraft/world/entity/animal/sheep/Sheep.java": "93a8324ddcad171b1f1b2c85be1973c95916da9d7c83af35725bbb7fcf0c023a", "net/minecraft/world/level/Level.java": "239c0879cb9a41f0abce69e9ff8d1d66728717d0bd20de0ceb05199d78d5d969",
+            "net/minecraft/world/phys/AABB.java": "fa7d85f3019dcea6a8438bbaba7b1bf5674f4188248efb252e5a65cc89093818"
+          },
+          "preservation": {"unchanged_class_files": 11760, "unsigned_jar_sha256": "8177a758cccaed1e98e5572e83d0e4fd44ba991351eae4f03c6fe013d9762fb7", "classes_sha256": "e72ff8040ac5fe5b20bded8e7ee6f533664e7a619542a00a3fda714680e19e5e"},
+          "source_contract": {
+            "receipt_sha256": "3befa56cc50753889f187ab85519835f427feff73ae3f87903a7f896c236afe0", "factory": {"source": "net/minecraft/world/entity/EntityTypes.java", "field": "SHEEP", "actor": "net.minecraft.world.entity.animal.sheep.Sheep", "key": "EntityTypeIds.SHEEP", "key_source": "net/minecraft/world/entity/EntityTypeIds.java"},
+            "registry": {"api_sources": ["net/minecraft/core/IdMap.java", "net/minecraft/core/Registry.java"], "key_source": "net/minecraft/core/Registry.java", "implementation_source": "net/minecraft/core/DefaultedMappedRegistry.java", "runtime_method": "getId"},
+            "sources_sha256": {
+              "net/minecraft/core/DefaultedMappedRegistry.java": "e1f68cb1054fa466c5a7d74146ff93d9c473d58a01acba3edb176145c212cd03", "net/minecraft/core/IdMap.java": "b9e633465359146095065e2a89d7df1fff43bdf06aecec269b9a8473c0bc04af", "net/minecraft/core/Registry.java": "08dfb83ce4027e9490c9a94a8fb2b83468ba39ef90263617d4bc0e2aef7b5de5",
+              "net/minecraft/world/entity/EntityTypeIds.java": "e0011f956264ac0200ee299e84d42cab770675184b3584a00c9b63702c95bc5f", "net/minecraft/world/entity/EntityTypes.java": "fa19bc15b615e2cdad09978f715ed353c5a0800ee1fbbee21966d65e68c7b181"
+            }
+          }
+        },
+        {
+          "version": "26.4.1", "entity": "minecraft:chicken", "protocol": 779, "registry_numeric_id": 26, "registry_class": "net.minecraft.world.entity.animal.chicken.Chicken", "measurement_sha256": "57c8c0f8bc91128baa0b9ef53c9f0a14f023d78e81cf23edcfeb95c12b7a018a", "client_sha256": "32a48281531d930e37901a7dda4bfa945f4ad92cbd3bd00308bfcc63a52809a1",
+          "server_sha256": "ca9ff6a1b27e603d4abb3660eb00884019675471f8cfe99a4f4659d2c79ffa96", "mappings_sha256": null,
+          "sources_sha256": {
+            ".complete.json": "0e4e4d58c87ad153fb694a7bd77ca5f4b514a7fd3dcee350fce3d4cf92d721b2", "net/minecraft/core/DefaultedMappedRegistry.java": "e1f68cb1054fa466c5a7d74146ff93d9c473d58a01acba3edb176145c212cd03", "net/minecraft/network/syncher/EntityDataAccessor.java": "66d9577765b26a2c71c19330f13f6a6f9651925e5f0b73e9d8a2f760634d548a",
+            "net/minecraft/network/syncher/SynchedEntityData.java": "f07e9577b7168eb4c65efd5de455835c18966fa8a1ed1f40d0fefcb9ce9c5cca", "net/minecraft/world/entity/AgeableMob.java": "219d3276ec05053f9c97cc35cfb98bcaa6e66b0b76d0003d76404db7c48587d6", "net/minecraft/world/entity/Entity.java": "f1ab288b93596b36a0fc083ea33936ade777fa3d8f04b309e427b76eb2e7ccfa",
+            "net/minecraft/world/entity/EntityDimensions.java": "657f4fa951451c6bde01b89b30569c7674f7e2c81b344c7c565eafbf9eeaa19a", "net/minecraft/world/entity/EntityType.java": "de843ead5d46134ad4d38c6c0f143ca9d7cb54f10a7f99f8926cee287e60501a", "net/minecraft/world/entity/LivingEntity.java": "8391a6845ea38bf19585f4ec57968c32ace866f8080955aff88fffd8c9dad778",
+            "net/minecraft/world/entity/Mob.java": "5ed0f4a620f760286c6227ecdf367ee3b523afa843d07263016137373be9f717", "net/minecraft/world/entity/PathfinderMob.java": "b1d653cc9f8d3ff0c2db4146ec220eba662761b858806ad51f9e5510bc61a078", "net/minecraft/world/entity/Pose.java": "1f4b9bf6d1f2324edfa9b149ac01b945b8fd45a3fdbb356e82238e79bcf06601",
+            "net/minecraft/world/entity/animal/Animal.java": "0a5e282374983fa8ce5ebf66db2180f8bfd9536b62ea08a72c36c2c470667515", "net/minecraft/world/entity/animal/chicken/Chicken.java": "4dd80359b198ba45a3e92bc180f35d71f9e719444b2713f0bea4cdf8897e080b", "net/minecraft/world/level/Level.java": "239c0879cb9a41f0abce69e9ff8d1d66728717d0bd20de0ceb05199d78d5d969",
+            "net/minecraft/world/phys/AABB.java": "fa7d85f3019dcea6a8438bbaba7b1bf5674f4188248efb252e5a65cc89093818"
+          },
+          "preservation": {"unchanged_class_files": 11761, "unsigned_jar_sha256": "c164228d39fa5221f981c9718c71f0c88728f0bc85c5c2acc0b0982787845571", "classes_sha256": "b9cb5ca565ba27bea4d7146653b83303df18b29cbe0633e32aa28f8f114b899e"},
+          "source_contract": {
+            "receipt_sha256": "546e35142552a3b32a3539a25af9ca228615d52497988f4d901ba5a8747b7a51", "factory": {"source": "net/minecraft/world/entity/EntityTypes.java", "field": "CHICKEN", "actor": "net.minecraft.world.entity.animal.chicken.Chicken", "key": "EntityTypeIds.CHICKEN", "key_source": "net/minecraft/world/entity/EntityTypeIds.java"},
+            "registry": {"api_sources": ["net/minecraft/core/IdMap.java", "net/minecraft/core/Registry.java"], "key_source": "net/minecraft/core/Registry.java", "implementation_source": "net/minecraft/core/DefaultedMappedRegistry.java", "runtime_method": "getId"},
+            "sources_sha256": {
+              "net/minecraft/core/DefaultedMappedRegistry.java": "e1f68cb1054fa466c5a7d74146ff93d9c473d58a01acba3edb176145c212cd03", "net/minecraft/core/IdMap.java": "b9e633465359146095065e2a89d7df1fff43bdf06aecec269b9a8473c0bc04af", "net/minecraft/core/Registry.java": "08dfb83ce4027e9490c9a94a8fb2b83468ba39ef90263617d4bc0e2aef7b5de5",
+              "net/minecraft/world/entity/EntityTypeIds.java": "e0011f956264ac0200ee299e84d42cab770675184b3584a00c9b63702c95bc5f", "net/minecraft/world/entity/EntityTypes.java": "fa19bc15b615e2cdad09978f715ed353c5a0800ee1fbbee21966d65e68c7b181"
+            }
+          }
+        },
+        {
+          "version": "26.4.1", "entity": "minecraft:pig", "protocol": 779, "registry_numeric_id": 103, "registry_class": "net.minecraft.world.entity.animal.pig.Pig", "measurement_sha256": "4b46636cbf05fb10a8ccb2848145ef1a351af0927d483a384bdcd8a5c6c5033a", "client_sha256": "32a48281531d930e37901a7dda4bfa945f4ad92cbd3bd00308bfcc63a52809a1",
+          "server_sha256": "ca9ff6a1b27e603d4abb3660eb00884019675471f8cfe99a4f4659d2c79ffa96", "mappings_sha256": null,
+          "sources_sha256": {
+            ".complete.json": "0e4e4d58c87ad153fb694a7bd77ca5f4b514a7fd3dcee350fce3d4cf92d721b2", "net/minecraft/core/DefaultedMappedRegistry.java": "e1f68cb1054fa466c5a7d74146ff93d9c473d58a01acba3edb176145c212cd03", "net/minecraft/network/syncher/EntityDataAccessor.java": "66d9577765b26a2c71c19330f13f6a6f9651925e5f0b73e9d8a2f760634d548a",
+            "net/minecraft/network/syncher/SynchedEntityData.java": "f07e9577b7168eb4c65efd5de455835c18966fa8a1ed1f40d0fefcb9ce9c5cca", "net/minecraft/world/entity/AgeableMob.java": "219d3276ec05053f9c97cc35cfb98bcaa6e66b0b76d0003d76404db7c48587d6", "net/minecraft/world/entity/Entity.java": "f1ab288b93596b36a0fc083ea33936ade777fa3d8f04b309e427b76eb2e7ccfa",
+            "net/minecraft/world/entity/EntityDimensions.java": "657f4fa951451c6bde01b89b30569c7674f7e2c81b344c7c565eafbf9eeaa19a", "net/minecraft/world/entity/EntityType.java": "de843ead5d46134ad4d38c6c0f143ca9d7cb54f10a7f99f8926cee287e60501a", "net/minecraft/world/entity/LivingEntity.java": "8391a6845ea38bf19585f4ec57968c32ace866f8080955aff88fffd8c9dad778",
+            "net/minecraft/world/entity/Mob.java": "5ed0f4a620f760286c6227ecdf367ee3b523afa843d07263016137373be9f717", "net/minecraft/world/entity/PathfinderMob.java": "b1d653cc9f8d3ff0c2db4146ec220eba662761b858806ad51f9e5510bc61a078", "net/minecraft/world/entity/Pose.java": "1f4b9bf6d1f2324edfa9b149ac01b945b8fd45a3fdbb356e82238e79bcf06601",
+            "net/minecraft/world/entity/animal/Animal.java": "0a5e282374983fa8ce5ebf66db2180f8bfd9536b62ea08a72c36c2c470667515", "net/minecraft/world/entity/animal/pig/Pig.java": "59924a78e29631640ad81d79e14fed62d3dddc39c0a15895be3855b6be737f69", "net/minecraft/world/level/Level.java": "239c0879cb9a41f0abce69e9ff8d1d66728717d0bd20de0ceb05199d78d5d969",
+            "net/minecraft/world/phys/AABB.java": "fa7d85f3019dcea6a8438bbaba7b1bf5674f4188248efb252e5a65cc89093818"
+          },
+          "preservation": {"unchanged_class_files": 11761, "unsigned_jar_sha256": "c164228d39fa5221f981c9718c71f0c88728f0bc85c5c2acc0b0982787845571", "classes_sha256": "b9cb5ca565ba27bea4d7146653b83303df18b29cbe0633e32aa28f8f114b899e"},
+          "source_contract": {
+            "receipt_sha256": "be0253c8759355de96883bc391129a16eb1e858c7676d624c5b1abad6f819e80", "factory": {"source": "net/minecraft/world/entity/EntityTypes.java", "field": "PIG", "actor": "net.minecraft.world.entity.animal.pig.Pig", "key": "EntityTypeIds.PIG", "key_source": "net/minecraft/world/entity/EntityTypeIds.java"},
+            "registry": {"api_sources": ["net/minecraft/core/IdMap.java", "net/minecraft/core/Registry.java"], "key_source": "net/minecraft/core/Registry.java", "implementation_source": "net/minecraft/core/DefaultedMappedRegistry.java", "runtime_method": "getId"},
+            "sources_sha256": {
+              "net/minecraft/core/DefaultedMappedRegistry.java": "e1f68cb1054fa466c5a7d74146ff93d9c473d58a01acba3edb176145c212cd03", "net/minecraft/core/IdMap.java": "b9e633465359146095065e2a89d7df1fff43bdf06aecec269b9a8473c0bc04af", "net/minecraft/core/Registry.java": "08dfb83ce4027e9490c9a94a8fb2b83468ba39ef90263617d4bc0e2aef7b5de5",
+              "net/minecraft/world/entity/EntityTypeIds.java": "e0011f956264ac0200ee299e84d42cab770675184b3584a00c9b63702c95bc5f", "net/minecraft/world/entity/EntityTypes.java": "fa19bc15b615e2cdad09978f715ed353c5a0800ee1fbbee21966d65e68c7b181"
+            }
+          }
+        },
+        {
+          "version": "26.4.1", "entity": "minecraft:sheep", "protocol": 779, "registry_numeric_id": 116, "registry_class": "net.minecraft.world.entity.animal.sheep.Sheep", "measurement_sha256": "4eb90a750d5847d93ae0036a8f092488a32c7fafd245e4b31af40ef624f4eb32", "client_sha256": "32a48281531d930e37901a7dda4bfa945f4ad92cbd3bd00308bfcc63a52809a1",
+          "server_sha256": "ca9ff6a1b27e603d4abb3660eb00884019675471f8cfe99a4f4659d2c79ffa96", "mappings_sha256": null,
+          "sources_sha256": {
+            ".complete.json": "0e4e4d58c87ad153fb694a7bd77ca5f4b514a7fd3dcee350fce3d4cf92d721b2", "net/minecraft/core/DefaultedMappedRegistry.java": "e1f68cb1054fa466c5a7d74146ff93d9c473d58a01acba3edb176145c212cd03", "net/minecraft/network/syncher/EntityDataAccessor.java": "66d9577765b26a2c71c19330f13f6a6f9651925e5f0b73e9d8a2f760634d548a",
+            "net/minecraft/network/syncher/SynchedEntityData.java": "f07e9577b7168eb4c65efd5de455835c18966fa8a1ed1f40d0fefcb9ce9c5cca", "net/minecraft/world/entity/AgeableMob.java": "219d3276ec05053f9c97cc35cfb98bcaa6e66b0b76d0003d76404db7c48587d6", "net/minecraft/world/entity/Entity.java": "f1ab288b93596b36a0fc083ea33936ade777fa3d8f04b309e427b76eb2e7ccfa",
+            "net/minecraft/world/entity/EntityDimensions.java": "657f4fa951451c6bde01b89b30569c7674f7e2c81b344c7c565eafbf9eeaa19a", "net/minecraft/world/entity/EntityType.java": "de843ead5d46134ad4d38c6c0f143ca9d7cb54f10a7f99f8926cee287e60501a", "net/minecraft/world/entity/LivingEntity.java": "8391a6845ea38bf19585f4ec57968c32ace866f8080955aff88fffd8c9dad778",
+            "net/minecraft/world/entity/Mob.java": "5ed0f4a620f760286c6227ecdf367ee3b523afa843d07263016137373be9f717", "net/minecraft/world/entity/PathfinderMob.java": "b1d653cc9f8d3ff0c2db4146ec220eba662761b858806ad51f9e5510bc61a078", "net/minecraft/world/entity/Pose.java": "1f4b9bf6d1f2324edfa9b149ac01b945b8fd45a3fdbb356e82238e79bcf06601",
+            "net/minecraft/world/entity/animal/Animal.java": "0a5e282374983fa8ce5ebf66db2180f8bfd9536b62ea08a72c36c2c470667515", "net/minecraft/world/entity/animal/sheep/Sheep.java": "93a8324ddcad171b1f1b2c85be1973c95916da9d7c83af35725bbb7fcf0c023a", "net/minecraft/world/level/Level.java": "239c0879cb9a41f0abce69e9ff8d1d66728717d0bd20de0ceb05199d78d5d969",
+            "net/minecraft/world/phys/AABB.java": "fa7d85f3019dcea6a8438bbaba7b1bf5674f4188248efb252e5a65cc89093818"
+          },
+          "preservation": {"unchanged_class_files": 11761, "unsigned_jar_sha256": "c164228d39fa5221f981c9718c71f0c88728f0bc85c5c2acc0b0982787845571", "classes_sha256": "b9cb5ca565ba27bea4d7146653b83303df18b29cbe0633e32aa28f8f114b899e"},
+          "source_contract": {
+            "receipt_sha256": "4fe1dd0b1d712fd777478b2b6f2c4641470591fcfc602eb6e4c58f9c9635a9e8", "factory": {"source": "net/minecraft/world/entity/EntityTypes.java", "field": "SHEEP", "actor": "net.minecraft.world.entity.animal.sheep.Sheep", "key": "EntityTypeIds.SHEEP", "key_source": "net/minecraft/world/entity/EntityTypeIds.java"},
+            "registry": {"api_sources": ["net/minecraft/core/IdMap.java", "net/minecraft/core/Registry.java"], "key_source": "net/minecraft/core/Registry.java", "implementation_source": "net/minecraft/core/DefaultedMappedRegistry.java", "runtime_method": "getId"},
+            "sources_sha256": {
+              "net/minecraft/core/DefaultedMappedRegistry.java": "e1f68cb1054fa466c5a7d74146ff93d9c473d58a01acba3edb176145c212cd03", "net/minecraft/core/IdMap.java": "b9e633465359146095065e2a89d7df1fff43bdf06aecec269b9a8473c0bc04af", "net/minecraft/core/Registry.java": "08dfb83ce4027e9490c9a94a8fb2b83468ba39ef90263617d4bc0e2aef7b5de5",
+              "net/minecraft/world/entity/EntityTypeIds.java": "e0011f956264ac0200ee299e84d42cab770675184b3584a00c9b63702c95bc5f", "net/minecraft/world/entity/EntityTypes.java": "fa19bc15b615e2cdad09978f715ed353c5a0800ee1fbbee21966d65e68c7b181"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "schema": 1,
+  "entities": {
+    "minecraft:villager": {
+      "selector": [16, "boolean", 1, 0], "pose_index": 6, "refresh": "recenter_on_refresh", "scale_attribute": "minecraft:scale",
+      "variants": [
+        [0, 0, 0.6, 1.95, false, true], [0, 1, 0.6, 1.95, false, true], [0, 2, 0.2, 0.2, true, true], [0, 3, 0.6, 1.95, false, true], [0, 4, 0.6, 1.95, false, true], [0, 5, 0.6, 1.95, false, true], [0, 6, 0.6, 1.95, false, true], [0, 7, 0.6, 1.95, false, true], [0, 8, 0.6, 1.95, false, true], [0, 9, 0.6, 1.95, false, true], [0, 10, 0.6, 1.95, false, true], [0, 11, 0.6, 1.95, false, true],
+        [0, 12, 0.6, 1.95, false, true], [0, 13, 0.6, 1.95, false, true], [0, 14, 0.6, 1.95, false, true], [0, 15, 0.6, 1.95, false, true], [0, 16, 0.6, 1.95, false, true], [0, 17, 0.6, 1.95, false, true], [1, 0, 0.49, 0.98, false, true], [1, 1, 0.49, 0.98, false, true], [1, 2, 0.2, 0.2, true, true], [1, 3, 0.49, 0.98, false, true], [1, 4, 0.49, 0.98, false, true], [1, 5, 0.49, 0.98, false, true],
+        [1, 6, 0.49, 0.98, false, true], [1, 7, 0.49, 0.98, false, true], [1, 8, 0.49, 0.98, false, true], [1, 9, 0.49, 0.98, false, true], [1, 10, 0.49, 0.98, false, true], [1, 11, 0.49, 0.98, false, true], [1, 12, 0.49, 0.98, false, true], [1, 13, 0.49, 0.98, false, true], [1, 14, 0.49, 0.98, false, true], [1, 15, 0.49, 0.98, false, true], [1, 16, 0.49, 0.98, false, true],
+        [1, 17, 0.49, 0.98, false, true]
+      ]
+    },
+    "minecraft:cat": {
+      "selector": [16, "boolean", 1, 0], "pose_index": 6, "refresh": "recenter_on_refresh", "scale_attribute": "minecraft:scale",
+      "variants": [
+        [0, 0, 0.6, 0.7, false, true], [0, 1, 0.6, 0.7, false, true], [0, 2, 0.2, 0.2, true, true], [0, 3, 0.6, 0.7, false, true], [0, 4, 0.6, 0.7, false, true], [0, 5, 0.6, 0.7, false, true], [0, 6, 0.6, 0.7, false, true], [0, 7, 0.6, 0.7, false, true], [0, 8, 0.6, 0.7, false, true], [0, 9, 0.6, 0.7, false, true], [0, 10, 0.6, 0.7, false, true], [0, 11, 0.6, 0.7, false, true],
+        [0, 12, 0.6, 0.7, false, true], [0, 13, 0.6, 0.7, false, true], [0, 14, 0.6, 0.7, false, true], [0, 15, 0.6, 0.7, false, true], [0, 16, 0.6, 0.7, false, true], [0, 17, 0.6, 0.7, false, true], [1, 0, 0.3, 0.35, false, true], [1, 1, 0.3, 0.35, false, true], [1, 2, 0.2, 0.2, true, true], [1, 3, 0.3, 0.35, false, true], [1, 4, 0.3, 0.35, false, true], [1, 5, 0.3, 0.35, false, true],
+        [1, 6, 0.3, 0.35, false, true], [1, 7, 0.3, 0.35, false, true], [1, 8, 0.3, 0.35, false, true], [1, 9, 0.3, 0.35, false, true], [1, 10, 0.3, 0.35, false, true], [1, 11, 0.3, 0.35, false, true], [1, 12, 0.3, 0.35, false, true], [1, 13, 0.3, 0.35, false, true], [1, 14, 0.3, 0.35, false, true], [1, 15, 0.3, 0.35, false, true], [1, 16, 0.3, 0.35, false, true], [1, 17, 0.3, 0.35, false, true]
+      ]
+    },
+    "minecraft:cow": {
+      "selector": [16, "boolean", 1, 0], "pose_index": 6, "refresh": "recenter_on_refresh", "scale_attribute": "minecraft:scale",
+      "variants": [
+        [0, 0, 0.9, 1.4, false, true], [0, 1, 0.9, 1.4, false, true], [0, 2, 0.2, 0.2, true, true], [0, 3, 0.9, 1.4, false, true], [0, 4, 0.9, 1.4, false, true], [0, 5, 0.9, 1.4, false, true], [0, 6, 0.9, 1.4, false, true], [0, 7, 0.9, 1.4, false, true], [0, 8, 0.9, 1.4, false, true], [0, 9, 0.9, 1.4, false, true], [0, 10, 0.9, 1.4, false, true], [0, 11, 0.9, 1.4, false, true],
+        [0, 12, 0.9, 1.4, false, true], [0, 13, 0.9, 1.4, false, true], [0, 14, 0.9, 1.4, false, true], [0, 15, 0.9, 1.4, false, true], [0, 16, 0.9, 1.4, false, true], [0, 17, 0.9, 1.4, false, true], [1, 0, 0.45, 0.7, false, true], [1, 1, 0.45, 0.7, false, true], [1, 2, 0.2, 0.2, true, true], [1, 3, 0.45, 0.7, false, true], [1, 4, 0.45, 0.7, false, true], [1, 5, 0.45, 0.7, false, true],
+        [1, 6, 0.45, 0.7, false, true], [1, 7, 0.45, 0.7, false, true], [1, 8, 0.45, 0.7, false, true], [1, 9, 0.45, 0.7, false, true], [1, 10, 0.45, 0.7, false, true], [1, 11, 0.45, 0.7, false, true], [1, 12, 0.45, 0.7, false, true], [1, 13, 0.45, 0.7, false, true], [1, 14, 0.45, 0.7, false, true], [1, 15, 0.45, 0.7, false, true], [1, 16, 0.45, 0.7, false, true], [1, 17, 0.45, 0.7, false, true]
+      ]
+    },
+    "minecraft:horse": {
+      "selector": [16, "boolean", 1, 0], "pose_index": 6, "refresh": "recenter_on_refresh", "scale_attribute": "minecraft:scale",
+      "variants": [
+        [0, 0, 1.3964844, 1.6, false, true], [0, 1, 1.3964844, 1.6, false, true], [0, 2, 0.2, 0.2, true, true], [0, 3, 1.3964844, 1.6, false, true], [0, 4, 1.3964844, 1.6, false, true], [0, 5, 1.3964844, 1.6, false, true], [0, 6, 1.3964844, 1.6, false, true], [0, 7, 1.3964844, 1.6, false, true], [0, 8, 1.3964844, 1.6, false, true], [0, 9, 1.3964844, 1.6, false, true],
+        [0, 10, 1.3964844, 1.6, false, true], [0, 11, 1.3964844, 1.6, false, true], [0, 12, 1.3964844, 1.6, false, true], [0, 13, 1.3964844, 1.6, false, true], [0, 14, 1.3964844, 1.6, false, true], [0, 15, 1.3964844, 1.6, false, true], [0, 16, 1.3964844, 1.6, false, true], [0, 17, 1.3964844, 1.6, false, true], [1, 0, 0.97753906, 1.12, false, true], [1, 1, 0.97753906, 1.12, false, true],
+        [1, 2, 0.2, 0.2, true, true], [1, 3, 0.97753906, 1.12, false, true], [1, 4, 0.97753906, 1.12, false, true], [1, 5, 0.97753906, 1.12, false, true], [1, 6, 0.97753906, 1.12, false, true], [1, 7, 0.97753906, 1.12, false, true], [1, 8, 0.97753906, 1.12, false, true], [1, 9, 0.97753906, 1.12, false, true], [1, 10, 0.97753906, 1.12, false, true], [1, 11, 0.97753906, 1.12, false, true],
+        [1, 12, 0.97753906, 1.12, false, true], [1, 13, 0.97753906, 1.12, false, true], [1, 14, 0.97753906, 1.12, false, true], [1, 15, 0.97753906, 1.12, false, true], [1, 16, 0.97753906, 1.12, false, true], [1, 17, 0.97753906, 1.12, false, true]
+      ]
+    },
+    "minecraft:iron_golem": {
+      "selector": [-1, "none", 0, 0], "pose_index": 6, "refresh": "recenter_on_refresh", "scale_attribute": "minecraft:scale",
+      "variants": [
+        [0, 0, 1.4, 2.7, false, true], [0, 1, 1.4, 2.7, false, true], [0, 2, 0.2, 0.2, true, true], [0, 3, 1.4, 2.7, false, true], [0, 4, 1.4, 2.7, false, true], [0, 5, 1.4, 2.7, false, true], [0, 6, 1.4, 2.7, false, true], [0, 7, 1.4, 2.7, false, true], [0, 8, 1.4, 2.7, false, true], [0, 9, 1.4, 2.7, false, true], [0, 10, 1.4, 2.7, false, true], [0, 11, 1.4, 2.7, false, true],
+        [0, 12, 1.4, 2.7, false, true], [0, 13, 1.4, 2.7, false, true], [0, 14, 1.4, 2.7, false, true], [0, 15, 1.4, 2.7, false, true], [0, 16, 1.4, 2.7, false, true], [0, 17, 1.4, 2.7, false, true]
+      ]
+    },
+    "minecraft:chicken": {
+      "selector": [16, "boolean", 1, 0], "pose_index": 6, "refresh": "recenter_on_refresh", "scale_attribute": "minecraft:scale",
+      "variants": [
+        [0, 0, 0.4, 0.7, false, true], [0, 1, 0.4, 0.7, false, true], [0, 2, 0.2, 0.2, true, true], [0, 3, 0.4, 0.7, false, true], [0, 4, 0.4, 0.7, false, true], [0, 5, 0.4, 0.7, false, true], [0, 6, 0.4, 0.7, false, true], [0, 7, 0.4, 0.7, false, true], [0, 8, 0.4, 0.7, false, true], [0, 9, 0.4, 0.7, false, true], [0, 10, 0.4, 0.7, false, true], [0, 11, 0.4, 0.7, false, true],
+        [0, 12, 0.4, 0.7, false, true], [0, 13, 0.4, 0.7, false, true], [0, 14, 0.4, 0.7, false, true], [0, 15, 0.4, 0.7, false, true], [0, 16, 0.4, 0.7, false, true], [0, 17, 0.4, 0.7, false, true], [1, 0, 0.3, 0.4, false, true], [1, 1, 0.3, 0.4, false, true], [1, 2, 0.2, 0.2, true, true], [1, 3, 0.3, 0.4, false, true], [1, 4, 0.3, 0.4, false, true], [1, 5, 0.3, 0.4, false, true],
+        [1, 6, 0.3, 0.4, false, true], [1, 7, 0.3, 0.4, false, true], [1, 8, 0.3, 0.4, false, true], [1, 9, 0.3, 0.4, false, true], [1, 10, 0.3, 0.4, false, true], [1, 11, 0.3, 0.4, false, true], [1, 12, 0.3, 0.4, false, true], [1, 13, 0.3, 0.4, false, true], [1, 14, 0.3, 0.4, false, true], [1, 15, 0.3, 0.4, false, true], [1, 16, 0.3, 0.4, false, true], [1, 17, 0.3, 0.4, false, true]
+      ]
+    },
+    "minecraft:pig": {
+      "selector": [16, "boolean", 1, 0], "pose_index": 6, "refresh": "recenter_on_refresh", "scale_attribute": "minecraft:scale",
+      "variants": [
+        [0, 0, 0.9, 0.9, false, true], [0, 1, 0.9, 0.9, false, true], [0, 2, 0.2, 0.2, true, true], [0, 3, 0.9, 0.9, false, true], [0, 4, 0.9, 0.9, false, true], [0, 5, 0.9, 0.9, false, true], [0, 6, 0.9, 0.9, false, true], [0, 7, 0.9, 0.9, false, true], [0, 8, 0.9, 0.9, false, true], [0, 9, 0.9, 0.9, false, true], [0, 10, 0.9, 0.9, false, true], [0, 11, 0.9, 0.9, false, true],
+        [0, 12, 0.9, 0.9, false, true], [0, 13, 0.9, 0.9, false, true], [0, 14, 0.9, 0.9, false, true], [0, 15, 0.9, 0.9, false, true], [0, 16, 0.9, 0.9, false, true], [0, 17, 0.9, 0.9, false, true], [1, 0, 0.45, 0.45, false, true], [1, 1, 0.45, 0.45, false, true], [1, 2, 0.2, 0.2, true, true], [1, 3, 0.45, 0.45, false, true], [1, 4, 0.45, 0.45, false, true], [1, 5, 0.45, 0.45, false, true],
+        [1, 6, 0.45, 0.45, false, true], [1, 7, 0.45, 0.45, false, true], [1, 8, 0.45, 0.45, false, true], [1, 9, 0.45, 0.45, false, true], [1, 10, 0.45, 0.45, false, true], [1, 11, 0.45, 0.45, false, true], [1, 12, 0.45, 0.45, false, true], [1, 13, 0.45, 0.45, false, true], [1, 14, 0.45, 0.45, false, true], [1, 15, 0.45, 0.45, false, true], [1, 16, 0.45, 0.45, false, true],
+        [1, 17, 0.45, 0.45, false, true]
+      ]
+    },
+    "minecraft:sheep": {
+      "selector": [16, "boolean", 1, 0], "pose_index": 6, "refresh": "recenter_on_refresh", "scale_attribute": "minecraft:scale",
+      "variants": [
+        [0, 0, 0.9, 1.3, false, true], [0, 1, 0.9, 1.3, false, true], [0, 2, 0.2, 0.2, true, true], [0, 3, 0.9, 1.3, false, true], [0, 4, 0.9, 1.3, false, true], [0, 5, 0.9, 1.3, false, true], [0, 6, 0.9, 1.3, false, true], [0, 7, 0.9, 1.3, false, true], [0, 8, 0.9, 1.3, false, true], [0, 9, 0.9, 1.3, false, true], [0, 10, 0.9, 1.3, false, true], [0, 11, 0.9, 1.3, false, true],
+        [0, 12, 0.9, 1.3, false, true], [0, 13, 0.9, 1.3, false, true], [0, 14, 0.9, 1.3, false, true], [0, 15, 0.9, 1.3, false, true], [0, 16, 0.9, 1.3, false, true], [0, 17, 0.9, 1.3, false, true], [1, 0, 0.45, 0.65, false, true], [1, 1, 0.45, 0.65, false, true], [1, 2, 0.2, 0.2, true, true], [1, 3, 0.45, 0.65, false, true], [1, 4, 0.45, 0.65, false, true], [1, 5, 0.45, 0.65, false, true],
+        [1, 6, 0.45, 0.65, false, true], [1, 7, 0.45, 0.65, false, true], [1, 8, 0.45, 0.65, false, true], [1, 9, 0.45, 0.65, false, true], [1, 10, 0.45, 0.65, false, true], [1, 11, 0.45, 0.65, false, true], [1, 12, 0.45, 0.65, false, true], [1, 13, 0.45, 0.65, false, true], [1, 14, 0.45, 0.65, false, true], [1, 15, 0.45, 0.65, false, true], [1, 16, 0.45, 0.65, false, true],
+        [1, 17, 0.45, 0.65, false, true]
+      ]
+    },
+    "minecraft:player": {
+      "selector": [-1, "none", 0, 0], "pose_index": 6, "refresh": "recenter_on_refresh", "scale_attribute": "minecraft:scale",
+      "variants": [
+        [0, 0, 0.6, 1.8, false, true], [0, 1, 0.6, 0.6, false, true], [0, 2, 0.2, 0.2, true, true], [0, 3, 0.6, 0.6, false, true], [0, 4, 0.6, 0.6, false, true], [0, 5, 0.6, 1.5, false, true], [0, 6, 0.6, 1.8, false, true], [0, 7, 0.2, 0.2, true, true], [0, 8, 0.6, 1.8, false, true], [0, 9, 0.6, 1.8, false, true], [0, 10, 0.6, 1.8, false, true], [0, 11, 0.6, 1.8, false, true],
+        [0, 12, 0.6, 1.8, false, true], [0, 13, 0.6, 1.8, false, true], [0, 14, 0.6, 1.8, false, true], [0, 15, 0.6, 1.8, false, true], [0, 16, 0.6, 1.8, false, true], [0, 17, 0.6, 1.8, false, true]
+      ]
+    }
+  }
+}

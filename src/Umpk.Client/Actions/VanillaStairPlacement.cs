@@ -9,7 +9,7 @@ namespace Umpk.Client.Actions;
 /// <summary>Native ordinary stair placement geometry; returned states are collision representatives, not predicted fluid or world mutations.</summary>
 internal readonly record struct VanillaStairPlacement(bool Supported, bool FloatHitOffset, bool DirectMathFloor)
 {
-    public static VanillaStairPlacement ForProtocol(int protocol) => new(protocol is >= 393 and <= 777, protocol <= 404, protocol >= 775);
+    public static VanillaStairPlacement ForProtocol(int protocol) => new(protocol is >= 393 and <= 779, protocol <= 404, protocol >= 775);
 
     public bool Supports(Identifier item, ItemUseOnInfo use, IBlockDataSource blocks)
         => Supported && use.Kind == ItemUseOnKind.Unknown && use.PlacedBlock == item && IsStair(item)
@@ -157,6 +157,7 @@ internal readonly record struct VanillaStairPlacement(bool Supported, bool Float
         or "brick_stairs"
         or "brown_concrete_stairs"
         or "brown_wool_stairs"
+        or "calcite_stairs"
         or "cherry_stairs"
         or "cinnabar_brick_stairs"
         or "cinnabar_stairs"
@@ -196,12 +197,15 @@ internal readonly record struct VanillaStairPlacement(bool Supported, bool Float
         or "orange_concrete_stairs"
         or "orange_wool_stairs"
         or "oxidized_cut_copper_stairs"
+        or "packed_ice_brick_stairs"
         or "pale_oak_stairs"
         or "pink_concrete_stairs"
         or "pink_wool_stairs"
         or "polished_andesite_stairs"
         or "polished_blackstone_brick_stairs"
         or "polished_blackstone_stairs"
+        or "polished_calcite_brick_stairs"
+        or "polished_calcite_stairs"
         or "polished_cinnabar_stairs"
         or "polished_deepslate_stairs"
         or "polished_diorite_stairs"
@@ -224,6 +228,7 @@ internal readonly record struct VanillaStairPlacement(bool Supported, bool Float
         or "smooth_quartz_stairs"
         or "smooth_red_sandstone_stairs"
         or "smooth_sandstone_stairs"
+        or "snow_brick_stairs"
         or "spruce_stairs"
         or "stone_brick_stairs"
         or "stone_stairs"

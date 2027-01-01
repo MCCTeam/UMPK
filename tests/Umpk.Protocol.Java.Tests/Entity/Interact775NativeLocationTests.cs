@@ -106,7 +106,7 @@ public sealed class Interact775NativeLocationTests
         };
         byte[] expected = Convert.FromHexString(s_nativeHex[vector * 4 + hand * 2 + (secondary ? 1 : 0)]);
         var packet = new ServerboundInteractPacket(300, 0, hand, location, secondary);
-        foreach (int protocol in new[] { 775, 776, 777 })
+        foreach (int protocol in new[] { 775, 776, 777, 778, 779 })
         {
             BoundPacketCodec bound = BoundCodec.At(protocol, PacketFlow.Serverbound, "interact");
             Assert.Equal(expected, bound.Encode(packet));

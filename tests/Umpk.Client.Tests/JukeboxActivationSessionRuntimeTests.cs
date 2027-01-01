@@ -29,7 +29,8 @@ public sealed class JukeboxActivationSessionRuntimeTests
         int[] states = protocol <= 340 ? Enumerable.Range(1, 15).Select(metadata => block.MinStateId | metadata).ToArray()
             : Enumerable.Range(block.MinStateId, block.StateCount)
                 .Where(state => block.TryGetPropertyValue(state, "has_record", out string hasRecord) && hasRecord == "true").ToArray();
-        Assert.Equal(protocol <= 340 ? 15 : 1, states.Length);
+        // 26.4 doubles the filled states with playlist_mode.
+        Assert.Equal(protocol <= 340 ? 15 : protocol >= 778 ? 2 : 1, states.Length);
         foreach (int state in states)
         {
             await session.Send(new ClientboundBlockUpdatePacket(Session.Target, state));
@@ -57,7 +58,7 @@ public sealed class JukeboxActivationSessionRuntimeTests
         });
     }
 
-    public static IEnumerable<object[]> ContextCases() => new[] { 47, 107, 393, 498, 573, 761, 762, 766, 777 }
+    public static IEnumerable<object[]> ContextCases() => new[] { 47, 107, 393, 498, 573, 761, 762, 766, 777, 778, 779 }
         .SelectMany(protocol => Enumerable.Range(0, 9).Where(context => protocol != 47 || context != 2)
             .Select(context => new object[] { protocol, context }));
 

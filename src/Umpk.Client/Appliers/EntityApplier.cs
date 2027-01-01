@@ -74,7 +74,7 @@ internal sealed class EntityApplier : IApplier
                 {
                     context.State.EntityTrail.Leave(posEntity, context.State.SessionTick);
                     Vec3d target = DecodeRelative(posEntity, context, move.Steps, move.DeltaX, move.DeltaY, move.DeltaZ, out VanillaPositionStep[] movePath);
-                    bool deferred = (movePath.Length != 0 && context.State.EntityMotion.TryObservePath(posEntity, movePath, null, null))
+                    bool deferred = (movePath.Length != 0 && context.State.EntityMotion.TryObservePath(posEntity, movePath, null, null, move.StartImmediately))
                         || context.State.EntityMotion.TryObserveInterpolation(posEntity, target, null, null);
                     if (!deferred)
                     {
@@ -124,7 +124,7 @@ internal sealed class EntityApplier : IApplier
                 {
                     context.State.EntityTrail.Leave(prEntity, context.State.SessionTick);
                     Vec3d target = DecodeRelative(prEntity, context, posRot.Steps, posRot.DeltaX, posRot.DeltaY, posRot.DeltaZ, out VanillaPositionStep[] rotationPath);
-                    bool deferred = (rotationPath.Length != 0 && context.State.EntityMotion.TryObservePath(prEntity, rotationPath, SignedPacketAngle(posRot.Yaw), SignedPacketAngle(posRot.Pitch)))
+                    bool deferred = (rotationPath.Length != 0 && context.State.EntityMotion.TryObservePath(prEntity, rotationPath, SignedPacketAngle(posRot.Yaw), SignedPacketAngle(posRot.Pitch), posRot.StartImmediately))
                         || context.State.EntityMotion.TryObserveInterpolation(prEntity, target, SignedPacketAngle(posRot.Yaw), SignedPacketAngle(posRot.Pitch));
                     if (!deferred)
                     {
@@ -192,7 +192,9 @@ internal sealed class EntityApplier : IApplier
                     context.State.EntityTrail.Leave(syncEntity, context.State.SessionTick);
                     Vec3d previous = syncEntity.Position;
                     context.State.PacketBases.Set(syncEntity, sync.Values.Position);
-                    bool deferred = context.State.EntityMotion.TryObservePositionSync(syncEntity, sync.Values, DecodePath(sync.Path));
+                    bool deferred = context.State.EntityMotion.TryObservePositionSync(syncEntity, sync.Values, DecodePath(sync.Path), sync.Path is EntityPositionPath.Stepped { StartImmediately: true });
+                    if (sync.Path?.HeadYRot is { } headYaw)
+                        syncEntity.HeadYaw = headYaw;
                     if (!deferred)
                     {
                         syncEntity.Position = sync.Values.Position;
@@ -222,6 +224,15 @@ internal sealed class EntityApplier : IApplier
                 if (!TryApplySelfVelocity(context, motion.EntityId, motionVelocity)
                     && store.TryGet(motion.EntityId, out Entity? motionEntity) && motionEntity is not null)
                     context.State.EntityMotion.ObserveVelocity(motionEntity, motionVelocity);
+
+                return true;
+
+            // 26.4+: an impulse, which the client adds to the current velocity. Explosions and other server pushes use it in place of an absolute velocity.
+            case ClientboundAddEntityMotionPacket impulse:
+                Vec3d added = LowPrecisionVelocity.Decode(impulse.ImpulseRaw);
+                if (!TryApplySelfVelocity(context, impulse.EntityId, context.State.Self.Velocity.Add(added))
+                    && store.TryGet(impulse.EntityId, out Entity? impulseEntity) && impulseEntity is not null)
+                    context.State.EntityMotion.ObserveVelocity(impulseEntity, impulseEntity.Velocity.Add(added));
 
                 return true;
 
@@ -418,7 +429,7 @@ internal sealed class EntityApplier : IApplier
         EntityPacketPosition profile = EntityPacketPosition.ForProtocol(context.Version.Version.Protocol);
         Vec3d position = context.State.PacketBases.Get(entity);
         path = [];
-        if (steps.Count != 0 && context.Version.Version.Protocol == 777)
+        if (steps.Count != 0 && context.Version.Version.Protocol >= 777)
         {
             path = new VanillaPositionStep[steps.Count];
             for (int index = 0; index < steps.Count; index++)

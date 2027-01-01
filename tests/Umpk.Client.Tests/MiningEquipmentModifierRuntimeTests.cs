@@ -47,6 +47,8 @@ public sealed class MiningEquipmentModifierRuntimeTests
     [InlineData(767)]
     [InlineData(768)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task WireMiningEfficiencyUsesThePlayerAttributeAcrossTheRename(int protocol)
     {
         await using var fixture = new Fixture(protocol);
@@ -67,6 +69,8 @@ public sealed class MiningEquipmentModifierRuntimeTests
     [InlineData(767, 5)]
     [InlineData(768, 5)]
     [InlineData(777, 5)]
+    [InlineData(778, 5)]
+    [InlineData(779, 5)]
     public async Task UnderwaterClayRetainsTheNativeDivisionToAttributeBoundary(int protocol, int ticks)
     {
         await using var fixture = new Fixture(protocol, "clay");
@@ -117,9 +121,9 @@ public sealed class MiningEquipmentModifierRuntimeTests
         {
             for (int tick = 1; tick < ticks; tick++)
                 await fixture.TickAsync();
-            Assert.DoesNotContain(fixture.ActionsSent, packet => packet.Action == (protocol == 777 ? 3 : 2));
+            Assert.DoesNotContain(fixture.ActionsSent, packet => packet.Action == (protocol >= 777 ? 3 : 2));
             await fixture.TickAsync();
-            Assert.Equal(new[] { 0, protocol == 777 ? 3 : 2 }, fixture.ActionsSent.Select(packet => packet.Action));
+            Assert.Equal(new[] { 0, protocol >= 777 ? 3 : 2 }, fixture.ActionsSent.Select(packet => packet.Action));
             await mining.WaitAsync(TimeSpan.FromSeconds(5));
         }
         finally

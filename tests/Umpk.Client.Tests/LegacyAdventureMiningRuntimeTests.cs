@@ -193,6 +193,8 @@ public sealed class LegacyAdventureMiningRuntimeTests
     [Theory]
     [InlineData(774)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task LaterMissingAdventurePermissionKeepsTheHeldRequestDenied(int protocol)
     {
         await using var fixture = new Fixture(protocol);
@@ -204,7 +206,7 @@ public sealed class LegacyAdventureMiningRuntimeTests
         {
             await fixture.TickAsync();
             Assert.Empty(fixture.ActionsSent);
-            if (protocol == 777)
+            if (protocol >= 777)
                 Assert.IsType<ServerboundPunchPacket>(Assert.Single(fixture.Sent));
             else
                 Assert.IsType<ServerboundSwingPacket>(Assert.Single(fixture.Sent));

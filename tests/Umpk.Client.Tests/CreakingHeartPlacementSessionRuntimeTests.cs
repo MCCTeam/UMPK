@@ -15,8 +15,8 @@ using Session = Support.BlockUseSession;
 
 public sealed class CreakingHeartPlacementSessionRuntimeTests
 {
-    private static readonly int[] Protocols = [768, 769, 770, 771, 772, 773, 774, 775, 776, 777];
-    private static readonly int[] Boundaries = [768, 769, 770, 777];
+    private static readonly int[] Protocols = [768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779];
+    private static readonly int[] Boundaries = [768, 769, 770, 777, 778, 779];
     private static readonly string[] Contexts = ["matching-logs", "wrong-first-axis", "nonmember-before-missing", "unknown-tags-safe-axes", "unknown-tags-wrong-first-axis", "member-without-axis", "member-horizontal-axis", "unknown-tags-without-axis", "missing-positive", "missing-negative"];
 
     public static IEnumerable<object[]> NoLogCases() => Protocols.Select(protocol => new object[] { protocol });
@@ -26,7 +26,7 @@ public sealed class CreakingHeartPlacementSessionRuntimeTests
     public static IEnumerable<object[]> NegativeDestinationCases() => Boundaries.SelectMany(protocol => new[] { Direction.West, Direction.North }.Select(face => new object[] { protocol, face }));
 
     [Fact]
-    public void FiniteNativeInventoryRetainsAll165FullUnitStatesAndFortyAbsentCatalogs()
+    public void FiniteNativeInventoryRetainsAll201FullUnitStatesAndFortyAbsentCatalogs()
     {
         int count = 0;
         foreach (int protocol in Protocols)
@@ -45,7 +45,7 @@ public sealed class CreakingHeartPlacementSessionRuntimeTests
                 count++;
             }
         }
-        Assert.Equal(165, count);
+        Assert.Equal(201, count);
         int[] absent = [47, 107, 108, 109, 110, 210, 315, 316, 335, 338, 340, 393, 401, 404, 477, 480, 485, 490, 498, 573, 575, 578, 735, 736, 751, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767];
         Assert.Equal(40, absent.Length);
         Assert.Equal(40, absent.Distinct().Count());
@@ -187,7 +187,7 @@ public sealed class CreakingHeartPlacementSessionRuntimeTests
         BlockUsePrediction prediction = await session.Client.InvokeAsync(client => client.Actions.Interaction.PredictBlockUse(clicked, face, cursor, Hand.Main), session.Token);
         Assert.True(prediction.SendPacket);
         Assert.Equal(expected, prediction.Result);
-        BlockUseSwing swing = expected == BlockUseResult.Success ? session.Protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = expected == BlockUseResult.Success ? session.Protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
         Assert.Equal(swing, prediction.Swing);
         Task action = session.Client.Actions.Interaction.PlaceBlockAsync(clicked, face, cursor, ct: session.Token);
         await session.Client.InvokeAsync(_ => true, session.Token);

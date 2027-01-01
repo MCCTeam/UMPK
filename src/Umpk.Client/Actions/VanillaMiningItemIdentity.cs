@@ -12,11 +12,11 @@ internal static class VanillaMiningItemIdentity
 {
     private const int ItemComponentsProtocol = 766;
     private const int ListCustomModelDataProtocol = 769;
-    private const int LastMeasuredCustomModelDataProtocol = 777;
+    private const int LastMeasuredCustomModelDataProtocol = 779;
     private const int ModernPredicateProtocol = 770;
-    private const int LastMeasuredPredicateProtocol = 777;
-    private const int LastMeasuredLoreProtocol = 777;
-    private const int LastMeasuredEnchantmentProtocol = 777;
+    private const int LastMeasuredPredicateProtocol = 779;
+    private const int LastMeasuredLoreProtocol = 779;
+    private const int LastMeasuredEnchantmentProtocol = 779;
 
     public static bool Matches(ItemStack current, ItemStack previous, int protocol)
         => TryMatches(current, previous, protocol) is true;
@@ -98,7 +98,7 @@ internal static class VanillaMiningItemIdentity
         return true;
     }
 
-    private static bool HasNativeTooltipIdentity(int protocol) => protocol is >= 770 and <= 777;
+    private static bool HasNativeTooltipIdentity(int protocol) => protocol is >= 770 and <= 779;
 
     private static bool TooltipKeysAreDeclared(TooltipDisplayComponent? display, int protocol)
     {
@@ -111,6 +111,7 @@ internal static class VanillaMiningItemIdentity
             775 => ComponentIds.V26_1.Length,
             776 => ComponentIds.V26_2.Length,
             777 => ComponentIds.V26_3.Length,
+            778 or 779 => ComponentIds.V26_4.Length,
             _ => 0,
         };
         foreach (int id in display.HiddenComponents)
@@ -147,7 +148,7 @@ internal static class VanillaMiningItemIdentity
 
     private static bool TooltipValuesMatch(TooltipDisplayComponent? current, TooltipDisplayComponent? previous)
     {
-        if ((current?.HideTooltip ?? false) != (previous?.HideTooltip ?? false))
+        if ((current?.HideTooltip ?? false) != (previous?.HideTooltip ?? false) || (current?.SplitLines ?? true) != (previous?.SplitLines ?? true))
             return false;
         IReadOnlyList<int> hidden = current?.HiddenComponents ?? [];
         IReadOnlyList<int> other = previous?.HiddenComponents ?? [];

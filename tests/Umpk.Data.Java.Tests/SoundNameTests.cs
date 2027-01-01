@@ -10,6 +10,8 @@ public sealed class SoundNameTests
     [InlineData(775, 1302)]
     [InlineData(776, 1306)]
     [InlineData(777, 1310)]
+    [InlineData(778, 931)]
+    [InlineData(779, 931)]
     public void ComponentContextsResolveTheNativeSoundHolderName(int protocol, int networkId)
     {
         RegistryAccess registries = JavaGameData.Registries(protocol);
@@ -24,7 +26,11 @@ public sealed class SoundNameTests
     [InlineData(776, 450, "minecraft:entity.cow.ambient")]
     [InlineData(776, 1967, "minecraft:entity.small_sulfur_cube.eat")]
     [InlineData(777, 0, "minecraft:entity.allay.ambient_with_item")]
+    [InlineData(778, 0, "minecraft:entity.allay.ambient_with_item")]
+    [InlineData(779, 0, "minecraft:entity.allay.ambient_with_item")]
     [InlineData(777, 1990, "minecraft:block.red_shrub.place")]
+    [InlineData(778, 2046, "minecraft:block.red_shrub.place")]
+    [InlineData(779, 2046, "minecraft:block.red_shrub.place")]
     public void ResolvesTheDatasetNameAtTheNetworkId(int protocol, int id, string expected)
         => Assert.Equal(expected, JavaGameData.SoundName(protocol, id));
 

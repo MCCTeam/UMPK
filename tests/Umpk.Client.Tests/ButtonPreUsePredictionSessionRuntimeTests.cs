@@ -16,7 +16,7 @@ public sealed class ButtonPreUsePredictionSessionRuntimeTests
 {
     private sealed record Observation(int Current, int Received, BlockUseResult NextUse);
 
-    public static IEnumerable<object[]> Cases() => new[] { 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777 }.SelectMany(protocol => new[] { "unpowered-main", "powered-main", "unpowered-offhand", "cancel-before" }.Select(scene => new object[] { protocol, scene }));
+    public static IEnumerable<object[]> Cases() => new[] { 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779 }.SelectMany(protocol => new[] { "unpowered-main", "powered-main", "unpowered-offhand", "cancel-before" }.Select(scene => new object[] { protocol, scene }));
 
     [Theory]
     [MemberData(nameof(Cases))]
@@ -105,7 +105,7 @@ public sealed class ButtonPreUsePredictionSessionRuntimeTests
             await session.Client.InvokeAsync(_ => true, session.Token);
             List<IPacket> packets = await session.Barrier();
             Assert.Equal(use, Assert.IsType<ServerboundUseItemOnPacket>(packets[0]));
-            bool packetSwing = scene == "unpowered-main" && protocol != 777;
+            bool packetSwing = scene == "unpowered-main" && protocol < 777;
             Assert.Equal(packetSwing ? 2 : 1, packets.Count);
             if (packetSwing)
                 Assert.Equal((int)hand, Assert.IsType<ServerboundSwingPacket>(packets[1]).Hand);

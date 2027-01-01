@@ -5,7 +5,7 @@ namespace Umpk.Client.Internal;
 /// <summary>Native ordinary-living scale refresh policy. Ranged attribute resolution clamps the double before this profile narrows it to float.</summary>
 internal readonly record struct LivingScaleProfile(bool UsesDirtyAttributes, bool KeepsRespawnBaseValue)
 {
-    public static bool Supports(int protocol) => protocol is >= 766 and <= 777;
+    public static bool Supports(int protocol) => protocol is >= 766 and <= 779;
 
     public static LivingScaleProfile ForProtocol(int protocol)
     {

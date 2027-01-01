@@ -10,6 +10,7 @@ namespace Umpk.Protocol.Java.Codecs;
 /// <item>764/765 (1.20.2-1.20.4) open with the dimension type as a RESOURCE KEY STRING.</item>
 /// <item>766/767 (1.20.5-1.21.1) replace it with a plain VarInt registry id.</item>
 /// <item>768+ (1.21.2 onward) append a sea-level VarInt after the portal cooldown.</item>
+/// <item>778+ (26.4 onward) drop the hashed seed and the debug-world bool.</item>
 /// </list>
 /// <para>The dimension type from protocol 766 is a plain registry-id VarInt, not the holder form where 0 selects an inline value and n+1 selects id n. Reading it as the holder scheme is fatal wherever the id happens to be 0, because the decoder then tries to parse the dimension resource key's own length prefix as an NBT tag type.</para>
 /// </remarks>
@@ -27,10 +28,14 @@ public static class CommonSpawnInfoCodec
             w.WriteVarInt(info.DimensionTypeId);
 
         w.WriteString(info.Dimension);
-        w.WriteLong(info.Seed);
+        if (!wire.OmitsSeedAndDebug)
+            w.WriteLong(info.Seed);
+
         w.WriteByte((byte)info.GameType);
         w.WriteByte((byte)info.PreviousGameType);
-        w.WriteBool(info.IsDebug);
+        if (!wire.OmitsSeedAndDebug)
+            w.WriteBool(info.IsDebug);
+
         w.WriteBool(info.IsFlat);
         WriteLastDeath(ref w, info);
         w.WriteVarInt(info.PortalCooldown);
@@ -51,10 +56,10 @@ public static class CommonSpawnInfoCodec
             dimensionTypeId = r.ReadVarInt();
 
         string dimension = r.ReadString();
-        long seed = r.ReadLong();
+        long seed = wire.OmitsSeedAndDebug ? 0 : r.ReadLong();
         sbyte gameType = r.ReadSByte();
         sbyte prevGameType = r.ReadSByte();
-        bool isDebug = r.ReadBool();
+        bool isDebug = !wire.OmitsSeedAndDebug && r.ReadBool();
         bool isFlat = r.ReadBool();
         string? lastDeathDimension = null;
         long? lastDeath = null;
@@ -111,7 +116,14 @@ public readonly record struct CommonSpawnInfoWire(bool DimensionTypeAsString, bo
     /// <summary>768 onward (1.21.2+): registry-id dimension type plus a trailing sea-level VarInt.</summary>
     public static CommonSpawnInfoWire V1_21_2 => new(DimensionTypeAsString: false, HasSeaLevel: true);
 
+    /// <summary>778 onward (26.4+): the 1.21.2 form without the hashed seed and the debug-world bool. Both decode to their zero values.</summary>
+    public static CommonSpawnInfoWire V26_4 => V1_21_2 with { OmitsSeedAndDebug = true };
+
+    /// <summary>True from 778 (26.4), which no longer sends the hashed seed or the debug-world bool.</summary>
+    internal bool OmitsSeedAndDebug { get; init; }
+
     /// <inheritdoc />
     public override string ToString() =>
-        $"dimtypestring={(DimensionTypeAsString ? 1 : 0)},sealevel={(HasSeaLevel ? 1 : 0)}";
+        $"dimtypestring={(DimensionTypeAsString ? 1 : 0)},sealevel={(HasSeaLevel ? 1 : 0)}"
+        + (OmitsSeedAndDebug ? ",noseed=1" : string.Empty); // Written only when set, so the earlier eras keep their pinned shape tokens.
 }

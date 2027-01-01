@@ -73,6 +73,7 @@ public sealed record ProtocolFeatures
         "v1_21_6" or "v1_21_7" or "v1_21_9" or "v1_21_11" or "v26_1" => Packets.ArgumentTypeRegistry.V1_21_6,
         "v26_2" => Packets.ArgumentTypeRegistry.V26_2,
         "v26_3" => Packets.ArgumentTypeRegistry.V26_3,
+        "v26_4" => Packets.ArgumentTypeRegistry.V26_4,
         _ => Packets.ArgumentTypeRegistry.V1_21_5,
     };
 }

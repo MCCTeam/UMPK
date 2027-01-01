@@ -225,12 +225,12 @@ internal sealed partial class EntityMotionState
         return true;
     }
 
-    public bool TryObservePath(Entity entity, ReadOnlySpan<VanillaPositionStep> path, float? yaw, float? pitch)
+    public bool TryObservePath(Entity entity, ReadOnlySpan<VanillaPositionStep> path, float? yaw, float? pitch, bool startImmediately = false)
     {
-        if (!_remotePlayers.TryGetValue(entity, out RemotePlayerMotion? motion) || motion.Protocol != 777 || motion.Position is not { } position || path.IsEmpty)
+        if (!_remotePlayers.TryGetValue(entity, out RemotePlayerMotion? motion) || motion.Protocol < 777 || motion.Position is not { } position || path.IsEmpty)
             return false;
         PullPosition(entity, position);
-        position.SetPath(path, yaw, pitch);
+        position.SetPath(path, yaw, pitch, startImmediately);
         return true;
     }
 
@@ -281,7 +281,7 @@ internal sealed partial class EntityMotionState
         return true;
     }
 
-    public bool TryObservePositionSync(Entity entity, PositionMoveRotation values, ReadOnlySpan<VanillaPositionStep> path = default)
+    public bool TryObservePositionSync(Entity entity, PositionMoveRotation values, ReadOnlySpan<VanillaPositionStep> path = default, bool startImmediately = false)
     {
         if (TryObserveBoatSync(entity, values))
             return true;
@@ -297,8 +297,8 @@ internal sealed partial class EntityMotionState
             position.SetCurrentRotation(values.YRot, values.XRot);
             PushPosition(entity, position);
         }
-        else if (!path.IsEmpty && motion.Protocol == 777)
-            position.SetPath(path, values.YRot, values.XRot);
+        else if (!path.IsEmpty && motion.Protocol >= 777)
+            position.SetPath(path, values.YRot, values.XRot, startImmediately);
         else
             position.SetTarget(values.Position, values.YRot, values.XRot);
         return true;
@@ -505,7 +505,7 @@ internal sealed partial class EntityMotionState
 
     private readonly record struct RemotePlayerProfile(int VelocitySteps, bool AppliesSpawnVelocity, bool UsesPendingComponents, bool SuppressesNearTeleportPosition, bool CancelsNearTeleport, bool CachesPlayerInfo, bool UsesWorldCollision, bool LegacyMounts)
     {
-        // Actual RemotePlayer traces cover all 75 releases; generic spawn starts carrying players in 1.20.2, before Entity.recreateFromPacket applies their velocity in 1.21.5.
+        // Actual RemotePlayer traces cover all 77 releases; generic spawn starts carrying players in 1.20.2, before Entity.recreateFromPacket applies their velocity in 1.21.5.
         public static RemotePlayerProfile ForProtocol(int protocol)
             => new(protocol >= 762 ? 3 : 0, protocol >= 770, protocol is >= 764 and <= 769 or >= 773, protocol < 751, protocol is >= 107 and <= 498, protocol >= 761, ModernHardCollisionProfile.Supports(protocol), protocol == 47);
     }

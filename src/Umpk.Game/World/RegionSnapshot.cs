@@ -122,7 +122,7 @@ public sealed class RegionSnapshot
         if (_columnBiomes[column] is { } biomes)
             return biomes.GetBiomeId(pos.X & 15, pos.Y - _worldMinY, pos.Z & 15);
 
-        return SectionAt(pos).GetBiomeId((pos.X & 15) >> 2, (pos.Y & 15) >> 2, (pos.Z & 15) >> 2);
+        return SectionAt(pos).GetBiomeIdAtBlock(pos.X & 15, pos.Y & 15, pos.Z & 15);
     }
 
     /// <summary>Whether any cell in the box MAY hold a block state the predicate accepts, decided from the sections' palettes rather than by reading cells, and without materialising anything.</summary>

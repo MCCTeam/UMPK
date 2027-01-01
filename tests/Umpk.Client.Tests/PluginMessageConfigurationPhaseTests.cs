@@ -24,6 +24,8 @@ public sealed class PluginMessageConfigurationPhaseTests
     [Theory]
     [InlineData(764)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task SendDuringConfiguration_ThrowsAndWritesNothing(int protocol)
     {
         await using Session session = await Session.StartAsync(protocol);
@@ -44,6 +46,8 @@ public sealed class PluginMessageConfigurationPhaseTests
     [Theory]
     [InlineData(764)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task SendRightAfterTheAcknowledgement_ThrowsAndWritesNothing(int protocol)
     {
         await using Session session = await Session.StartAsync(protocol);
@@ -66,6 +70,8 @@ public sealed class PluginMessageConfigurationPhaseTests
     [Theory]
     [InlineData(764)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task RegistrationsChangedDuringConfiguration_AreAnnouncedWhenPlayReturns(int protocol)
     {
         await using Session session = await Session.StartAsync(protocol);

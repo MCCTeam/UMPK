@@ -22,6 +22,7 @@ internal static class EntityBindings
         EntityMoveCodecs.DeclarePlayerPosition(bindings);
         EntityMoveCodecs.DeclareRotateHead(bindings);
         EntityMoveCodecs.DeclareSetEntityMotion(bindings);
+        EntityMoveCodecs.DeclareAddEntityMotion(bindings);
         EntityMoveCodecs.DeclareTeleportEntity(bindings);
         EntityServerboundCodecs.DeclareAcceptTeleportation(bindings);
         EntityServerboundCodecs.DeclareAttack(bindings);

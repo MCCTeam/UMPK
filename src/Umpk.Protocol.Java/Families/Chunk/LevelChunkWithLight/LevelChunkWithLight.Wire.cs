@@ -27,7 +27,8 @@ public static partial class ChunkCodecs
         //   764-767  ChunkCodecs.V1_20_2
         //   768-769  ChunkCodecs.V1_21_2
         //   770-774  ChunkCodecs.V1_21_5
-        //   775-     ChunkCodecs.V26_1
+        //   775-777  ChunkCodecs.V26_1
+        //   778-     ChunkCodecs.V26_4
         // END GENERATED BANDS
         bindings.Packet(PlayPackets.Clientbound.LevelChunk)
             .From(JavaProtocols.V1_8, ChunkCodecs.V1_8)
@@ -43,6 +44,7 @@ public static partial class ChunkCodecs
             .From(JavaProtocols.V1_21_2, ChunkCodecs.V1_21_2)
             .From(JavaProtocols.V1_21_5, ChunkCodecs.V1_21_5)
             .From(JavaProtocols.V26_1, ChunkCodecs.V26_1)
+            .From(JavaProtocols.V26_4, ChunkCodecs.V26_4)
             .AliasedAs(Identifier.Minecraft("level_chunk"));
     }
 
@@ -567,6 +569,9 @@ public static partial class ChunkCodecs
     // SECTION_BIOMES strategy: indirect palette up to 3 bits, direct otherwise.
     private const int BiomeIndirectCeiling = 3;
 
+    // The 26.4 per-block biome strategy: indirect palette up to 8 bits at the exact width, direct otherwise.
+    private const int BlockBiomeIndirectCeiling = 8;
+
     private const int SectionCellCount = 16 * 16 * 16;
 
     private const int BiomeCellCount = 4 * 4 * 4;
@@ -576,6 +581,9 @@ public static partial class ChunkCodecs
 
     /// <summary>26.1-era chunk (protocol 776): each section carries a second <c>fluidCount</c> short after <c>nonEmptyBlockCount</c>. Version 26.2 reuses this shape.</summary>
     public static readonly PacketCodec<ClientboundLevelChunkPacket> V26_1 = CreateModern(ChunkSectionLayout.V26_1);
+
+    /// <summary>26.4-era chunk (protocol 778): each section's biome container holds one biome per block.</summary>
+    public static readonly PacketCodec<ClientboundLevelChunkPacket> V26_4 = CreateModern(ChunkSectionLayout.V26_4);
 
     /// <summary>1.8 flat-ushort chunk codec (decodes into direct sections).</summary>
     public static readonly PacketCodec<ClientboundLevelChunkPacket> V1_8 = CreateLegacy();
@@ -610,7 +618,7 @@ public static partial class ChunkCodecs
         byte[] rawBody = r.ReadBytes(r.Remaining).ToArray();
         var body = new PacketReader(rawBody);
         ModernChunkWireBody wire = DecodeModernStructure(ref body, layout);
-        ChunkColumn column = BuildSectionColumn(wire.X, wire.Z, wire.Sections);
+        ChunkColumn column = BuildSectionColumn(wire.X, wire.Z, wire.Sections, layout.HasBlockBiomes);
         return new ClientboundLevelChunkPacket(wire.X, wire.Z, column, rawBody)
         {
             WireEra = ChunkWireEra.Modern,
@@ -724,13 +732,15 @@ public static partial class ChunkCodecs
         ChunkPalettedContainerWire blocks =
             ReadPalettedContainer(ref r, BlockIndirectCeiling, SectionCellCount, blockStates: true, layout.Framing);
         ChunkPalettedContainerWire biomes = layout.HasBiomeContainer
-            ? ReadBiomeContainer(ref r, layout.Framing)
+            ? ReadBiomeContainer(ref r, layout)
             : new ChunkPalettedContainerWire(0, 0, null, []);
         return new ChunkSectionWire(nonEmpty, fluid, blocks, biomes);
     }
 
-    private static ChunkPalettedContainerWire ReadBiomeContainer(ref PacketReader r, ChunkLongArrayFraming framing) =>
-        ReadPalettedContainer(ref r, BiomeIndirectCeiling, BiomeCellCount, blockStates: false, framing);
+    private static ChunkPalettedContainerWire ReadBiomeContainer(ref PacketReader r, ChunkSectionLayout layout) =>
+        layout.HasBlockBiomes
+            ? ReadPalettedContainer(ref r, BlockBiomeIndirectCeiling, SectionCellCount, blockStates: false, layout.Framing)
+            : ReadPalettedContainer(ref r, BiomeIndirectCeiling, BiomeCellCount, blockStates: false, layout.Framing);
 
     /// <summary>Decodes one chunk of a biome update (<see cref="ChunkBiomeEntry.Buffer"/>) into the biome container of each section, bottom first. Every container is unpacked once here, so a buffer that decodes can also be applied.</summary>
     /// <param name="buffer">The chunk's biome buffer. A server sizes it from an estimate that can run a few bytes long, and vanilla ignores what follows the last section.</param>
@@ -746,8 +756,14 @@ public static partial class ChunkCodecs
         {
             for (int i = 0; i < sections.Length; i++)
             {
-                sections[i] = ReadBiomeContainer(ref reader, layout.Framing);
-                ApplyBiomes(ChunkSection.Filled(0), sections[i]);
+                sections[i] = ReadBiomeContainer(ref reader, layout);
+                var scratch = ChunkSection.Filled(0);
+                ApplyBiomes(scratch, sections[i], layout.HasBlockBiomes);
+
+                // A per-block store keeps the packed data as it came, so only reading it proves that every index has a palette entry.
+                for (int cell = 0; scratch.HasBlockBiomes && cell < SectionCellCount; cell++)
+                    _ = scratch.GetBiomeIdAtBlock(cell & 15, cell >> 8, (cell >> 4) & 15);
+
             }
         }
         catch (Exception ex) when (ex is ArgumentException or IndexOutOfRangeException or ArithmeticException)
@@ -834,19 +850,19 @@ public static partial class ChunkCodecs
     }
 
     // Builds a wire-relative column from decoded sections. Shared by every era whose sections ride the paletted-container primitive (770/776, 768/769, 757-767): the column build is identical; only the wire framing around the sections differs per era. The column carries no absolute floor, because the frame carries none; World.LoadColumn binds it to the world's dimension on install. This used to hardcode minY: -64, the 1.18+ OVERWORLD floor, which put every nether and end column 64 blocks below the blocks it actually contained.
-    private static ChunkColumn BuildSectionColumn(int x, int z, IReadOnlyList<ChunkSectionWire> sections)
+    private static ChunkColumn BuildSectionColumn(int x, int z, IReadOnlyList<ChunkSectionWire> sections, bool blockBiomes = false)
     {
         ChunkColumn column = ChunkColumnFactory.Create(x, z, sections.Count);
         for (int i = 0; i < sections.Count; i++)
-            column.SetSection(i, BuildSection(sections[i]));
+            column.SetSection(i, BuildSection(sections[i], blockBiomes));
 
         return column;
     }
 
-    private static ChunkSection BuildSection(ChunkSectionWire wire)
+    private static ChunkSection BuildSection(ChunkSectionWire wire, bool blockBiomes)
     {
         ChunkSection section = BuildBlockSection(wire.Blocks);
-        ApplyBiomes(section, wire.Biomes);
+        ApplyBiomes(section, wire.Biomes, blockBiomes);
         return section;
     }
 
@@ -861,7 +877,7 @@ public static partial class ChunkCodecs
         return ChunkSection.FromDirectBlocks(blocks.BitsPerEntry, blocks.Data);
     }
 
-    internal static void ApplyBiomes(ChunkSection section, ChunkPalettedContainerWire biomes)
+    internal static void ApplyBiomes(ChunkSection section, ChunkPalettedContainerWire biomes, bool blockBiomes)
     {
         if (biomes.IsSingleValue)
         {
@@ -870,8 +886,15 @@ public static partial class ChunkCodecs
         }
 
         if (biomes.Palette is { } palette)
-            section.SetIndirectBiomes(palette, biomes.BitsPerEntry, biomes.Data);
+        {
+            if (blockBiomes)
+                section.SetIndirectBlockBiomes(palette, biomes.BitsPerEntry, biomes.Data);
+            else
+                section.SetIndirectBiomes(palette, biomes.BitsPerEntry, biomes.Data);
 
+        }
+        else if (blockBiomes)
+            section.SetDirectBlockBiomes(biomes.BitsPerEntry, biomes.Data);
         else
             section.SetDirectBiomes(biomes.BitsPerEntry, biomes.Data);
 

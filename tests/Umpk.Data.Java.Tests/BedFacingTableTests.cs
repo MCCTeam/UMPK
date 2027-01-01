@@ -79,6 +79,8 @@ public sealed class BedFacingTableTests
     [Theory]
     [InlineData(477)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void UnmeasuredVersionsRemainUnknown(int protocol) => Assert.False(JavaGameData.BlockInteractionData(protocol).TryGetBedFacing(416, out _));
 
     [Theory]

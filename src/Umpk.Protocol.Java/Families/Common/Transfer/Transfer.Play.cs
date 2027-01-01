@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Umpk.Game.World;
 using Umpk.Geometry;
 using Umpk.Nbt;
@@ -20,4 +21,7 @@ public sealed record ClientboundTransferPacket(string Host, int Port) : IPacket
 {
     /// <inheritdoc />
     public PacketType Type => PlayPackets.Clientbound.Transfer;
+
+    /// <summary>The 26.4+ connection properties to present to the new server in the handshake address. Empty on older eras, which do not carry them.</summary>
+    public IReadOnlyDictionary<string, string> Properties { get; init; } = ReadOnlyDictionary<string, string>.Empty;
 }

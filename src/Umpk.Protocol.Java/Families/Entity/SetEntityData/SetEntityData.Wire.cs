@@ -195,6 +195,14 @@ internal static partial class EntityDataCodecs
             ComponentItems(ItemStackCodecs.ComponentsV26_3),
             new MetadataParticleEra(ParticleCodec.ModernV26_3, ItemStackCodecs.ComponentsV26_3));
 
+    /// <summary>778 (26.4) entity metadata: the 777 serializer table with the 778 particle/item eras.</summary>
+    public static readonly PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataV26_4 =
+        SetEntityDataModern(
+            ModernMetadataTable.V777,
+            ComponentWireEra.Modern,
+            ComponentItems(ItemStackCodecs.ComponentsV26_4),
+            new MetadataParticleEra(ParticleCodec.ModernV26_4, ItemStackCodecs.ComponentsV26_4));
+
     /// <summary>Adds this packet's timelines to the binding table.</summary>
     internal static void DeclareSetEntityData(PacketBindings bindings)
     {
@@ -225,6 +233,7 @@ internal static partial class EntityDataCodecs
             .From(JavaProtocols.V1_21_11, EntityDataCodecs.SetEntityDataV1_21_11)
             .From(JavaProtocols.V26_1, EntityDataCodecs.SetEntityDataV26_1)
             .From(JavaProtocols.V26_2, EntityDataCodecs.SetEntityDataV26_2)
-            .From(JavaProtocols.V26_3, EntityDataCodecs.SetEntityDataV26_3);
+            .From(JavaProtocols.V26_3, EntityDataCodecs.SetEntityDataV26_3)
+            .From(JavaProtocols.V26_4, EntityDataCodecs.SetEntityDataV26_4);
     }
 }

@@ -21,8 +21,12 @@ public sealed class InventoryAttackChargeKnowledgeSessionTests
     [Theory]
     [InlineData(774, 0)]
     [InlineData(777, 0)]
+    [InlineData(778, 0)]
+    [InlineData(779, 0)]
     [InlineData(774, 64)]
     [InlineData(777, 64)]
+    [InlineData(778, 64)]
+    [InlineData(779, 64)]
     public async Task HeldChargeRecoveryDependsOnEligibleUnknownPlayerTicks(int protocol, int unknownTicks)
     {
         await using Session session = await Create(protocol);
@@ -94,8 +98,12 @@ public sealed class InventoryAttackChargeKnowledgeSessionTests
     [Theory]
     [InlineData(774, false)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(774, true)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public async Task UnknownCachedPiercingCannotSuppressTheCapturedActiveBlockAbort(int protocol, bool cancelBeforeTick)
     {
         await using Session session = await Create(protocol);
@@ -127,7 +135,7 @@ public sealed class InventoryAttackChargeKnowledgeSessionTests
                 Assert.Equal(beforeCancellation, await session.Client.InvokeAsync(client => client.State.SessionTick, session.Token));
             }
             var abort = Assert.IsType<ServerboundPlayerActionPacket>(Assert.Single(await session.Tick()));
-            Assert.Equal(protocol == 777 ? 2 : 1, abort.Action);
+            Assert.Equal(protocol >= 777 ? 2 : 1, abort.Action);
             Assert.Equal(Session.Target, abort.Position);
             Assert.Equal((byte)Direction.Down, abort.Direction);
             Assert.Equal(0, abort.Sequence);
@@ -179,13 +187,13 @@ public sealed class InventoryAttackChargeKnowledgeSessionTests
         {
             await session.Client.InvokeAsync(_ => true, session.Token);
             List<IPacket> sent = await session.Tick();
-            Assert.Equal(session.Protocol == 777 ? 1 : 2, sent.Count);
+            Assert.Equal(session.Protocol >= 777 ? 1 : 2, sent.Count);
             var stab = Assert.IsType<ServerboundPlayerActionPacket>(sent[0]);
-            Assert.Equal(session.Protocol == 777 ? 8 : 7, stab.Action);
+            Assert.Equal(session.Protocol >= 778 ? 9 : session.Protocol == 777 ? 8 : 7, stab.Action);
             Assert.Equal(default, stab.Position);
             Assert.Equal((byte)Direction.Down, stab.Direction);
             Assert.Equal(0, stab.Sequence);
-            if (session.Protocol != 777)
+            if (session.Protocol < 777)
             {
                 var swing = Assert.IsType<ServerboundSwingPacket>(sent[1]);
                 Assert.True(swing.HasHand);

@@ -191,6 +191,8 @@ public sealed class EndCrystalUsePredictionRuntimeTests
     [Theory]
     [InlineData(340)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task NativeAirOutsideBuildHeightDoesNotInventAPreSendPlacementRejection(int protocol)
     {
         await using Session session = await Session.Create(protocol, "obsidian", physics: true);
@@ -261,7 +263,7 @@ public sealed class EndCrystalUsePredictionRuntimeTests
         BlockUsePrediction prediction = await session.Client.InvokeAsync(client => client.Actions.Interaction.PredictBlockUse(position, face, hit, hand), session.Token);
         Assert.True(prediction.SendPacket);
         Assert.Equal(expected, prediction.Result);
-        BlockUseSwing swing = expected == BlockUseResult.Success ? protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = expected == BlockUseResult.Success ? protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
         Assert.Equal(swing, prediction.Swing);
         Task action = session.Client.Actions.Interaction.PlaceBlockAsync(position, face, hit, hand, insideBlock: true, ct: session.Token);
         await session.Client.InvokeAsync(_ => true, session.Token);

@@ -69,7 +69,7 @@ public sealed class WorldCollisionQueryTests
     }
 
     public static IEnumerable<object[]> BorderSources() =>
-        from protocol in new[] { 765, 766, 767, 770, 774, 777 }
+        from protocol in new[] { 765, 766, 767, 770, 774, 777, 778, 779 }
         from input in new[] { (X: 0d, Clear: true), (X: 4.9d, Clear: false), (X: 5.1d, Clear: false), (X: 10d, Clear: true) }
         select new object[] { protocol, input.X, input.Clear };
 

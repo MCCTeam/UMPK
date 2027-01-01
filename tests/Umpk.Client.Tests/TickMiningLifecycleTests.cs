@@ -39,7 +39,7 @@ public sealed class TickMiningLifecycleTests
             Assert.Equal(0, start.Action);
             Assert.Equal(Fixture.Target, start.Position);
             object animation = fixture.Packets[protocol == 47 ? 0 : 1];
-            if (protocol == 777)
+            if (protocol >= 777)
                 Assert.IsType<ServerboundPunchPacket>(animation);
             else
                 Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(animation).Hand);
@@ -72,7 +72,7 @@ public sealed class TickMiningLifecycleTests
             Assert.Equal(7, fixture.Packets.Count(packet => packet is ServerboundPunchPacket or ServerboundSwingPacket));
             foreach (object animation in fixture.Packets.Where(packet => packet is ServerboundPunchPacket or ServerboundSwingPacket))
             {
-                if (protocol == 777)
+                if (protocol >= 777)
                     Assert.IsType<ServerboundPunchPacket>(animation);
                 else
                     Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(animation).Hand);
@@ -84,7 +84,7 @@ public sealed class TickMiningLifecycleTests
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => mining.WaitAsync(TimeSpan.FromSeconds(5)));
 
             ServerboundPlayerActionPacket abort = Assert.IsType<ServerboundPlayerActionPacket>(fixture.Packets[^1]);
-            Assert.Equal(protocol == 777 ? 2 : 1, abort.Action);
+            Assert.Equal(protocol >= 777 ? 2 : 1, abort.Action);
             Assert.Equal((byte)Direction.Down, abort.Direction);
             Assert.Equal(2, fixture.Packets.OfType<ServerboundPlayerActionPacket>().Count());
             int count = fixture.Packets.Count;

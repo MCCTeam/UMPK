@@ -32,7 +32,10 @@ internal static partial class ItemComponentCodecs
     public static ItemComponentCodec CanPlaceOnV1_20_5 { get; } = new AdventureModePredicateCodecImpl(DataComponents.CanPlaceOn);
 
     /// <summary><c>minecraft:consumable</c> on protocols 768-776: float seconds, animation VarInt, sound holder, particle boolean, then a VarInt-counted list of consume effects.</summary>
-    public static ItemComponentCodec Consumable { get; } = new ConsumableCodecImpl();
+    public static ItemComponentCodec Consumable { get; } = new ConsumableCodecImpl(optionalSound: false);
+
+    /// <summary><c>minecraft:consumable</c> from 778: the 768 form with an optional sound.</summary>
+    public static ItemComponentCodec ConsumableV26_4 { get; } = new ConsumableCodecImpl(optionalSound: true);
 
     /// <summary><c>minecraft:damage_resistant</c> on 768-774: a bare tag identifier string.</summary>
     public static ItemComponentCodec DamageResistant { get; } = new DamageResistantCodecImpl(holderSetForm: false);
@@ -57,6 +60,9 @@ internal static partial class ItemComponentCodecs
 
     /// <summary><c>minecraft:equippable</c> from 771: 1.21.6 appended <c>canBeSheared</c> and a <c>shearingSound</c>. Unchanged through 26.2.</summary>
     public static ItemComponentCodec EquippableV1_21_6 { get; } = new EquippableCodecImpl(hasEquipOnInteract: true, hasShearing: true);
+
+    /// <summary><c>minecraft:equippable</c> from 778: the 771 form with both sounds optional.</summary>
+    public static ItemComponentCodec EquippableV26_4 { get; } = new EquippableCodecImpl(hasEquipOnInteract: true, hasShearing: true, optionalSounds: true);
 
     /// <summary><c>minecraft:instrument</c> on 766/767: a holder marker; the inline branch is a sound holder, VarInt use duration in ticks, and float range.</summary>
     public static ItemComponentCodec InstrumentV1_20_5 { get; } =
@@ -485,17 +491,20 @@ internal static partial class ItemComponentCodecs
         }
     }
 
+    // The value a component record holds when a 26.4+ optional sound is absent; the record's own flag says so.
+    private static readonly SoundEventRef AbsentSound = new(0);
+
     /// <summary><c>minecraft:consumable</c> from 768.</summary>
-    private sealed class ConsumableCodecImpl() : ItemComponentCodec(DataComponents.Consumable)
+    private sealed class ConsumableCodecImpl(bool optionalSound) : ItemComponentCodec(DataComponents.Consumable)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
             float consumeSeconds = reader.ReadFloat();
             int animation = reader.ReadVarInt();
-            SoundEventRef sound = ReadSoundEvent(ref reader);
+            SoundEventRef? sound = optionalSound && !reader.ReadBool() ? null : ReadSoundEvent(ref reader);
             bool hasConsumeParticles = reader.ReadBool();
             ConsumeEffectEntry[] effects = reader.ReadList(static (ref PacketReader r) => ReadConsumeEffect(ref r));
-            return new ConsumableComponent(consumeSeconds, animation, sound, hasConsumeParticles, effects);
+            return new ConsumableComponent(consumeSeconds, animation, sound ?? AbsentSound, hasConsumeParticles, effects) { HasSound = sound is not null };
         }
 
         public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context)
@@ -503,7 +512,12 @@ internal static partial class ItemComponentCodecs
             var consumable = (ConsumableComponent)value;
             writer.WriteFloat(consumable.ConsumeSeconds);
             writer.WriteVarInt(consumable.Animation);
-            WriteSoundEvent(ref writer, consumable.Sound);
+            if (optionalSound)
+                writer.WriteBool(consumable.HasSound);
+
+            if (consumable.HasSound || !optionalSound)
+                WriteSoundEvent(ref writer, consumable.Sound);
+
             writer.WriteBool(consumable.HasConsumeParticles);
             writer.WriteList(consumable.OnConsumeEffects, static (ref PacketWriter w, ConsumeEffectEntry e) => WriteConsumeEffect(ref w, e));
         }
@@ -515,11 +529,12 @@ internal static partial class ItemComponentCodecs
             for (int i = 0; i < effectHashes.Length; i++)
                 effectHashes[i] = HashConsumeEffect(ops, consumable.OnConsumeEffects[i]);
 
+            (int, int)[] sound = consumable.HasSound ? [(ops.String("sound"), HashSoundEvent(ops, consumable.Sound))] : [];
             return ops.Map(
             [
                 (ops.String("consume_seconds"), ops.Float(consumable.ConsumeSeconds)),
                 (ops.String("animation"), ops.Int(consumable.Animation)),
-                (ops.String("sound"), HashSoundEvent(ops, consumable.Sound)),
+                .. sound,
                 (ops.String("has_consume_particles"), ops.Boolean(consumable.HasConsumeParticles)),
                 (ops.String("on_consume_effects"), ops.List(effectHashes)),
             ]);
@@ -578,13 +593,13 @@ internal static partial class ItemComponentCodecs
         }
     }
 
-    /// <summary><c>minecraft:equippable</c> from 768; three era shapes, see the bound properties.</summary>
-    private sealed class EquippableCodecImpl(bool hasEquipOnInteract, bool hasShearing) : ItemComponentCodec(DataComponents.Equippable)
+    /// <summary><c>minecraft:equippable</c> from 768; four era shapes, see the bound properties.</summary>
+    private sealed class EquippableCodecImpl(bool hasEquipOnInteract, bool hasShearing, bool optionalSounds = false) : ItemComponentCodec(DataComponents.Equippable)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
             int slot = reader.ReadVarInt();
-            SoundEventRef equipSound = ReadSoundEvent(ref reader);
+            SoundEventRef? equipSound = optionalSounds && !reader.ReadBool() ? null : ReadSoundEvent(ref reader);
             Identifier? assetId = ReadOptionalIdentifier(ref reader);
             Identifier? cameraOverlay = ReadOptionalIdentifier(ref reader);
             HolderSetRef? allowedEntities = reader.ReadBool() ? ReadHolderSetRef(ref reader) : null;
@@ -593,17 +608,25 @@ internal static partial class ItemComponentCodecs
             bool damageOnHurt = reader.ReadBool();
             bool equipOnInteract = hasEquipOnInteract && reader.ReadBool();
             bool canBeSheared = hasShearing && reader.ReadBool();
-            SoundEventRef? shearingSound = hasShearing ? ReadSoundEvent(ref reader) : null;
+            SoundEventRef? shearingSound = hasShearing && (!optionalSounds || reader.ReadBool()) ? ReadSoundEvent(ref reader) : null;
             return new EquippableComponent(
-                slot, equipSound, assetId, cameraOverlay, allowedEntities,
-                dispensable, swappable, damageOnHurt, equipOnInteract, canBeSheared, shearingSound);
+                slot, equipSound ?? AbsentSound, assetId, cameraOverlay, allowedEntities,
+                dispensable, swappable, damageOnHurt, equipOnInteract, canBeSheared, shearingSound)
+            {
+                HasEquipSound = equipSound is not null,
+            };
         }
 
         public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context)
         {
             var equippable = (EquippableComponent)value;
             writer.WriteVarInt(equippable.Slot);
-            WriteSoundEvent(ref writer, equippable.EquipSound);
+            if (optionalSounds)
+                writer.WriteBool(equippable.HasEquipSound);
+
+            if (equippable.HasEquipSound || !optionalSounds)
+                WriteSoundEvent(ref writer, equippable.EquipSound);
+
             WriteOptionalIdentifier(ref writer, equippable.AssetId);
             WriteOptionalIdentifier(ref writer, equippable.CameraOverlay);
             if (equippable.AllowedEntities is { } allowed)
@@ -623,17 +646,22 @@ internal static partial class ItemComponentCodecs
             if (hasShearing)
             {
                 writer.WriteBool(equippable.CanBeSheared);
-                WriteSoundEvent(ref writer, equippable.ShearingSound ?? new SoundEventRef(0));
+                if (optionalSounds)
+                    writer.WriteBool(equippable.ShearingSound is not null);
+
+                if (equippable.ShearingSound is not null || !optionalSounds)
+                    WriteSoundEvent(ref writer, equippable.ShearingSound ?? new SoundEventRef(0));
             }
         }
 
         public override int Hash(in HashOps ops, object value, PacketCodecContext context)
         {
             var equippable = (EquippableComponent)value;
+            (int, int)[] equipSound = equippable.HasEquipSound ? [(ops.String("equip_sound"), HashSoundEvent(ops, equippable.EquipSound))] : [];
             return ops.Map(
             [
                 (ops.String("slot"), ops.Int(equippable.Slot)),
-                (ops.String("equip_sound"), HashSoundEvent(ops, equippable.EquipSound)),
+                .. equipSound,
                 (ops.String("dispensable"), ops.Boolean(equippable.Dispensable)),
                 (ops.String("swappable"), ops.Boolean(equippable.Swappable)),
                 (ops.String("damage_on_hurt"), ops.Boolean(equippable.DamageOnHurt)),

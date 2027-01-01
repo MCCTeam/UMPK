@@ -58,6 +58,8 @@ public sealed partial class JukeboxSequencedPredictionSessionTests
     [InlineData(762)]
     [InlineData(766)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ModernInstanceDependentJukeboxRetainsUnknown(int protocol)
     {
         await using Session session = await Session.Create(protocol, "jukebox");
@@ -266,6 +268,8 @@ public sealed partial class JukeboxSequencedPredictionSessionTests
     [InlineData(766)]
     [InlineData(775)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task NativeButtonPressRetainsPoweredCurrentStateWithoutLocalReleaseTimer(int protocol)
     {
         await using Session session = await Session.Create(protocol, "stone_button");
@@ -506,8 +510,14 @@ public sealed partial class JukeboxSequencedPredictionSessionTests
     [InlineData(775, true, false)]
     [InlineData(775, true, true)]
     [InlineData(777, false, false)]
+    [InlineData(778, false, false)]
+    [InlineData(779, false, false)]
     [InlineData(777, true, false)]
+    [InlineData(778, true, false)]
+    [InlineData(779, true, false)]
     [InlineData(777, true, true)]
+    [InlineData(778, true, true)]
+    [InlineData(779, true, true)]
     public async Task ModernButtonShadowRestorationUsesNativeTeleportAndCumulativeAckBoundary(int protocol, bool teleport, bool cumulative)
     {
         await using Session session = await Session.Create(protocol, "stone_button", physics: true);
@@ -707,7 +717,7 @@ public sealed partial class JukeboxSequencedPredictionSessionTests
         {
             await session.Client.InvokeAsync(_ => true, session.Token);
             List<IPacket> packets = await session.Barrier();
-            bool swingPacket = expected == BlockUseResult.Success && protocol != 777;
+            bool swingPacket = expected == BlockUseResult.Success && protocol < 777;
             Assert.Equal(swingPacket ? 2 : 1, packets.Count);
             var use = Assert.IsType<ServerboundUseItemOnPacket>(packets[0]);
             Assert.Equal((position, (int)Direction.Up, (int)Hand.Main), (use.Position, use.Face, use.Hand));

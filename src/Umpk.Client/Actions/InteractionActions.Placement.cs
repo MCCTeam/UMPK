@@ -286,9 +286,13 @@ public sealed partial class InteractionActions
                 if (allowed is null)
                     return BlockUsePrediction.Unknown;
             }
-            return Vanilla777ToolUse.SupportsStack(item) && _services.State.EntityMembership.HasColumn(position)
+            BlockUsePrediction transformed = Vanilla777ToolUse.SupportsStack(item) && _services.State.EntityMembership.HasColumn(position)
                 ? Vanilla777ToolUse.Predict(transformer, clicked, world, position, face, hand, off, offKnown, _services.Self.Sneaking, _services.State.ToolTransformers, _services.State.RegistryTags, _services.State.JukeboxPrediction, out toolMutation)
                 : BlockUsePrediction.Unknown;
+            if (!Vanilla777ToolUse.WritesLocalBlock(_services.Version.Version.Protocol))
+                toolMutation = null;
+
+            return transformed;
         }
         if (_services.Self.GameMode == GameMode.Adventure)
         {

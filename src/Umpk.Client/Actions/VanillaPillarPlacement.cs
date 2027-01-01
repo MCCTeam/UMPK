@@ -10,7 +10,7 @@ internal static class VanillaPillarPlacement
 {
     public static bool Supports(int protocol, Identifier item, ItemUseOnInfo use, IBlockDataSource blocks, IBlockShapeSource shapes)
     {
-        if (protocol is < 47 or > 777 || !item.IsMinecraft || use.Kind != ItemUseOnKind.Unknown || use.PlacedBlock != item
+        if (protocol is < 47 or > 779 || !item.IsMinecraft || use.Kind != ItemUseOnKind.Unknown || use.PlacedBlock != item
             || !blocks.Blocks.TryGet(item, out RegistryEntry<BlockDefinition> entry))
             return false;
         // Legacy logs keep their default metadata; quartz variants use the same full box. ItemBlock's pre-send query still runs before the actual placement rule.

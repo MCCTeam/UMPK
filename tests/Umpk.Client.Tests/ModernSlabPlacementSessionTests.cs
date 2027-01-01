@@ -18,8 +18,8 @@ using Session = Support.BlockUseSession;
 
 public sealed class ModernSlabPlacementSessionTests
 {
-    private static readonly int[] ModernProtocols = [393, 401, 404, 477, 480, 485, 490, 498, 573, 575, 578, 735, 736, 751, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777];
-    private static readonly int[] BoundaryProtocols = [393, 404, 477, 498, 755, 761, 766, 768, 769, 777];
+    private static readonly int[] ModernProtocols = [393, 401, 404, 477, 480, 485, 490, 498, 573, 575, 578, 735, 736, 751, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779];
+    private static readonly int[] BoundaryProtocols = [393, 404, 477, 498, 755, 761, 766, 768, 769, 777, 778, 779];
 
     public static IEnumerable<object[]> ProtocolCases() => ModernProtocols.Select(protocol => new object[] { protocol });
     public static IEnumerable<object[]> CatalogCases() => ModernProtocols.SelectMany(protocol => JavaGameData.Registries(protocol).Items.Where(item => item.Id.Path.EndsWith("_slab", StringComparison.Ordinal)).Select(item => new object[] { protocol, item.Id.Path }));
@@ -33,10 +33,10 @@ public sealed class ModernSlabPlacementSessionTests
 
         List<IPacket> packets = await session.Use(Hand.Main);
 
-        Assert.Equal(protocol == 777 ? 1 : 2, packets.Count);
+        Assert.Equal(protocol >= 777 ? 1 : 2, packets.Count);
         var use = Assert.IsType<ServerboundUseItemOnPacket>(packets[0]);
         Assert.Equal(Session.Target, use.Position);
-        if (protocol != 777)
+        if (protocol < 777)
             Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(packets[1]).Hand);
         Assert.True(session.Client.State.World.GetBlock(Session.Target.Above()).IsAir);
         Assert.Equal(1, session.Client.State.Inventory.GetSlot(36).Count);
@@ -45,8 +45,8 @@ public sealed class ModernSlabPlacementSessionTests
     [Fact]
     public void FiniteModernCatalogContainsTheSourceBoundItemRows()
     {
-        Assert.Equal(1924, CatalogCases().Count());
-        Assert.Equal(101, CatalogCases().Select(row => (string)row[1]).Distinct().Count());
+        Assert.Equal(2136, CatalogCases().Count());
+        Assert.Equal(106, CatalogCases().Select(row => (string)row[1]).Distinct().Count());
     }
 
     [Theory]
@@ -157,7 +157,7 @@ public sealed class ModernSlabPlacementSessionTests
             ((double)MathF.BitIncrement(.5F), true, true),
             (.50001, true, true),
         ];
-        return new[] { 393, 404, 477, 755, 777 }.SelectMany(protocol => truth.Select(point => new object[] { protocol, point.Y, protocol <= 404 ? point.FloatEraTop : point.AbsoluteDoubleEraTop }));
+        return new[] { 393, 404, 477, 755, 777, 778, 779 }.SelectMany(protocol => truth.Select(point => new object[] { protocol, point.Y, protocol <= 404 ? point.FloatEraTop : point.AbsoluteDoubleEraTop }));
     }
 
     [Theory]
@@ -322,7 +322,7 @@ public sealed class ModernSlabPlacementSessionTests
         BlockUsePrediction prediction = await session.Client.InvokeAsync(client => client.Actions.Interaction.PredictBlockUse(Session.Target, face, hit, hand), session.Token);
         Assert.True(prediction.SendPacket);
         Assert.Equal(expected, prediction.Result);
-        BlockUseSwing swing = expected == BlockUseResult.Success ? protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = expected == BlockUseResult.Success ? protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
         Assert.Equal(swing, prediction.Swing);
         Task action = session.Client.Actions.Interaction.PlaceBlockAsync(Session.Target, face, hit, hand, insideBlock: inside, ct: session.Token);
         await session.Client.InvokeAsync(_ => true, session.Token);

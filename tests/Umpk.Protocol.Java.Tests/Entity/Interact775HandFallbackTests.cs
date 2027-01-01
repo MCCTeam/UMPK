@@ -14,7 +14,11 @@ public sealed class Interact775HandFallbackTests
     [InlineData(776, -1)]
     [InlineData(776, 2)]
     [InlineData(777, -1)]
+    [InlineData(778, -1)]
+    [InlineData(779, -1)]
     [InlineData(777, 2)]
+    [InlineData(778, 2)]
+    [InlineData(779, 2)]
     public void OutOfRangeWireHandUsesNativeMainHandFallback(int protocol, int rawHand)
     {
         byte[] original = Convert.FromHexString(rawHand == -1 ? "ac02ffffffff0f0001" : "ac02020001");

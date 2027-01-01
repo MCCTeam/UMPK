@@ -31,6 +31,8 @@ public sealed class CreativeMiningSessionRuntimeTests
     [InlineData(769)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task FramedSessionAndItsClockOwnTheFailedCreativeGroupAndRetainedDelay(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -46,7 +48,7 @@ public sealed class CreativeMiningSessionRuntimeTests
         Assert.Equal(2, initial.Count(packet => packet is ServerboundSwingPacket or ServerboundPunchPacket));
         foreach (IPacket packet in initial.Where(packet => packet is not ServerboundPlayerActionPacket))
         {
-            if (protocol == 777)
+            if (protocol >= 777)
                 Assert.IsType<ServerboundPunchPacket>(packet);
             else
                 Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(packet).Hand);
@@ -66,14 +68,14 @@ public sealed class CreativeMiningSessionRuntimeTests
         {
             List<IPacket> sent = await session.Tick();
             normal.AddRange(sent.OfType<ServerboundPlayerActionPacket>());
-            ServerboundPlayerActionPacket? observed = sent.OfType<ServerboundPlayerActionPacket>().SingleOrDefault(action => action.Action == (protocol == 777 ? 3 : 2));
+            ServerboundPlayerActionPacket? observed = sent.OfType<ServerboundPlayerActionPacket>().SingleOrDefault(action => action.Action == (protocol >= 777 ? 3 : 2));
             if (tick < 10)
                 Assert.Null(observed);
             else
                 stop = observed;
         }
         Assert.NotNull(stop);
-        Assert.Equal(new[] { 0, protocol == 777 ? 3 : 2 }, normal.Select(action => action.Action));
+        Assert.Equal(new[] { 0, protocol >= 777 ? 3 : 2 }, normal.Select(action => action.Action));
         foreach (ServerboundPlayerActionPacket action in normal)
             AssertAction(action, protocol, action.Action);
         await session.Complete(second, stop);

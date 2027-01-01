@@ -1,0 +1,50 @@
+{
+  "schema": 1, "identity": "flat", "state_count": 37840,
+  "ranges": [
+    [0, 0, 3], [1, 88, 0], [89, 120, 3], [121, 2362, 0], [2363, 2372, 3], [2373, 4930, 0], [4931, 5443, 3], [5444, 8588, 0], [8589, 8589, 3], [8590, 10505, 0], [10506, 10792, 3], [10793, 14794, 0], [14795, 14826, 3], [14827, 15594, 0], [15595, 15598, 3], [15599, 17660, 0], [17661, 17661, 3], [17662, 19477, 0], [19478, 19481, 3], [19482, 25145, 0], [25146, 25147, 3], [25148, 25216, 0],
+    [25217, 25217, 3], [25218, 33076, 0], [33077, 33204, 3], [33205, 35812, 0], [35813, 35828, 3], [35829, 35885, 0], [35886, 35887, 3], [35888, 37839, 0]
+  ],
+  "below_overrides": {},
+  "_provenance": {
+    "kind": "extracted", "tool": "tools/extraction/extract_block_replacement.py", "tool_sha256": "bfdd41e8676d91164a2c9745fcbcb778f8daa23459499233f327b057c12fd1c8", "client_profile": "26.4", "different_earlier_client_profiles": [],
+    "measurements": [
+      {
+        "version": "26.4", "measurement_sha256": "3e0f4b6a847079917abe997317cde42c6279d2a9572aa7c978c90a5de711f5dc", "measurement_receipt_sha256": "49216b6c40ae6488af7b16d3968b5ce2e41c7271b28415980c73977f0ee16d0e",
+        "client_class_preservation": {"unchanged_class_files": 11760, "unsigned_jar_sha256": "8177a758cccaed1e98e5572e83d0e4fd44ba991351eae4f03c6fe013d9762fb7", "classes_sha256": "e72ff8040ac5fe5b20bded8e7ee6f533664e7a619542a00a3fda714680e19e5e"},
+        "artifacts_sha256": {"client.jar": "14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3", "server.jar": "1b7108022d738aa558ae4834cc361f9fc0082f63b9d4962f21b191866e62465d"}, "completion_sha256": "095be60404159e8c917cf2df8155471d87f10a6ed2fe3649a083153f596f8915", "measurement_tools_sha256": "e1aa4f218911ae210c340fb54f9815315f7846c8a25daf846f2f5b9c728288eb",
+        "measurement_sources_sha256": {
+          "PushDump.java": "14dab35dde7676dfffcaad0e65d989cd4d94a91d598facc62a689c5594f602b1", "MiningDump.java": "743825a4bc345112acc351ad3edb67249cff026a85ffaf2f2aefef9c8b45c669", "EntityPlacementProbe.java": "3754dde71a04e66e07e302a1fe7edda7da2f0dbbd3d8c75799e6a6550a56133b", "EntityPlacementGeometry.java": "3de8700051bc8d000ecdb759bc2e81ba21db21c8070cb2f86b3ec032691b7c9c",
+          "EntityWorldSource.java": "e37bc38f8a9b1ee049a73b1cb46488e5c7ff945ba9004b2862fb26d10038d867", "ReplacementDump.java": "b3c8f18baf377fc746895491b8c10c4231d2d444b3d89a275b945dea4f17880f", "ReplacementWorld.java": "a0e7bc156407de196f5430a9bf08a2c4416e9fcb05dac89a041b6f7842eb7810", "measure_replacement.py": "980eee204434e4d1f81a89c13fbba5d33a763b4ca601ab154657f5a120de5141"
+        },
+        "predicate_sources_sha256": {
+          "net/minecraft/world/level/block/CandleBlock.java": "63c4d270b39c6917b3efe1c465d70eb9ab40fef34e2dc577dfdf3d596f28201a", "net/minecraft/world/level/block/FlowerBedBlock.java": "00880e79f920a31151652b60ffd79c0e88ecbb0d676c9a0db5016d1d0471cc75", "net/minecraft/world/level/block/GrowingPlantBodyBlock.java": "80ad52781998b3e06cc38030fa5dfb4eed630e5f5af88c4233e3043a14782df1",
+          "net/minecraft/world/level/block/LeafLitterBlock.java": "331819b8aace0a1cc84ca5ba1798fbbc508c2056d9921e84387709a56db5de08", "net/minecraft/world/level/block/MultifaceBlock.java": "d60595445db7f3a3fcf81237267321ec9bdf6b0d7148e076720f68e973ad629f", "net/minecraft/world/level/block/PitcherCropBlock.java": "e6b92f4381c45c7ed34961cd9de6fc18348a7c6e55d32e0c930acb551901d414",
+          "net/minecraft/world/level/block/ScaffoldingBlock.java": "83234ea55aab34c7bb9592f147c267dffbe1a9895f975490f9cb9484ae4edf86", "net/minecraft/world/level/block/SeaPickleBlock.java": "a7acca07fbfc57068a5fd64daf84697a7597ce9cab76fa6028896210ef3e3400", "net/minecraft/world/level/block/SlabBlock.java": "8728afb684c0408aec95b007989b346bdee5fddc1f492cf9c93f35feda851849",
+          "net/minecraft/world/level/block/SnowLayerBlock.java": "67fa6a8ca081b58812f6d8320b73e4b27661e39347201a1b2a579540dcf9581b", "net/minecraft/world/level/block/TurtleEggBlock.java": "62b9132dd77062decf51f6620a5021b5bef3bb541c21d274371cd2bc342b4082", "net/minecraft/world/level/block/VineBlock.java": "6a0ebb2b13cc6bde494ca755b6b7505d521441f307780f428cf9d1dd24903302",
+          "net/minecraft/world/level/block/state/BlockBehaviour.java": "1df6e3aaa2cc910067dc22a5c0e855d6f0c6186ff442ec002537b77fd517ea36"
+        },
+        "predicate_calls": 128958720, "state_count": 37840, "cube_item_count": 284, "full_use_samples": 64,
+        "scope": "Original BlockPlaceContext constructor and canPlace for every registered state, every measured ordinary-cube item and all six faces, with the state as the clicked block and as the adjacent destination of a stone block. Owned client world supplies those two states and air elsewhere. Sampled complete BlockItem.useOn calls confirm the written position. No world or entity tick."
+      },
+      {
+        "version": "26.4.1", "measurement_sha256": "a8b1c52853dd7cd86628a496f2ff4bf5d36b26da8c10ad2ba118e88011501465", "measurement_receipt_sha256": "49216b6c40ae6488af7b16d3968b5ce2e41c7271b28415980c73977f0ee16d0e",
+        "client_class_preservation": {"unchanged_class_files": 11761, "unsigned_jar_sha256": "c164228d39fa5221f981c9718c71f0c88728f0bc85c5c2acc0b0982787845571", "classes_sha256": "b9cb5ca565ba27bea4d7146653b83303df18b29cbe0633e32aa28f8f114b899e"},
+        "artifacts_sha256": {"client.jar": "32a48281531d930e37901a7dda4bfa945f4ad92cbd3bd00308bfcc63a52809a1", "server.jar": "ca9ff6a1b27e603d4abb3660eb00884019675471f8cfe99a4f4659d2c79ffa96"}, "completion_sha256": "0e4e4d58c87ad153fb694a7bd77ca5f4b514a7fd3dcee350fce3d4cf92d721b2", "measurement_tools_sha256": "e1aa4f218911ae210c340fb54f9815315f7846c8a25daf846f2f5b9c728288eb",
+        "measurement_sources_sha256": {
+          "PushDump.java": "14dab35dde7676dfffcaad0e65d989cd4d94a91d598facc62a689c5594f602b1", "MiningDump.java": "743825a4bc345112acc351ad3edb67249cff026a85ffaf2f2aefef9c8b45c669", "EntityPlacementProbe.java": "3754dde71a04e66e07e302a1fe7edda7da2f0dbbd3d8c75799e6a6550a56133b", "EntityPlacementGeometry.java": "3de8700051bc8d000ecdb759bc2e81ba21db21c8070cb2f86b3ec032691b7c9c",
+          "EntityWorldSource.java": "e37bc38f8a9b1ee049a73b1cb46488e5c7ff945ba9004b2862fb26d10038d867", "ReplacementDump.java": "b3c8f18baf377fc746895491b8c10c4231d2d444b3d89a275b945dea4f17880f", "ReplacementWorld.java": "a0e7bc156407de196f5430a9bf08a2c4416e9fcb05dac89a041b6f7842eb7810", "measure_replacement.py": "980eee204434e4d1f81a89c13fbba5d33a763b4ca601ab154657f5a120de5141"
+        },
+        "predicate_sources_sha256": {
+          "net/minecraft/world/level/block/CandleBlock.java": "63c4d270b39c6917b3efe1c465d70eb9ab40fef34e2dc577dfdf3d596f28201a", "net/minecraft/world/level/block/FlowerBedBlock.java": "00880e79f920a31151652b60ffd79c0e88ecbb0d676c9a0db5016d1d0471cc75", "net/minecraft/world/level/block/GrowingPlantBodyBlock.java": "80ad52781998b3e06cc38030fa5dfb4eed630e5f5af88c4233e3043a14782df1",
+          "net/minecraft/world/level/block/LeafLitterBlock.java": "331819b8aace0a1cc84ca5ba1798fbbc508c2056d9921e84387709a56db5de08", "net/minecraft/world/level/block/MultifaceBlock.java": "d60595445db7f3a3fcf81237267321ec9bdf6b0d7148e076720f68e973ad629f", "net/minecraft/world/level/block/PitcherCropBlock.java": "e6b92f4381c45c7ed34961cd9de6fc18348a7c6e55d32e0c930acb551901d414",
+          "net/minecraft/world/level/block/ScaffoldingBlock.java": "83234ea55aab34c7bb9592f147c267dffbe1a9895f975490f9cb9484ae4edf86", "net/minecraft/world/level/block/SeaPickleBlock.java": "a7acca07fbfc57068a5fd64daf84697a7597ce9cab76fa6028896210ef3e3400", "net/minecraft/world/level/block/SlabBlock.java": "8728afb684c0408aec95b007989b346bdee5fddc1f492cf9c93f35feda851849",
+          "net/minecraft/world/level/block/SnowLayerBlock.java": "67fa6a8ca081b58812f6d8320b73e4b27661e39347201a1b2a579540dcf9581b", "net/minecraft/world/level/block/TurtleEggBlock.java": "62b9132dd77062decf51f6620a5021b5bef3bb541c21d274371cd2bc342b4082", "net/minecraft/world/level/block/VineBlock.java": "6a0ebb2b13cc6bde494ca755b6b7505d521441f307780f428cf9d1dd24903302",
+          "net/minecraft/world/level/block/state/BlockBehaviour.java": "1df6e3aaa2cc910067dc22a5c0e855d6f0c6186ff442ec002537b77fd517ea36"
+        },
+        "predicate_calls": 128958720, "state_count": 37840, "cube_item_count": 284, "full_use_samples": 64,
+        "scope": "Original BlockPlaceContext constructor and canPlace for every registered state, every measured ordinary-cube item and all six faces, with the state as the clicked block and as the adjacent destination of a stone block. Owned client world supplies those two states and air elsewhere. Sampled complete BlockItem.useOn calls confirm the written position. No world or entity tick."
+      }
+    ],
+    "note": "Ordinary cube items only. Flags 1=replace clicked block, 2=allow placement into the resolved destination. Ranges contain native wire state identifiers; absent identifiers remain unknown. Below-state overrides preserve measured legacy dependencies. Protocol aliases use the latest measured vanilla client profile. Stack, player, world, obstruction and use-result rules remain runtime conditions."
+  }
+}

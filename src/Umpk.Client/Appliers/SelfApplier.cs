@@ -51,6 +51,11 @@ internal sealed class SelfApplier : IApplier
                 context.PhysicsVelocityDirty();
                 return true;
 
+            case ClientboundAddEntityMotionPacket impulse when impulse.EntityId == self.EntityId:
+                self.Velocity = self.Velocity.Add(LowPrecisionVelocity.Decode(impulse.ImpulseRaw));
+                context.PhysicsVelocityDirty();
+                return true;
+
             case ClientboundUseBedPacket bed when bed.PlayerId == self.EntityId && LegacyPlayerGeometryProfile.Supports(context.Version.Version.Protocol):
                 Vec3d beforeSleep = self.Position;
                 TrackedLegacySelfGeometry sleeping = context.State.GetLegacySelfGeometry(context.Version.Version.Protocol)!;
@@ -230,7 +235,7 @@ internal sealed class SelfApplier : IApplier
 
     /// <summary>Applies the fields of a self <c>set_entity_data</c> frame that <see cref="SelfState"/> tracks. Air and the measured legacy health field use semantic keys; legacy body flags go to the always-present self lifecycle owner.</summary>
     /// <remarks>
-    /// <para>The index is resolved through the version's tier-2 key table rather than written as a literal. It is 1 on all 50 protocols because air is the second field and nothing has ever been inserted above it, but that is the TABLE's fact to state, not this applier's.</para>
+    /// <para>The index is resolved through the version's tier-2 key table rather than written as a literal. It is 1 on all 52 protocols because air is the second field and nothing has ever been inserted above it, but that is the TABLE's fact to state, not this applier's.</para>
     /// <para>Air accepts only <see cref="MetadataValueKind.VarInt"/>. On 1.8 the field is a 16-bit short rather than a VarInt, and the legacy metadata decoder already normalises both onto that one kind (<c>EntityMetadataCodec.ReadLegacy</c>: type 1 short and type 2 int both build <c>MetadataValue.VarInt</c>), so the check costs nothing on any era and refuses a value whose shape says the index does not mean what this table thinks it means.</para>
     /// <para>A frame carries only dirty metadata entries, so "this frame has no air in it" is the ordinary case and must leave the tracked value alone rather than reset it.</para>
     /// </remarks>

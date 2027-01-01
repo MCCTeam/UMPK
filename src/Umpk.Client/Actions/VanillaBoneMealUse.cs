@@ -10,7 +10,7 @@ internal readonly record struct VanillaBoneMealUse(int Protocol, bool HasWheatRu
 {
     private static readonly string[] Ages = ["0", "1", "2", "3", "4", "5", "6", "7"];
 
-    internal static VanillaBoneMealUse ForProtocol(int protocol) => new(protocol, protocol is >= 766 and <= 777, protocol != 775);
+    internal static VanillaBoneMealUse ForProtocol(int protocol) => new(protocol, protocol is >= 766 and <= 779, protocol != 775);
 
     internal bool TryPredict(ItemStack item, BlockState clicked, bool adventure, bool localSwing, out BlockUsePrediction prediction)
     {

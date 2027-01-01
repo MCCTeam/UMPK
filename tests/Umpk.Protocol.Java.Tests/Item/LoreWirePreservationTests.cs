@@ -75,6 +75,8 @@ public sealed class LoreWirePreservationTests
     [Theory]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void OriginalWireLayoutDoesNotChangeLoreDataHash(int protocol)
     {
         object[] row = NativeCases().Single(value => (int)value[1] == 777 && ((string)value[0]).EndsWith("same-rich", StringComparison.Ordinal));
@@ -94,7 +96,11 @@ public sealed class LoreWirePreservationTests
     [InlineData(766, false)]
     [InlineData(766, true)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public void PrimitiveTranslationArgumentsRoundTripWithoutInventingADataHash(int protocol, bool boolean)
     {
         var argument = boolean ? (NbtTag)new NbtByte(1) : new NbtInt(1);
@@ -111,7 +117,7 @@ public sealed class LoreWirePreservationTests
 
         Assert.Equal(original, EncodeLore(codec, lore, context));
         Assert.Throws<ComponentHashUnavailableException>(() => codec.Hash(new HashOps(), lore, context));
-        if (protocol == 777)
+        if (protocol >= 777)
         {
             ItemComponentTable table = ItemComponentTable.V26_3();
             ItemStack stack = new ItemStack(context.Registries.Items[Identifier.Minecraft("stone")], 1)
@@ -127,6 +133,8 @@ public sealed class LoreWirePreservationTests
     [Theory]
     [InlineData(766)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void EditingOpaqueHoverNbtCannotReplayAnEarlierSnapshot(int protocol)
     {
         var data = new NbtCompound();
@@ -166,6 +174,8 @@ public sealed class LoreWirePreservationTests
     [Theory]
     [InlineData(766, 777)]
     [InlineData(777, 766)]
+    [InlineData(778, 766)]
+    [InlineData(779, 766)]
     public void ReceivedLoreNeverReplaysTheOtherErasInteractionDialect(int sourceProtocol, int destinationProtocol)
     {
         var click = new NbtCompound();

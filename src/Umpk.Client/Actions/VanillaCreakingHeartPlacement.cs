@@ -13,7 +13,7 @@ internal static class VanillaCreakingHeartPlacement
 
     public static bool Supports(int protocol, Identifier item, ItemUseOnInfo use, IBlockDataSource blocks, IBlockShapeSource shapes)
     {
-        if (protocol is < 768 or > 777 || !IsFamily(item) || use.Kind != ItemUseOnKind.Unknown || use.PlacedBlock != item
+        if (protocol is < 768 or > 779 || !IsFamily(item) || use.Kind != ItemUseOnKind.Unknown || use.PlacedBlock != item
             || !blocks.Blocks.TryGet(item, out RegistryEntry<BlockDefinition> entry) || shapes is not IBlockCollisionGridSource grids)
             return false;
         BlockDefinition block = entry.Value;

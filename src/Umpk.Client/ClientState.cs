@@ -257,7 +257,7 @@ public sealed class ClientState
     /// Tears down everything the play phase built, for a play-to-configuration re-entry (<c>minecraft:start_configuration</c>, 1.20.2+). The protocol's re-entry behavior determines what survives:
     /// <list type="bullet">
     /// <item>
-    /// The client discards the level and play state, including the player, tab list, and boss bars. Everything held on the play listener or on the level therefore dies here: the player info map, the command dispatcher, the recipe container, the advancements, the scoreboard, the map data and every entity.
+    /// The client discards the level and play state, including the player, tab list, and boss bars. Everything held on the play listener or on the level therefore dies here: the player info map, the command dispatcher (through 26.3), the recipe container, the advancements, the scoreboard, the map data and every entity.
     /// </item>
     /// <item>
     /// Session metadata survives both hops and is not resent. Re-entry sends only <c>finish_configuration</c>; no registry data, tags, known-pack negotiation, or brand follows. Clearing the registries here would leave the client with nothing to resolve dimension types against for the rest of the session.
@@ -265,7 +265,8 @@ public sealed class ClientState
     /// </list>
     /// Surviving, deliberately: <see cref="Registries"/>, <see cref="Server"/> (its brand above all), the cookie store held by the client, and the local player's identity on <see cref="Self"/>.
     /// </summary>
-    internal void ResetForConfigurationReentry()
+    /// <param name="keepsCommands">Whether the command tree belongs to the connection (26.4+) instead of the play listener.</param>
+    internal void ResetForConfigurationReentry(bool keepsCommands = false)
     {
         _nativePlayerPresent = false;
         JukeboxPrediction.Clear();
@@ -288,7 +289,8 @@ public sealed class ClientState
         TabList.Footer = null;
         BossBars.Clear();
         Advancements.Clear();
-        ServerCommands.Tree = null;
+        if (!keepsCommands)
+            ServerCommands.Tree = null;
         Recipes.Clear();
         _inventory?.Clear();
 

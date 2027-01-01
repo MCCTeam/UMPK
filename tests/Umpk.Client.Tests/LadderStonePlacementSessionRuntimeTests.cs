@@ -18,8 +18,8 @@ using Session = Support.BlockUseSession;
 
 public sealed class LadderStonePlacementSessionRuntimeTests
 {
-    private static readonly int[] Protocols = [735, 736, 751, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777];
-    private static readonly int[] Boundaries = [735, 755, 766, 777];
+    private static readonly int[] Protocols = [735, 736, 751, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779];
+    private static readonly int[] Boundaries = [735, 755, 766, 777, 778, 779];
     private static readonly Direction[] Faces = [Direction.North, Direction.South, Direction.West, Direction.East];
     private static readonly string[] Contexts = ["occupied", "custom", "no-physics", "synthesized", "unloaded", "source-water", "flowing-water", "offhand", "cooldown", "adventure-clear", "adventure-occupied", "creative", "other-support", "vertical", "clicked-air", "activation", "destination-unavailable", "destination-loaded"];
     public static IEnumerable<object[]> FaceCases() => Protocols.SelectMany(protocol => Faces.Select(face => new object[] { protocol, face }));
@@ -27,18 +27,18 @@ public sealed class LadderStonePlacementSessionRuntimeTests
     public static IEnumerable<object[]> ContextCases() => Boundaries.SelectMany(protocol => Contexts.Select(scene => new object[] { protocol, scene }));
     public static IEnumerable<object[]> ViewCases() => Boundaries.SelectMany(protocol => new[] { -180F, -.1F, 0F, 179.999F }.Select(yaw => new object[] { protocol, yaw }));
     public static IEnumerable<object[]> SelfCases() => Boundaries.Select(protocol => new object[] { protocol });
-    public static IEnumerable<object[]> DefinitionCases() => new[] { 735, 777 }.SelectMany(protocol => new[] { "clone-survival", "override-adventure" }.Select(scene => new object[] { protocol, scene }));
+    public static IEnumerable<object[]> DefinitionCases() => new[] { 735, 777, 778, 779 }.SelectMany(protocol => new[] { "clone-survival", "override-adventure" }.Select(scene => new object[] { protocol, scene }));
 
     [Fact]
-    public void ExactAdmittedCatalogRetainsTwoHundredTwentyFourThinWallStates()
+    public void ExactAdmittedCatalogRetainsTwoHundredFortyThinWallStates()
     {
-        Assert.Equal(28, Protocols.Length);
-        Assert.Equal(112, FaceCases().Count());
-        Assert.Equal(48, BodyCases().Count());
-        Assert.Equal(72, ContextCases().Count());
-        Assert.Equal(16, ViewCases().Count());
-        Assert.Equal(4, SelfCases().Count());
-        Assert.Equal(4, DefinitionCases().Count());
+        Assert.Equal(30, Protocols.Length);
+        Assert.Equal(120, FaceCases().Count());
+        Assert.Equal(72, BodyCases().Count());
+        Assert.Equal(108, ContextCases().Count());
+        Assert.Equal(24, ViewCases().Count());
+        Assert.Equal(6, SelfCases().Count());
+        Assert.Equal(8, DefinitionCases().Count());
         int count = 0;
         foreach (int protocol in Protocols)
         {
@@ -71,7 +71,7 @@ public sealed class LadderStonePlacementSessionRuntimeTests
                 count++;
             }
         }
-        Assert.Equal(224, count);
+        Assert.Equal(240, count);
     }
 
     [Theory]
@@ -275,7 +275,7 @@ public sealed class LadderStonePlacementSessionRuntimeTests
             await session.Send(new ClientboundBlockChangedAckPacket(use.Sequence));
         }
         await action.WaitAsync(session.Token);
-        BlockUseSwing swing = expected == BlockUseResult.Success ? session.Protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = expected == BlockUseResult.Success ? session.Protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
         // The complete public action runs before these assertions, so the old producer's packet-only result remains genuine runtime red evidence.
         Assert.Equal(swing == BlockUseSwing.Packet ? 2 : 1, packets.Count);
         if (swing == BlockUseSwing.Packet)

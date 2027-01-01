@@ -18,6 +18,11 @@ public sealed class SectionSnapshot
     /// <summary>Reads the raw block-state id at local coordinates.</summary>
     public int GetBlockStateId(int x, int y, int z) => _blocks.Get(ChunkSection.BlockIndex(x, y, z));
 
-    /// <summary>Reads the raw biome id at local biome coordinates.</summary>
-    public int GetBiomeId(int x, int y, int z) => _biomes.Get(ChunkSection.BiomeIndex(x, y, z));
+    /// <summary>Reads the raw biome id at local biome coordinates from 0 to 3: the biome of the cell's lowest corner.</summary>
+    public int GetBiomeId(int x, int y, int z) =>
+        GetBiomeIdAtBlock(x * ChunkSection.BiomeSize, y * ChunkSection.BiomeSize, z * ChunkSection.BiomeSize);
+
+    /// <summary>Reads the raw biome id at local block coordinates from 0 to 15.</summary>
+    public int GetBiomeIdAtBlock(int x, int y, int z) =>
+        _biomes.Get(ChunkSection.BiomeCellForBlock(_biomes.CellCount, x, y, z));
 }

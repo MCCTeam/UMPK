@@ -38,7 +38,7 @@ public sealed class MoveEntityRotNativeTests
         if (protocol is 776 or 777)
         {
             // Both layouts accept these four-byte bodies, but the neighboring layout must change their meaning.
-            BoundPacketCodec neighbor = BoundCodec.At(protocol == 777 ? 776 : 777, PacketFlow.Clientbound, "minecraft:move_entity_rot");
+            BoundPacketCodec neighbor = BoundCodec.At(protocol >= 777 ? 776 : 777, PacketFlow.Clientbound, "minecraft:move_entity_rot");
             Assert.NotEqual(packet, Assert.IsType<ClientboundMoveEntityRotPacket>(neighbor.DecodeFrame(body)));
         }
     }

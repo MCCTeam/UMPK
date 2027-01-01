@@ -184,6 +184,9 @@ internal static partial class ItemStackCodecs
     /// <summary>The 26.3 component era (protocol 777 component id table).</summary>
     public static ItemComponentTable ComponentsV26_3 { get; } = ItemComponentTable.V26_3();
 
+    /// <summary>The 26.4 (protocol 778) component table.</summary>
+    public static ItemComponentTable ComponentsV26_4 { get; } = ItemComponentTable.V26_4();
+
     /// <summary>Reads a modern component-based item stack under the given component era table.</summary>
     public static ItemStack ReadModernStack(ref PacketReader reader, PacketCodecContext context, ItemComponentTable table) =>
         ReadModernStackCore(ref reader, context, table, StackTrust.Trusted);

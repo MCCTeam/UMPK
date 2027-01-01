@@ -264,7 +264,7 @@ public sealed class OwnedLivingPickingSessionTests
 
     public static IEnumerable<object[]> UnownedBands()
     {
-        foreach (int protocol in new[] { 768, 771, 777 })
+        foreach (int protocol in new[] { 768, 771, 777, 778, 779 })
             foreach (string family in Families)
                 yield return [protocol, family];
     }

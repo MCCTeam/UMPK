@@ -216,12 +216,14 @@ public sealed class ModernCowMotionRuntimeTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task UnmeasuredBoatInterpolationBandsIgnoreADistantBoat(int protocol)
     {
         await using Session session = await CreateBoatSession(protocol);
         await session.SpawnActor(42, "acacia_boat", new Vec3d(8.5, 65, 1.5));
-        Assert.Equal(BlockUsePrediction.Success(localSwing: protocol == 777), await BoatPrediction(session));
-        Assert.Equal(protocol == 777 ? 1 : 2, (await session.Use()).Count);
+        Assert.Equal(BlockUsePrediction.Success(localSwing: protocol >= 777), await BoatPrediction(session));
+        Assert.Equal(protocol >= 777 ? 1 : 2, (await session.Use()).Count);
         await session.Close();
     }
 

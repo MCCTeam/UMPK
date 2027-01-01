@@ -82,7 +82,7 @@ Start here if you want to simulate a jump before you commit to it, or if movemen
 
 ## VersionTable: the catalog
 
-`samples/VersionTable/Program.cs` lists all 50 protocols, then shows the two lookups a bot uses at startup.
+`samples/VersionTable/Program.cs` lists all 52 protocols, then shows the two lookups a bot uses at startup.
 
 A client is built for one protocol, so a bot pings first, reads `version.protocol`, then builds. `MinimalBot` follows exactly this flow. The catalog calls are:
 
@@ -91,7 +91,7 @@ JavaVersions.TryGetByProtocol(protocol, out JavaVersion byNumber);
 JavaVersions.TryGetByName("1.21.8", out JavaVersion byName);
 ```
 
-`All` holds 50 entries, one per protocol, while the named properties cover 75 releases, since several releases share one protocol. All ten 1.8.x releases share 47. `Version.Name` reports one representative name per protocol, the last release in the band, so 47 reports "1.8.9". `TryGetByName` accepts every alias.
+`All` holds 52 entries, one per protocol, while the named properties cover 77 releases, since several releases share one protocol. All ten 1.8.x releases share 47. `Version.Name` reports one representative name per protocol, the last release in the band, so 47 reports "1.8.9". `TryGetByName` accepts every alias.
 
 Start here if you need to pin a version, list what is supported, or load registries for a protocol without connecting.
 

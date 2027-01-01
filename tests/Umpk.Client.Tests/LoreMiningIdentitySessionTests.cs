@@ -20,7 +20,7 @@ public sealed class LoreMiningIdentitySessionTests
 {
     public static IEnumerable<object[]> Cases()
     {
-        foreach (int protocol in new[] { 766, 769, 770, 777 })
+        foreach (int protocol in new[] { 766, 769, 770, 777, 778, 779 })
             foreach (string scenario in new[] { "same-plain", "same-rich", "same-translated", "same-two-lines", "same-empty", "changed-text", "changed-style", "changed-children", "reordered-lines", "added-line", "empty-versus-default", "empty-versus-removed" })
                 yield return [protocol, scenario];
         foreach (int protocol in new[] { 767, 768, 771, 772, 773, 774, 775, 776 })
@@ -68,7 +68,7 @@ public sealed class LoreMiningIdentitySessionTests
                 Assert.Equal(!reset, witness.Equal);
             List<IPacket> continued = await session.Tick();
             if (reset)
-                Assert.Collection(continued, packet => AssertAction(packet, protocol, protocol == 777 ? 2 : 1), packet => AssertAction(packet, protocol, 0), CheckSwing);
+                Assert.Collection(continued, packet => AssertAction(packet, protocol, protocol >= 777 ? 2 : 1), packet => AssertAction(packet, protocol, 0), CheckSwing);
             else
                 CheckSwing(Assert.Single(continued));
             Assert.False(action.IsCompleted);
@@ -84,7 +84,7 @@ public sealed class LoreMiningIdentitySessionTests
                 }
                 else
                 {
-                    Assert.Collection(packets, packet => AssertAction(packet, protocol, protocol == 777 ? 3 : 2), CheckSwing);
+                    Assert.Collection(packets, packet => AssertAction(packet, protocol, protocol >= 777 ? 3 : 2), CheckSwing);
                     Assert.False(action.IsCompleted);
                     await session.Complete(action, Assert.IsType<ServerboundPlayerActionPacket>(packets[0]));
                     Assert.True(action.IsCompletedSuccessfully);
@@ -130,7 +130,7 @@ public sealed class LoreMiningIdentitySessionTests
             await DeliverPrimitiveLore(session, scenario);
             Assert.NotSame(original, session.Client.State.Inventory.GetSlot(36));
             var abort = Assert.IsType<ServerboundPlayerActionPacket>(Assert.Single(await session.Tick()));
-            Assert.Equal(protocol == 777 ? 2 : 1, abort.Action);
+            Assert.Equal(protocol >= 777 ? 2 : 1, abort.Action);
             Assert.Equal(Session.Target, abort.Position);
             Assert.Equal((byte)Direction.Down, abort.Direction);
             Assert.Equal(0, abort.Sequence);
@@ -309,7 +309,7 @@ public sealed class LoreMiningIdentitySessionTests
         Assert.Equal(expected, action.Action);
         Assert.Equal(Session.Target, action.Position);
         Assert.Equal((byte)Direction.North, action.Direction);
-        if (expected == (protocol == 777 ? 2 : 1))
+        if (expected == (protocol >= 777 ? 2 : 1))
             Assert.Equal(0, action.Sequence);
         else
             Assert.True(action.Sequence > 0);
@@ -317,7 +317,7 @@ public sealed class LoreMiningIdentitySessionTests
 
     private static void AssertSwing(IPacket packet, int protocol)
     {
-        if (protocol == 777)
+        if (protocol >= 777)
             Assert.IsType<ServerboundPunchPacket>(packet);
         else
         {

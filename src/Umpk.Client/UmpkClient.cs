@@ -381,10 +381,12 @@ public sealed class UmpkClient : IAsyncDisposable
 
         // Resolve once and use the result for both the socket and intention packet. SRV discovery is attempted only for the default port; a resolver failure falls back to the supplied address.
         ServerEndpoint target = endpoint;
+        IReadOnlyDictionary<string, string>? serverProperties = endpoint.Properties;
         if (endpoint.Port == ServerEndpoint.DefaultJavaPort)
             try
             {
                 target = await _settings.Resolver.ResolveAsync(endpoint, connectLinked.Token).ConfigureAwait(false);
+                serverProperties = ConnectionProperties.ForResolved(endpoint, target);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -447,6 +449,7 @@ public sealed class UmpkClient : IAsyncDisposable
             Username = _settings.Profile.Name,
             ServerHost = target.Host,
             ServerPort = target.Port,
+            ServerProperties = serverProperties,
             ProfileId = _settings.Profile.Id,
             Authenticator = _settings.Authenticator,
             Credentials = _settings.Credentials,

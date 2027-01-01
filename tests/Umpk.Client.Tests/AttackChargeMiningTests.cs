@@ -14,10 +14,14 @@ public sealed class AttackChargeMiningTests
     [InlineData(775, false)]
     [InlineData(776, false)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(774, true)]
     [InlineData(775, true)]
     [InlineData(776, true)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public async Task ChargeComponentChangesRestartOnlyWhenNativeStacksDiffer(int protocol, bool nan)
     {
         await using var fixture = new Fixture(protocol);
@@ -35,7 +39,7 @@ public sealed class AttackChargeMiningTests
                 new MinimumAttackChargeComponent(BitConverter.Int32BitsToSingle(nan ? 0x7FC00002 : int.MinValue))));
             await fixture.TickAsync();
 
-            int abort = protocol == 777 ? 2 : 1;
+            int abort = protocol >= 777 ? 2 : 1;
             Assert.Equal(nan ? new[] { 0 } : new[] { 0, abort, 0 }, fixture.Packets.OfType<ServerboundPlayerActionPacket>().Select(packet => packet.Action));
             Assert.Equal(3, fixture.Packets.Count(packet => packet is ServerboundPunchPacket or ServerboundSwingPacket));
             Assert.False(mining.IsCompleted);

@@ -44,6 +44,34 @@ internal static class CommonPayloads
         w.WriteVarInt(port);
     }
 
+    /// <summary>The 26.4+ transfer tail: a VarInt-counted string map of connection properties.</summary>
+    internal static IReadOnlyDictionary<string, string> ReadTransferProperties(ref PacketReader r)
+    {
+        int count = r.ReadVarInt();
+        if (count < 0 || (long)count * 2 > r.Remaining)
+            throw new ProtocolViolationException($"Transfer property count {count} is implausible for {r.Remaining} remaining byte(s).");
+
+        var properties = new OrderedDictionary<string, string>(count, StringComparer.Ordinal);
+        for (int i = 0; i < count; i++)
+        {
+            string key = r.ReadString();
+            properties[key] = r.ReadString();
+        }
+
+        return properties;
+    }
+
+    /// <summary>The write half of <see cref="ReadTransferProperties"/>.</summary>
+    internal static void WriteTransferProperties(ref PacketWriter w, IReadOnlyDictionary<string, string> properties)
+    {
+        w.WriteVarInt(properties.Count);
+        foreach ((string key, string value) in properties)
+        {
+            w.WriteString(key);
+            w.WriteString(value);
+        }
+    }
+
     /// <summary>The resource-pack-pop body: the optional uuid of the pack to drop.</summary>
     internal static Guid? ReadResourcePackId(ref PacketReader r) => r.ReadBool() ? r.ReadUuid() : null;
 

@@ -35,7 +35,7 @@ internal readonly record struct InteractionPickProfile(bool AttributeReach, bool
     private bool EarlierMarker { get; init; }
     private bool EarlierDisplays { get; init; }
 
-    public static InteractionPickProfile ForProtocol(int protocol) => new(protocol >= 766, protocol < 393, protocol == 47 ? .1F : 0, protocol >= 774, protocol is >= 769 and <= 777)
+    public static InteractionPickProfile ForProtocol(int protocol) => new(protocol >= 766, protocol < 393, protocol == 47 ? .1F : 0, protocol >= 774, protocol is >= 769 and <= 779)
     {
         LegacyExperienceOrbAlias = protocol is >= 107 and <= 340,
         EarlierMarker = protocol is >= 755 and <= 768,

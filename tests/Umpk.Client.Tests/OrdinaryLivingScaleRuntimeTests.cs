@@ -291,14 +291,16 @@ public sealed class OrdinaryLivingScaleRuntimeTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task PlacementUsesTheCachedThenRefreshedScaledPlayerBounds(int protocol)
     {
         await using var session = await Session.Create(protocol, actions: true);
         await session.Spawn(42, "player", new Vec3d(.5, 65, 1.5));
-        Assert.Equal(protocol == 777 ? 1 : 2, (await session.Use()).Count);
+        Assert.Equal(protocol >= 777 ? 1 : 2, (await session.Use()).Count);
         int scaleId = session.Client.State.Registries!.Attributes.First(entry => AttributeIds.Canonical(entry.Id) == Identifier.Minecraft("scale")).NetworkId;
         await session.Send(new ClientboundUpdateAttributesPacket(42, [new(null, scaleId, 2, [])]));
-        Assert.Equal(protocol == 777 ? 1 : 2, (await session.Use()).Count);
+        Assert.Equal(protocol >= 777 ? 1 : 2, (await session.Use()).Count);
         await session.Tick();
         await session.Client.InvokeAsync(client =>
         {
@@ -311,7 +313,7 @@ public sealed class OrdinaryLivingScaleRuntimeTests
         await session.Send(new ClientboundUpdateAttributesPacket(42, [new(null, scaleId, .5, [])]), expectedScale: "0.5");
         Assert.Single(await session.Use());
         await session.Tick();
-        Assert.Equal(protocol == 777 ? 1 : 2, (await session.Use()).Count);
+        Assert.Equal(protocol >= 777 ? 1 : 2, (await session.Use()).Count);
     }
 
     [Theory]

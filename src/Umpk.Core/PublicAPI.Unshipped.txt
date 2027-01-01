@@ -282,3 +282,5 @@ Umpk.IdentifierMatch
 static Umpk.IdentifierMatch.BarePath(string! needle) -> string!
 static Umpk.IdentifierMatch.Matches(Umpk.Identifier id, string! needle) -> bool
 static Umpk.IdentifierMatch.Matches(Umpk.Identifier id, string! needle, string! barePath) -> bool
+Umpk.ServerEndpoint.Properties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+Umpk.ServerEndpoint.Properties.init -> void

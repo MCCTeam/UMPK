@@ -174,14 +174,20 @@ public sealed class LaterAdventureNativeCodecTests
     [InlineData(775, "duplicate-concrete")]
     [InlineData(776, "duplicate-concrete")]
     [InlineData(777, "duplicate-concrete")]
+    [InlineData(778, "duplicate-concrete")]
+    [InlineData(779, "duplicate-concrete")]
     [InlineData(774, "unknown-presence")]
     [InlineData(775, "unknown-presence")]
     [InlineData(776, "unknown-presence")]
     [InlineData(777, "unknown-presence")]
+    [InlineData(778, "unknown-presence")]
+    [InlineData(779, "unknown-presence")]
     [InlineData(774, "villager-type")]
     [InlineData(775, "villager-type")]
     [InlineData(776, "villager-type")]
     [InlineData(777, "villager-type")]
+    [InlineData(778, "villager-type")]
+    [InlineData(779, "villager-type")]
     public void ConcreteDuplicatesAndRegistryBoundariesKeepTheirFaultKinds(int protocol, string kind)
     {
         var buffer = new ArrayBufferWriter<byte>();

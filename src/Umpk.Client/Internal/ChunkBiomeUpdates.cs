@@ -20,13 +20,14 @@ internal static class ChunkBiomeUpdates
 
         foreach ((ChunkColumn column, IReadOnlyList<ChunkPalettedContainerWire> sections) in decoded)
             for (int i = 0; i < sections.Count; i++)
-                ChunkCodecs.ApplyBiomes(column.GetOrCreateSection(i), sections[i]);
+                ChunkCodecs.ApplyBiomes(column.GetOrCreateSection(i), sections[i], layout.HasBlockBiomes);
 
     }
 
     // The buffer holds the same containers a chunk frame does, framed the way that era's chunk frames are. The packet itself has one wire form since 1.19.4 and cannot say which.
     private static ChunkSectionLayout LayoutFor(int protocol) => protocol switch
     {
+        >= JavaProtocols.V26_4 => ChunkSectionLayout.V26_4,
         >= JavaProtocols.V1_21_5 => ChunkSectionLayout.V1_21_5,
         >= JavaProtocols.V1_21_2 => ChunkSectionLayout.V1_21_2,
         _ => ChunkSectionLayout.V1_20_2,

@@ -599,6 +599,8 @@ public class EnchantmentAndFireworkComponentTests
     [InlineData(775, 110, 32)]
     [InlineData(776, 111, 32)]
     [InlineData(777, 122, 44)]
+    [InlineData(778, 122, 44)]
+    [InlineData(779, 122, 44)]
     public void WireLayoutTable_DeclaresAndTypesTheseManyComponents(int protocol, int declared, int untyped)
     {
         ItemComponentTable table = TableFor(protocol);

@@ -1,0 +1,25 @@
+{
+  "_provenance": {
+    "version": "26.4",
+    "protocol": 778,
+    "kind": "curated",
+    "note": "tier-2 semantic metadata key indices; read from the EntityDataAccessor ids of the 26.4 server classes, which equal 26.3: shared_flags 0, air_supply 1, custom_name 2, custom_name_visible 3, silent 4, no_gravity 5, pose 6, ticks_frozen 7, then LivingEntity flags 8, health 9, effect_particles 10, effect_ambience 11, arrow_count 12. The define order in the Entity constructor changed, but it does not assign ids."
+  },
+  "entity_keys": {
+    "shared_flags": 0,
+    "air_supply": 1,
+    "custom_name": 2,
+    "custom_name_visible": 3,
+    "silent": 4,
+    "no_gravity": 5,
+    "pose": 6,
+    "ticks_frozen": 7,
+    "health": 9,
+    "effect_particles": 10,
+    "effect_ambience": 11,
+    "arrow_count": 12
+  },
+  "item_entity_keys": {
+    "carried_item": 8
+  }
+}

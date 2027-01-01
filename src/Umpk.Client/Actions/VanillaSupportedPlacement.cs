@@ -70,7 +70,7 @@ internal readonly record struct VanillaSupportedPlacement(PlacementSupport Suppo
     public static bool TryGet(int protocol, Identifier item, out VanillaSupportedPlacement rule)
     {
         rule = default;
-        if (!item.IsMinecraft || protocol is < 47 or > 777)
+        if (!item.IsMinecraft || protocol is < 47 or > 779)
             return false;
         VanillaSupportedPlacement? found = protocol < 393 ? Legacy(protocol, item.Path) : Modern(item.Path);
         rule = found.GetValueOrDefault();

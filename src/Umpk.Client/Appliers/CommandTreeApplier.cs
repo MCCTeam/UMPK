@@ -17,12 +17,18 @@ internal sealed class CommandTreeApplier : IApplier
             return true;
         }
 
-        if (packet is not ClientboundCommandsPacket commands)
+        CommandTreeData? wireTree = packet switch
+        {
+            ClientboundCommandsPacket commands => commands.Tree,
+            ClientboundConfigCommandsPacket configCommands => configCommands.Tree,
+            _ => null,
+        };
+        if (wireTree is null)
             return false;
 
         ArgumentTypeRegistry registry = context.Version.Features.ArgumentTypes;
 
-        ServerCommandTree tree = ServerCommandTree.Build(commands.Tree, registry);
+        ServerCommandTree tree = ServerCommandTree.Build(wireTree, registry);
         context.State.ServerCommands.Update(tree);
         await context.PublishAsync(new ServerCommandTreeUpdated(tree)).ConfigureAwait(false);
         return true;

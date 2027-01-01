@@ -173,6 +173,10 @@ internal sealed partial class ItemComponentTable
     /// <returns>The table.</returns>
     public static ItemComponentTable V26_3() => BuildModern(ItemComponentLayout.V26_3, bindMeasuredAdventure: true, adventureForm: ItemComponentCodecs.AdventurePredicateForm.Either15);
 
+    /// <summary>Builds the 26.4 (protocol 778) component id table: its own 123-id ordering and the 26.3 payload family with optional sounds and the split-lines tooltip flag.</summary>
+    /// <returns>The table.</returns>
+    public static ItemComponentTable V26_4() => BuildModern(ItemComponentLayout.V26_4, bindMeasuredAdventure: true, adventureForm: ItemComponentCodecs.AdventurePredicateForm.Either15);
+
     /// <summary>
     /// The three components whose payload shapes change at 1.21.9 and therefore require codecs from protocol 773 onward that differ from their 1.21.5 codecs.
     /// <list type="bullet">
@@ -267,7 +271,7 @@ internal sealed partial class ItemComponentTable
             ItemComponentCodecs.NoteBlockSound,
             ItemComponentCodecs.PaintingVariant,
             ItemComponentCodecs.BaseColor,
-            ItemComponentCodecs.TooltipDisplay,
+            layout.OptionalSounds ? ItemComponentCodecs.TooltipDisplayV26_4 : ItemComponentCodecs.TooltipDisplay,
             ItemComponentCodecs.CustomModelData,
             ItemComponentCodecs.CreativeSlotLock,
             ItemComponentCodecs.Glider,
@@ -299,13 +303,13 @@ internal sealed partial class ItemComponentTable
             layout.TypedEntityData ? ItemComponentCodecs.BeesV1_21_9 : ItemComponentCodecs.Bees,
             ItemComponentCodecs.SuspiciousStewEffects,
             ItemComponentCodecs.LodestoneTracker,
-            ItemComponentCodecs.Consumable,
+            layout.OptionalSounds ? ItemComponentCodecs.ConsumableV26_4 : ItemComponentCodecs.Consumable,
             ItemComponentCodecs.DeathProtection,
             ItemComponentCodecs.Enchantable,
             ItemComponentCodecs.Repairable,
             ItemComponentCodecs.UseCooldown,
             layout.UnwrappedHolders ? ItemComponentCodecs.DamageResistantV26_1 : ItemComponentCodecs.DamageResistant,
-            layout.ShearableEquippable ? ItemComponentCodecs.EquippableV1_21_6 : ItemComponentCodecs.EquippableV1_21_5,
+            layout.OptionalSounds ? ItemComponentCodecs.EquippableV26_4 : layout.ShearableEquippable ? ItemComponentCodecs.EquippableV1_21_6 : ItemComponentCodecs.EquippableV1_21_5,
             layout.UnwrappedHolders ? ItemComponentCodecs.InstrumentV26_1 : ItemComponentCodecs.InstrumentV1_21_5,
             layout.UnwrappedHolders ? ItemComponentCodecs.JukeboxPlayableV26_1 : ItemComponentCodecs.JukeboxPlayableV1_21_5,
         ];

@@ -9,7 +9,7 @@ namespace Umpk.Client.Tests;
 
 public sealed class ConfigurationEnabledFeaturesSessionRuntimeTests
 {
-    public static IEnumerable<object[]> InitialCases() => new[] { 761, 762, 763, 764, 765, 766, 768, 777 }.SelectMany(protocol => new[] { false, true }.Select(enabled => new object[] { protocol, enabled }));
+    public static IEnumerable<object[]> InitialCases() => new[] { 761, 762, 763, 764, 765, 766, 768, 777, 778, 779 }.SelectMany(protocol => new[] { false, true }.Select(enabled => new object[] { protocol, enabled }));
 
     [Theory]
     [MemberData(nameof(InitialCases))]
@@ -24,7 +24,7 @@ public sealed class ConfigurationEnabledFeaturesSessionRuntimeTests
         Assert.Equal(enabled ? 4 : 1, packet.Features.Count);
         Assert.True(Assert.Single(session.VanillaMembershipAtFeatureEvent));
         string gated = protocol is 761 or 762 ? "bamboo_door" : protocol is 765 or 766 ? "copper_door" : protocol == 768 ? "pale_oak_door" : "oak_door";
-        bool expected = enabled || protocol is 763 or 764 or 777;
+        bool expected = enabled || protocol is 763 or 764 or >= 777;
         Assert.Equal(expected, session.Client.State.EnabledFeatures.IsBlockEnabled(Identifier.Minecraft(gated), protocol));
         await session.Hold(gated);
         var sent = await session.Use(Hand.Main);
@@ -33,7 +33,7 @@ public sealed class ConfigurationEnabledFeaturesSessionRuntimeTests
             Assert.IsType<ServerboundUseItemOnPacket>(sent[0]);
     }
 
-    public static IEnumerable<object[]> ConfigurationProtocols() => new[] { 764, 765, 766, 768, 777 }.Select(protocol => new object[] { protocol });
+    public static IEnumerable<object[]> ConfigurationProtocols() => new[] { 764, 765, 766, 768, 777, 778, 779 }.Select(protocol => new object[] { protocol });
 
     [Theory]
     [MemberData(nameof(ConfigurationProtocols))]

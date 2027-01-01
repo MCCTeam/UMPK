@@ -17,6 +17,8 @@ public sealed class CopperChestPropertyTests
     [InlineData(775, 27095)]
     [InlineData(776, 29568)]
     [InlineData(777, 32925)]
+    [InlineData(778, 35002)]
+    [InlineData(779, 35002)]
     public void NativeCopperChestStatesRetainHorizontalFacingChestTypeAndWaterlogging(int protocol, int firstNativeState)
     {
         Registry<BlockDefinition> blocks = JavaGameData.Registries(protocol).Blocks;

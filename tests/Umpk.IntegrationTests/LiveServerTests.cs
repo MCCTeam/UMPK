@@ -20,7 +20,7 @@ using Xunit.Abstractions;
 
 namespace Umpk.IntegrationTests;
 
-/// <summary>Data-driven full-matrix live validation (nightly-only, see <see cref="NightlyTheoryAttribute"/>). One representative jar per wire protocol (50 protocols, <see cref="LiveMatrix"/>) is booted sequentially on port 25599 (the <see cref="LiveServerCollection"/> disables parallelism), and each leg drives the high-level <see cref="UmpkClient"/> through login to Play and asserts on real decoded <see cref="ClientState"/>: keep-alive survival, world/terrain decode, chat receive AND send, entity tracking/metadata, a client-driven entity attack, inventory item decode, held-slot selection with a client block place and dig, a chest open/content/click round-trip, potion effects, the command tree, and a clean disconnect - every feature honestly n/a-gated per version by the codec registry. The JVM is version-selected (<see cref="JavaRuntimes"/>) and always torn down; each leg gets one infrastructure-fault reboot-and-retry.</summary>
+/// <summary>Data-driven full-matrix live validation (nightly-only, see <see cref="NightlyTheoryAttribute"/>). One representative jar per wire protocol (52 protocols, <see cref="LiveMatrix"/>) is booted sequentially on port 25599 (the <see cref="LiveServerCollection"/> disables parallelism), and each leg drives the high-level <see cref="UmpkClient"/> through login to Play and asserts on real decoded <see cref="ClientState"/>: keep-alive survival, world/terrain decode, chat receive AND send, entity tracking/metadata, a client-driven entity attack, inventory item decode, held-slot selection with a client block place and dig, a chest open/content/click round-trip, potion effects, the command tree, and a clean disconnect - every feature honestly n/a-gated per version by the codec registry. The JVM is version-selected (<see cref="JavaRuntimes"/>) and always torn down; each leg gets one infrastructure-fault reboot-and-retry.</summary>
 [Collection(LiveServerCollection.Name)]
 public sealed class LiveServerTests
 {
@@ -108,7 +108,7 @@ public sealed class LiveServerTests
                 await server.SendConsoleAsync("gamerule advance_time false", ct.Token);
                 int mobDropsLogStart = server.LogText.Length;
                 await server.SendConsoleAsync("gamerule mob_drops", ct.Token);
-                string mobDropsResponse = protocol == 777
+                string mobDropsResponse = protocol >= 777
                     ? "Game rule mob_drops is currently set to false"
                     : "Gamerule mob_drops is currently set to: false";
                 Assert.True(await WaitUntilAsync(

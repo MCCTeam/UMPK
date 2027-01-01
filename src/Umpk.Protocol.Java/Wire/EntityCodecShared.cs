@@ -140,9 +140,9 @@ internal static class EntityCodecShared
     private static Vec3d ReadPathVec3(ref PacketReader r) =>
         new(r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
 
-    /// <summary>Writes the 26.3+ stepped relative-move deltas shared by the move packets: a VarInt properties word (step count in bits 1+, on-ground in bit 0), then bare three shorts for zero steps or one VarInt tick delay plus three shorts per step.</summary>
+    /// <summary>Writes the 26.3+ stepped relative-move deltas shared by the move packets: a VarInt properties word (step count in bits 1+, on-ground in bit 0), then bare three shorts for zero steps or one VarInt tick delay plus three shorts per step. From 26.4 a stepped body opens with the start-immediately bool, which a zero-step body does not carry; a null <paramref name="startImmediately"/> leaves it off.</summary>
     internal static void WriteSteppedDeltas(
-        ref PacketWriter w, IReadOnlyList<EntityMoveStep> steps, short dx, short dy, short dz, bool onGround)
+        ref PacketWriter w, IReadOnlyList<EntityMoveStep> steps, short dx, short dy, short dz, bool onGround, bool? startImmediately = null)
     {
         w.WriteVarInt((steps.Count << 1) | (onGround ? 1 : 0));
         if (steps.Count == 0)
@@ -150,21 +150,25 @@ internal static class EntityCodecShared
             w.WriteShort(dx);
             w.WriteShort(dy);
             w.WriteShort(dz);
+            return;
         }
-        else
-            foreach (EntityMoveStep step in steps)
-            {
-                w.WriteVarInt(step.Ticks);
-                w.WriteShort(step.DeltaX);
-                w.WriteShort(step.DeltaY);
-                w.WriteShort(step.DeltaZ);
-            }
+
+        if (startImmediately is { } start)
+            w.WriteBool(start);
+
+        foreach (EntityMoveStep step in steps)
+        {
+            w.WriteVarInt(step.Ticks);
+            w.WriteShort(step.DeltaX);
+            w.WriteShort(step.DeltaY);
+            w.WriteShort(step.DeltaZ);
+        }
     }
 
     /// <summary>Reads the 26.3+ stepped relative-move deltas, returning the steps plus the legacy mirror (the bare shorts for zero steps, the first step's deltas otherwise) and the properties on-ground bit.</summary>
     /// <exception cref="ProtocolViolationException">The step count is implausible for the remaining payload.</exception>
-    internal static (IReadOnlyList<EntityMoveStep> Steps, short Dx, short Dy, short Dz, bool OnGround) ReadSteppedDeltas(
-        ref PacketReader r)
+    internal static (IReadOnlyList<EntityMoveStep> Steps, short Dx, short Dy, short Dz, bool OnGround, bool StartImmediately) ReadSteppedDeltas(
+        ref PacketReader r, bool hasStartFlag = false)
     {
         int properties = r.ReadVarInt();
         int stepCount = properties >> 1;
@@ -174,17 +178,19 @@ internal static class EntityCodecShared
                 $"26.3 stepped-delta step count {stepCount} is implausible for {r.Remaining} remaining byte(s).");
 
         if (stepCount == 0)
-            return ([], r.ReadShort(), r.ReadShort(), r.ReadShort(), onGround);
+            return ([], r.ReadShort(), r.ReadShort(), r.ReadShort(), onGround, false);
+
+        bool startImmediately = hasStartFlag && r.ReadBool();
 
         var steps = new EntityMoveStep[stepCount];
         for (int i = 0; i < stepCount; i++)
             steps[i] = new EntityMoveStep(r.ReadVarInt(), r.ReadShort(), r.ReadShort(), r.ReadShort());
 
-        return (steps, steps[0].DeltaX, steps[0].DeltaY, steps[0].DeltaZ, onGround);
+        return (steps, steps[0].DeltaX, steps[0].DeltaY, steps[0].DeltaZ, onGround, startImmediately);
     }
 
-    /// <summary>Writes a 26.3+ entity position path: a VarInt type ordinal (0 linear, 1 stepped), then three doubles for a linear destination or a VarInt knot count and three doubles plus a VarInt tick offset per stepped knot.</summary>
-    internal static void WritePositionPath(ref PacketWriter w, EntityPositionPath path)
+    /// <summary>Writes a 26.3+ entity position path: a VarInt type ordinal (0 linear, 1 stepped), then three doubles for a linear destination or a VarInt knot count and three doubles plus a VarInt tick offset per stepped knot. From 26.4 (<paramref name="hasStartFlag"/>) the start-immediately bool follows the knots.</summary>
+    internal static void WritePositionPath(ref PacketWriter w, EntityPositionPath path, bool hasStartFlag = false)
     {
         ArgumentNullException.ThrowIfNull(path);
         switch (path)
@@ -207,6 +213,9 @@ internal static class EntityCodecShared
                     w.WriteVarInt(step.TickOffset);
                 }
 
+                if (hasStartFlag)
+                    w.WriteBool(stepped.StartImmediately);
+
                 break;
 
             default:
@@ -217,7 +226,7 @@ internal static class EntityCodecShared
 
     /// <summary>Reads a 26.3+ entity position path.</summary>
     /// <exception cref="ProtocolViolationException">The type ordinal is not a known position-path form.</exception>
-    internal static EntityPositionPath ReadPositionPath(ref PacketReader r)
+    internal static EntityPositionPath ReadPositionPath(ref PacketReader r, bool hasStartFlag = false)
     {
         int type = r.ReadVarInt();
         switch (type)
@@ -239,7 +248,7 @@ internal static class EntityCodecShared
                         steps[i] = new PositionPathStep(position, r.ReadVarInt());
                     }
 
-                    return new EntityPositionPath.Stepped(steps);
+                    return new EntityPositionPath.Stepped(steps) { StartImmediately = hasStartFlag && r.ReadBool() };
                 }
 
             default:

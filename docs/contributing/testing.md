@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-The checked-in baseline has 12,407 tests across 17 suites, and the number matters less than the shape. A protocol library can accumulate thousands of tests that check only that the code ran without an exception. That property is weak here. A packet with a real wire id but no bound codec can be relayed verbatim while the session stays up and the decoded data remains unavailable.
+The checked-in baseline has 58,588 tests across 17 suites, and the number matters less than the shape. A protocol library can accumulate thousands of tests that check only that the code ran without an exception. That property is weak here. A packet with a real wire id but no bound codec can be relayed verbatim while the session stays up and the decoded data remains unavailable.
 
 So the tests are organised around assertions that a missing or wrong implementation cannot satisfy: decoded values from real bytes, pinned bindings, and expectations written independently of the data they check.
 
@@ -15,27 +15,27 @@ Counts below are the baseline totals in `engineering/testcounts/expected_counts.
 
 | Suite | Baseline total | Covers |
 | --- | --- | --- |
-| `Umpk.Protocol.Java.Tests` | 4,670 | codecs, framing, login and encryption, chat signing, command trees |
-| `Umpk.Client.Tests` | 2,640 | appliers, client state, navigation, physics profile conformance |
-| `Umpk.Data.Java.Tests` | 1,567 | the generated tables and the dataset they came from |
-| `Umpk.Pathfinding.Tests` | 1,045 | the planner and its execution templates |
-| `Umpk.Protocol.Java.Conformance` | 881 | corpus replay, the pins, the marker allowlist |
-| `Umpk.Game.Tests` | 484 | blocks, entities, inventory, registries |
-| `Umpk.Physics.Tests` | 292 | the tick-accurate movement engine and its vanilla traces |
+| `Umpk.Protocol.Java.Tests` | 7,709 | codecs, framing, login and encryption, chat signing, command trees |
+| `Umpk.Client.Tests` | 43,314 | appliers, client state, navigation, physics profile conformance |
+| `Umpk.Data.Java.Tests` | 2,599 | the generated tables and the dataset they came from |
+| `Umpk.Pathfinding.Tests` | 1,057 | the planner and its execution templates |
+| `Umpk.Protocol.Java.Conformance` | 910 | corpus replay, the pins, the marker allowlist |
+| `Umpk.Game.Tests` | 1,045 | blocks, entities, inventory, registries |
+| `Umpk.Physics.Tests` | 747 | the tick-accurate movement engine and its vanilla traces |
 | `Umpk.Text.Tests` | 218 | chat components and styles |
-| `Umpk.Auth.Tests` | 136 | Microsoft flows, Yggdrasil, the token store |
+| `Umpk.Auth.Tests` | 148 | Microsoft flows, Yggdrasil, the token store |
 | `Umpk.Core.Tests` | 144 | identity, geometry, events |
 | `Umpk.Nbt.Tests` | 118 | NBT reading and writing |
 | `Umpk.Commands.Tests` | 85 | Brigadier trees and argument types |
-| `Umpk.Data.Lang.Tests` | 80 | translation tables and formatting |
-| `Umpk.DataGen.Tests` | 67 | the dataset validator and the emitter, against golden files |
+| `Umpk.Data.Lang.Tests` | 82 | translation tables and formatting |
+| `Umpk.DataGen.Tests` | 257 | the dataset validator and the emitter, against golden files |
 | `Umpk.Realms.Tests` | 53 | the Realms API client |
-| `Umpk.IntegrationTests` | 46 | real sockets, local servers, the live matrix |
+| `Umpk.IntegrationTests` | 88 | real sockets, local servers, the live matrix |
 | `Umpk.PacketRecorder.Tests` | 14 | the capture tool |
 
 Nineteen project directories sit under `tests/`. Seventeen are test suites. `Umpk.TestKit` is a shared library rather than a suite, and `Umpk.Benchmarks` is BenchmarkDotNet.
 
-The suite that surprises people is `Umpk.Protocol.Java.Tests` at 4,670. That is what per-protocol codec coverage costs when there are 50 protocols and a packet can have seven wire forms across them.
+The suite that surprises people is `Umpk.Protocol.Java.Tests` at 7,709. That is what per-protocol codec coverage costs when there are 52 protocols and a packet can have seven wire forms across them.
 
 ## Intentional skips
 

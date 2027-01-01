@@ -52,6 +52,8 @@ public sealed partial class ImmediateCarriedItemSynchronizationSessionTests
     [Theory]
     [InlineData(775)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public Task SneakInputUsesThePhysicsEyeAndTheCapturedSecondaryFlag(int protocol)
         => WithEntityInteraction(protocol, spawnCow: true, async session =>
         {

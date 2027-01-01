@@ -107,7 +107,7 @@ internal sealed class VanillaShulkerGeometry
 internal readonly record struct ShulkerGeometryProfile(bool WideTrigIndex, bool OpeningFloorDimensions)
 {
     // 1.21.11-client-decompiled net/minecraft/util/Mth.java widens sine indexing. 26.2-client-decompiled net/minecraft/world/entity/monster/Shulker.java adds the floor-attachment dimension term, separate from the physical lid distance.
-    public static ShulkerGeometryProfile ForProtocol(int protocol) => protocol is >= 770 and <= 777
+    public static ShulkerGeometryProfile ForProtocol(int protocol) => protocol is >= 770 and <= 779
         ? new(protocol >= 774, protocol >= 776)
         : throw new ArgumentOutOfRangeException(nameof(protocol), "The native shulker phase profile has not been established for this protocol.");
 }

@@ -21,7 +21,7 @@ public sealed class ViewMiningEntityInterventionTests
 {
     public static IEnumerable<object[]> InterventionCases()
     {
-        foreach (int protocol in new[] { 47, 107, 766, 777 })
+        foreach (int protocol in new[] { 47, 107, 766, 777, 778, 779 })
             foreach (string kind in new[] { "cow", "player" })
                 foreach (bool started in new[] { false, true })
                     yield return [protocol, kind, started];
@@ -47,8 +47,8 @@ public sealed class ViewMiningEntityInterventionTests
             await harness.Tick();
 
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => mining.WaitAsync(TimeSpan.FromSeconds(5)));
-            Assert.Equal(started ? 1 : 0, harness.Packets.OfType<ServerboundPlayerActionPacket>().Count(packet => packet.Action == (protocol == 777 ? 2 : 1)));
-            Assert.DoesNotContain(harness.Packets.OfType<ServerboundPlayerActionPacket>(), packet => packet.Action == (protocol == 777 ? 3 : 2));
+            Assert.Equal(started ? 1 : 0, harness.Packets.OfType<ServerboundPlayerActionPacket>().Count(packet => packet.Action == (protocol >= 777 ? 2 : 1)));
+            Assert.DoesNotContain(harness.Packets.OfType<ServerboundPlayerActionPacket>(), packet => packet.Action == (protocol >= 777 ? 3 : 2));
             int completedCount = harness.Packets.Count;
             await harness.Tick();
             Assert.Equal(completedCount, harness.Packets.Count);
@@ -67,6 +67,8 @@ public sealed class ViewMiningEntityInterventionTests
     [InlineData(107)]
     [InlineData(766)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ExplicitCoordinateMiningKeepsItsExistingContract(int protocol)
     {
         await using var harness = new Harness(protocol);
@@ -84,6 +86,8 @@ public sealed class ViewMiningEntityInterventionTests
     [InlineData(47)]
     [InlineData(107)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ALocalMountPacketPreventsGuessingAnUnmountedView(int protocol)
     {
         await using var harness = new Harness(protocol);
@@ -130,6 +134,8 @@ public sealed class ViewMiningEntityInterventionTests
     [Theory]
     [InlineData(107)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task MissingOrReplacedVehicleCannotProveDismount(int protocol)
     {
         await using var harness = new Harness(protocol);
@@ -152,6 +158,8 @@ public sealed class ViewMiningEntityInterventionTests
     [InlineData(47)]
     [InlineData(107)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task WorldReplacementClearsTheLocalMountWithoutInsertingSelf(int protocol)
     {
         await using var harness = new Harness(protocol);
@@ -166,6 +174,8 @@ public sealed class ViewMiningEntityInterventionTests
     [Theory]
     [InlineData(47)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task LeashPacketsCannotEstablishOrClearALocalMount(int protocol)
     {
         await using var harness = new Harness(protocol);

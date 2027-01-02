@@ -143,7 +143,7 @@ public static class PhysicsConstants
     /// <summary>The squared horizontal speed, current included, below which the 26.4 minimum push applies.</summary>
     public const double CombinedPushSpeedThresholdSqr = 9.0E-6;
 
-    /// <summary>The 26.4 floor for both an accumulated current (squared length) and a summed impulse (length).</summary>
+    /// <summary>The floor of an accumulated current (squared length, from 26.1) and of a summed impulse (length, from 26.4).</summary>
     public const double CombinedPushEpsilon = 1.0E-5F;
 
     /// <summary>The vertical component added to a FALLING fluid's flow when it runs against a solid face before the final normalization.</summary>

@@ -62,6 +62,9 @@ public sealed record MovementRules
     /// <summary>What a body that started the tick out of water senses again after each move.</summary>
     internal FluidRecheck FluidRecheck { get; private init; }
 
+    /// <summary>Whether a current whose summed direction is shorter than about 0.003 does not push (26.1 through 26.3). <see cref="FluidInteractionEra.Combined"/> has its own limit.</summary>
+    internal bool IgnoresFaintCurrents { get; private init; }
+
     /// <summary>Whether a swim starts from the eye state of the previous tick (1.16 through 26.3).</summary>
     internal bool SwimStartsFromPreviousEyes { get; private init; }
 
@@ -196,6 +199,7 @@ public sealed record MovementRules
             < 778 => FluidRecheck.WaterAndLava,
             _ => FluidRecheck.None,
         },
+        IgnoresFaintCurrents = protocol is >= 775 and < 778,
         SwimStartsFromPreviousEyes = protocol is >= 735 and < 778,
         SwimStartNeedsFeetInWater = protocol >= 756,
         EyeSampleDrop = protocol < 766 ? 0.11111111F : 0.0,

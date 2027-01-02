@@ -475,8 +475,9 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
 
     private void ApplyCurrent(Vec3d accumulated, int cells, double scale)
     {
-        // Vanilla 1.21.8 gates on `flow.length() > 0`; 26.x tightened it to `lengthSqr() >= 1.0E-5`. The two only differ for a flow that is nonzero but under 0.00316 long, which needs the per-cell unit vectors to cancel almost exactly; still water yields an exact zero on both.
-        if (cells <= 0 || accumulated.LengthSqr() <= 0.0)
+        // A current is faint when the body barely dips into the fluid, because its strength follows the depth.
+        double strength = accumulated.LengthSqr();
+        if (cells <= 0 || strength <= 0.0 || _profile.Movement.IgnoresFaintCurrents && strength < PhysicsConstants.CombinedPushEpsilon)
             return;
 
         // The local player is a Player, so the accumulated flow is AVERAGED over the cells; only non-player entities normalize it instead.

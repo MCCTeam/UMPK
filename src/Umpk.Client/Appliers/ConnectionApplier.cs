@@ -341,6 +341,7 @@ internal sealed class ConnectionApplier : IApplier
 
         // World construction is the required, failure-prone part of a join. Complete it before making the player observable as spawned or resetting join-owned state, so an unusable required custom dimension terminates the session without leaving a half-applied player/world transition.
         SelfState self = context.State.Self;
+        context.State.Levels = [.. join.Dimensions.Select(Identifier.Parse)];
         self.EntityId = join.PlayerId;
         self.ViewDistance = join.ViewDistance;
         self.SimulationDistance = join.SimulationDistance;

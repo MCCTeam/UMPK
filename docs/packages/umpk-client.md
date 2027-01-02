@@ -105,6 +105,8 @@ Disabled features throw rather than returning empty. `ClientState.World` raises 
 
 `ClientState.Registries` is nullable and is null before the configuration phase has delivered them. `ClientState.HasWorld` and `IsLocalChunkLoaded` are the guards for the world being usable at all.
 
+`Actions.Dialog.ClickAsync` and `SubmitAsync` take the input values as text and send them as the vanilla client does: a byte for a boolean, a float for a number range, and a string for the rest. A value that the input cannot hold throws `ArgumentException` and leaves the dialog open. Without a value an input keeps its initial one. A `run_command` button runs its command, and a `dynamic/run_command` button first puts the values into the template.
+
 Not every action exists on every protocol. Sending one that does not raises `ActionNotSupportedException`, which carries the action name, the packet identifier and the protocol number. Check `client.Capabilities` first: `CanPlaceBlock`, `CanUpdateSign`, `CanEditBook`, `CanRenameItem`, `CanSpectatorTeleport`, `CanSubmitDialog` and the rest are per-version booleans. See [era gating](../concepts/era-gating.md).
 
 `ConnectAsync` makes no reconnect decision at all; that is `UmpkClientSupervisor`'s job. `ReconnectPolicy` has `MaxAttempts`, `InitialDelay`, `MaxDelay`, `BackoffFactor` and a `ShouldRetry` predicate over the `DisconnectInfo`; `ReconnectPolicy.IsRetryable` is the pure decision the supervisor applies, and it is public so a host can reuse it.

@@ -83,9 +83,10 @@ public sealed class CommandParsingTests
         AssertCompletes(tree, "execute positioned ~ ~ ~ ru", "run");
         AssertCompletes(tree, "execute as @a[name=\"x y\"] a", "at");
         AssertCompletes(tree, "setblock ~ ~ ~ stone{a:\"b c\"} re", "replace");
-        AssertCompletes(tree, "execute facing entity @e[limit=1] e", "eyes", expected: false);
-        Assert.True(tree.NeedsServerCompletion("msg @a[na", 9));
-        Assert.True(tree.NeedsServerCompletion("execute positioned ~ ~ ~ as ", 28));
+        AssertCompletes(tree, "execute facing entity @e[limit=1] e", "eyes");
+        AssertCompletes(tree, "msg @a[na", "name=");
+        AssertCompletes(tree, "execute positioned ~ ~ ~ as ", "@e");
+        Assert.False(tree.NeedsServerCompletion("msg @a[na", 9));
         Assert.False(tree.NeedsServerCompletion("execute positioned ~ ~ ~ ", 25));
     }
 

@@ -20,6 +20,9 @@ internal sealed class ClientRegistryTags
     private static readonly Snapshot Unknown = new(false, FrozenSet<Identifier>.Empty, FrozenDictionary<(Identifier, Identifier), FrozenSet<int>>.Empty);
     private Snapshot _snapshot = Unknown;
     private Snapshot? _pendingConfiguration;
+
+    // The tags that came with the last registry contents, for the registries whose membership facts stay unknown after such a rebuild. Only their names are used.
+    private Snapshot _rebuilt = Unknown;
     private bool _configurationContentsReceived;
 
     private static UpdateProfile Profile(int protocol) => protocol < 766 ? UpdateProfile.LegacySnapshot : protocol < 768 ? UpdateProfile.ResetStaticRegistries : UpdateProfile.ReportedRegistries;
@@ -30,6 +33,18 @@ internal sealed class ClientRegistryTags
         Snapshot snapshot = _snapshot;
         return snapshot.AllRegistriesKnown || snapshot.KnownRegistries.Contains(registry)
             ? snapshot.Memberships.TryGetValue((registry, tag), out FrozenSet<int>? members) && members.Contains(networkId)
+            : null;
+    }
+
+    /// <summary>The tags of a registry, or null when the server has not reported that registry.</summary>
+    public IReadOnlyCollection<Identifier>? TagsOf(Identifier registry)
+    {
+        Snapshot snapshot = _snapshot;
+        if (!snapshot.AllRegistriesKnown && !snapshot.KnownRegistries.Contains(registry))
+            snapshot = _rebuilt;
+
+        return snapshot.AllRegistriesKnown || snapshot.KnownRegistries.Contains(registry)
+            ? [.. snapshot.Memberships.Keys.Where(key => key.Registry == registry).Select(static key => key.Tag)]
             : null;
     }
 
@@ -77,6 +92,9 @@ internal sealed class ClientRegistryTags
     {
         UpdateProfile profile = Profile(protocol);
         Snapshot previous = _configurationContentsReceived && profile != UpdateProfile.LegacySnapshot ? RelevantStaticFacts(_snapshot) : _snapshot;
+        if (_configurationContentsReceived)
+            _rebuilt = NonemptyRegistryPayloads(_pendingConfiguration ?? Unknown, relevantStaticOnly: false);
+
         if (_pendingConfiguration is { } update)
         {
             if (profile == UpdateProfile.ResetStaticRegistries)
@@ -98,6 +116,7 @@ internal sealed class ClientRegistryTags
     public void Clear()
     {
         _snapshot = Unknown;
+        _rebuilt = Unknown;
         BeginConfiguration();
     }
 

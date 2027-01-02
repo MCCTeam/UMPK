@@ -9,6 +9,38 @@ internal static class EntitySelectorSyntax
     /// <param name="IsSelf">Whether the selector is <c>@s</c>.</param>
     public readonly record struct Selection(bool Single, bool IncludesEntities, bool IsSelf);
 
+    /// <summary>What a selector can continue with at the point where its text ends or stops being valid.</summary>
+    public enum SelectorPart
+    {
+        Nothing,
+        Type,
+        OpenOptions,
+        OptionName,
+        OptionValue,
+        NextOption,
+    }
+
+    /// <param name="Part">What can follow.</param>
+    /// <param name="Position">Where it starts.</param>
+    /// <param name="Options">The options read so far, when the part is inside the brackets.</param>
+    /// <param name="OptionName">The option that a value belongs to.</param>
+    public readonly record struct Expectation(SelectorPart Part, int Position, Options? Options = null, string? OptionName = null);
+
+    /// <summary>Finds what can follow in the selector at <paramref name="start"/>, for the suggestions.</summary>
+    public static Expectation FindExpectation(string text, int start, in CommandSyntax syntax)
+    {
+        var reader = new CommandReader(text, start + 1);
+        if (!reader.CanRead || !IsSelectorType(text[reader.Cursor], syntax))
+            return new Expectation(SelectorPart.Type, start);
+
+        var options = new Options(text[reader.Cursor++], syntax);
+        if (!reader.Next('['))
+            return new Expectation(SelectorPart.OpenOptions, reader.Cursor);
+
+        options.Read(ref reader);
+        return options.Expected;
+    }
+
     public static bool Read(ref CommandReader reader, in CommandSyntax syntax, out Selection selection)
     {
         selection = default;
@@ -112,7 +144,8 @@ internal static class EntitySelectorSyntax
         return isReal;
     }
 
-    private struct Options(char type, CommandSyntax syntax)
+    /// <summary>The options in the brackets of a selector.</summary>
+    internal sealed class Options(char type, CommandSyntax syntax)
     {
         // The options that were given an exact value, and with a leading '!' the ones that were only narrowed. A selector for players starts with its type given until 26.2.
         private readonly HashSet<string> _used = !syntax.ExclusiveTypeTags && type is ('a' or 'p' or 'r') ? ["type"] : [];
@@ -121,27 +154,51 @@ internal static class EntitySelectorSyntax
 
         public bool IncludesEntities { get; private set; } = type is 'e' or 'n' or 's';
 
+        /// <summary>What can follow where <see cref="Read"/> stopped.</summary>
+        public Expectation Expected { get; private set; }
+
         public bool Read(ref CommandReader reader)
         {
             reader.Cursor++;
             reader.SkipWhitespace();
+            Expect(SelectorPart.OptionName, reader);
             while (reader.CanRead && !reader.Next(']'))
             {
                 reader.SkipWhitespace();
-                if (!reader.ReadString(out string key) || !reader.TakeToken('='))
+                Expect(SelectorPart.OptionName, reader);
+                if (!reader.ReadString(out string key) || !CanUse(key) || !reader.TakeToken('='))
                     return false;
 
                 reader.SkipWhitespace();
+                Expect(SelectorPart.OptionValue, reader, key);
                 if (!ReadValue(ref reader, key))
                     return false;
 
                 reader.SkipWhitespace();
+                Expect(SelectorPart.NextOption, reader);
                 if (!reader.TryTake(','))
                     break;
+
+                Expect(SelectorPart.OptionName, reader);
             }
 
-            return reader.TryTake(']');
+            if (!reader.TryTake(']'))
+                return false;
+
+            Expect(SelectorPart.Nothing, reader);
+            return true;
         }
+
+        /// <summary>Whether the option can still appear.</summary>
+        public bool CanUse(string key) => !_used.Contains(key) && (type != 's' || key is not ("limit" or "sort"));
+
+        /// <summary>Whether the option can have an exact value, which it cannot after an exclusion.</summary>
+        public bool CanBeExact(string key) => !_used.Contains("!" + key);
+
+        /// <summary>Whether the entity type tag was given and cannot be given again.</summary>
+        public bool HasTypeTag(Identifier tag) => _used.Contains("#" + tag);
+
+        private void Expect(SelectorPart part, in CommandReader reader, string? key = null) => Expected = new Expectation(part, reader.Cursor, this, key);
 
         private bool ReadValue(ref CommandReader reader, string key)
         {
@@ -240,7 +297,7 @@ internal static class EntitySelectorSyntax
 
             if (isTag)
                 return syntax.ExclusiveTypeTags
-                    ? ClaimInvertible("type", inverted: true) && _used.Add("#" + id)
+                    ? ClaimInvertible("type", inverted: true) && _used.Add("#" + (Identifier.TryParse(id, out Identifier tag) ? tag.ToString() : id))
                     : inverted ? ClaimInvertible("type", inverted) : !_used.Contains("type") && !_used.Contains("!type");
 
             if (!inverted && id is ("player" or "minecraft:player"))
@@ -250,7 +307,7 @@ internal static class EntitySelectorSyntax
         }
 
         // An exact value excludes every other use of the option. Exclusions can repeat.
-        private readonly bool ClaimInvertible(string key, bool inverted)
+        private bool ClaimInvertible(string key, bool inverted)
         {
             if (_used.Contains(key))
                 return false;

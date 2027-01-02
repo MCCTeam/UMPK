@@ -1,11 +1,12 @@
 using System.Collections.Immutable;
 using Umpk.Client.Internal;
 using Umpk.Commands;
+using Umpk.Geometry;
 using Umpk.Protocol.Java.Packets;
 
 namespace Umpk.Client.Commands;
 
-/// <summary>The server tab-complete round trip: correlates a <c>command_suggestion</c> request with its <c>command_suggestions</c> response by transaction id, as the vanilla client does. A completion request allocates a transaction id, sends the request, and awaits the matching response; the applier for the response packet resolves the pending request. Owned by the session; there is one per <see cref="UmpkClient"/>, so no statics.</summary>
+/// <summary>The server tab-complete round trip: correlates a <c>command_suggestion</c> request with its <c>command_suggestions</c> response by transaction id, as the vanilla client does. Before 1.13 neither packet carries an id, so a response belongs to the pending request. A completion request allocates a transaction id, sends the request, and awaits the matching response; the applier for the response packet resolves the pending request. Owned by the session; there is one per <see cref="UmpkClient"/>, so no statics.</summary>
 /// <remarks>Only the newest request is pending. From 26.3 the server answers no older one, and the vanilla client of every version cancels the older one itself.</remarks>
 internal sealed class CommandCompletionService
 {
@@ -20,9 +21,20 @@ internal sealed class CommandCompletionService
 
     /// <summary>Sends a server tab-complete request for the input at the cursor and awaits the response. The vanilla client sends the whole command (with the leading slash) as the request text. Returns the server's suggestions mapped to <see cref="CompletionResult"/>.</summary>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled, or a later request replaced this one.</exception>
-    public async Task<CompletionResult> RequestAsync(string requestText, CancellationToken ct)
+    public Task<CompletionResult> RequestAsync(string requestText, CancellationToken ct) =>
+        RequestAsync(requestText, id => new ServerboundCommandSuggestionPacket(id, requestText), ct);
+
+    /// <summary>The form of the request before 1.13, where the server completes the last word of any chat text and there is no command tree.</summary>
+    /// <param name="requestText">The text before the cursor, with the leading slash of a command.</param>
+    /// <param name="lookedAtBlock">The block at the crosshair, which the server offers as coordinates.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled, or a later request replaced this one.</exception>
+    public Task<CompletionResult> RequestLegacyAsync(string requestText, BlockPos? lookedAtBlock, CancellationToken ct) =>
+        RequestAsync(requestText, _ => new ServerboundLegacyTabCompletePacket(requestText, lookedAtBlock, AssumeCommand: false), ct);
+
+    private async Task<CompletionResult> RequestAsync(string requestText, Func<int, object> createPacket, CancellationToken ct)
     {
-        var request = new PendingRequest(Interlocked.Increment(ref _nextTransactionId) & 0x7FFFFFFF);
+        var request = new PendingRequest(Interlocked.Increment(ref _nextTransactionId) & 0x7FFFFFFF, requestText);
         Interlocked.Exchange(ref _pending, request)?.Result.TrySetCanceled(CancellationToken.None);
 
         try
@@ -31,7 +43,7 @@ internal sealed class CommandCompletionService
             try
             {
                 if (ReferenceEquals(Volatile.Read(ref _pending), request))
-                    await _sink.SendAsync(new ServerboundCommandSuggestionPacket(request.TransactionId, requestText), ct).ConfigureAwait(false);
+                    await _sink.SendAsync(createPacket(request.TransactionId), ct).ConfigureAwait(false);
             }
             finally
             {
@@ -64,7 +76,20 @@ internal sealed class CommandCompletionService
         request.Result.TrySetResult(new CompletionResult(response.RangeStart, end, builder.ToImmutable()));
     }
 
-    private sealed record PendingRequest(int TransactionId)
+    /// <summary>Resolves the pending request with a response from before 1.13. Each match replaces the word before the cursor, and a match for the first word of a command has its slash.</summary>
+    public void Complete(ClientboundLegacyTabCompletePacket response)
+    {
+        if (Volatile.Read(ref _pending) is not { } request)
+            return;
+
+        int start = request.Text.LastIndexOf(' ') + 1;
+        int end = request.Text.Length;
+        ImmutableArray<CompletionSuggestion> suggestions =
+            [.. response.Matches.Where(static match => match.Length > 0).Select(match => new CompletionSuggestion(match, start, end, Tooltip: null))];
+        request.Result.TrySetResult(new CompletionResult(start, end, suggestions));
+    }
+
+    private sealed record PendingRequest(int TransactionId, string Text)
     {
         public TaskCompletionSource<CompletionResult> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }

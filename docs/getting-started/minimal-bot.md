@@ -144,7 +144,7 @@ It connects, then awaits `client.Spawned`, a task armed before `ConnectAsync` is
 await client.Actions.Chat.SendChatAsync("Hello from UMPK.", ct);
 ```
 
-`client.Actions` groups the outbound API: `Chat`, `Movement`, `Inventory`, `Interaction`, `Dialog`, `Session`, plus a `Capabilities` view of what the negotiated version can actually do. `SendChatAsync` applies the instance chat cooldown, splits anything past 256 characters, and picks the signed or unsigned path by version. [Chat and signing](../guides/chat-and-signing.md) covers what that means.
+`client.Actions` groups the outbound API: `Chat`, `Movement`, `Inventory`, `Interaction`, `Dialog`, `Session`, plus a `Capabilities` view of what the negotiated version can actually do. `SendChatAsync` applies the instance chat cooldown, splits anything past the limit of the version (256 characters, or 100 before 1.11), and picks the signed or unsigned path by version. [Chat and signing](../guides/chat-and-signing.md) covers what that means.
 
 The shutdown has one detail worth stealing:
 

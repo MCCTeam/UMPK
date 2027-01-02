@@ -17,6 +17,12 @@ internal sealed class CommandTreeApplier : IApplier
             return true;
         }
 
+        if (packet is ClientboundLegacyTabCompletePacket matches)
+        {
+            context.CommandCompletions.Complete(matches);
+            return true;
+        }
+
         CommandTreeData? wireTree = packet switch
         {
             ClientboundCommandsPacket commands => commands.Tree,

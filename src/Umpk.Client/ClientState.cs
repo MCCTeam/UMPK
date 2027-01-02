@@ -49,6 +49,9 @@ public sealed class ClientState
     /// <summary>The network-synced registries. Populated during configuration.</summary>
     public RegistryAccess? Registries { get; internal set; }
 
+    /// <summary>The dimensions that the join packet named, which is how a 1.16 or later client knows them.</summary>
+    internal IReadOnlyList<Identifier>? Levels { get; set; }
+
     /// <summary>Tag membership belongs to the connection, including configuration-to-play and data-pack reloads.</summary>
     internal Internal.ClientRegistryTags RegistryTags { get; } = new();
     internal Internal.ClientToolTransformers ToolTransformers { get; } = new();

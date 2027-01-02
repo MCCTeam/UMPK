@@ -43,7 +43,7 @@ await client.Actions.Chat.SendChatAsync("Hello from UMPK.", ct);
 await client.Actions.Chat.SendCommandAsync("/msg Steve hello", ct);
 ```
 
-`SendChatAsync` waits out the cooldown, splits anything longer than 256 characters into 256-character chunks, and picks the signed or unsigned path from the negotiated version. The cooldown is `ClientOptions.ChatCooldown`, which defaults to one second; set it to `TimeSpan.Zero` to disable the throttle.
+`SendChatAsync` waits out the cooldown, splits anything longer than the version allows (256 characters, or 100 before 1.11) into chunks of that length, and picks the signed or unsigned path from the negotiated version. The cooldown is `ClientOptions.ChatCooldown`, which defaults to one second; set it to `TimeSpan.Zero` to disable the throttle.
 
 `SendCommandAsync` accepts the command with or without a leading slash, and this is not cosmetic. Below 1.19 a command really is a chat frame with a slash, because vanilla's pre-1.19 `handleChat` routes a leading slash into the dispatcher. From 1.19 it does not: `handleChat` only broadcasts a message, and only `handleChatCommand` and `handleSignedChatCommand` reach `Commands.performCommand`. So protocols 759 through 765 send `minecraft:chat_command`, and 766 onward send the bare unsigned `minecraft:chat_command` when nothing in the command is signable, or `minecraft:chat_command_signed` when something is. Send a slashed string through `SendChatAsync` on a modern server and it is broadcast as a message with a slash in it, not run.
 
@@ -54,7 +54,18 @@ public Task<CompletionResult> CompleteAsync(string input, int cursor, Cancellati
 public IReadOnlyList<SignedArgumentSpan> GetSignedArguments(string commandBody);
 ```
 
-`CompleteAsync` merges three sources: suggestions from your own host commands registered on `client.Commands`, a local walk of the server's declared command tree, and a server tab-complete round trip when the tree says the token needs one. If the server round trip fails, it logs at debug and returns the local results rather than throwing. Only the newest round trip is live. A second `CompleteAsync` call cancels the request of the first, as the vanilla client does, and the first call then returns its local results. Suggestions that the tree itself carries (the `minecraft:literal` provider of 26.4) need no round trip.
+`CompleteAsync` merges three sources: suggestions from your own host commands registered on `client.Commands`, what the client works out from the server's command tree and the session, and a server tab-complete round trip when the client lacks the data. The result has one range, no duplicates, and the order of the vanilla client. If the server round trip fails, it logs at debug and returns the local results rather than throwing. Only the newest round trip is live. A second `CompleteAsync` call cancels the request of the first, as the vanilla client does, and the first call then returns its local results.
+
+Most argument types complete without a round trip, from the same data and with the same filter as in the vanilla client of that version: literals, player names and selectors with their options, items, blocks and their properties, entity types, sounds, effects, enchantments, biomes and other registries that the client holds, their tags, dimensions, teams, coordinates, and the types with fixed values. The server completes the rest:
+
+- arguments with an `ask_server` provider, or a provider that UMPK does not know
+- objectives, statistics, particles, recipes, structures, loot tables and other data pack content
+- item components and the tests of an item predicate (1.20.5+), text components and NBT (1.21.5+), and what follows a block identifier
+- entity types on 1.19.3, 1.19.4, 1.20.3 to 1.20.6, 1.21.2 and 1.21.3, where some of them are behind a feature flag
+
+An entity argument offers selectors to operators only, except on 1.21.6 to 1.21.10.
+
+Servers before 1.13 send no command tree. `CompleteAsync` then asks the server for every text, and the server completes its last word. For text without a slash those are player names. A match for the first word of a command includes the slash.
 
 `GetSignedArguments` tells you which arguments of a command the server tree marks signable, which is what the send path uses to decide between the two 1.20.5+ command packets. It parses the command as vanilla does, so selectors, coordinates, quoted strings, JSON and NBT may contain spaces. A command that vanilla's parser rejects has no signed arguments, and neither does one that needs an argument type UMPK does not know. Messages behind `execute ... run` are signed on 1.19 only, because vanilla stops at a redirect to the command root from 1.19.1. Entity types in selectors are checked against the session's registry. Other names that only a registry or the server can check, such as an item id, are not verified.
 

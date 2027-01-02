@@ -99,7 +99,6 @@ public sealed class UmpkClient : IAsyncDisposable
         _eventBus = new EventBus(_logger, settings.Options.LoopStallThreshold, settings.Options.DefaultStreamCapacity);
 
         State = new ClientState(settings.Features);
-        State.ServerCommands.Profile = CommandClientProfile.For(settings.Version, State);
         // Match the bound packet identity rather than a numeric version or an unimplemented marker. Host-provided sources already supply game ticks.
         bool hasTickControl = settings.Version.Protocol.GetRegistry(ProtocolPhase.Play, PacketFlow.Clientbound)
             .Packets.Any(entry => ReferenceEquals(entry.Type, WorldPackets.Clientbound.TickingState));
@@ -134,6 +133,7 @@ public sealed class UmpkClient : IAsyncDisposable
             ReadBlockHit = distance => ClientSnapshots.CastView(this, distance, includeFluids: false, nativeCurrent: true),
             Events = _eventBus,
         };
+        State.ServerCommands.Profile = CommandClientProfile.For(settings.Version, State, () => _services.ReadInteractionPick(double.PositiveInfinity));
 
         var deferredSink = new DeferredSink(() => _sink
             ?? throw new InvalidOperationException("The client is not connected."));

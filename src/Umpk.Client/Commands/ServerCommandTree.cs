@@ -1,11 +1,11 @@
-using System.Collections.Immutable;
 using Umpk.Client.Commands.Parsing;
+using Umpk.Client.Commands.Suggestions;
 using Umpk.Commands;
 using Umpk.Protocol.Java.Packets;
 
 namespace Umpk.Client.Commands;
 
-/// <summary>A reconstructed server command tree: the typed, cycle-safe graph the vanilla client builds from a <see cref="CommandTreeData"/>, joined with an <see cref="ArgumentTypeRegistry"/> so argument nodes carry resolved parser names. It supports a local completion walk (literals plus locally resolvable argument types), ask-server detection (custom-suggestion providers or argument types needing live server data), and signed-argument span extraction for secure chat.</summary>
+/// <summary>A reconstructed server command tree: the typed, cycle-safe graph the vanilla client builds from a <see cref="CommandTreeData"/>, joined with an <see cref="ArgumentTypeRegistry"/> so argument nodes carry resolved parser names. It supports the completion that the vanilla client does itself, detection of what only the server can complete, and signed-argument span extraction for secure chat.</summary>
 public sealed class ServerCommandTree
 {
     private readonly CommandNodeView[] _nodes;
@@ -70,36 +70,30 @@ public sealed class ServerCommandTree
         return new ServerCommandTree(nodes[wire.RootIndex], nodes, CommandSyntax.From(registry, nodes));
     }
 
-    /// <summary>Computes local completions at the cursor: literal children whose text extends the token under the cursor, and the fixed suggestions that an argument with a <c>minecraft:literal</c> provider (26.4+) carries in the tree. Other argument tokens contribute nothing here; nodes needing server data are handled by <see cref="NeedsServerCompletion"/> and the client's TabComplete round trip.</summary>
+    /// <summary>Computes what the client suggests at the cursor by itself: literal children, and the arguments whose values it knows from their type, from the provider that the tree names, or from the session. <see cref="NeedsServerCompletion"/> tells whether the server has to add to it.</summary>
     /// <remarks>A RESTRICTED node (<c>FLAG_RESTRICTED = 32</c>, 1.21.6 onward) remains eligible for completion. The flag marks commands that require elevation; it does not state that the current player lacks permission. Permission confirmation occurs when the command is sent, not while completing it.</remarks>
-    public CompletionResult CompleteLocally(string input, int cursor)
-    {
-        (CommandNodeView parent, int tokenStart) = FindCompletionPoint(input, cursor);
-        string prefix = input[tokenStart..cursor];
+    public CompletionResult CompleteLocally(string input, int cursor) => CompletionMerge.Merge(input, Complete(input, cursor).Local);
 
-        var builder = ImmutableArray.CreateBuilder<CompletionSuggestion>();
+    /// <summary>Whether completion at the cursor requires the server round trip: an argument there has an <c>ask_server</c> or unknown suggestion provider, or the client lacks the data for its type, such as the objectives or a registry that the server did not send.</summary>
+    /// <remarks>Restricted argument nodes count too, for the same reason <see cref="CompleteLocally"/> offers restricted literals: the flag marks a command as needing elevation, not as forbidden to this session, and vanilla's suggestion source holds the permission that satisfies it. Skipping them stopped the round trip from ever being made under an elevated command, which is indistinguishable from a server that answered nothing.</remarks>
+    public bool NeedsServerCompletion(string input, int cursor) => Complete(input, cursor).NeedsServer;
+
+    /// <summary>Collects the local suggestions at the cursor, each with its own range, and whether the server has to add to them.</summary>
+    internal (CompletionResult Local, bool NeedsServer) Complete(string input, int cursor)
+    {
+        (CommandNodeView parent, int start) = FindCompletionPoint(input, cursor);
+        var buffer = new SuggestionBuffer(input[..cursor], start, Profile.Rules);
+        var arguments = new ArgumentSuggestions(CurrentSyntax, Profile.Rules, Profile.Session);
         foreach (CommandNodeView child in parent.Children)
         {
-            if (child.Kind == CommandNodeKind.Literal && child.Name is { } name && name.StartsWith(prefix, StringComparison.Ordinal))
-                builder.Add(new CompletionSuggestion(name, tokenStart, cursor, null));
-
-            if (child.Argument?.SuggestionLiterals is not { } literals)
-                continue;
-
-            foreach (string literal in literals)
-                if (MatchesAnyWord(literal, prefix) && !string.Equals(literal, prefix, StringComparison.Ordinal))
-                    builder.Add(new CompletionSuggestion(literal, tokenStart, cursor, null));
+            if (child.Kind == CommandNodeKind.Literal && child.Name is { } name && name.StartsWith(buffer.Remaining, StringComparison.OrdinalIgnoreCase))
+                buffer.Add(name);
+            else if (child.Argument is { } argument)
+                arguments.Add(buffer, argument);
         }
 
-        return builder.Count == 0
-            ? CompletionResult.Empty
-            : new CompletionResult(tokenStart, cursor, builder.ToImmutable());
+        return (new CompletionResult(start, cursor, [.. buffer.Suggestions]), buffer.NeedsServer);
     }
-
-    /// <summary>Whether completion at the cursor requires the server round trip: the token under the cursor falls on an argument node whose suggestions are server-provided (an <c>ask_server</c> custom suggestion provider, or an argument type whose values only the server knows).</summary>
-    /// <remarks>Restricted argument nodes count too, for the same reason <see cref="CompleteLocally"/> offers restricted literals: the flag marks a command as needing elevation, not as forbidden to this session, and vanilla's suggestion source holds the permission that satisfies it. Skipping them stopped the round trip from ever being made under an elevated command, which is indistinguishable from a server that answered nothing.</remarks>
-    public bool NeedsServerCompletion(string input, int cursor) =>
-        FindCompletionPoint(input, cursor).Parent.Children.Any(static child => child.Kind == CommandNodeKind.Argument && ArgumentNeedsServer(child));
 
     /// <summary>Extracts the argument spans of <paramref name="command"/> that must be signed: the values of argument nodes whose parser is a signed argument (<c>minecraft:message</c>). The command is the text without a leading slash. Returns spans in left-to-right order, and none when the command does not parse.</summary>
     /// <remarks>From 1.19.1 vanilla signs nothing behind a redirect to the root, so <c>execute ... run say hi</c> has no signed argument.</remarks>
@@ -122,25 +116,6 @@ public sealed class ServerCommandTree
 
     private static bool IsSignedArgument(string parserName) =>
         string.Equals(parserName, "minecraft:message", StringComparison.Ordinal);
-
-    private static bool ArgumentNeedsServer(CommandNodeView argument)
-    {
-        // The tree already holds every suggestion of a minecraft:literal provider, and a provider replaces the suggestions of the argument type.
-        if (argument.Argument?.SuggestionLiterals is not null)
-            return false;
-
-        // A custom suggestion provider is by definition server-driven unless it is a known local one. Vanilla's local providers are ask_server (round trip), summonable entities, and available sounds/biomes; only the ask_server provider needs the live exchange, and unknown providers default to ask_server. All of these need the server, so any custom suggestion provider marks the node as server-completed.
-        if (argument.Argument?.SuggestionProvider is not null)
-            return true;
-
-        // Argument types whose value space only the live server knows (selectors, world coordinates, block/item registry entries). Locally resolvable types (bool, plain strings, numbers) do not.
-        return argument.ParserName switch
-        {
-            "minecraft:entity" or "minecraft:game_profile" or "minecraft:score_holder"
-                or "minecraft:objective" or "minecraft:team" or "minecraft:message" => true,
-            _ => false,
-        };
-    }
 
     /// <summary>Finds the node whose children complete the token under the cursor, and where that token starts, the way Brigadier's <c>CommandContextBuilder.findSuggestionContext</c> does.</summary>
     private (CommandNodeView Parent, int TokenStart) FindCompletionPoint(string input, int cursor)
@@ -168,20 +143,5 @@ public sealed class ServerCommandTree
         }
 
         return (parent, Math.Min(context.Start, cursor));
-    }
-
-    // SuggestionContext.matchesSubStr: the prefix matches at the start of the text or after a separator, in any case.
-    private static bool MatchesAnyWord(string text, string prefix)
-    {
-        for (int index = 0; index >= 0;)
-        {
-            if (text.AsSpan(index).StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            int separator = text.AsSpan(index).IndexOfAny('.', '_', '/');
-            index = separator < 0 ? -1 : index + separator + 1;
-        }
-
-        return false;
     }
 }

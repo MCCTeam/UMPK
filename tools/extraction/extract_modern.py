@@ -125,6 +125,7 @@ STATIC_REGISTRIES = [
     "minecraft:fluid",
     "minecraft:potion",
     "minecraft:enchantment",
+    "minecraft:game_rule",
 ]
 
 

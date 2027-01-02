@@ -195,6 +195,12 @@ public sealed class VersionOptionalSendTests
         new("UpdateSignAsync",
             c => c.CanUpdateSign,
             h => h.Interaction.UpdateSignAsync(new BlockPos(1, 2, 3), ["a", "b", "c", "d"])),
+        new("SetGameRulesAsync",
+            c => c.CanSetGameRules,
+            h => h.Session.SetGameRulesAsync([new(Identifier.Minecraft("keep_inventory"), "true")])),
+        new("RequestGameRulesAsync",
+            c => c.CanSetGameRules,
+            h => h.Session.RequestGameRulesAsync()),
         new("SpectatorTeleportAsync",
             c => c.CanSpectatorTeleport,
             h => h.Interaction.SpectatorTeleportAsync(Guid.NewGuid())),
@@ -239,6 +245,7 @@ public sealed class VersionOptionalSendTests
 
             Inventory = new InventoryActions(Sink, Services);
             Interaction = new InteractionActions(Sink, Services, new SequenceTracker());
+            Session = new SessionActions(Sink, Services);
             Dialog = new DialogActions(Sink, Services, TestChatActions.Build(Sink, Services));
             Channels = new PluginChannelManager(Sink, Wire, protocol, NullLogger.Instance);
 
@@ -258,6 +265,8 @@ public sealed class VersionOptionalSendTests
         public InventoryActions Inventory { get; }
 
         public InteractionActions Interaction { get; }
+
+        public SessionActions Session { get; }
 
         public DialogActions Dialog { get; }
 

@@ -55,6 +55,7 @@ internal static class WorldBindings
         WorldStateCodecs.DeclareForgetLevelChunk(bindings);
         WorldStateCodecs.DeclareGameEvent(bindings);
         WorldStateCodecs.DeclareGameRuleValues(bindings);
+        WorldStateCodecs.DeclareSetGameRule(bindings);
         WorldStateCodecs.DeclareGameTestHighlightPos(bindings);
         WorldStateCodecs.DeclareLightUpdate(bindings);
         WorldStateCodecs.DeclareLockDifficulty(bindings);

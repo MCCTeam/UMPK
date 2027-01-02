@@ -1137,4 +1137,12 @@ public static partial class JavaGameData
         779 => global::Umpk.Data.Java.V779.Descriptor.ItemStackSizes,
         _ => default,
     };
+
+    private static ReadOnlySpan<byte> GameRuleDefs(int protocol) => protocol switch
+    {
+        777 => global::Umpk.Data.Java.V777.Descriptor.GameRuleDefs,
+        778 => global::Umpk.Data.Java.V778.Descriptor.GameRuleDefs,
+        779 => global::Umpk.Data.Java.V779.Descriptor.GameRuleDefs,
+        _ => default,
+    };
 }

@@ -212,8 +212,8 @@ internal static class IntentionalMarkers
         new(ProtocolPhase.Play, PacketFlow.Serverbound, "set_command_minecart", MarkerReason.KnownGap, Between(393, 776),
             "The operator-only command-block minecart edit. Its stationary twin minecraft:set_command_block IS bound, so this is a remaining hole in a family that is otherwise wired rather than a misbinding."),
 
-        new(ProtocolPhase.Play, PacketFlow.Serverbound, "set_game_rule", MarkerReason.KnownGap, From(775),
-            "The 26.1 client request to change a game rule, unbound with its clientbound partner minecraft:game_rule_values. Neither half exists, so the feature is absent rather than one-directional."),
+        new(ProtocolPhase.Play, PacketFlow.Serverbound, "set_game_rule", MarkerReason.KnownGap, Between(775, 776),
+            "The 26.1 client request to change a game rule. Unbound on 26.1 and 26.2 with its clientbound partner minecraft:game_rule_values. Neither half exists, so the feature is absent there rather than one-directional."),
 
         new(ProtocolPhase.Play, PacketFlow.Serverbound, "set_jigsaw_block", MarkerReason.KnownGap, Between(477, 776),
             "The creative-only jigsaw block edit, unbound below 26.3 together with minecraft:jigsaw_generate."),

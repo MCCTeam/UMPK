@@ -8980,3 +8980,17 @@ static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.TestInstance
 ~override Umpk.Protocol.Java.Packets.StatisticValue.ToString() -> string
 ~override Umpk.Protocol.Java.Packets.WorldClockUpdate.Equals(object obj) -> bool
 ~override Umpk.Protocol.Java.Packets.WorldClockUpdate.ToString() -> string
+Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket
+Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket!
+Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.Deconstruct(out System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<Umpk.Identifier, string!>>! Values) -> void
+Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.Equals(Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.ServerboundSetGameRulePacket(System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<Umpk.Identifier, string!>>! Values) -> void
+Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.Values.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<Umpk.Identifier, string!>>!
+Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.Values.init -> void
+override Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.ToString() -> string!
+static Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket? left, Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket? left, Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket? right) -> bool
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.SetGameRule -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket!>!

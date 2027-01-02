@@ -313,7 +313,15 @@ internal sealed partial class Emitter
         // minecraft:attribute, the third such registry, and the only one carrying VALUES rather than pure identity. See InternAttributeDefs for the value join and why it is keyed by raw name.
         string attributesMember = InternAttributeDefs(version);
         sb.AppendLine($"    public static ReadOnlySpan<byte> AttributeDefs => SharedTables.{attributesMember};");
+        if (version.Registries.ContainsKey(GameRuleRegistry))
+        {
+            string gameRulesMember = InternRegistryDefs(version, GameRuleRegistry, "gamerules");
+            sb.AppendLine($"    public static ReadOnlySpan<byte> GameRuleDefs => SharedTables.{gameRulesMember};");
+        }
     }
+
+    /// <summary>The registry whose ids name the rules in the 26.4.1 game rule request. Only the protocols whose dataset carries it have a table.</summary>
+    private const string GameRuleRegistry = "minecraft:game_rule";
 
     /// <summary>Packs one registry as an identity table: <c>[VarInt count][per entry: VarInt id, string name]</c>, the same layout <see cref="InternEntities"/> uses. The dataset carries only <c>{name, id}</c> for these registries, so identity is all there is to pack; the client builds definitions at their declared defaults, which both <c>EnchantmentDefinition</c> and <c>MobEffectDefinition</c> supply.</summary>
     /// <remarks>
@@ -911,6 +919,7 @@ internal sealed partial class Emitter
         "enchantments" => "Enchantments",
         "mobeffects" => "MobEffects",
         "attributes" => "Attributes",
+        "gamerules" => "GameRules",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown shared-table kind."),
     };
 

@@ -37,6 +37,8 @@ public sealed class SessionActions
     /// <para><c>client_command</c> with the perform-respawn action is the protocol's route out of the death screen. The server returns without doing anything when the player is alive and did not just win the game, and sends nothing back to say so, so a caller that treats the completed send as a respawn is reporting a state change the server explicitly declined to make. The acknowledgement is the clientbound respawn packet itself, the signal a client waits for before it leaves the death screen.</para>
     ///
     /// <para>Health is read BEFORE the send: once the server respawns the player, the health is 20 again, so the only moment "you were not dead" can be established is before the request goes out. It refines the failure into <see cref="RespawnOutcome.NotDead"/> but never refuses the send, because the won-the-game respawn out of the End is also made by a living player and gating on health there would turn a false success into a false failure.</para>
+    ///
+    /// <para>When the server turned the death screen off (<see cref="Umpk.Client.State.SelfState.ImmediateRespawn"/>), the client sends this request itself as soon as the player dies, and a host does not need to call this method.</para>
     /// </summary>
     /// <exception cref="InvalidOperationException"><see cref="ClientSessionServices.Events"/> is null on this session. A poll-only send cannot tell an observed refusal from silence, so this refuses rather than degrading to a guess.</exception>
     public async Task<RespawnOutcome> RespawnAsync(CancellationToken ct = default)
@@ -68,6 +70,31 @@ public sealed class SessionActions
     /// <summary>Asks the server to send the player's statistics (<c>client_command</c> with the request-stats action). The reply is <c>award_stats</c>, which is decoded from 26.3 and reaches packet observers as <see cref="ClientboundAwardStatsPacket"/>. Older versions leave the reply undecoded.</summary>
     public Task RequestStatisticsAsync(CancellationToken ct = default) =>
         SendClientCommandAsync(ClientCommandAction.RequestStats, ct);
+
+    /// <summary>Asks the server for the values of its game rules. The reply is <c>game_rule_values</c>, which reaches packet observers as <see cref="ClientboundGameRuleValuesPacket"/>. A vanilla server answers only a player with operator rights.</summary>
+    /// <exception cref="ActionNotSupportedException">The negotiated version is older than 26.3; ask <see cref="ClientActionCapabilities.CanSetGameRules"/> first.</exception>
+    public Task RequestGameRulesAsync(CancellationToken ct = default)
+    {
+        RequireGameRules(nameof(RequestGameRulesAsync));
+        return SendClientCommandAsync(ClientCommandAction.RequestGameRuleValues, ct);
+    }
+
+    /// <summary>Asks the server to change game rules. A vanilla server drops the request of a player without operator rights and any value that the rule cannot hold, and tells every operator about each rule that it changed.</summary>
+    /// <param name="values">Each game rule id with its new value in text form, for example <c>minecraft:keep_inventory</c> and <c>true</c>. 26.4.1 accepts at most 256 registered rules of 64 characters each.</param>
+    /// <param name="ct">Cancels the send.</param>
+    /// <exception cref="ActionNotSupportedException">The negotiated version is older than 26.3; ask <see cref="ClientActionCapabilities.CanSetGameRules"/> first.</exception>
+    public Task SetGameRulesAsync(IReadOnlyList<KeyValuePair<Identifier, string>> values, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        RequireGameRules(nameof(SetGameRulesAsync));
+        return _sink.SendAsync(new ServerboundSetGameRulePacket([.. values]), ct).AsTask();
+    }
+
+    private void RequireGameRules(string action)
+    {
+        if (!_services.Capabilities.CanSetGameRules)
+            throw new ActionNotSupportedException(action, WorldPackets.Serverbound.SetGameRule.Id, _services.Version.Version.Protocol);
+    }
 
     private Task SendClientCommandAsync(ClientCommandAction action, CancellationToken ct) =>
         _sink.SendAsync(new ServerboundClientCommandPacket(action), ct).AsTask();

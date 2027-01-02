@@ -29,7 +29,7 @@ Server-directed transfers are surfaced by every client but are followed only whe
 
 `UmpkClient.Events` is the typed bus. `Subscribe<TEvent>` takes a synchronous or a `ValueTask` handler and returns an `IDisposable`. `Stream<TEvent>` gives you an `IAsyncEnumerable`. There are over seventy event types in `Umpk.Client.Events`, from `JoinedGame` and `ChatMessageReceived` down to `ParticleSpawned` and `LevelEventOccurred`, all of them implementing `IClientEvent`.
 
-`UmpkClient.Actions` is the write side, grouped: `Chat` (send chat, send a command, complete), `Movement` (move, look, sneak, sprint, navigate), `Interaction` (dig, place, use, attack, sign and command block edits), `Inventory` (click, quick move, close, creative set slot, trades), `Session` (respawn, client settings, flying) and `Dialog`.
+`UmpkClient.Actions` is the write side, grouped: `Chat` (send chat, send a command, complete), `Movement` (move, look, sneak, sprint, navigate), `Interaction` (dig, place, use, attack, sign and command block edits), `Inventory` (click, quick move, close, creative set slot, trades), `Session` (respawn, client settings, statistics, game rules, flying) and `Dialog`.
 
 `UmpkClient.Navigation` is a `Navigator` with `MoveToAsync` and `NavigateAsync(IGoal)`. `UmpkClient.Commands` is a `CommandService<ClientCommandSource>` for host-side commands. `UmpkClient.Cookies` is the 1.20.5+ cookie store.
 

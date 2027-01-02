@@ -478,6 +478,13 @@ internal sealed partial class Emitter
             sb.AppendLine(CultureInfo.InvariantCulture, $"        {version.Protocol} => global::Umpk.Data.Java.V{version.Protocol}.Descriptor.ItemStackSizes,");
         sb.AppendLine("        _ => default,");
         sb.AppendLine("    };");
+        sb.AppendLine();
+        sb.AppendLine("    private static ReadOnlySpan<byte> GameRuleDefs(int protocol) => protocol switch");
+        sb.AppendLine("    {");
+        foreach (VersionData version in versions.Where(static version => version.Registries.ContainsKey(GameRuleRegistry)))
+            sb.AppendLine(CultureInfo.InvariantCulture, $"        {version.Protocol} => global::Umpk.Data.Java.V{version.Protocol}.Descriptor.GameRuleDefs,");
+        sb.AppendLine("        _ => default,");
+        sb.AppendLine("    };");
         sb.AppendLine("}");
 
         Add("JavaGameData.Dispatch.g.cs", sb.ToString());

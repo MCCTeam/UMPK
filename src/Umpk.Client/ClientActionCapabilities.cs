@@ -44,6 +44,7 @@ public sealed class ClientActionCapabilities
         CanUpdateSign = wire.CanSendPlay(UiPackets.Serverbound.SignUpdate);
         CanSpectatorTeleport = wire.CanSendPlay(EntityPackets.Serverbound.TeleportToEntity);
         CanUpdateCommandBlock = wire.CanSendPlay(WorldPackets.Serverbound.SetCommandBlock);
+        CanSetGameRules = wire.CanSendPlay(WorldPackets.Serverbound.SetGameRule);
 
         // Place/use route across the 1.9 boundary: the modern packet where it exists, the 1.8 block_place otherwise. The capability is the OR, because the action itself picks.
         bool legacyBlockPlace = wire.CanSendPlay(ItemPackets.Serverbound.LegacyBlockPlace);
@@ -95,6 +96,9 @@ public sealed class ClientActionCapabilities
 
     /// <summary>Whether <see cref="Actions.InteractionActions.UpdateSignAsync"/> can send. False on 47, where the lines are JSON components.</summary>
     public bool CanUpdateSign { get; }
+
+    /// <summary>Whether <see cref="Actions.SessionActions.SetGameRulesAsync"/> and <see cref="Actions.SessionActions.RequestGameRulesAsync"/> can send (26.3+).</summary>
+    public bool CanSetGameRules { get; }
 
     /// <summary>Whether <see cref="Actions.InteractionActions.SpectatorTeleportAsync"/> can send.</summary>
     public bool CanSpectatorTeleport { get; }

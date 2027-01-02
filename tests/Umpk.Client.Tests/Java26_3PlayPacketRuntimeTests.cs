@@ -157,6 +157,8 @@ public sealed class Java26_3PlayPacketRuntimeTests
     }
 
     [Theory]
+    [InlineData(775)]
+    [InlineData(776)]
     [InlineData(777)]
     [InlineData(778)]
     [InlineData(779)]

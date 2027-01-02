@@ -110,6 +110,14 @@ public static partial class JavaGameData
         if (sounds.Count > 0)
             builder.Add(sounds);
 
+        // The 26.4.1 game rule request names each rule by its id in this registry.
+        var gameRules = new RegistryBuilder<object>(Identifier.Minecraft("game_rule"));
+        object gameRule = new();
+        ReadIdentityTable(GameRuleDefs(protocol), (id, key) => gameRules.Add(id, key, gameRule));
+        Registry<object> rules = gameRules.Build();
+        if (rules.Count > 0)
+            builder.Add(rules);
+
         // Pre-1.14 versions resolve add_entity (SpawnObject) against a SECOND, disjoint id space. The registry is only added when the era actually has one, so its presence IS the split-id-space signal that RegistryAccess.HasSplitEntityIdSpaces reports and the entity applier routes on.
         Registry<EntityTypeDefinition> objectTypes = BuildLegacyObjectTypes(protocol);
         if (objectTypes.Count > 0)

@@ -31,6 +31,6 @@ public enum ClientCommandAction
     /// <summary>Ask the server to send the player's statistics (<c>award_stats</c>).</summary>
     RequestStats = 1,
 
-    /// <summary>Ask the server for the current game-rule values. Added in 26.2; sending it to an older server is an out-of-range ordinal and is rejected there.</summary>
+    /// <summary>Ask the server for the current game-rule values. Added in 26.1; sending it to an older server is an out-of-range ordinal and is rejected there.</summary>
     RequestGameRuleValues = 2,
 }

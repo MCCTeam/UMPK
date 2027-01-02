@@ -369,4 +369,5 @@ internal static class Descriptor
     public static ReadOnlySpan<byte> EnchantmentDefs => SharedTables.EnchantmentsV47;
     public static ReadOnlySpan<byte> MobEffectDefs => SharedTables.MobEffectsV774;
     public static ReadOnlySpan<byte> AttributeDefs => SharedTables.AttributesV776;
+    public static ReadOnlySpan<byte> GameRuleDefs => SharedTables.GameRulesV777;
 }

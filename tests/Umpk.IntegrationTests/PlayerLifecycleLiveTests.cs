@@ -226,7 +226,7 @@ public sealed class PlayerLifecycleLiveTests(ITestOutputHelper output)
             Client.Events.Subscribe<TitleChanged>(e => _events.Enqueue(e));
             Client.Events.Subscribe<SubtitleChanged>(e => _events.Enqueue(e));
             Client.Events.Subscribe<ActionBarChanged>(e => _events.Enqueue(e));
-            await Until(c => c.State.Self.HasSpawned && c.State.HasWorld && c.State.IsLocalChunkLoaded, "join");
+            await Until(c => c.State.Self.IsLoaded, "join");
         }
 
         public async Task PrepareWorldAsync()

@@ -429,7 +429,7 @@ public sealed partial class PacketSurfaceLiveTests(ITestOutputHelper output)
             foreach (string command in new[] { "difficulty peaceful", "scoreboard objectives add deaths minecraft.custom:minecraft.deaths", "forceload add -16 -16 15 15" })
                 await Server.SendConsoleAsync(command, Token);
             await Client.ConnectAsync(new ServerEndpoint("127.0.0.1", ServerPort), Token);
-            await UntilAsync(() => Client.State.Self.HasSpawned, "the client spawned");
+            await UntilAsync(() => Client.State.Self.IsLoaded, "the client loaded");
             await Server.SendConsoleAsync("fill -6 149 -6 6 149 6 minecraft:stone", Token);
             await Server.SendConsoleAsync("fill -3 150 4 3 153 4 minecraft:stone", Token);
             await GoHomeAsync();

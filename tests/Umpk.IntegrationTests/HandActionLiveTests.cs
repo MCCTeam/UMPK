@@ -47,7 +47,7 @@ public sealed partial class HandActionLiveTests(ITestOutputHelper output)
             .UseStaticRegistries(JavaGameData.Registries(protocol))
             .Build();
         await client.ConnectAsync(new ServerEndpoint("127.0.0.1", (ushort)ServerPort), ct);
-        await WaitAsync(() => client.State.Self.HasSpawned && client.State.IsLocalChunkLoaded, "the spawn");
+        await WaitAsync(() => client.State.Self.IsLoaded, "the spawn");
         InteractionActions hands = client.Actions.Interaction;
 
         await server.SendConsoleAsync($"give {Username} minecraft:stone 5", ct);

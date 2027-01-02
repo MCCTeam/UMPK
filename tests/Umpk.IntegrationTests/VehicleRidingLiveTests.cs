@@ -134,7 +134,7 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
                 await SendAsync("forceload add -16 -16 15 15");
             await Client.ConnectAsync(new ServerEndpoint("127.0.0.1", ServerPort), Token);
             Client.Events.Subscribe<PositionCorrected>(_corrections.Enqueue);
-            await UntilAsync(() => Self.HasSpawned, "the client spawned");
+            await UntilAsync(() => Self.IsLoaded, "the client loaded");
 
             // The teleport loads the chunks, and the platform catches the player. A creative player survives the fall that the server already counted.
             await SendAsync($"gamemode {(Modern ? "creative" : "1")} {Name}");

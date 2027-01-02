@@ -157,7 +157,7 @@ public sealed class InventoryClickLiveTests(ITestOutputHelper output)
             {
                 session._tap = client.ObservePackets(session.Observe);
                 await client.ConnectAsync(new ServerEndpoint("127.0.0.1", (ushort)port), ct);
-                await session.WaitAsync(() => client.State.Self.HasSpawned && client.State.Self.Position != default && client.State.IsLocalChunkLoaded, "the spawn");
+                await session.WaitAsync(() => client.State.Self.IsLoaded, "the spawn");
                 Vec3d position = await client.InvokeAsync(static c => c.State.Self.Position, ct);
                 session._block = new BlockPos((int)Math.Floor(position.X) + 1, (int)Math.Floor(position.Y), (int)Math.Floor(position.Z));
                 await server.SendConsoleAsync($"setblock {session._block.X} {session._block.Y + 1} {session._block.Z} minecraft:air", ct);

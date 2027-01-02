@@ -107,7 +107,7 @@ public sealed class PaintingVariantLiveTests
     {
         Assert.Equal(ClientStatus.Playing, client.Status);
         Assert.True(
-            await WaitUntilAsync(() => client.State.Self.HasSpawned, TimeSpan.FromSeconds(30), ct),
+            await WaitUntilAsync(() => client.State.Self.IsLoaded, TimeSpan.FromSeconds(30), ct),
             $"{versionName}: never reached spawn.");
     }
 

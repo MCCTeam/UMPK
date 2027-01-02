@@ -51,7 +51,7 @@ public sealed class FilledMapLiveTests
 
         Assert.Equal(ClientStatus.Playing, client.Status);
         Assert.True(
-            await WaitUntilAsync(() => client.State.Self.HasSpawned, TimeSpan.FromSeconds(30), ct.Token),
+            await WaitUntilAsync(() => client.State.Self.IsLoaded, TimeSpan.FromSeconds(30), ct.Token),
             $"{versionName}: never reached spawn.");
 
         await server.SendConsoleAsync($"gamemode creative {Username}", ct.Token);

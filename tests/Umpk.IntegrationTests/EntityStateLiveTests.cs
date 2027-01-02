@@ -245,7 +245,7 @@ public sealed partial class EntityStateLiveTests(ITestOutputHelper output)
             if (Protocol >= 477)
                 await SendAsync("forceload add -16 -16 15 15");
             await Client.ConnectAsync(new ServerEndpoint("127.0.0.1", ServerPort), Token);
-            await UntilAsync(() => Client.State.Self.HasSpawned, "the client spawned");
+            await UntilAsync(() => Client.State.Self.IsLoaded, "the client loaded");
 
             // The teleport loads the chunks, and the platform catches the player. A creative player survives the fall that the server already counted.
             await SendAsync($"gamemode creative {Name}");

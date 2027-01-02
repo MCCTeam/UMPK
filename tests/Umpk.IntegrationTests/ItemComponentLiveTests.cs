@@ -125,7 +125,7 @@ public sealed class ItemComponentLiveTests(ITestOutputHelper output)
             {
                 session._tap = client.ObservePackets(session.Observe);
                 await client.ConnectAsync(new ServerEndpoint("127.0.0.1", (ushort)port), ct);
-                await session.WaitAsync(() => client.State.Self.HasSpawned && client.State.Self.Position != default && client.State.IsLocalChunkLoaded, "the spawn");
+                await session.WaitAsync(() => client.State.Self.IsLoaded, "the spawn");
                 return session;
             }
             catch

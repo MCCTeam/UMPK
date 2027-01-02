@@ -590,3 +590,113 @@ fill -3 99 -3 3 99 3 minecraft:stone
 attribute minecraft:step_height 0
 start 0.5 100 0.5 0 0
 ticks 110 WN
+scenario walk_diagonally
+fill -3 99 -3 3 99 22 minecraft:stone
+start -2.5 100 0.5 0 0
+ticks 15 WA
+ticks 15 WAN
+ticks 15 WAPJ
+ticks 5 SD
+scenario use_an_item_while_walking
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 100 0.5 0 0
+ticks 10 W
+use minecraft:bow
+ticks 15 W
+ticks 10 WN
+ticks 10 WD
+ticks 10 WAN
+use -
+ticks 10 W
+scenario use_an_item_while_sprinting
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 100 0.5 0 0
+ticks 10 WP
+use minecraft:cooked_beef
+ticks 15 WP
+ticks 25 WPJ
+use -
+ticks 10 WP
+scenario use_a_spear
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 100 0.5 0 0
+use minecraft:iron_spear
+ticks 20 WP
+ticks 10 WN
+scenario use_an_item_in_water
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 104 22 minecraft:water
+start 0.5 101 0.5 0 0
+use minecraft:potion
+ticks 15 WP
+ticks 15 W
+ticks 10 WJ
+scenario walk_at_an_angle
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 100 0.5 23.7 0
+ticks 15 W
+ticks 30 WPJ
+ticks 10 WN
+scenario walk_at_a_negative_angle
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 100 0.5 -41.3 0
+ticks 15 WD
+ticks 30 WPJ
+scenario walk_after_many_turns
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 100 0.5 1473.9 0
+ticks 30 WP
+scenario swim_up_at_an_angle
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 108 22 minecraft:water
+start 0.5 101 0.5 -11.9 -27.3
+ticks 40 WP
+scenario swim_down_at_an_angle
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 108 22 minecraft:water
+start 0.5 107 0.5 14.2 19.7
+ticks 40 WP
+scenario sneak_jump_at_an_edge_under_a_ceiling
+fill -3 99 -3 3 99 2 minecraft:stone
+fill -3 102 -3 3 102 10 minecraft:stone
+start 0.5 100 2.4 0 0
+ticks 60 NWJ
+scenario sneak_jump_at_an_edge
+fill -3 99 -3 3 99 2 minecraft:stone
+start 0.5 100 3.1 0 0
+ticks 2 N
+ticks 30 NWJ
+scenario sneak_off_a_slab_at_an_edge
+fill -3 99 -3 3 99 2 minecraft:stone
+fill -3 100 -3 3 100 1 minecraft:smooth_stone_slab
+start 0.5 100.5 1.6 0 0
+ticks 50 NW
+scenario sneak_at_a_corner
+fill -3 99 -3 0 99 2 minecraft:stone
+start 0.5 100 2.5 -33 0
+ticks 50 NW
+scenario jump_into_a_low_tunnel
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 102 4 3 102 22 minecraft:stone
+start 0.5 100 3.69 0 0
+ticks 2
+ticks 20 WJ
+scenario sprint_jump_into_a_low_tunnel
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 102 4 3 102 22 minecraft:stone
+start 0.5 100 0.5 0 0
+ticks 30 WPJ
+scenario jump_against_a_slab_under_a_ceiling
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 4 3 100 22 minecraft:smooth_stone_slab
+fill -3 102 4 3 102 22 minecraft:stone
+start 0.5 100 3.69 0 0
+ticks 2
+ticks 20 WJ
+scenario walk_up_mixed_heights
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 3 3 100 3 minecraft:snow[layers=3]
+fill -3 100 4 3 100 4 minecraft:smooth_stone_slab
+fill 0 100 5 3 100 22 minecraft:snow[layers=5]
+start -0.1 100 0.5 -17 0
+ticks 50 W

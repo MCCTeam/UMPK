@@ -28,7 +28,7 @@ public sealed class PhysicsCollisionQuery
     internal bool TryCollideWithoutStep(Vec3d sourcePosition, in Aabb box, Vec3d requested, bool onGround, float maxUpStep, bool descending, double fallDistance, bool powderSnowWalkable, out Vec3d resolved)
     {
         var body = new BodyCollisionContext(descending, fallDistance, powderSnowWalkable, sourcePosition);
-        resolved = CollisionResolver.Collide(_world, box, requested, onGround, in body, 0, _scratch, _stepScratch);
+        resolved = CollisionResolver.Collide(_world, box, requested, onGround, in body, 0, StepRule.LowestHeight, _scratch, _stepScratch);
         // Native Entity.collide uses exact axis comparisons for step activation. The bounded external mover cannot reuse the engine's differing step-candidate rules as native proof.
         bool stepRequired = maxUpStep > 0 && (onGround || requested.Y != resolved.Y && requested.Y < 0)
             && (requested.X != resolved.X || requested.Z != resolved.Z);

@@ -889,10 +889,15 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
     private void MapInput(in MovementInput input)
     {
-        (float rawXxa, float rawZza) = input.GetMoveVector();
+        // Two keys stay at full size here. GetInputVector cuts a length above 1, so a slowed body loses less on a diagonal.
+        float rawXxa = ((input.Left ? 1F : 0F) - (input.Right ? 1F : 0F)) * PhysicsConstants.InputFriction;
+        float rawZza = ((input.Forward ? 1F : 0F) - (input.Back ? 1F : 0F)) * PhysicsConstants.InputFriction;
 
-        rawXxa *= PhysicsConstants.InputFriction;
-        rawZza *= PhysicsConstants.InputFriction;
+        if (_conditions.ItemUseSpeedFactor is { } itemFactor)
+        {
+            rawXxa *= itemFactor;
+            rawZza *= itemFactor;
+        }
 
         if (SlowsInput(input.Sneak))
         {
@@ -931,22 +936,27 @@ public sealed class PlayerPhysics : IPistonPushTarget
         bool forward = keys.Forward && !keys.Back;
         bool slowed = SlowsInput(keys.Sneak);
         bool underWater = rules.SprintReadsPreviousEyes ? _eyesWereInWater : _eyeInWater;
-        bool fullInput = forward && (!slowed || _conditions.SneakingSpeedFactor >= FullSprintInput);
+        bool usesItem = _conditions.ItemUseSpeedFactor is not null;
+        bool itemPreventsStart = usesItem && !(rules.ItemDecidesSprintStart && _conditions.ItemUseAllowsSprint);
+        float input = (slowed ? _conditions.SneakingSpeedFactor : 1F) * (_conditions.ItemUseSpeedFactor ?? 1F);
+        bool fullInput = forward && input >= FullSprintInput;
         bool inShallowWater = rule != SprintRule.OnFoot && _inWater && !underWater
             && (rule != SprintRule.ForwardKeyOrFlight || !_conditions.CreativeFlying);
 
         if (!_sprinting)
         {
             bool enoughInput = rule >= SprintRule.ForwardKey || rule >= SprintRule.FullInputToStart && underWater ? forward : fullInput;
-            bool hampered = rule >= SprintRule.NotWhileSlowed && !underWater && (slowed || _conditions.ElytraFlying);
-            if (!enoughInput || hampered || inShallowWater || _conditions.HasBlindness)
+            bool exempt = rules.SprintExemptionReadsCurrentEyes ? _eyeInWater : underWater;
+            bool hampered = slowed && rule >= SprintRule.NotWhileSlowed && !exempt;
+            bool glides = _conditions.ElytraFlying && rules.GlidePreventsSprintStart && (rule < SprintRule.ForwardKey || !exempt);
+            if (!enoughInput || hampered || glides || inShallowWater || itemPreventsStart || _conditions.HasBlindness)
                 return false;
         }
 
         if (rule >= SprintRule.NotWhileSlowed && _conditions.HasBlindness)
             return false;
 
-        if (rule == SprintRule.NotWhileSlowed && (slowed || _conditions.ElytraFlying))
+        if (rule == SprintRule.NotWhileSlowed && (slowed || _conditions.ElytraFlying || usesItem && !underWater))
             return false;
 
         bool keepsInput = rule >= SprintRule.FullInputToStart ? forward : fullInput;
@@ -964,9 +974,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
     private bool GrazesWall(Vec3d resolved)
     {
-        float yaw = _yaw * (MathF.PI / 180.0F);
-        double sin = MathF.Sin(yaw);
-        double cos = MathF.Cos(yaw);
+        (double sin, double cos) = SinCos(_yaw);
         double wantedX = _xxa * cos - _zza * sin;
         double wantedZ = _zza * cos + _xxa * sin;
         double wantedSqr = wantedX * wantedX + wantedZ * wantedZ;
@@ -1057,11 +1065,8 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
         if (_sprinting)
         {
-            float yawRad = _yaw * (MathF.PI / 180.0f);
-            _velocity = _velocity.Add(
-                -MathF.Sin(yawRad) * PhysicsConstants.SprintJumpHorizontalBoost,
-                0,
-                MathF.Cos(yawRad) * PhysicsConstants.SprintJumpHorizontalBoost);
+            (float sin, float cos) = SinCos(_yaw);
+            _velocity = _velocity.Add(-sin * PhysicsConstants.SprintJumpHorizontalBoost, 0, cos * PhysicsConstants.SprintJumpHorizontalBoost);
         }
     }
 
@@ -1338,7 +1343,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         if (!_swimming)
             return;
 
-        double lookY = LookAngleY();
+        double lookY = LookAngle().Y;
         double multiplier = lookY < PhysicsConstants.SwimSteerSteepThreshold
             ? PhysicsConstants.SwimSteerMultiplierSteep
             : PhysicsConstants.SwimSteerMultiplier;
@@ -1350,13 +1355,6 @@ public sealed class PlayerPhysics : IPistonPushTarget
         if (lookY <= 0.0 || _jumping || fluidAboveHead)
             _velocity = _velocity.Add(0, (lookY - _velocity.Y) * multiplier, 0);
 
-    }
-
-    private double LookAngleY()
-    {
-        // Vanilla getLookAngle().y == -sin(pitch).
-        float pitchRad = _pitch * (MathF.PI / 180.0f);
-        return -MathF.Sin(pitchRad);
     }
 
     // Lava travel
@@ -1371,7 +1369,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         MoveRelative(PhysicsConstants.LavaSpeed, input);
         Move(_velocity);
 
-        if (_lavaHeight <= GetFluidJumpThreshold())
+        if (_profile.Movement.ShallowLavaSinksLikeWater && _lavaHeight <= GetFluidJumpThreshold())
         {
             _velocity = _velocity.Multiply(PhysicsConstants.LavaShallowDamping, PhysicsConstants.LavaShallowVerticalDamping, PhysicsConstants.LavaShallowDamping);
             _velocity = GetFluidFallingAdjustedMovement(baseGravity, isFalling, _velocity);
@@ -1397,7 +1395,8 @@ public sealed class PlayerPhysics : IPistonPushTarget
         float leanAngle = _pitch * (MathF.PI / 180.0f);
         double lookHorLength = Math.Sqrt(look.X * look.X + look.Z * look.Z);
         double gravity = GetEffectiveGravity();
-        double liftForce = Math.Cos(leanAngle);
+        (float leanSin, float leanCos) = SinCos(_pitch);
+        double liftForce = _profile.Movement.GlideLiftReadsSineTable ? leanCos : Math.Cos(leanAngle);
         liftForce *= liftForce;
 
         movement = movement.Add(0, gravity * (-1.0 + liftForce * 0.75), 0);
@@ -1410,7 +1409,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
         if (leanAngle < 0.0f && lookHorLength > 0.0)
         {
-            double convert = moveHorLength * -MathF.Sin(leanAngle) * 0.04;
+            double convert = moveHorLength * -leanSin * 0.04;
             movement = movement.Add(-look.X * convert / lookHorLength, convert * 3.2, -look.Z * convert / lookHorLength);
         }
 
@@ -1428,33 +1427,40 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
     private Vec3d LookAngle()
     {
-        // Look direction from yaw and pitch in degrees.
-        float yawRad = _yaw * (MathF.PI / 180.0f);
-        float pitchRad = _pitch * (MathF.PI / 180.0f);
-        float cosPitch = MathF.Cos(pitchRad);
-        double x = -MathF.Sin(yawRad) * cosPitch;
-        double y = -MathF.Sin(pitchRad);
-        double z = MathF.Cos(yawRad) * cosPitch;
-        return new Vec3d(x, y, z);
+        SineIndex index = _profile.Movement.SineIndex;
+        float yaw = -_yaw * DegreesToRadians;
+        float pitch = _pitch * DegreesToRadians;
+        if (_profile.Movement.LookTurnsHalfway)
+        {
+            (float turnedSin, float turnedCos) = VanillaSineTable.SinCos(yaw - MathF.PI, index);
+            (float height, float width) = VanillaSineTable.SinCos(-pitch, index);
+            return new Vec3d(turnedSin * -width, height, turnedCos * -width);
+        }
+
+        (float yawSin, float yawCos) = VanillaSineTable.SinCos(yaw, index);
+        (float pitchSin, float pitchCos) = VanillaSineTable.SinCos(pitch, index);
+        return new Vec3d(yawSin * pitchCos, -pitchSin, yawCos * pitchCos);
     }
+
+    private const float DegreesToRadians = (float)(Math.PI / 180.0);
+
+    private (float Sin, float Cos) SinCos(float degrees) => VanillaSineTable.SinCos(degrees * DegreesToRadians, _profile.Movement.SineIndex);
 
     // Shared movement helpers
 
     private void MoveRelative(float speed, Vec3d input)
     {
-        Vec3d rotated = GetInputVector(input, speed, _yaw);
-        _velocity = _velocity.Add(rotated);
+        _velocity = _velocity.Add(GetInputVector(input, speed));
     }
 
-    private static Vec3d GetInputVector(Vec3d input, float speed, float yaw)
+    private Vec3d GetInputVector(Vec3d input, float speed)
     {
         double lenSqr = input.LengthSqr();
         if (lenSqr < 1.0E-7)
             return Vec3d.Zero;
 
         Vec3d scaled = (lenSqr > 1.0 ? input.Normalize() : input).Scale(speed);
-        float sinYaw = MathF.Sin(yaw * (MathF.PI / 180.0f));
-        float cosYaw = MathF.Cos(yaw * (MathF.PI / 180.0f));
+        (float sinYaw, float cosYaw) = SinCos(_yaw);
 
         return new Vec3d(
             scaled.X * cosYaw - scaled.Z * sinYaw,
@@ -1476,12 +1482,12 @@ public sealed class PlayerPhysics : IPistonPushTarget
             _velocity = Vec3d.Zero;
         }
 
-        if (!byPiston && _sneaking && _onGround)
+        if (!byPiston && _sneaking)
             movement = MaybeBackOffFromEdge(movement);
 
         Aabb box = BoundingBox;
         Vec3d resolved = CollisionResolver.Collide(
-            _world, box, movement, _onGround, Body, _conditions.StepHeight ?? PhysicsConstants.StepHeight, _colliders, _stepColliders);
+            _world, box, movement, _onGround, Body, _conditions.StepHeight ?? PhysicsConstants.StepHeight, _profile.Movement.Step, _colliders, _stepColliders);
 
         Vec3d from = _position;
         double resolvedLenSqr = resolved.LengthSqr();
@@ -1763,11 +1769,12 @@ public sealed class PlayerPhysics : IPistonPushTarget
     // Edge back-off uses a thin slice of height maxUpStep just below the feet. A full block-height probe would never clear the floor block.
     private Vec3d MaybeBackOffFromEdge(Vec3d movement)
     {
-        if (movement.Y > 0)
+        MovementRules rules = _profile.Movement;
+        double maxDownStep = rules.EdgeGuardLooksOneBlockDown ? 1.0 : _conditions.StepHeight ?? PhysicsConstants.StepHeight;
+        if (rules.EdgeGuardIgnoresAscent && movement.Y > 0 || !EdgeGuardHolds(maxDownStep))
             return movement;
 
         double step = PhysicsConstants.EdgeBackoffStep;
-        double maxDownStep = _conditions.StepHeight ?? PhysicsConstants.StepHeight;
         double dx = movement.X;
         double dz = movement.Z;
         double stepX = Math.Sign(dx) * step;
@@ -1814,18 +1821,29 @@ public sealed class PlayerPhysics : IPistonPushTarget
         return new Vec3d(dx, movement.Y, dz);
     }
 
-    // Tests a thin collision-free slice below the feet, offset by (dx,dz).
+    private bool EdgeGuardHolds(double maxDownStep)
+    {
+        if (!_profile.Movement.EdgeGuardHoldsInAir)
+            return _onGround;
+
+        return !_conditions.CreativeFlying && (_onGround || _fallDistance < maxDownStep && !CanFallAtLeast(0.0, 0.0, maxDownStep - _fallDistance));
+    }
+
+    /// <summary>Whether the body, offset by (dx,dz), has nothing under it for the given height.</summary>
     private bool CanFallAtLeast(double dx, double dz, double minHeight)
     {
-        const double e = PhysicsConstants.CollisionEpsilon;
+        MovementRules rules = _profile.Movement;
         Aabb box = BoundingBox;
-        var slice = new Aabb(
-            box.MinX + e + dx,
-            box.MinY - minHeight - e,
-            box.MinZ + e + dz,
-            box.MaxX - e + dx,
-            box.MinY,
-            box.MaxZ - e + dz);
+        double inset = rules.EdgeGuardInset;
+        Aabb slice = rules.EdgeGuardTestsWholeBody
+            ? box.Move(dx, -minHeight, dz)
+            : new Aabb(
+                box.MinX + inset + dx,
+                box.MinY - minHeight - rules.EdgeGuardExtraDepth,
+                box.MinZ + inset + dz,
+                box.MaxX - inset + dx,
+                box.MinY,
+                box.MaxZ - inset + dz);
         return CollisionResolver.NoCollision(_world, slice, _position.Y, Body, _scratch);
     }
 
@@ -1847,7 +1865,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
     /// <summary>Lets the block underfoot and every block the body touches act on it.</summary>
     /// <remarks>
-    /// <para>Through 1.21.1 this runs inside each move and reads the cells of the final box. Later it runs once after the tick's travel and follows the move one axis at a time, so a fast fall still meets a block it passes completely.</para>
+    /// <para>Through 1.21.1 this runs inside each move and reads the cells of the final box. Later it runs once after the tick's travel and follows the move, so a fast fall still meets a block it passes completely: along the diagonal through 1.21.4, then one axis at a time.</para>
     /// <para>The scan allocates nothing. At most three legs exist, and a cell acts once even when several legs cross it.</para>
     /// </remarks>
     private void ApplyEffectsFromBlocks()
@@ -1866,6 +1884,12 @@ public sealed class PlayerPhysics : IPistonPushTarget
         if (rules.BlockEffectsDuringMove || _lastMove == Vec3d.Zero)
         {
             TouchCells(end, end, _position, _position, [], ascending: true);
+            return;
+        }
+
+        if (rules.BlockContactSweepsDiagonally)
+        {
+            SweepCells(box, end);
             return;
         }
 
@@ -1895,6 +1919,109 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
     /// <summary>The length from which a move counts as crossing a whole block.</summary>
     private const double FullBlockMove = 0.9999900000002526;
+
+    /// <summary>The length from which a diagonal sweep replaces the cells where the move ends.</summary>
+    private const double SweepMinimum = 0.99999F;
+
+    /// <summary>The number of cells after which the sweep gives up.</summary>
+    private const int MaxSweptCells = 17;
+
+    /// <summary>How far the sweep reaches past both ends of the move.</summary>
+    private const double SweepMargin = 1.0E-7;
+
+    /// <summary>Touches the cells of a straight move and then those of its final box.</summary>
+    /// <remarks>The lower corner of the box walks from cell to cell. Each cell it enters contributes the cells that the box covers from there, so the cells of the starting box count only when the corner enters one of them.</remarks>
+    private void SweepCells(in Aabb box, in CellRange end)
+    {
+        Span<CellRange> touched = stackalloc CellRange[MaxSweptCells];
+        int count = 0;
+        Vec3d from = _position.Subtract(_lastMove);
+        if (_lastMove.LengthSqr() >= SweepMinimum * SweepMinimum)
+        {
+            double inset = _profile.Movement.BlockContactInset;
+            var size = new Vec3d(box.MaxX - inset - (box.MinX + inset), box.MaxY - inset - (box.MinY + inset), box.MaxZ - inset - (box.MinZ + inset));
+            var corner = new Vec3d(box.MinX + inset, box.MinY + inset, box.MinZ + inset);
+            Vec3d margin = _lastMove.Normalize().Scale(SweepMargin);
+            Vec3d start = corner.Subtract(_lastMove).Subtract(margin);
+            Vec3d path = corner.Add(margin).Subtract(start);
+            int x = (int)Math.Floor(start.X);
+            int y = (int)Math.Floor(start.Y);
+            int z = (int)Math.Floor(start.Z);
+            (double stepX, double nextX) = CellSteps(start.X, path.X);
+            (double stepY, double nextY) = CellSteps(start.Y, path.Y);
+            (double stepZ, double nextZ) = CellSteps(start.Z, path.Z);
+            for (int cell = 0; cell < MaxSweptCells && (nextX <= 1.0 || nextY <= 1.0 || nextZ <= 1.0); cell++)
+            {
+                if (nextX < nextY && nextX < nextZ)
+                {
+                    x += Math.Sign(path.X);
+                    nextX += stepX;
+                }
+                else if (nextX >= nextY && nextY < nextZ)
+                {
+                    y += Math.Sign(path.Y);
+                    nextY += stepY;
+                }
+                else
+                {
+                    z += Math.Sign(path.Z);
+                    nextZ += stepZ;
+                }
+
+                if (EntersCell(start, path, x, y, z) is not { } hit)
+                    continue;
+
+                var cells = new CellRange(
+                    x,
+                    y,
+                    z,
+                    (int)Math.Floor(Math.Clamp(hit.X, x + inset, x + 1.0 - inset) + size.X),
+                    (int)Math.Floor(Math.Clamp(hit.Y, y + inset, y + 1.0 - inset) + size.Y),
+                    (int)Math.Floor(Math.Clamp(hit.Z, z + inset, z + 1.0 - inset) + size.Z));
+                TouchCells(cells, cells, from, _position, touched[..count], ascending: true);
+                touched[count++] = cells;
+            }
+        }
+
+        TouchCells(end, end, from, _position, touched[..count], ascending: true);
+    }
+
+    /// <summary>The part of the path between two cell borders on an axis, and the part up to the first one.</summary>
+    private static (double Step, double First) CellSteps(double start, double path)
+    {
+        if (path == 0.0)
+            return (double.MaxValue, double.MaxValue);
+
+        double step = Math.Abs(1.0 / path);
+        double fraction = start - Math.Floor(start);
+        return (step, step * (path > 0.0 ? 1.0 - fraction : fraction));
+    }
+
+    /// <summary>Where a path enters a cell, or null when it misses the cell or starts inside it.</summary>
+    private static Vec3d? EntersCell(Vec3d start, Vec3d path, int x, int y, int z)
+    {
+        double first = 1.0;
+        ReadOnlySpan<int> cell = [x, y, z];
+        for (int axis = 0; axis < 3; axis++)
+        {
+            double along = path.Get(axis);
+            if (Math.Abs(along) <= SweepMargin)
+                continue;
+
+            int second = (axis + 1) % 3;
+            int third = (axis + 2) % 3;
+            double part = (cell[axis] + (along > 0.0 ? 0.0 : 1.0) - start.Get(axis)) / along;
+            if (part > 0.0 && part < first
+                && Touches(start.Get(second) + part * path.Get(second), cell[second])
+                && Touches(start.Get(third) + part * path.Get(third), cell[third]))
+                first = part;
+
+        }
+
+        return first < 1.0 ? start.Add(path.Scale(first)) : null;
+
+        static bool Touches(double value, int cell) => value > cell - SweepMargin && value < cell + 1.0 + SweepMargin;
+    }
 
     private void TouchCells(in CellRange cells, in CellRange target, Vec3d from, Vec3d to, ReadOnlySpan<CellRange> visited, bool ascending)
     {

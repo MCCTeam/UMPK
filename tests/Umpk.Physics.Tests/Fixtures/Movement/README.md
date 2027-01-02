@@ -16,7 +16,8 @@ Fields are separated by tabs.
 |---|---|
 | `block` | state, friction, speed factor, jump factor, flags, collision boxes |
 | `scenario` | name |
-| `fill`, `start`, `fly`, `attribute`, `effect` | the setup of the scenario, as in `movement.txt` |
+| `fill`, `start`, `fly`, `velocity`, `attribute`, `effect` | the setup of the scenario, as in `movement.txt` |
+| `use` | item, its speed multiplier, whether it allows a sprint; `-` ends the use |
 | `tick` | keys, position, velocity, fall distance, on ground, swimming, fall distance at landing |
 
 Keys are `W` `S` `A` `D`, `J` for jump, `P` for sprint, `N` for sneak and `-` for none.

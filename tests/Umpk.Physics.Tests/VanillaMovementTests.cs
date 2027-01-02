@@ -12,9 +12,6 @@ public sealed class VanillaMovementTests
 {
     private const double Tolerance = 1.0E-6;
 
-    /// <summary>The engine takes exact sines, and vanilla reads a table of 65536 angles, so a swimmer that looks up or down drifts by up to this much.</summary>
-    private const double PitchedTolerance = 1.0E-3;
-
     private static readonly Dictionary<int, string> Recordings = new() { [776] = "26.2", [777] = "26.3", [778] = "26.4", [779] = "26.4" };
 
     private static readonly Dictionary<string, string[]> Files = Recordings.Values.Distinct().ToDictionary(version => version, Read);
@@ -42,7 +39,6 @@ public sealed class VanillaMovementTests
         PhysicsConditions conditions = PhysicsConditions.Default with { Scale = 1F };
         int first = Array.IndexOf(lines, "scenario\t" + scenario) + 1;
         int tick = 0;
-        double tolerance = Tolerance;
         foreach (string line in lines.Skip(first).TakeWhile(line => !line.StartsWith("scenario\t", StringComparison.Ordinal)))
         {
             string[] parts = line.Split('\t');
@@ -62,8 +58,11 @@ public sealed class VanillaMovementTests
                     break;
                 case "start":
                     engine.SetConditions(conditions);
-                    tolerance = Number(5) == 0.0 ? Tolerance : PitchedTolerance;
                     engine.Reset(new Vec3d(Number(1), Number(2), Number(3)), (float)Number(4), (float)Number(5));
+                    break;
+                case "use":
+                    conditions = conditions with { ItemUseSpeedFactor = parts[1] == "-" ? null : (float)Number(2), ItemUseAllowsSprint = bool.Parse(parts[3]) };
+                    engine.SetConditions(conditions);
                     break;
                 case "velocity":
                     engine.SetVelocity(new Vec3d(Number(1), Number(2), Number(3)));
@@ -77,8 +76,8 @@ public sealed class VanillaMovementTests
                     string expected = Describe(new Vec3d(Number(2), Number(3), Number(4)), new Vec3d(Number(5), Number(6), Number(7)), Number(8), Int(9) == 1, Int(10) == 1, Number(11));
                     Assert.True(
                         Near(state.Position, 2) && Near(state.Velocity, 5)
-                            && Math.Abs(state.FallDistance - Number(8)) <= tolerance && state.OnGround == (Int(9) == 1) && state.IsSwimming == (Int(10) == 1)
-                            && (wasOnGround || Math.Abs((step.Events.Landed ? step.Events.LandingFallDistance : 0.0) - Number(11)) <= tolerance),
+                            && Math.Abs(state.FallDistance - Number(8)) <= Tolerance && state.OnGround == (Int(9) == 1) && state.IsSwimming == (Int(10) == 1)
+                            && (wasOnGround || Math.Abs((step.Events.Landed ? step.Events.LandingFallDistance : 0.0) - Number(11)) <= Tolerance),
                         $"tick {tick} ({parts[1]})\n vanilla {expected}\n engine  {actual}");
                     break;
                 default:
@@ -89,7 +88,7 @@ public sealed class VanillaMovementTests
             int Int(int index) => int.Parse(parts[index], CultureInfo.InvariantCulture);
             double Number(int index) => double.Parse(parts[index], CultureInfo.InvariantCulture);
             bool Near(Vec3d value, int index) =>
-                Math.Abs(value.X - Number(index)) <= tolerance && Math.Abs(value.Y - Number(index + 1)) <= tolerance && Math.Abs(value.Z - Number(index + 2)) <= tolerance;
+                Math.Abs(value.X - Number(index)) <= Tolerance && Math.Abs(value.Y - Number(index + 1)) <= Tolerance && Math.Abs(value.Z - Number(index + 2)) <= Tolerance;
         }
 
         Assert.True(tick > 0, "the scenario has no ticks");

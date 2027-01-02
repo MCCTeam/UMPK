@@ -94,6 +94,8 @@ Following from that: `FluidMovementEra.Legacy` is never selected in production. 
 
 `PhysicsConditions` is pushed on change, not per tick. Refresh it when abilities, effects, game mode or equipment change. Rebuilding it every tick works but is wasted effort.
 
+`PhysicsConditions.ItemUseSpeedFactor` scales the movement keys while the player eats, draws a bow or raises a shield, and null means that no item is in use. Vanilla's factor is 0.2. From 1.21.11 (protocol 774) the `use_effects` component of the item sets the factor, and `ItemUseAllowsSprint` carries its `can_sprint`. The engine ignores `ItemUseAllowsSprint` on older protocols.
+
 The engine needs two settling ticks after `Reset` before `OnGround` and the fluid flags mean anything. Every test in the repository does this. Reading `State.OnGround` immediately after `Reset` tells you nothing.
 
 `Step` takes its argument by `in` and returns a `StepResult` you should destructure or read immediately. `PhysicsState` and `StepEvents` are readonly structs with `init` properties, so building one by hand is possible but rarely what you want; let the engine produce them.

@@ -411,3 +411,7 @@ Umpk.Physics.PhysicsConditions.StepHeight.get -> float?
 Umpk.Physics.PhysicsConditions.StepHeight.init -> void
 Umpk.Physics.PhysicsConditions.HasBlindness.get -> bool
 Umpk.Physics.PhysicsConditions.HasBlindness.init -> void
+Umpk.Physics.PhysicsConditions.ItemUseAllowsSprint.get -> bool
+Umpk.Physics.PhysicsConditions.ItemUseAllowsSprint.init -> void
+Umpk.Physics.PhysicsConditions.ItemUseSpeedFactor.get -> float?
+Umpk.Physics.PhysicsConditions.ItemUseSpeedFactor.init -> void

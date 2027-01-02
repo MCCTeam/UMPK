@@ -119,6 +119,12 @@ public readonly record struct PhysicsConditions
     /// <summary>Whether the weaving effect is present. It makes cobwebs slow the body less.</summary>
     public bool HasWeaving { get; init; }
 
+    /// <summary>The factor that an item in use scales the movement keys by: 0.2 for every item without a <c>minecraft:use_effects</c> component that says otherwise. Null when the player uses no item.</summary>
+    public float? ItemUseSpeedFactor { get; init; }
+
+    /// <summary>Whether the item in use lets the player start to sprint. Only protocols from 774 (1.21.11) read it.</summary>
+    public bool ItemUseAllowsSprint { get; init; }
+
     /// <summary>The default conditions: survival, speed 0.1, fly speed 0.05, crouch factor 0.3, no effects. Every one of those is vanilla's own value for a player with nothing equipped and nothing applied, which is what lets a host push this struct unchanged and stay byte-identical.</summary>
     public static PhysicsConditions Default => new()
     {

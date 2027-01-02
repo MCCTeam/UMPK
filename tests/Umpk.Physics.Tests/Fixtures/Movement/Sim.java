@@ -5,6 +5,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -19,6 +20,8 @@ import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -31,6 +34,7 @@ public final class Sim {
     static final class Bot extends Player {
         boolean w, s, a, d, jump, sneak, sprint, crouching;
         double landed;
+        float useFactor = 1.0F;
         Bot(Level level) { super(level, new GameProfile(UUID.randomUUID(), "sim")); }
         @Override public GameType gameMode() { return GameType.SURVIVAL; }
         // On the server this makes the instance simulate itself, as the client's own player does.
@@ -58,14 +62,20 @@ public final class Sim {
             if (getAbilities().flying && jump != sneak) addDeltaMovement(new Vec3(0, (jump ? 1 : -1) * getAbilities().getFlyingSpeed() * 3.0F, 0));
             super.aiStep();
         }
+        // LocalPlayer.modifyInput, with the speed multiplier of the item that the script puts into use.
         @Override protected void applyInput() {
-            float x = (a ? 1 : 0) - (d ? 1 : 0), z = (w ? 1 : 0) - (s ? 1 : 0);
-            float length = Mth.sqrt(x * x + z * z);
-            if (length > 1.0F) { x /= length; z /= length; }
-            float scale = 0.98F;
-            x *= scale; z *= scale;
-            if (crouching || isVisuallyCrawling()) { float slow = (float)getAttributeValue(Attributes.SNEAKING_SPEED); x *= slow; z *= slow; }
-            xxa = x; zza = z; jumping = jump;
+            Vec2 input = new Vec2((a ? 1 : 0) - (d ? 1 : 0), (w ? 1 : 0) - (s ? 1 : 0)).normalized();
+            if (input.lengthSquared() != 0.0F) {
+                input = input.scale(0.98F).scale(useFactor);
+                if (crouching || isVisuallyCrawling()) input = input.scale((float)getAttributeValue(Attributes.SNEAKING_SPEED));
+                float length = input.length();
+                if (length > 0.0F) {
+                    Vec2 direction = input.scale(1.0F / length);
+                    float x = Math.abs(direction.x), z = Math.abs(direction.y), ratio = z > x ? x / z : z / x;
+                    input = direction.scale(Math.min(length * Mth.sqrt(1.0F + Mth.square(ratio)), 1.0F));
+                }
+            }
+            xxa = input.x; zza = input.y; jumping = jump;
         }
     }
 
@@ -150,6 +160,11 @@ public final class Sim {
                     out.add(String.join("\t", p));
                 }
                 case "fly" -> { bot.getAbilities().mayfly = true; bot.getAbilities().flying = true; out.add("fly"); }
+                case "use" -> {
+                    UseEffects effects = p[1].equals("-") ? new UseEffects(true, false, 1.0F) : new ItemStack(BuiltInRegistries.ITEM.get(Identifier.parse(p[1])).orElseThrow()).getOrDefault(DataComponents.USE_EFFECTS, UseEffects.DEFAULT);
+                    bot.useFactor = effects.speedMultiplier();
+                    out.add("use\t" + p[1] + "\t" + effects.speedMultiplier() + "\t" + effects.canSprint());
+                }
                 case "velocity" -> { bot.setDeltaMovement(new Vec3(Double.parseDouble(p[1]), Double.parseDouble(p[2]), Double.parseDouble(p[3]))); out.add(String.join("\t", p)); }
                 case "attribute" -> {
                     bot.getAttribute(BuiltInRegistries.ATTRIBUTE.get(Identifier.parse(p[1])).orElseThrow()).setBaseValue(Double.parseDouble(p[2]));

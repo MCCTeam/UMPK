@@ -16,6 +16,7 @@ internal static class CollisionResolver
         bool onGround,
         in BodyCollisionContext body,
         float maxUpStep,
+        StepRule stepRule,
         ColliderBuffer colliders,
         ColliderBuffer stepColliders)
     {
@@ -33,6 +34,9 @@ internal static class CollisionResolver
 
         if (maxUpStep > 0.0f && (hitGroundDuringMove || onGround) && (blockedX || blockedZ))
         {
+            if (stepRule != StepRule.LowestHeight)
+                return StepByLift(world, entityBox, movement, resolved, in body, maxUpStep, stepRule, stepColliders);
+
             Aabb stepBase = hitGroundDuringMove ? entityBox.Move(0, resolved.Y, 0) : entityBox;
             Aabb expanded = stepBase.ExpandTowards(movement.X, maxUpStep, movement.Z)
                 .ExpandTowards(0, hitGroundDuringMove ? 0 : -PhysicsConstants.BlockedAxisEpsilon, 0);
@@ -56,6 +60,29 @@ internal static class CollisionResolver
         }
 
         return resolved;
+    }
+
+    /// <summary>Goes up as far as a step allows, along, and down again. The way up stops under a ceiling above the body, or if that gets farther, under a ceiling above the whole way.</summary>
+    private static Vec3d StepByLift(
+        IPhysicsWorldView world, in Aabb entityBox, Vec3d movement, Vec3d resolved, in BodyCollisionContext body, float maxUpStep, StepRule rule, ColliderBuffer colliders)
+    {
+        var along = new Vec3d(movement.X, 0.0, movement.Z);
+        var up = new Vec3d(0.0, maxUpStep, 0.0);
+        CollectColliders(world, entityBox.ExpandTowards(movement.X, maxUpStep, movement.Z), entityBox.MinY, in body, colliders);
+
+        Vec3d step = CollideWithShapes(along.Add(up), entityBox, colliders);
+        Vec3d lift = CollideWithShapes(up, entityBox.ExpandTowards(along), colliders);
+        Vec3d under = CollideWithShapes(along, entityBox.Move(lift), colliders).Add(lift);
+        if (under.HorizontalDistanceSqr() > step.HorizontalDistanceSqr())
+            step = under;
+
+        if (step.HorizontalDistanceSqr() <= resolved.HorizontalDistanceSqr())
+            return resolved;
+
+        var down = new Vec3d(0.0, (rule == StepRule.LiftThenMove ? movement.Y : 0.0) - step.Y, 0.0);
+        Aabb raised = entityBox.Move(step);
+        CollectColliders(world, raised.ExpandTowards(down), entityBox.MinY, in body, colliders);
+        return step.Add(CollideWithShapes(down, raised, colliders));
     }
 
     private const int StepHeightCap = 64;
@@ -237,11 +264,15 @@ internal static class CollisionResolver
         int count = 0;
         for (int i = 0; i < colliders.Count; i++)
         {
-            float h = (float)(colliders[i].MaxY - stepBase.MinY);
-            if (h > currentY && h <= maxUpStep && !ContainsHeight(into, count, h))
-                if (count < into.Length)
-                    into[count++] = h;
+            AddHeight(colliders[i].MinY, in stepBase, into);
+            AddHeight(colliders[i].MaxY, in stepBase, into);
+        }
 
+        void AddHeight(double edge, in Aabb stepBase, Span<float> into)
+        {
+            float h = (float)(edge - stepBase.MinY);
+            if (h >= 0F && h != currentY && h <= maxUpStep && count < into.Length && !ContainsHeight(into, count, h))
+                into[count++] = h;
         }
 
         // No fallback is allowed when nothing qualifies: an empty candidate set performs no step-up. Manufacturing maxUpStep here can lift a player into a full block at flush contact.

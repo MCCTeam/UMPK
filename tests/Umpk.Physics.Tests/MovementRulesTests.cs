@@ -26,6 +26,7 @@ public sealed class MovementRulesTests
     private const string Mushroom = "minecraft:shelf_mushroom[age=1]";
     private const string Berries = "minecraft:sweet_berry_bush[age=1]";
     private const string PowderSnow = "minecraft:powder_snow";
+    private const string Web = "minecraft:cobweb";
 
     private static readonly RecordedWorld.Table Blocks = RecordedWorld.ReadTable(
     [
@@ -33,7 +34,7 @@ public sealed class MovementRulesTests
         Solid(SoulSand, "0 0 0 1 0.875 1", speed: "0.4"), Solid(Honey, "0.0625 0 0.0625 0.9375 0.9375 0.9375", speed: "0.4"),
         Solid(Snow, "0 0 0 1 0.875 1"), Solid(TwoSlabs, "0 0 0 1 0.5 1;0 0.5 0 1 1 1"),
         Solid(Bed, "0 0 0 1 0.5625 1"), Solid(StrawBed, "0 0 0 1 0.5625 1"), Solid(Mushroom, "0 0 0 1 0.5 1"),
-        Open(Water, "fluid"), Open(FallingWater, "fluid"), Open(Lava, "fluid"), Open(Berries, ""), Open(PowderSnow, ""),
+        Open(Water, "fluid"), Open(FallingWater, "fluid"), Open(Lava, "fluid"), Open(Berries, ""), Open(PowderSnow, ""), Open(Web, ""),
     ]);
 
     [Theory]
@@ -184,6 +185,24 @@ public sealed class MovementRulesTests
         Assert.Equal(0.1 * (float)factor * 0.91F, state.Velocity.X, 7);
     }
 
+    /// <summary>The block that drives the speed lies 0.5000001 below the feet, and from 1.20 0.500001 below them.</summary>
+    [Theory]
+    [InlineData(573, 1.0)]
+    [InlineData(762, 1.0)]
+    [InlineData(763, 0.4)]
+    [InlineData(779, 0.4)]
+    public void TheGroundProbe_ReachesItsReleasesDepth(int protocol, double factor)
+    {
+        RecordedWorld world = RecordedWorld.Create(Blocks);
+        world.Fill(new BlockPos(-3, 63, -3), new BlockPos(3, 63, 3), SoulSand);
+        PlayerPhysics engine = At(world, protocol, 64.5000005);
+        engine.SetVelocity(new Vec3d(0.1, 0.0, 0.0));
+
+        PhysicsState state = engine.Step(MovementInput.None).State;
+
+        Assert.Equal(0.1 * (float)factor * 0.91F, state.Velocity.X, 7);
+    }
+
     /// <summary>A sprinting body starts to swim with its eye under water, and keeps swimming with its eye above it.</summary>
     [Theory]
     [InlineData(393)]
@@ -251,6 +270,42 @@ public sealed class MovementRulesTests
 
         Assert.Equal(0.1 * horizontal, after.Position.X - before.Position.X, 7);
         Assert.Equal(-0.1 * vertical, after.Position.Y - before.Position.Y, 7);
+    }
+
+    /// <summary>A web stops the body when the release's contact test reaches its cell on a diagonal move. Through 1.21.1 only the cells at the end count. 1.21.2 through 1.21.4 follow the diagonal, and later releases go down first and then along.</summary>
+    [Theory]
+    [InlineData(767, 2.0, 2.0, 1, 70, false)]
+    [InlineData(768, 2.0, 2.0, 1, 70, true)]
+    [InlineData(769, 2.0, 2.0, 1, 70, true)]
+    [InlineData(770, 2.0, 2.0, 1, 70, false)]
+    [InlineData(773, 2.0, 2.0, 1, 70, false)]
+    [InlineData(767, 2.0, 2.0, 0, 68, false)]
+    [InlineData(768, 2.0, 2.0, 0, 68, false)]
+    [InlineData(769, 2.0, 2.0, 0, 68, false)]
+    [InlineData(770, 2.0, 2.0, 0, 68, true)]
+    [InlineData(773, 2.0, 2.0, 0, 68, true)]
+    [InlineData(767, 0.5, 0.9, 0, 71, false)]
+    [InlineData(768, 0.5, 0.9, 0, 71, true)]
+    [InlineData(769, 0.5, 0.9, 0, 71, true)]
+    [InlineData(770, 0.5, 0.9, 0, 71, false)]
+    [InlineData(773, 0.5, 0.9, 0, 71, true)]
+    [InlineData(768, 0.1, 0.9, 0, 71, false)]
+    [InlineData(769, 0.1, 0.9, 0, 71, false)]
+    [InlineData(773, 0.1, 0.9, 0, 71, true)]
+    public void ADiagonalMove_TouchesTheCellsOfItsRelease(int protocol, double along, double down, int x, int y, bool touched)
+    {
+        RecordedWorld world = RecordedWorld.Create(Blocks);
+        world.Fill(new BlockPos(x, y, 0), new BlockPos(x, y, 0), Web);
+        PlayerPhysics engine = At(world, protocol, 75.0);
+        engine.Reset(new Vec3d(0.5, 70.0, 0.5), 0F, 0F);
+        engine.SetVelocity(new Vec3d(along, -down, 0.0));
+
+        Vec3d end = engine.Step(MovementInput.None).State.Position;
+        Assert.Equal(0.5 + along, end.X, 9);
+        Assert.Equal(70.0 - down, end.Y, 9);
+
+        engine.SetVelocity(new Vec3d(0.4, 0.0, 0.0));
+        Assert.Equal(touched ? 0.1 : 0.4, engine.Step(MovementInput.None).State.Position.X - end.X, 7);
     }
 
     /// <summary>Sneaking pulls a body down in water by 0.04 a tick from 1.13.</summary>

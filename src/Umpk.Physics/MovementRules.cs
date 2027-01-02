@@ -17,7 +17,10 @@ public sealed record MovementRules
     /// <summary>Whether contact follows moves of every length (from 1.21.9). Before, a move shorter than a block touches only the cells where it ends.</summary>
     internal bool BlockContactFollowsShortMoves { get; private init; }
 
-    /// <summary>Whether a bubble column acts only on a body that ends its step in the column or moved a full block (from 1.21.9).</summary>
+    /// <summary>Whether contact follows a move of a block or more along its diagonal (1.21.2 through 1.21.4). Later it follows one axis after the other.</summary>
+    internal bool BlockContactSweepsDiagonally { get; private init; }
+
+    /// <summary>Whether a bubble column acts only on a body that ends its step in the column or moved a full block (from 1.21.10, which shares its protocol with 1.21.9).</summary>
     internal bool BubbleColumnNeedsPreciseContact { get; private init; }
 
     /// <summary>Whether only air above a bubble column makes a mouth (through 1.21.4). Later any cell without collision and fluid does.</summary>
@@ -50,7 +53,7 @@ public sealed record MovementRules
     /// <summary>Whether a swim starts from the eye state of the previous tick (1.16 through 26.3).</summary>
     internal bool SwimStartsFromPreviousEyes { get; private init; }
 
-    /// <summary>Whether a swim also needs water in the feet cell to start (from 1.17).</summary>
+    /// <summary>Whether a swim also needs water in the feet cell to start (from 1.17.1).</summary>
     internal bool SwimStartNeedsFeetInWater { get; private init; }
 
     /// <summary>How far below the eyes the water surface is tested.</summary>
@@ -77,6 +80,15 @@ public sealed record MovementRules
     /// <summary>Whether the sprint decision reads the eyes of the previous tick (from 1.16).</summary>
     internal bool SprintReadsPreviousEyes { get; private init; }
 
+    /// <summary>Whether a crouching, crawling or gliding body starts a sprint by the eyes of the tick itself, while the test for shallow water still reads the previous tick (from 26.4).</summary>
+    internal bool SprintExemptionReadsCurrentEyes { get; private init; }
+
+    /// <summary>Whether a gliding body cannot start a sprint (from 1.19.4). From 1.21.5 one under water can.</summary>
+    internal bool GlidePreventsSprintStart { get; private init; }
+
+    /// <summary>Whether the item in use decides if a sprint can start (from 1.21.11). Before, every item prevents it.</summary>
+    internal bool ItemDecidesSprintStart { get; private init; }
+
     /// <summary>Whether a wall that the body only grazes leaves the sprint on (from 1.18).</summary>
     internal bool GrazingKeepsSprint { get; private init; }
 
@@ -85,6 +97,39 @@ public sealed record MovementRules
 
     /// <summary>When the world border is part of the collision shapes around a body.</summary>
     internal BorderRule Border { get; private init; }
+
+    /// <summary>Whether the edge guard of a sneaking body looks one block down (through 1.10.2). Later it looks as far as a step goes up.</summary>
+    internal bool EdgeGuardLooksOneBlockDown { get; private init; }
+
+    /// <summary>Whether the edge guard tests the whole body at the lower height (through 1.20.4) and not only the space below the feet.</summary>
+    internal bool EdgeGuardTestsWholeBody { get; private init; }
+
+    /// <summary>How far the space below the feet is smaller than the body on each side.</summary>
+    internal double EdgeGuardInset { get; private init; }
+
+    /// <summary>How much deeper than a step the space below the feet reaches.</summary>
+    internal double EdgeGuardExtraDepth { get; private init; }
+
+    /// <summary>Whether the edge guard also holds a body in the air that is less than a step above the ground (from 1.16.2).</summary>
+    internal bool EdgeGuardHoldsInAir { get; private init; }
+
+    /// <summary>Whether the edge guard lets go of a body that moves up (from 1.19).</summary>
+    internal bool EdgeGuardIgnoresAscent { get; private init; }
+
+    /// <summary>How a body finds the height of a step.</summary>
+    internal StepRule Step { get; private init; }
+
+    /// <summary>Whether knee-deep lava slows the vertical speed less than the horizontal one and adds the sinking of a fluid (from 1.16).</summary>
+    internal bool ShallowLavaSinksLikeWater { get; private init; }
+
+    /// <summary>How an angle selects an entry of the sine table.</summary>
+    internal SineIndex SineIndex { get; private init; }
+
+    /// <summary>Whether the look vector turns the yaw by half a circle and negates the result (through 1.12.2). The table gives a slightly different value there.</summary>
+    internal bool LookTurnsHalfway { get; private init; }
+
+    /// <summary>Whether the lift of a glide takes its cosine from the sine table (through 1.18.1).</summary>
+    internal bool GlideLiftReadsSineTable { get; private init; }
 
     /// <summary>The rules of the reference modern protocol, 770 (1.21.5).</summary>
     internal static MovementRules Modern { get; } = ForProtocol(770);
@@ -100,6 +145,7 @@ public sealed record MovementRules
             _ => 1.0E-5F,
         },
         BlockContactFollowsShortMoves = protocol >= 773,
+        BlockContactSweepsDiagonally = protocol is 768 or 769,
         BubbleColumnNeedsPreciseContact = protocol >= 773,
         BubbleColumnMouthNeedsAir = protocol < 770,
         FallDistance = protocol switch
@@ -116,7 +162,12 @@ public sealed record MovementRules
             _ => BounceRule.Restitution,
         },
         SoulSandSlowsOnContact = protocol < 573,
-        GroundProbeDepth = protocol < 573 ? 1.0 : 0.500001F,
+        GroundProbeDepth = protocol switch
+        {
+            < 573 => 1.0,
+            < 763 => 0.5000001,
+            _ => 0.500001F,
+        },
         TracksSupportingBlock = protocol >= 763,
         FluidRecheck = protocol switch
         {
@@ -125,7 +176,7 @@ public sealed record MovementRules
             _ => FluidRecheck.None,
         },
         SwimStartsFromPreviousEyes = protocol is >= 735 and < 778,
-        SwimStartNeedsFeetInWater = protocol >= 755,
+        SwimStartNeedsFeetInWater = protocol >= 756,
         EyeSampleDrop = protocol < 766 ? 0.11111111F : 0.0,
         EyeSampleDropMovesCell = protocol is >= 735 and < 766,
         CeilingRaisesEyeSurface = protocol >= 777,
@@ -142,13 +193,16 @@ public sealed record MovementRules
         Sprint = protocol switch
         {
             < 393 => SprintRule.OnFoot,
-            < 477 => SprintRule.FullInput,
+            < 485 => SprintRule.FullInput,
             < 769 => SprintRule.FullInputToStart,
             < 770 => SprintRule.NotWhileSlowed,
-            < 774 => SprintRule.ForwardKey,
+            < 773 => SprintRule.ForwardKey,
             _ => SprintRule.ForwardKeyOrFlight,
         },
         SprintReadsPreviousEyes = protocol >= 735,
+        SprintExemptionReadsCurrentEyes = protocol >= 778,
+        GlidePreventsSprintStart = protocol >= 762,
+        ItemDecidesSprintStart = protocol >= 774,
         GrazingKeepsSprint = protocol >= 757,
         PowderSnowClimb = protocol switch
         {
@@ -163,6 +217,22 @@ public sealed record MovementRules
             < 767 => BorderRule.WhenNear,
             _ => BorderRule.WhenNearInclusive,
         },
+        EdgeGuardLooksOneBlockDown = protocol < 315,
+        EdgeGuardTestsWholeBody = protocol < 766,
+        EdgeGuardInset = protocol < 770 ? 0.0 : PhysicsConstants.CollisionEpsilon,
+        EdgeGuardExtraDepth = protocol < 770 ? 1.0E-5F : PhysicsConstants.CollisionEpsilon,
+        EdgeGuardHoldsInAir = protocol >= 751,
+        EdgeGuardIgnoresAscent = protocol >= 759,
+        Step = protocol switch
+        {
+            < 477 => StepRule.Lift,
+            < 767 => StepRule.LiftThenMove,
+            _ => StepRule.LowestHeight,
+        },
+        ShallowLavaSinksLikeWater = protocol >= 735,
+        SineIndex = VanillaSineTable.IndexFor(protocol),
+        LookTurnsHalfway = protocol < 393,
+        GlideLiftReadsSineTable = protocol < 758,
     };
 }
 
@@ -230,20 +300,33 @@ internal enum SprintRule
     /// <summary>Protocols through 340: it needs at least 0.8 of the forward input, so a sneak ends it. Water does not matter.</summary>
     OnFoot,
 
-    /// <summary>Protocols 393 through 404: as <see cref="OnFoot"/>, and water that does not cover the eyes ends it. A swim keeps it on the ground or while sneak is held, and ends it out of the water.</summary>
+    /// <summary>Protocols 393 through 480: as <see cref="OnFoot"/>, and water that does not cover the eyes ends it. A swim keeps it on the ground or while sneak is held, and ends it out of the water.</summary>
     FullInput,
 
-    /// <summary>Protocols 477 through 768: as <see cref="FullInput"/>, but any forward input keeps it, and under water any starts it.</summary>
+    /// <summary>Protocols 485 through 768: as <see cref="FullInput"/>, but any forward input keeps it, and under water any starts it.</summary>
     FullInputToStart,
 
     /// <summary>Protocol 769: as <see cref="FullInputToStart"/>, and a crouch or a crawl ends it.</summary>
     NotWhileSlowed,
 
-    /// <summary>Protocols 770 through 773: the forward key starts and keeps it. A crouch or a crawl prevents the start and does not end it.</summary>
+    /// <summary>Protocols 770 through 772: the forward key starts and keeps it. A crouch or a crawl prevents the start and does not end it.</summary>
     ForwardKey,
 
-    /// <summary>Protocols 774+: as <see cref="ForwardKey"/>, and a flying body also sprints through shallow water.</summary>
+    /// <summary>Protocols 773+: as <see cref="ForwardKey"/>, and a flying body also sprints through shallow water.</summary>
     ForwardKeyOrFlight,
+}
+
+/// <summary>How a body finds the height of a step.</summary>
+internal enum StepRule
+{
+    /// <summary>Protocols through 404: the body goes up as far as a step allows, then along, then down by the same height.</summary>
+    Lift,
+
+    /// <summary>Protocols 477 through 766: as <see cref="Lift"/>, and the way down also includes the vertical movement of the tick.</summary>
+    LiftThenMove,
+
+    /// <summary>Protocols 767+: the lowest edge of a block around the body that lets it go farther.</summary>
+    LowestHeight,
 }
 
 /// <summary>How a body with leather boots climbs powder snow.</summary>

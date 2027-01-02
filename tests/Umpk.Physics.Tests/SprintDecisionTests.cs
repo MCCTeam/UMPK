@@ -9,7 +9,7 @@ public sealed class SprintDecisionTests
 {
     private static readonly MovementInput Run = new() { Forward = true, Sprint = true };
 
-    /// <summary>Water up to the waist ends a run from 1.13, when swimming came. From 1.21.11 a flying body keeps it.</summary>
+    /// <summary>Water up to the waist ends a run from 1.13, when swimming came. From 1.21.9 a flying body keeps it.</summary>
     [Theory]
     [InlineData(47, false, true)]
     [InlineData(340, false, true)]
@@ -20,7 +20,8 @@ public sealed class SprintDecisionTests
     [InlineData(769, false, false)]
     [InlineData(770, false, false)]
     [InlineData(779, false, false)]
-    [InlineData(773, true, false)]
+    [InlineData(772, true, false)]
+    [InlineData(773, true, true)]
     [InlineData(774, true, true)]
     [InlineData(779, true, true)]
     public void ShallowWater(int protocol, bool flying, bool sprints)
@@ -34,11 +35,12 @@ public sealed class SprintDecisionTests
         Assert.True(engine.State.InWater);
     }
 
-    /// <summary>A sneak ends a run through 1.13.2, where it scales the input below 0.8, and in 1.21.4. In no release does it let one start.</summary>
+    /// <summary>A sneak ends a run through 1.14.1, where it scales the input below 0.8, and in 1.21.4. In no release does it let one start.</summary>
     [Theory]
     [InlineData(47, false)]
     [InlineData(404, false)]
-    [InlineData(477, true)]
+    [InlineData(480, false)]
+    [InlineData(485, true)]
     [InlineData(768, true)]
     [InlineData(769, false)]
     [InlineData(770, true)]
@@ -175,6 +177,60 @@ public sealed class SprintDecisionTests
 
         engine.SetConditions(blind);
         Assert.Equal(keepsRunning, Hold(engine, Run, 5));
+    }
+
+    /// <summary>A crouching body that leaves the water still starts a run when its eyes were under water in the previous tick. From 26.4 the eyes of the tick itself count.</summary>
+    [Theory]
+    [InlineData(770, true)]
+    [InlineData(777, true)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
+    public void ACrouchThatLeavesTheWater(int protocol, bool starts)
+    {
+        PlayerPhysics engine = Engine(protocol, Plain().Fill(-6, 64, -6, 6, 65, 40, BlockKind.Water), new Vec3d(.5, 64, .5));
+        engine.SetVelocity(new Vec3d(0, .8, 0));
+        engine.StepKeys(new MovementInput { Forward = true, Sneak = true }, maySprint: true);
+        Assert.True(engine.State.IsUnderWater);
+
+        PhysicsState state = engine.StepKeys(Run with { Sneak = true }, maySprint: true).State;
+
+        Assert.True(state.InWater);
+        Assert.False(state.IsUnderWater);
+        Assert.Equal(starts, state.IsSprinting);
+    }
+
+    /// <summary>From 1.19.4 a run does not start during a glide.</summary>
+    [Theory]
+    [InlineData(107, true)]
+    [InlineData(761, true)]
+    [InlineData(762, false)]
+    [InlineData(768, false)]
+    [InlineData(769, false)]
+    [InlineData(770, false)]
+    [InlineData(779, false)]
+    public void AGlide(int protocol, bool starts)
+    {
+        PlayerPhysics engine = Engine(protocol, Plain(), new Vec3d(.5, 90, .5));
+        engine.SetConditions(PhysicsConditions.Default with { ElytraFlying = true });
+
+        Assert.Equal(starts, Hold(engine, Run, 3));
+    }
+
+    /// <summary>A body whose eyes are in water and whose feet are in a dry cell starts to swim through 1.17. From 1.17.1 the feet need water as well.</summary>
+    [Theory]
+    [InlineData(404, true)]
+    [InlineData(736, true)]
+    [InlineData(755, true)]
+    [InlineData(756, false)]
+    [InlineData(779, false)]
+    public void DryFeet(int protocol, bool swims)
+    {
+        PlayerPhysics engine = Engine(protocol, Plain().Fill(-6, 65, -6, 6, 67, 40, BlockKind.Water), new Vec3d(.5, 64, .5));
+        bool swam = false;
+        for (int i = 0; i < 10; i++)
+            swam |= engine.StepKeys(Run, maySprint: true).State.IsSwimming;
+
+        Assert.Equal(swims, swam);
     }
 
     /// <summary>A forward simulation states the sprint itself, so <see cref="PlayerPhysics.Step"/> takes it as given.</summary>

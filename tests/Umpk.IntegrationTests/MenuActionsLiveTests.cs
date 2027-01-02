@@ -675,6 +675,7 @@ public sealed partial class MenuActionsLiveTests
         yield return Act("loom-button", LoomAsync, fourteen);
         yield return Act("lectern-buttons", LecternAsync, fourteen);
         yield return Act("villager-trade", TradeAsync);
+        yield return Act("villager-price", PriceAsync, From(477, "prices change from 1.14"));
         yield return Act("anvil-rename", AnvilAsync);
         yield return Act("anvil-result", (s, ct) => ResultAsync(s, ct, "anvil", [Worn(s), Worn(s)], "iron_sword"));
         yield return Act("smithing-result", SmithAsync, From(735, "the smithing table got its menu in 1.16"));
@@ -1025,6 +1026,45 @@ public sealed partial class MenuActionsLiveTests
         await s.Client.Actions.Inventory.CloseAsync(ct);
         SortedDictionary<int, ServerStack> saved = Session.Inventory(await s.PlayerDataAsync(ct));
         Assert.Equal("diamondx1", string.Join(' ', saved.Values.Select(i => $"{i.Item}x{i.Count}")));
+        await s.ExpectClientMatchesServerPlayerAsync(saved, ct);
+    }
+
+    /// <summary>The Hero of the Village effect lowers the price and the demand raises it. One emerald less than the reported price must buy nothing, and the sale must take exactly the reported price.</summary>
+    private static async Task PriceAsync(Session s, CancellationToken ct)
+    {
+        string Count(int count) => s.Protocol >= 766 ? $"count:{count}" : $"Count:{count}b";
+        // Servers of 1.14.1 to 1.14.3 charge for the demand but do not send it.
+        int demand = s.Protocol is 480 or 485 or 490 ? 0 : 10;
+        await s.ConsoleAsync($"effect give {Username} minecraft:hero_of_the_village 600", ct);
+        await s.ConsoleAsync(
+            string.Create(CultureInfo.InvariantCulture, $$"""summon villager {{s.Cell.X + 0.5}} {{s.Cell.Y}} {{s.Cell.Z + 0.5}} {NoAI:1b,PersistenceRequired:1b,VillagerData:{profession:"minecraft:farmer",level:5,type:"minecraft:plains"},Xp:250,Offers:{Recipes:[{buy:{id:"minecraft:emerald",{{Count(10)}}},sell:{id:"minecraft:apple",{{Count(1)}}},maxUses:99,demand:{{demand}},priceMultiplier:0.05f}]} }"""),
+            ct);
+        await s.WaitAsync(c => c.State.Entities.All.Any(e => e.Type.Id.Path == "villager"), "the villager", ct);
+        int villager = await s.OnLoopAsync(c => c.State.Entities.All.First(e => e.Type.Id.Path == "villager").Id, ct);
+        await s.GiveAsync("hotbar.0", "emerald", 64, ct);
+        await s.Client.Actions.Inventory.SelectHeldSlotAsync(8, ct);
+        await s.Client.Actions.Movement.LookAtAsync(new Vec3d(s.Cell.X + 0.5, s.Cell.Y + 1.5, s.Cell.Z + 0.5), ct);
+        await Task.Delay(300, ct);
+        await s.Client.Actions.Interaction.InteractEntityAsync(villager, ct: ct);
+        await s.WaitAsync(c => c.State.Inventory.Trades is { Offers.Count: 1 }, "the offer", ct);
+        int price = await s.OnLoopAsync(c => c.State.Inventory.Trades!.Offers[0].AdjustedFirstCost.Count, ct);
+        Assert.Equal(demand == 0 ? 7 : 12, price);
+
+        await s.LeftAsync(30, ct);
+        for (int i = 1; i < price; i++)
+            await s.RightAsync(0, ct);
+
+        await Task.Delay(500, ct);
+        Assert.True(await s.OnLoopAsync(c => c.State.Inventory.GetSlot(2).IsEmpty, ct), $"{price - 1} emeralds already buy the apple");
+        await s.RightAsync(0, ct);
+        await s.WaitAsync(c => Session.Name(c.State.Inventory.GetSlot(2)) == "apple", $"the apple for {price} emeralds", ct);
+        await s.LeftAsync(30, ct);
+        await s.ShiftAsync(2, ct);
+        await Task.Delay(500, ct);
+        await s.Client.Actions.Inventory.CloseAsync(ct);
+        await s.ConsoleAsync($"effect clear {Username}", ct);
+        SortedDictionary<int, ServerStack> saved = Session.Inventory(await s.PlayerDataAsync(ct));
+        Assert.Equal($"applex1 emeraldx{64 - price}", string.Join(' ', saved.Values.Select(i => $"{i.Item}x{i.Count}").Order(StringComparer.Ordinal)));
         await s.ExpectClientMatchesServerPlayerAsync(saved, ct);
     }
 

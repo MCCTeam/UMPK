@@ -12,13 +12,17 @@ namespace Umpk.Protocol.Java.Codecs;
 /// <param name="LegacyList">Pre-1.19: a byte offer count and a present bool before the second input cost. From 1.19 the list is a <c>writeCollection</c> VarInt count and the second cost is written unconditionally. The two agree byte for byte until a trade actually carries a second cost.</param>
 /// <param name="WithDemand">1.14.4+: the per-offer trailing <c>writeInt(demand)</c>.</param>
 /// <param name="WithRestock">1.14.3+: the packet's second trailing bool, <c>canRestock</c>.</param>
-internal readonly record struct MerchantOffersWire(bool LegacyList, bool WithDemand, bool WithRestock)
+/// <param name="SendsCurrentPrice">1.14 only: the first cost on the wire already has the demand and the special price applied (the server writes <c>getCostA</c>). From 1.14.1 it is the base price (<c>getBaseCostA</c>). The bytes have the same layout, so the shape token leaves this out.</param>
+internal readonly record struct MerchantOffersWire(bool LegacyList, bool WithDemand, bool WithRestock, bool SendsCurrentPrice = false)
 {
-    /// <summary>477-485 (1.14-1.14.2): one trailing bool, no demand.</summary>
-    internal static MerchantOffersWire V1_14 { get; } = new(LegacyList: true, WithDemand: false, WithRestock: false);
+    /// <summary>477 (1.14): one trailing bool, no demand, and the current price as the first cost.</summary>
+    internal static MerchantOffersWire V1_14 { get; } = new(LegacyList: true, WithDemand: false, WithRestock: false, SendsCurrentPrice: true);
+
+    /// <summary>480-485 (1.14.1-1.14.2): the first cost becomes the base price.</summary>
+    internal static MerchantOffersWire V1_14_1 { get; } = V1_14 with { SendsCurrentPrice = false };
 
     /// <summary>490 (1.14.3): the canRestock bool arrives.</summary>
-    internal static MerchantOffersWire V1_14_3 { get; } = V1_14 with { WithRestock = true };
+    internal static MerchantOffersWire V1_14_3 { get; } = V1_14_1 with { WithRestock = true };
 
     /// <summary>498-758 (1.14.4-1.18.2): the per-offer demand int arrives.</summary>
     internal static MerchantOffersWire V1_14_4 { get; } = V1_14_3 with { WithDemand = true };

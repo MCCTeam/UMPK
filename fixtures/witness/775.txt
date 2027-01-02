@@ -114,7 +114,7 @@ Play Clientbound 0x2F minecraft:level_particles WorldEffectCodecs.LevelParticles
 Play Clientbound 0x30 minecraft:light_update WorldStateCodecs.LightUpdateV1_20 src:none
 Play Clientbound 0x31 minecraft:login JoinGameCodecs.V26_1 src:none
 Play Clientbound 0x33 minecraft:map_item_data WorldMapCodecs.MapItemDataV1_21_5 src:none
-Play Clientbound 0x34 minecraft:merchant_offers MakeMerchantOffers(Table775) src:synth w:170 ok MerchantOffers{ContainerId=3,Offers=MerchantOffers{CanRestock=true,Experience=40,IsRegularVillag h=7C52A3AF
+Play Clientbound 0x34 minecraft:merchant_offers MakeMerchantOffers(Table775) src:synth w:170 ok MerchantOffers{ContainerId=3,Offers=MerchantOffers{CanRestock=true,Experience=40,IsRegularVillag h=897E53D8
     reject:P774(ProtocolViolationException) reject:P776(Result=5C1FD92C)
 Play Clientbound 0x35 minecraft:move_entity_pos EntityMoveCodecs.MoveEntityPosV1_9 src:none
 Play Clientbound 0x36 minecraft:move_entity_pos_rot EntityMoveCodecs.MoveEntityPosRotV1_9 src:none

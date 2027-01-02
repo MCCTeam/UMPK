@@ -16,7 +16,7 @@ internal static partial class MerchantCodecs
     /// <summary>Merchant offers for 26.2.</summary>
     public static PacketCodec<ClientboundMerchantOffersPacket> MerchantOffers776 { get; } = MakeMerchantOffers(Table776);
 
-    /// <summary>477-485 (1.14-1.14.2) merchant offers: a BYTE offer count, each trade's second input cost behind a present bool as an OPTIONAL stack, an offer that ENDS at <c>writeFloat(priceMultiplier)</c> (no <c>writeInt(demand)</c> yet), and a packet frame that ends at the SINGLE <c>writeBoolean(showProgress)</c> - <c>canRestock</c> does not exist yet either. The stacks are present-id stacks with a NAMED NBT root.</summary>
+    /// <summary>477 (1.14) merchant offers, in the byte layout that 477-485 (1.14-1.14.2) share: a BYTE offer count, each trade's second input cost behind a present bool as an OPTIONAL stack, an offer that ENDS at <c>writeFloat(priceMultiplier)</c> (no <c>writeInt(demand)</c> yet), and a packet frame that ends at the SINGLE <c>writeBoolean(showProgress)</c> - <c>canRestock</c> does not exist yet either. The stacks are present-id stacks with a NAMED NBT root.</summary>
     /// <remarks>
     /// The 1.14 offer loop writes a byte count, two required items, an optional third item, the out-of-stock flag, four integers, and the price multiplier. Version 1.14.4 adds the <c>demand</c> integer after the multiplier.
     /// <para>The surrounding packet changes one release earlier: protocols 477-485 end after <c>showProgress</c>, while protocol 490 adds <c>canRestock</c>. Reading that second Boolean on protocols 477-485 runs past the packet. A live 1.14.2 one-trade payload is 37 bytes; the two-Boolean reader asks for byte 38 and terminates the session.</para>
@@ -24,6 +24,10 @@ internal static partial class MerchantCodecs
     /// </remarks>
     public static PacketCodec<ClientboundMerchantOffersPacket> MerchantOffersV1_14 { get; } =
         MakeMerchantOffersPreComponent(StackWire.PresentId, MerchantOffersWire.V1_14);
+
+    /// <summary>480-485 (1.14.1-1.14.2) merchant offers: the bytes of <see cref="MerchantOffersV1_14"/>, but the first cost is the base price. 1.14 sends the price after the special price and the demand.</summary>
+    public static PacketCodec<ClientboundMerchantOffersPacket> MerchantOffersV1_14_1 { get; } =
+        MakeMerchantOffersPreComponent(StackWire.PresentId, MerchantOffersWire.V1_14_1);
 
     /// <summary>490 (1.14.3) merchant offers: <see cref="MerchantOffersV1_14"/> plus the trailing <c>writeBoolean(canRestock)</c> the packet gained at 1.14.3, and still WITHOUT the per-offer demand int, which only arrives at 1.14.4.</summary>
     public static PacketCodec<ClientboundMerchantOffersPacket> MerchantOffersV1_14_3 { get; } =
@@ -50,10 +54,12 @@ internal static partial class MerchantCodecs
     /// <summary>Adds this packet's timelines to the binding table.</summary>
     internal static void DeclareMerchantOffers(PacketBindings bindings)
     {
-        // The surrounding packet frame carries a VarInt container id, the offer list, VarInt level, VarInt experience, and the show-progress and can-restock flags. Five pre-component eras differ in list framing, item-stack framing, and the final fields:
+        // The surrounding packet frame carries a VarInt container id, the offer list, VarInt level, VarInt experience, and the show-progress and can-restock flags. Six pre-component eras differ in list framing, item-stack framing, the meaning of the first cost, and the final fields:
         //   477-485  (1.14-1.14.2)   BYTE offer count, second cost optional behind a present bool, the
         //                            offer ENDS at priceMultiplier (no demand int yet), and the PACKET
         //                            ends at the single showProgress bool (no canRestock yet).
+        //                            Protocol 477 sends the current price as the first cost, and
+        //                            480-485 send the base price in the same bytes.
         //   490      (1.14.3)        as above plus the trailing canRestock bool the PACKET gained here,
         //                            still without the demand int. The 477-485 form has one trailing
         //                            Boolean; the 490 form has two. Reading the second Boolean on a
@@ -67,6 +73,7 @@ internal static partial class MerchantCodecs
         PacketTimelineBuilder<ClientboundMerchantOffersPacket> merchantOffers =
             bindings.Packet(ItemPackets.Clientbound.MerchantOffers)
                 .From(JavaProtocols.V1_14, MerchantCodecs.MerchantOffersV1_14)
+                .From(JavaProtocols.V1_14_1, MerchantCodecs.MerchantOffersV1_14_1)
                 .From(JavaProtocols.V1_14_3, MerchantCodecs.MerchantOffersV1_14_3)
                 .From(JavaProtocols.V1_14_4, MerchantCodecs.MerchantOffersV1_14_4)
                 .From(JavaProtocols.V1_19, MerchantCodecs.MerchantOffersV1_19)

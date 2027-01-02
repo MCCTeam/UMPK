@@ -144,6 +144,7 @@ These parts of the vanilla client have no equivalent here. The client keeps the 
 - Number formats of scoreboard objectives are decoded but not applied to a score.
 - The seat of a rider ignores the pose of the vehicle: a rearing horse, a sitting camel, the bobbing of a strider, the size of a phantom, and a vehicle that itself rides another.
 - The position of a remote entity is the one that the server reported last. Vanilla draws it there over several ticks.
+- The particles of an entity on 1.20.5 to 1.21.1 stay raw bytes, together with every metadata value behind them in the same packet.
 - `GetBlockEntity` returns null below 1.21.5. `GetBlockEntityNbt` works on every version.
 - Equipment on 1.8 to 1.15.2 arrives as the legacy item type.
 - Completions for particles, loot tables and dialogs are requested from the server on every version, where vanilla 26.x answers some of them itself.

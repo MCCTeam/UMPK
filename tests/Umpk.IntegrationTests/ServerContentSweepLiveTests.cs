@@ -84,22 +84,9 @@ public sealed partial class ServerContentSweepLiveTests(ITestOutputHelper output
 
         }, ct);
 
-        // The shared block attribute data has no value domain for the shelves' side_chain, the trumpet instruments and potent_sulfur_state, so these blocks give no property values (see JavaGameData.ReadBlockAttributes). It also lacks the pitcher crop in its list of two-block plants. A value that is present must otherwise be right.
-        string[] known = [.. properties.Where(static entry => IsKnownPropertyGap(entry.Key, entry.Value)).Select(static entry => entry.Key)];
-        if (known.Length > 0)
-            sweep.Note($"block properties without the right values (known gap): {string.Join(", ", known)}");
-
-        foreach (string key in known)
-            properties.Remove(key);
-
         sweep.Check(properties.Count == 0, "block properties", () => $"{properties.Count} properties: {string.Join("; ", properties.Values)}");
         sweep.Finish();
     }
-
-    private static bool IsKnownPropertyGap(string property, string difference) =>
-        property == "minecraft:pitcher_crop.half"
-        || ((property.StartsWith("minecraft:note_block.", StringComparison.Ordinal) || property.StartsWith("minecraft:potent_sulfur.", StringComparison.Ordinal) || property.Contains("_shelf.", StringComparison.Ordinal))
-            && difference.EndsWith("reads ''", StringComparison.Ordinal));
 
     private static async Task CompareBlocksAsync(
         ServerContentSweep sweep, List<(BlockPos Pos, VanillaReports.BlockStateRow State)> blocks, SortedDictionary<string, string> properties, string source, CancellationToken ct)

@@ -463,7 +463,7 @@ public sealed partial class ServerContentSweepLiveTests
                 ("particle minecraft:dus", "minecraft:dust"), ("enchant @s minecraft:sharp", "minecraft:sharpness"), ("execute in minecraft:the_n", "minecraft:the_nether"), ("locate biome minecraft:plai", "minecraft:plains"),
                 ("playsound minecraft:block.stone.bre", "minecraft:block.stone.break"), ("attribute @s minecraft:max_h", "minecraft:max_health"), ("loot give @s loot minecraft:chests/igl", "minecraft:chests/igloo_chest"),
                 ("recipe give @s minecraft:oak_pla", "minecraft:oak_planks"), ("gamerule minecraft:keep", "minecraft:keep_inventory"), ("damage @s 1 minecraft:lav", "minecraft:lava"), ("dialog show @s minecraft:serv", "minecraft:server_links"),
-                ("give @s minecraft:stick[minecraft:custom_na", "minecraft:custom_name"), ("time set ", "minecraft:day"), ("worldborder ", "center"), ("item replace entity @s armor.h", "armor.head"), ("posteffect add @s ", string.Empty),
+                ("give @s minecraft:stick[minecraft:custom_na", "minecraft:custom_name="), ("time set ", "minecraft:day"), ("worldborder ", "center"), ("item replace entity @s armor.h", "armor.head"), ("posteffect add @s ", string.Empty),
             })
             {
                 using var patience = CancellationTokenSource.CreateLinkedTokenSource(ct);

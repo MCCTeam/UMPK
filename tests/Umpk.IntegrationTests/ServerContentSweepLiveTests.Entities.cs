@@ -341,14 +341,15 @@ public sealed partial class ServerContentSweepLiveTests
             }, ct);
 
             await sweep.ExpectAsync($"ride {Self} mount {SweepSelector(horse)}", "started riding", ct);
-            bool riding = await sweep.ReadAsync(s => horseEntity.Passengers.Any(p => p.Uuid == ServerContentSweep.PlayerId) || (s.Entities.Get(s.Self.EntityId)?.Vehicle is { } v && v.Id == horse), ct);
-            sweep.Check(riding, "player mount", static () => "the client does not list the player as the horse's passenger");
+            int? vehicle = await sweep.ReadAsync(static s => s.Self.Vehicle?.Id, ct);
+            sweep.Check(vehicle == horseEntity.Id, "player mount", () => $"player vehicle {vehicle}, horse {horseEntity.Id}");
             await sweep.CommandAsync($"effect give {SweepSelector(horse)} minecraft:speed 30 2", ct);
             bool effect = await sweep.UntilAsync(_ => horseEntity.Effects.Values.Any(static e => e.Effect.Id.Path == "speed" && e.Amplifier == 2), ct, 3);
             sweep.Check(effect, "effect of the ridden vehicle", () => $"horse effects: {horseEntity.Effects.Count}");
             await sweep.CommandAsync($"effect clear {SweepSelector(horse)}", ct);
             sweep.Check(await sweep.UntilAsync(_ => horseEntity.Effects.Count == 0, ct, 3), "effect removal of the ridden vehicle", static () => "still listed");
             await sweep.ExpectAsync($"ride {Self} dismount", "stopped riding", ct);
+            sweep.Check(await sweep.UntilAsync(static s => s.Self.Vehicle is null, ct, 3), "player dismount", static () => "the player still has a vehicle");
             await sweep.CommandAsync("kill @e[type=!player]", ct);
         }, ct);
 
@@ -356,12 +357,12 @@ public sealed partial class ServerContentSweepLiveTests
         {
             int pig = await SummonAsync("minecraft:pig", "9.5 -60 11.5", $"leash:{{UUID:{UuidNbt(ServerContentSweep.PlayerId)}}}");
             Entity entity = await RequireAsync(pig, "leashed pig");
-            sweep.Check(await sweep.UntilAsync(s => entity.LeashHolder is { } holder && holder.Id == s.Self.EntityId, ct, 4), "leash to the player", () => $"holder {entity.LeashHolder?.Id.ToString(CultureInfo.InvariantCulture) ?? "none"}");
+            sweep.Check(await sweep.UntilAsync(s => entity.LeashHolderId == s.Self.EntityId, ct, 4), "leash to the player", () => $"holder {entity.LeashHolderId}");
             int boat = await SummonAsync("minecraft:oak_boat", "10.5 -60 11.5", $"leash:{{UUID:[I;1,0,0,{pig}]}}");
             Entity boatEntity = await RequireAsync(boat, "leashed boat");
             sweep.Check(await sweep.UntilAsync(_ => ReferenceEquals(boatEntity.LeashHolder, entity), ct, 4), "leash between entities", () => $"holder {boatEntity.LeashHolder?.Id.ToString(CultureInfo.InvariantCulture) ?? "none"}");
             await sweep.CommandAsync($"execute as {SweepSelector(pig)} at @s run tp @s ~60 ~ ~", ct);
-            sweep.Check(await sweep.UntilAsync(_ => entity.LeashHolder is null, ct, 4), "leash break", static () => "the client still has the holder");
+            sweep.Check(await sweep.UntilAsync(_ => entity.LeashHolderId is null, ct, 4), "leash break", static () => "the client still has the holder");
             await sweep.CommandAsync("kill @e[type=!player]", ct);
         }, ct);
 

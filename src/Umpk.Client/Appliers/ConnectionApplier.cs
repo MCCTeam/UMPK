@@ -4,7 +4,9 @@ using Umpk.Client.Internal;
 using Umpk.Client.State;
 using Umpk.Game.Entities;
 using Umpk.Game.Registries;
+using Umpk.Geometry;
 using Umpk.Protocol.Java;
+using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Packets;
 
 namespace Umpk.Client.Appliers;
@@ -105,6 +107,7 @@ internal sealed class ConnectionApplier : IApplier
                 context.State.RegistryTags.RecordConfigurationContents();
                 context.State.ToolTransformers.RecordContents(registry);
                 context.State.WorldClocks.RecordContents(registry);
+                context.State.HangingEntities.RecordContents(registry);
                 if (registry.Registry == RegistryIds.DimensionType)
                     InstallServerRegistry(
                         DimensionTypes.FromPackedEntries(registry.Entries, context.Version.Version.Protocol), context,
@@ -346,6 +349,7 @@ internal sealed class ConnectionApplier : IApplier
         self.ImmediateRespawn = !join.ShowDeathScreen;
         self.RespawnRequested = false;
         self.DeathMessage = null;
+        self.LastDeathLocation = LastDeath(join.SpawnInfo);
 
         self.HasSpawned = true;
         ClearSprintLatch(self);
@@ -373,6 +377,11 @@ internal sealed class ConnectionApplier : IApplier
             Phase = Umpk.Protocol.Java.ProtocolPhase.Play,
         })).ConfigureAwait(false);
     }
+
+    /// <summary>The last death that a join or respawn states. Both replace the earlier value, also with none.</summary>
+    private static (string Dimension, BlockPos Position)? LastDeath(CommonPlayerSpawnInfo? spawn) => spawn?.LastDeathDimensionAndPos is { } packed
+        ? (spawn.LastDeathDimension ?? spawn.Dimension, CommonSpawnInfoCodec.UnpackBlockPos(packed))
+        : null;
 
     /// <summary>Resets the announced-sprint latch when the player state is rebuilt.</summary>
     /// <remarks>
@@ -417,6 +426,7 @@ internal sealed class ConnectionApplier : IApplier
 
         // As on join, resolve/install the required world first. An invalid replacement must leave the previous player and world coherent while the required packet fault ends the connection.
         context.State.Self.DeathMessage = null;
+        context.State.Self.LastDeathLocation = LastDeath(respawn.SpawnInfo);
         context.State.Self.RespawnRequested = false;
         ClearSprintLatch(context.State.Self);
         ClearEffectsIfThePlayerEntityWasDestroyed(respawn, context);

@@ -45,6 +45,9 @@ public sealed record EntitySnapshot(
     /// <summary>The type, profession and level of a villager or zombie villager. Null for every other entity, on versions before 1.14, and for a 1.21.9+ zombie villager the server never described.</summary>
     public VillagerSnapshot? Villager { get; init; }
 
+    /// <summary>The id of the entity or local player that holds this entity's leash, or null without a leash. The holder is not always a tracked entity.</summary>
+    public int? LeashHolderId { get; init; }
+
     /// <summary>Projects an <see cref="EntitySnapshot"/> from a live tracked entity. Pure; no session loop involved.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="entity"/> is null.</exception>
     public static EntitySnapshot Project(Entity entity)
@@ -83,6 +86,7 @@ public sealed record EntitySnapshot(
             entity.CarriedItem as ItemStack)
         {
             Villager = entity.VillagerData is { } villager ? VillagerSnapshot.Project(villager) : null,
+            LeashHolderId = entity.LeashHolderId,
         };
     }
 }

@@ -89,31 +89,36 @@ internal sealed partial class EntityMotionState
         }
     }
 
-    public void ObserveLocalLegacyMount(int selfId, int sourceId, int destinationId, bool? legacyLeash)
+    public void ObserveLocalLegacyMount(int selfId, int sourceId, int destinationId, bool? legacyLeash, Entity? vehicle)
     {
         if (sourceId != selfId || legacyLeash != false)
             return;
         _localMountUnresolved = destinationId != -1;
-        _localMountVehicle = null;
+        _localMountVehicle = vehicle;
     }
 
     public static bool UsesLegacyMountTraversal(int protocol) => RemotePlayerProfile.ForProtocol(protocol).LegacyMounts;
 
-    /// <summary>Routes the measured legacy remote graph and the separate Pig/Horse leash state. Unsupported or contradictory edges do not weaken EntityStore invariants.</summary>
+    /// <summary>Leashes the source of a link packet, or unleashes it. A link that mounts an entity (1.8) and a source that can hold no leash have no effect.</summary>
+    public void ObserveLeash(EntityStore entities, int protocol, int selfId, ClientboundSetEntityLinkPacket link)
+    {
+        if (link.LegacyLeash == false || !entities.TryGet(link.SourceId, out Entity? source) || IsTrackedPlayer(source) || !LeashProfile.CanBeLeashed(source, protocol))
+            return;
+
+        entities.SetLeashHolder(source, LeashProfile.ForProtocol(protocol).WaitsForHolder
+            ? link.DestId == 0 ? null : link.DestId
+            : link.DestId == selfId || entities.TryGet(link.DestId, out _) ? link.DestId : null);
+    }
+
+    /// <summary>Routes the measured legacy remote mount graph. Unsupported or contradictory edges do not weaken EntityStore invariants.</summary>
     public void ObserveLegacyLink(EntityStore entities, EntityGeometryState geometry, int protocol, int selfId, ClientboundSetEntityLinkPacket link)
     {
-        // A modern delayed leash receiver is not modeled by LeashHolder. Exclude this context until original replacement.
+        // The motion of a leashed boat is not measured. Exclude this context until original replacement.
         if (BoatMotionProfile.Supports(protocol) && entities.TryGet(link.SourceId, out Entity? boatSource))
             _ = InvalidateBoatContext(boatSource);
         if (!UsesLegacyMountTraversal(protocol) || link.SourceId == selfId || !entities.TryGet(link.SourceId, out Entity? source))
             return;
         entities.TryGet(link.DestId, out Entity? destination);
-        if (link.LegacyLeash == true)
-        {
-            if (link.DestId != selfId && source.Type.Id.IsMinecraft && source.Type.Id.Path is "pig" or "horse")
-                source.LeashHolder = destination;
-            return;
-        }
         if (link.LegacyLeash != false)
             return;
         bool unsupported = link.DestId == selfId || destination is not null && destination.Passengers.Count != 0
@@ -454,6 +459,13 @@ internal sealed partial class EntityMotionState
         _immovable.Remove(entity);
         _fallingBlocks.Remove(entity);
         _legacyAmbient.Remove(entity);
+
+        // A vehicle that leaves the world drops its riders, and the server sends no passenger list for it.
+        if (ReferenceEquals(entity, _localMountVehicle))
+        {
+            _localMountUnresolved = false;
+            _localMountVehicle = null;
+        }
     }
 
     public void Clear()

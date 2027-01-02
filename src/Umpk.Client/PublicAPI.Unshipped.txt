@@ -2562,3 +2562,8 @@ Umpk.Client.ClientActionCapabilities.CanSwapHands.get -> bool
 Umpk.Client.Actions.InteractionActions.DropHeldItemAsync(bool wholeStack = false, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Umpk.Client.Actions.InteractionActions.ReleaseUseItemAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Umpk.Client.Actions.InteractionActions.SwapHandsAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Umpk.Client.Snapshots.EntitySnapshot.LeashHolderId.get -> int?
+Umpk.Client.Snapshots.EntitySnapshot.LeashHolderId.init -> void
+Umpk.Client.Snapshots.SelfSnapshot.VehicleId.get -> int?
+Umpk.Client.Snapshots.SelfSnapshot.VehicleId.init -> void
+Umpk.Client.State.SelfState.Vehicle.get -> Umpk.Game.Entities.Entity?

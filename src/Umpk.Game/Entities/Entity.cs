@@ -11,6 +11,7 @@ public sealed class Entity
     private readonly List<Entity> _passengers = [];
     private readonly Dictionary<EquipmentSlot, IMetadataSlot?> _equipment = [];
     private readonly Dictionary<int, EffectInstance> _effects = [];
+    private Entity? _leashHolder;
 
     /// <summary>Creates an entity with the given network id, uuid, and resolved type.</summary>
     /// <param name="id">The server-assigned entity id.</param>
@@ -59,8 +60,15 @@ public sealed class Entity
     /// <summary>The custom display name, if any.</summary>
     public Component? CustomName { get; set; }
 
-    /// <summary>The entity holding this entity's leash, if any.</summary>
-    public Entity? LeashHolder { get; set; }
+    /// <summary>The tracked entity holding this entity's leash, if any. It is null while the holder is not tracked and while it is the local player, which is no <see cref="Entity"/>. <see cref="LeashHolderId"/> tells these cases from no leash.</summary>
+    public Entity? LeashHolder
+    {
+        get => _leashHolder;
+        set => SetLeash(value?.Id, value);
+    }
+
+    /// <summary>The network id of the leash holder, or null without a leash. It can name the local player or an entity that is not tracked yet.</summary>
+    public int? LeashHolderId { get; private set; }
 
     /// <summary>The player profile, for player entities only.</summary>
     public GameProfile? PlayerProfile { get; set; }
@@ -114,6 +122,8 @@ public sealed class Entity
 
     /// <summary>Removes every active effect.</summary>
     public void ClearEffects() => _effects.Clear();
+
+    internal void SetLeash(int? holderId, Entity? holder) => (LeashHolderId, _leashHolder) = (holderId, holder);
 
     internal void AddPassengerEdge(Entity passenger)
     {

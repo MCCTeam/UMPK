@@ -25,6 +25,7 @@ public sealed class ClientState
     internal ClientState(ClientFeatures features)
     {
         _features = features;
+        Self = new SelfState { EntityMotion = EntityMotion };
         JukeboxPrediction = new Internal.JukeboxPredictionState(EntityMembership);
         if (features.Entities)
             _entities = new EntityStore();
@@ -35,7 +36,7 @@ public sealed class ClientState
     }
 
     /// <summary>The local player's tracked state. Always present.</summary>
-    public SelfState Self { get; } = new();
+    public SelfState Self { get; }
 
     /// <summary>What the session knows about the server: its brand, its measured tick rate, and the keep-alive exchange. Always present.</summary>
     public ServerState Server { get; } = new();
@@ -123,9 +124,11 @@ public sealed class ClientState
 
     internal Internal.EntityTrail EntityTrail { get; } = new();
 
+    internal Internal.HangingEntityState HangingEntities { get; } = new();
+
     /// <summary>Whether an entity without a measured box can overlap the area. Only then does it make a prediction uncertain.</summary>
     internal bool CanUnresolvedEntityReach(Entity entity, in Aabb area)
-        => EntityTrail.CanReach(entity, PacketBases.Get(entity), area, SessionTick, EntityGeometry.UnresolvedResizeOffset(entity));
+        => EntityTrail.CanReach(entity, HangingEntities.Preview(entity, PacketBases.Get(entity)), area, SessionTick, EntityGeometry.UnresolvedResizeOffset(entity));
 
     internal Internal.EntityMotionState EntityMotion { get; } = new();
 
@@ -249,6 +252,7 @@ public sealed class ClientState
         _worldDimension = dimension;
         _entities?.Clear();
         PacketBases.Clear();
+        HangingEntities.Clear();
         EntityMotion.Clear();
         EntityGeometry.Clear();
         EntityMembership.Clear();
@@ -280,6 +284,7 @@ public sealed class ClientState
         AdvancePlayerLifetime();
         _entities?.Clear();
         PacketBases.Clear();
+        HangingEntities.Clear();
         EntityMotion.Clear();
         EntityGeometry.Clear();
         EntityMembership.Clear();
@@ -321,11 +326,13 @@ public sealed class ClientState
         ToolTransformers.Clear();
         EnabledFeatures.Reset();
         PacketBases.Clear();
+        HangingEntities.Clear();
         EntityMotion.Clear();
         EntityGeometry.Clear();
         EntityMembership.Clear();
         WorldTicks.Reset();
         WorldClocks.Clear();
+        HangingEntities.ClearVariants();
         Self.DeathMessage = null;
 
         // The chat-signing counters describe ONE connection's profile key: the coordinator that owns them is built per connect and per negotiated version. Leaving them behind lets a 1.19.3 session that rotated once reconnect to a 1.19.2 server and report ProfileKeyRotationSupported == false beside ProfileKeyRotations == 1, plus a refresh instant belonging to a key this session never held.

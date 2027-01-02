@@ -1,3 +1,4 @@
+using Umpk.Game.Entities;
 using Umpk.Game.Players;
 using Umpk.Geometry;
 
@@ -103,7 +104,13 @@ public sealed class SelfState
     /// <summary>Server-advertised walking speed.</summary>
     public float WalkingSpeed { get; internal set; } = 0.1f;
 
-    /// <summary>The last death location (dimension + position) reported by respawn data, if any.</summary>
+    /// <summary>The tracked entity that the local player rides, or null. The player is no <see cref="Entity"/>, so it is not in the vehicle's own <see cref="Entity.Passengers"/>.</summary>
+    public Entity? Vehicle => EntityMotion?.LocalMount;
+
+    /// <summary>The owner of the local mount.</summary>
+    internal Internal.EntityMotionState? EntityMotion { get; init; }
+
+    /// <summary>Where the player died last: the dimension and the block, as the latest join or respawn states it (1.19+). Null on older versions and when the player has not died.</summary>
     public (string Dimension, BlockPos Position)? LastDeathLocation { get; internal set; }
 
     /// <summary>The current view distance advertised by the server.</summary>

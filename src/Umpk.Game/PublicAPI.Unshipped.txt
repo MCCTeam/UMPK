@@ -3927,3 +3927,5 @@ Umpk.Game.Items.Components.WolfVariantDetails.TameTexture.init -> void
 Umpk.Game.Items.Components.WolfVariantDetails.WildTexture.get -> Umpk.Identifier
 Umpk.Game.Items.Components.WolfVariantDetails.WildTexture.init -> void
 Umpk.Game.Items.Components.WolfVariantDetails.WolfVariantDetails(Umpk.Identifier WildTexture, Umpk.Identifier TameTexture, Umpk.Identifier AngryTexture, Umpk.Game.Items.Components.HolderSetRef! Biomes) -> void
+Umpk.Game.Entities.Entity.LeashHolderId.get -> int?
+Umpk.Game.Entities.EntityStore.SetLeashHolder(Umpk.Game.Entities.Entity! entity, int? holderId) -> void

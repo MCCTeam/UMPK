@@ -51,8 +51,8 @@ internal sealed class EntityApplier : IApplier
                 return true;
 
             case ClientboundAddPaintingPacket painting:
-                await SpawnKeyedAsync(store, context, painting.EntityId, Guid.Empty, PaintingType,
-                    painting.Position.X, painting.Position.Y, painting.Position.Z, 0, 0, 0).ConfigureAwait(false);
+                await SpawnKeyedAsync(store, context, painting.EntityId, painting.Uuid ?? Guid.Empty, PaintingType,
+                    painting.Position.X, painting.Position.Y, painting.Position.Z, HangingEntityState.Yaw(HangingEntityState.Horizontal(painting.Facing)), 0, 0, painting: painting).ConfigureAwait(false);
                 return true;
 
             case ClientboundRemoveEntitiesPacket remove:
@@ -61,6 +61,7 @@ internal sealed class EntityApplier : IApplier
                     if (store.Remove(id) is { } removed)
                     {
                         context.State.PacketBases.Remove(removed);
+                        context.State.HangingEntities.Remove(removed);
                         context.State.EntityMotion.Remove(removed);
                         context.State.EntityGeometry.Remove(removed);
                         context.State.EntityMembership.Remove(removed);
@@ -79,7 +80,7 @@ internal sealed class EntityApplier : IApplier
                         || context.State.EntityMotion.TryObserveInterpolation(posEntity, target, null, null);
                     if (!deferred)
                     {
-                        posEntity.Position = target;
+                        posEntity.Position = context.State.HangingEntities.Place(posEntity, target);
                         context.State.EntityGeometry.ObservePosition(posEntity, independent: true);
                         context.State.EntityMembership.ObserveShulkerPosition(posEntity);
                     }
@@ -106,7 +107,7 @@ internal sealed class EntityApplier : IApplier
                     {
                         if (target is { } current)
                         {
-                            rotEntity.Position = current;
+                            rotEntity.Position = context.State.HangingEntities.Place(rotEntity, current);
                             context.State.EntityGeometry.ObservePosition(rotEntity);
                             context.State.EntityMembership.ObserveShulkerPosition(rotEntity);
                         }
@@ -129,7 +130,7 @@ internal sealed class EntityApplier : IApplier
                         || context.State.EntityMotion.TryObserveInterpolation(prEntity, target, SignedPacketAngle(posRot.Yaw), SignedPacketAngle(posRot.Pitch));
                     if (!deferred)
                     {
-                        prEntity.Position = target;
+                        prEntity.Position = context.State.HangingEntities.Place(prEntity, target);
                         prEntity.Yaw = SignedPacketAngle(posRot.Yaw);
                         prEntity.Pitch = SignedPacketAngle(posRot.Pitch);
                         context.State.EntityGeometry.ObservePosition(prEntity, independent: true);
@@ -157,7 +158,7 @@ internal sealed class EntityApplier : IApplier
                         {
                             var source = new PositionMoveRotation(tpEntity.Position, tpEntity.Velocity, tpEntity.Yaw, tpEntity.Pitch);
                             PositionMoveRotation destination = EntityTeleportProfile.ForProtocol(context.Version.Version.Protocol).Resolve(source, change, teleport.Relatives);
-                            tpEntity.Position = destination.Position;
+                            tpEntity.Position = context.State.HangingEntities.Place(tpEntity, destination.Position);
                             context.State.EntityMotion.SetCurrentVelocity(tpEntity, destination.DeltaMovement);
                             tpEntity.Yaw = destination.YRot;
                             tpEntity.Pitch = destination.XRot;
@@ -169,7 +170,7 @@ internal sealed class EntityApplier : IApplier
                         deferred = context.State.EntityMotion.TryObserveLegacyTeleport(tpEntity, target, SignedPacketAngle(teleport.Yaw), SignedPacketAngle(teleport.Pitch), context.State.EntityGeometry);
                         if (!deferred)
                         {
-                            tpEntity.Position = target;
+                            tpEntity.Position = context.State.HangingEntities.Place(tpEntity, target);
                             tpEntity.Yaw = SignedPacketAngle(teleport.Yaw);
                             tpEntity.Pitch = SignedPacketAngle(teleport.Pitch);
                         }
@@ -198,7 +199,7 @@ internal sealed class EntityApplier : IApplier
                         syncEntity.HeadYaw = headYaw;
                     if (!deferred)
                     {
-                        syncEntity.Position = sync.Values.Position;
+                        syncEntity.Position = context.State.HangingEntities.Place(syncEntity, sync.Values.Position);
                         syncEntity.Yaw = sync.Values.YRot;
                         syncEntity.Pitch = sync.Values.XRot;
                     }
@@ -245,8 +246,10 @@ internal sealed class EntityApplier : IApplier
             case ClientboundSetEntityDataPacket metadata:
                 if (store.TryGet(metadata.EntityId, out Entity? metadataEntity) && metadataEntity is not null)
                 {
-                    ApplyMetadata(metadataEntity, metadata.Metadata, context);
+                    bool hangingMoved = ApplyMetadata(metadataEntity, metadata.Metadata, context);
                     await context.PublishAsync(new EntityMetadataChanged(metadata.EntityId)).ConfigureAwait(false);
+                    if (hangingMoved)
+                        await context.PublishAsync(new EntityMoved(metadata.EntityId)).ConfigureAwait(false);
                 }
 
                 return true;
@@ -274,7 +277,7 @@ internal sealed class EntityApplier : IApplier
 
                 return true;
 
-            // The decoded slot is written into the tracked entity BEFORE the event is published, for the same reason set_entity_data does it: Entity.Equipment is the surface a consumer reads, and publishing an event alone would leave that dictionary permanently empty. Nothing applied this packet on any protocol before, so even the eras that already decoded it (47, and 735 upward) threw the result away. The 1.16-26.2 codec cannot name the slot and keeps a raw payload, so it is passed over here rather than recorded under a made-up slot. From 26.3 the decoded slot list has its own arm below.
+            // The decoded slot is written into the tracked entity BEFORE the event is published, for the same reason set_entity_data does it: Entity.Equipment is the surface a consumer reads, and publishing an event alone would leave that dictionary permanently empty. Nothing applied this packet on any protocol before, so even the eras that already decoded it (47, and 735 upward) threw the result away. From 1.16 the packet is a list of slots, which has its own arm below.
             case ClientboundSetEquipmentPacket equipment when equipment.LegacyItem is not null:
                 if (store.TryGet(equipment.EntityId, out Entity? equipEntity) && equipEntity is not null)
                 {
@@ -307,14 +310,15 @@ internal sealed class EntityApplier : IApplier
                     context.State.EntityGeometry.InvalidatePlacementEnvelope(envelopeSource);
                 if (store.TryGet(link.DestId, out Entity? envelopeDestination) && envelopeDestination is not null)
                     context.State.EntityGeometry.InvalidatePlacementEnvelope(envelopeDestination);
-                Entity? previousVehicle = store.Get(link.SourceId)?.Vehicle;
+                Entity? previousVehicle = VehicleOf(link.SourceId);
                 if (link.LegacyLeash == false && store.TryGet(link.SourceId, out Entity? linkedActor) && linkedActor is not null && store.TryGet(link.DestId, out _))
                 {
                     context.State.EntityGeometry.InvalidateFallingBlock(linkedActor);
                     if (LegacyFallingBlockProfile.UsesVoxelCollisionQuery(context.Version.Version.Protocol))
                         context.State.EntityMembership.InvalidateFallingRegistration(linkedActor);
                 }
-                context.State.EntityMotion.ObserveLocalLegacyMount(context.State.Self.EntityId, link.SourceId, link.DestId, link.LegacyLeash);
+                context.State.EntityMotion.ObserveLocalLegacyMount(context.State.Self.EntityId, link.SourceId, link.DestId, link.LegacyLeash, store.Get(link.DestId));
+                context.State.EntityMotion.ObserveLeash(store, context.Version.Version.Protocol, context.State.Self.EntityId, link);
                 context.State.EntityMotion.ObserveLegacyLink(store, context.State.EntityGeometry, context.Version.Version.Protocol, context.State.Self.EntityId, link);
                 if (EntityMotionState.UsesLegacyMountTraversal(context.Version.Version.Protocol) && link.LegacyLeash == false)
                 {
@@ -323,7 +327,7 @@ internal sealed class EntityApplier : IApplier
                     if (store.TryGet(link.DestId, out Entity? destination) && !context.State.EntityGeometry.IsPositionKnown(destination))
                         context.State.EntityMembership.InvalidateLegacyRiderRegistration(destination);
                 }
-                Entity? currentVehicle = store.Get(link.SourceId)?.Vehicle;
+                Entity? currentVehicle = VehicleOf(link.SourceId);
                 if (!ReferenceEquals(previousVehicle, currentVehicle))
                 {
                     if (previousVehicle is not null)
@@ -332,6 +336,8 @@ internal sealed class EntityApplier : IApplier
                         await context.PublishAsync(new EntityPassengersChanged(currentVehicle.Id)).ConfigureAwait(false);
                 }
                 return true;
+
+                Entity? VehicleOf(int id) => id == context.State.Self.EntityId ? context.State.Self.Vehicle : store.Get(id)?.Vehicle;
 
             case ClientboundUseBedPacket bed:
                 if (store.TryGet(bed.PlayerId, out Entity? sleepingPlayer) && sleepingPlayer is not null)
@@ -365,6 +371,7 @@ internal sealed class EntityApplier : IApplier
                     && store.Remove(pickup.ItemEntityId) is { } pickedUp)
                 {
                     context.State.PacketBases.Remove(pickedUp);
+                    context.State.HangingEntities.Remove(pickedUp);
                     context.State.EntityMotion.Remove(pickedUp);
                     context.State.EntityGeometry.Remove(pickedUp);
                     context.State.EntityMembership.Remove(pickedUp);
@@ -497,18 +504,19 @@ internal sealed class EntityApplier : IApplier
 
     private static ValueTask SpawnKeyedAsync(
         EntityStore store, ApplierContext context, int entityId, Guid uuid, Identifier typeKey,
-        double x, double y, double z, float yaw, float pitch, float headYaw, EntityMetadataList? initialMetadata = null) =>
+        double x, double y, double z, float yaw, float pitch, float headYaw, EntityMetadataList? initialMetadata = null,
+        ClientboundAddPaintingPacket? painting = null) =>
         AddAsync(store, context, entityId, uuid,
             context.EntityTypes.ResolveByKey(context.State.Registries, typeKey),
             x, y, z, yaw, pitch, headYaw, Vec3d.Zero,
             // The packet identity IS the type here, so a player spawn stays a player spawn even when the era's registry has no player key and the type degrades to the unknown placeholder.
-            isPlayer: typeKey == PlayerType, initialMetadata);
+            isPlayer: typeKey == PlayerType, initialMetadata, painting: painting);
 
     private static async ValueTask AddAsync(
         EntityStore store, ApplierContext context, int entityId, Guid uuid,
         RegistryEntry<EntityTypeDefinition> type,
         double x, double y, double z, float yaw, float pitch, float headYaw, Vec3d velocity,
-        bool isPlayer, EntityMetadataList? initialMetadata, int? objectData = null)
+        bool isPlayer, EntityMetadataList? initialMetadata, int? objectData = null, ClientboundAddPaintingPacket? painting = null)
     {
         // The key source is what makes the typed metadata properties readable at all: Entity builds its metadata store around it, and an entity constructed without one answers false to every tier-2 lookup no matter how complete the raw store is.
         //
@@ -522,6 +530,8 @@ internal sealed class EntityApplier : IApplier
             Velocity = velocity,
             VillagerData = VillagerDefaults.For(type.Id, context.Version.Version.Protocol),
         };
+
+        context.State.HangingEntities.Register(entity, context.Version.Version.Protocol, objectData ?? 0, painting);
 
         // The spawn packet carries the uuid but never the name, so the profile comes from the tab list. A spawn that beats its own tab-list entry onto the wire leaves this null; UiApplier backfills it when the entry lands, so the ordering does not decide whether a name is ever resolvable.
         if (isPlayer && context.State.TabList.TryGet(uuid, out TabListEntry? tabEntry))
@@ -551,6 +561,7 @@ internal sealed class EntityApplier : IApplier
         if (store.Remove(entityId) is { } previous)
         {
             context.State.PacketBases.Remove(previous);
+            context.State.HangingEntities.Remove(previous);
             context.State.EntityMotion.Remove(previous);
             context.State.EntityGeometry.Remove(previous);
             context.State.EntityMembership.Remove(previous);
@@ -572,8 +583,10 @@ internal sealed class EntityApplier : IApplier
         return true;
     }
 
-    private static void ApplyMetadata(Entity entity, EntityMetadataList metadata, ApplierContext context)
+    /// <summary>Stores the metadata and applies what follows from it. Returns whether a hanging entity moved, because its direction or size is metadata too.</summary>
+    private static bool ApplyMetadata(Entity entity, EntityMetadataList metadata, ApplierContext context)
     {
+        bool moved = false;
         foreach (EntityDataEntry entry in metadata.Entries)
         {
             entity.Metadata.Set(entry.Index, entry.Value);
@@ -587,7 +600,10 @@ internal sealed class EntityApplier : IApplier
             }
 
             context.State.EntityGeometry.ObserveMetadata(entity, entry.Index);
+            moved |= context.State.HangingEntities.ObserveMetadata(entity, entry);
         }
+
+        return moved;
     }
 
     /// <summary>Projects the semantic metadata keys onto the typed <see cref="Entity"/> properties (tier 2). The raw store keeps every index; this is what a consumer that asks for the custom name actually reads.</summary>

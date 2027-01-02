@@ -4,6 +4,7 @@ using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Packets;
 using Umpk.Protocol.Java.Tests.Support;
 using Xunit;
+using static Umpk.Protocol.Java.Codecs.ItemPacketCodecShared;
 
 namespace Umpk.Protocol.Java.Tests.Entity;
 
@@ -247,12 +248,14 @@ public class EntityCodecTests
     }
 
     [Fact]
-    public void SetEquipment_Modern_RawTail_RoundTripsBytes()
+    public void SetEquipment_Modern_RawPayload_EncodesAsItIsAndDecodesToSlots()
     {
-        byte[] raw = [0x05, 0x00, 0x80, 0x00]; // an opaque modern equipment list body
+        byte[] raw = [0x80, 0x00, 0x05, 0x00]; // an empty main hand, the continuation bit, and an empty head
         var p = new ClientboundSetEquipmentPacket(7, EquipmentSlot.MainHand, null, raw);
-        var d = CodecRoundTrip.Cycle(EntityEquipmentCodecs.SetEquipmentV1_16, p);
+        var d = CodecRoundTrip.Cycle(EntityEquipmentCodecs.SetEquipment(StackWire.PresentId, EquipmentSlot.Head), p);
         Assert.Equal(raw, d.ModernRaw);
+        Assert.Equal([EquipmentSlot.MainHand, EquipmentSlot.Head], d.Slots!.Select(slot => slot.Slot));
+        Assert.All(d.Slots!, slot => Assert.True(slot.Item.IsEmpty));
     }
 
     // Attributes.

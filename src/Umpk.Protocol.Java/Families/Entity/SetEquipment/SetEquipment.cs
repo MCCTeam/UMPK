@@ -18,14 +18,14 @@ public static partial class EntityPackets
 
 // Equipment / attributes / effects
 
-/// <summary>Equipment. 1.8: a single slot short plus one item (the item is terminal, so it decodes fully via the legacy item codec). Modern: a grouped list where each entry is a slot byte (top bit = another entry follows) and a modern item stack. The payload after the entity id is in <see cref="ModernRaw"/>, and from 26.3 also decoded in <see cref="Slots"/>.</summary>
+/// <summary>Equipment. 1.8: a single slot short plus one item (the item is terminal, so it decodes fully via the legacy item codec). Modern: a grouped list where each entry is a slot byte (top bit = another entry follows) and a modern item stack. The payload after the entity id is in <see cref="ModernRaw"/>, and decoded in <see cref="Slots"/>.</summary>
 public sealed record ClientboundSetEquipmentPacket(
     int EntityId,
     EquipmentSlot LegacySlot,
     EntityItemSlot? LegacyItem,
     byte[]? ModernRaw) : IPacket
 {
-    /// <summary>The changed slots in wire order (26.3+), or null on earlier versions. A 26.3+ frame encodes from this list when it is set, and from <see cref="ModernRaw"/> otherwise.</summary>
+    /// <summary>The changed slots in wire order (1.16+), or null on earlier versions. A 1.16+ frame encodes from this list when it is set, and from <see cref="ModernRaw"/> otherwise.</summary>
     public IReadOnlyList<EquipmentSlotItem>? Slots { get; init; }
 
     /// <inheritdoc />

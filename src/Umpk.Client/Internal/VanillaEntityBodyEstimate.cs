@@ -53,12 +53,15 @@ internal static class VanillaEntityBodyEstimate
     public static Aabb BodyAt(Entity entity, Vec3d position)
     {
         (float width, float height) = Size(entity);
-        // Hanging entities report the centre of their box rather than its feet.
-        double feet = IsHanging(entity.Type.Id) ? position.Y - height / 2 : position.Y;
+        // Frames and paintings report the centre of their box rather than its feet. The box of a knot stands at the same height of its block on every version, and the reported position does not.
+        double feet = !entity.Type.Id.IsMinecraft ? position.Y : entity.Type.Id.Path switch
+        {
+            "item_frame" or "glow_item_frame" or "painting" => position.Y - height / 2,
+            "leash_knot" => Math.Floor(position.Y) + .375,
+            _ => position.Y,
+        };
         return Aabb.OfSize(position.X, feet, position.Z, width, height);
     }
-
-    private static bool IsHanging(Identifier type) => type.IsMinecraft && type.Path is "item_frame" or "glow_item_frame" or "painting" or "leash_knot";
 
     private static (float Width, float Height) Size(Entity entity)
     {

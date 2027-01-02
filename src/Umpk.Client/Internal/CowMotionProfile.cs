@@ -26,7 +26,7 @@ internal readonly record struct CowMotionProfile(VanillaInterpolationProfile Int
     public static bool IsKnownState(Entity entity, EntityGeometryRule rule)
     {
         if (entity.Pose != EntityPose.Standing || entity.Vehicle is not null || entity.Passengers.Count != 0
-            || entity.Attributes.GetValueOrDefault(Scale, 1.0) != 1.0 || entity.Equipment.Any(pair => pair.Value is not null))
+            || entity.Attributes.GetValueOrDefault(Scale, 1.0) != 1.0)
             return false;
         if (entity.Metadata.TryGet(rule.MetadataIndex, out MetadataValue baby) && (baby.Kind != MetadataValueKind.Boolean || baby.AsBoolean()))
             return false;

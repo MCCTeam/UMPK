@@ -655,17 +655,17 @@ public sealed class LegacyRemoteMountRuntimeTests
     [Theory]
     [InlineData(90)]
     [InlineData(100)]
-    public async Task UnsupportedLocalLeashHolderDoesNotInventAClearFromAnAbsentRemoteLookup(int type)
+    public async Task ALeashToTheLocalPlayerReplacesTheRemoteHolder(int type)
     {
         await using var session = await BlockUseSession.Create(47, "stone");
         await Spawn(session, 42, RiderStart);
         await session.Send(new ClientboundAddMobPacket(44, type, 5.5, 64, 5.5, 0, 0, 0, 0, 0, 0, new EntityMetadataList([], [])));
         await Link(session, 44, 42, true);
-        Entity source = session.Client.State.Entities.Get(44)!, observedHolder = session.Client.State.Entities.Get(42)!;
-        Assert.Same(observedHolder, source.LeashHolder);
+        Entity source = session.Client.State.Entities.Get(44)!;
+        Assert.Same(session.Client.State.Entities.Get(42), source.LeashHolder);
         await Link(session, 44, session.Client.State.Self.EntityId, true);
-        // Local holder state is outside this remote-only model. Preserve the last observation without asserting the native current holder.
-        Assert.Same(observedHolder, source.LeashHolder);
+        Assert.Null(source.LeashHolder);
+        Assert.Equal(session.Client.State.Self.EntityId, source.LeashHolderId);
         Assert.Null(source.Vehicle);
         await End(session);
     }

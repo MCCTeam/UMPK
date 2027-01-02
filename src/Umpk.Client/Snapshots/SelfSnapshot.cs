@@ -55,6 +55,9 @@ public sealed record SelfSnapshot(
     /// <summary>The eye position at these feet coordinates and the captured eye height.</summary>
     public Vec3d EyePosition => Position.Add(0, EyeHeight, 0);
 
+    /// <summary>The id of the entity that the local player rides, or null.</summary>
+    public int? VehicleId { get; init; }
+
     /// <summary>Whether <see cref="GameMode"/> is spectator.</summary>
     public bool IsSpectator => GameMode == GameMode.Spectator;
 
@@ -85,6 +88,9 @@ public sealed record SelfSnapshot(
             self.GameMode,
             self.Sneaking,
             self.Sprinting,
-            self.HasSpawned);
+            self.HasSpawned)
+        {
+            VehicleId = self.Vehicle?.Id,
+        };
     }
 }

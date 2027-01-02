@@ -133,8 +133,8 @@ internal static partial class WitnessCatalog
             ProtocolPhase.Play, PacketFlow.Clientbound, "minecraft:set_equipment",
             "A single equipment slot carrying a non-empty legacy item. 1.16 turned the packet into a " +
             "multi-slot list with a continuation bit on the slot byte, so one slot with real contents " +
-            "is read differently on either side of that boundary. From 26.3 the list is decoded, and a " +
-            "stack with a component separates the component tables.",
+            "is read differently on either side of that boundary. The list itself separates " +
+            "the stack forms, and a stack with a component separates the component tables.",
             [SetEquipment, SetEquipmentSlots], PreferCorpus: true),
     ];
 

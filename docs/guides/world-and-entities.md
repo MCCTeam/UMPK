@@ -116,7 +116,11 @@ IEnumerable<Entity> close = entities.Nearby(client.State.Self.Position, range: 1
 
 Also `All`, `Count`, `TryGet`, plus `Add`, `Remove`, `SetVehicle` and `SetPassengers`, which the applier uses.
 
-An `Entity` carries `Id`, `Uuid`, `Type` (a `RegistryEntry<EntityTypeDefinition>`), `Position`, `Velocity`, `Yaw`, `Pitch`, `HeadYaw`, `OnGround`, `Pose`, `CustomName`, `Metadata`, `Attributes`, `Effects`, `Equipment`, `Passengers`, `Vehicle`, `LeashHolder`, and `PlayerProfile` for players.
+An `Entity` carries `Id`, `Uuid`, `Type` (a `RegistryEntry<EntityTypeDefinition>`), `Position`, `Velocity`, `Yaw`, `Pitch`, `HeadYaw`, `OnGround`, `Pose`, `CustomName`, `Metadata`, `Attributes`, `Effects`, `Equipment`, `Passengers`, `Vehicle`, `LeashHolder`, `LeashHolderId`, and `PlayerProfile` for players.
+
+`LeashHolder` is the tracked entity that holds the leash. The local player is not a tracked entity, so a leash in its hand gives a null `LeashHolder` and a `LeashHolderId` equal to `Self.EntityId`. From 1.14 on, a holder that has not spawned yet also has only the id, and `LeashHolder` follows when it spawns.
+
+Item frames, paintings and leash knots report the position that the vanilla client computes: the centre of the entity, close to the wall it hangs on, and not the block position that the server sends. A painting moves when its variant arrives in the metadata, and `EntityMoved` reports that.
 
 `VillagerData` holds the raw type, profession and level of a villager or zombie villager from 1.14 on. `EntitySnapshot.Villager` has the same data with names instead of ids:
 
@@ -152,7 +156,9 @@ That is the pattern for the whole entity event family. The event tells you what 
 
 ## The local player
 
-`Self` is not an `Entity`. It is a separate `SelfState` with its own shape, because the local player has state no other entity has: `Health`, `Food`, `Saturation`, `ExperienceLevel`, `GameMode`, `MayFly`, `Flying`, `InstantBuild`, `Invulnerable`, `WalkingSpeed`, `FlyingSpeed`, `HeldSlot`, `ViewDistance`, `SimulationDistance`, `LastDeathLocation`, `EnforcesSecureChat`, `CameraEntityId`, `PermissionLevel`, `ActiveEffects` and `ItemCooldowns`, alongside the usual `Position`, `Velocity`, `Yaw`, `Pitch`, `OnGround`, `Sneaking` and `Sprinting`.
+`Self` is not an `Entity`. It is a separate `SelfState` with its own shape, because the local player has state no other entity has: `Health`, `Food`, `Saturation`, `ExperienceLevel`, `GameMode`, `MayFly`, `Flying`, `InstantBuild`, `Invulnerable`, `WalkingSpeed`, `FlyingSpeed`, `HeldSlot`, `ViewDistance`, `SimulationDistance`, `LastDeathLocation`, `EnforcesSecureChat`, `CameraEntityId`, `Vehicle`, `PermissionLevel`, `ActiveEffects` and `ItemCooldowns`, alongside the usual `Position`, `Velocity`, `Yaw`, `Pitch`, `OnGround`, `Sneaking` and `Sprinting`.
+
+`Vehicle` is the tracked entity that the local player rides, or null. `EntityPassengersChanged` reports a change, with the id of the vehicle. The vehicle's `Passengers` does not list the local player. `LastDeathLocation` comes from the last join or respawn packet (1.19+), so it changes after the respawn and not at the moment of death.
 
 Its events are `HealthChanged`, `ExperienceChanged`, `GameModeChanged`, `AbilitiesChanged`, `HeldSlotChanged`, `PositionCorrected`, `PredictionCorrected`, `Died`, `Respawned` and `ItemCooldownChanged`.
 

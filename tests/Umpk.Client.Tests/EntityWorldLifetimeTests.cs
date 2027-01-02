@@ -24,9 +24,9 @@ public sealed class EntityWorldLifetimeTests
         var harness = Create(protocol, terrain: true);
         RegistryAccess registries = harness.State.Registries!;
         Assert.True(registries.EntityTypes.TryGet(Identifier.Minecraft("armor_stand"), out RegistryEntry<EntityTypeDefinition> stand));
-        Assert.True(registries.EntityTypes.TryGet(Identifier.Minecraft("item_frame"), out RegistryEntry<EntityTypeDefinition> frame));
+        Assert.True(registries.EntityTypes.TryGet(Identifier.Minecraft("arrow"), out RegistryEntry<EntityTypeDefinition> arrow));
         var first = new ClientboundAddEntityPacket(42, Guid.NewGuid(), protocol < 477 ? 78 : stand.NetworkId, 1.5, 64, 1.5, 0, 0, 0, 0, 0, 0, 0, null);
-        var next = first with { Uuid = Guid.NewGuid(), TypeId = protocol < 477 ? 71 : frame.NetworkId, X = 8.5, Y = 67, Z = -3.5 };
+        var next = first with { Uuid = Guid.NewGuid(), TypeId = protocol < 477 ? 60 : arrow.NetworkId, X = 8.5, Y = 67, Z = -3.5 };
         await harness.ApplyAsync(BoundDescriptorCodec.RoundTrip(protocol, "add_entity", first));
         Entity old = harness.State.Entities.Get(42)!;
         var parent = new Entity(43, Guid.NewGuid(), stand);
@@ -59,7 +59,7 @@ public sealed class EntityWorldLifetimeTests
         Entity current = harness.State.Entities.Get(42)!;
         Assert.NotSame(old, current);
         Assert.Same(current, published);
-        Assert.Equal(Identifier.Minecraft("item_frame"), current.Type.Id);
+        Assert.Equal(Identifier.Minecraft("arrow"), current.Type.Id);
         Assert.Equal(new Vec3d(8.5, 67, -3.5), current.Position);
         Assert.Null(old.Vehicle);
         Assert.Null(rider.Vehicle);

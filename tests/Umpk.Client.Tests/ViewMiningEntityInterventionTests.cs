@@ -136,7 +136,7 @@ public sealed class ViewMiningEntityInterventionTests
     [InlineData(777)]
     [InlineData(778)]
     [InlineData(779)]
-    public async Task MissingOrReplacedVehicleCannotProveDismount(int protocol)
+    public async Task OnlyAKnownVehicleProvesDismount(int protocol)
     {
         await using var harness = new Harness(protocol);
         await harness.Apply(new ClientboundSetPassengersPacket(42, [1]));
@@ -145,11 +145,13 @@ public sealed class ViewMiningEntityInterventionTests
         await harness.Apply(new ClientboundSetPassengersPacket(42, []));
         Assert.True(harness.State.EntityMotion.IsLocalMountUnresolved);
         await harness.Apply(new ClientboundSetPassengersPacket(42, [1]));
-        await harness.Apply(new ClientboundRemoveEntitiesPacket([42]));
-        await harness.Spawn("cow", new Vec3d(100, 64, 100));
-        await harness.Apply(new ClientboundSetPassengersPacket(42, []));
         Assert.True(harness.State.EntityMotion.IsLocalMountUnresolved);
+        // A vehicle that leaves the world drops its riders.
+        await harness.Apply(new ClientboundRemoveEntitiesPacket([42]));
+        Assert.False(harness.State.EntityMotion.IsLocalMountUnresolved);
+        await harness.Spawn("cow", new Vec3d(100, 64, 100));
         await harness.Apply(new ClientboundSetPassengersPacket(42, [1]));
+        Assert.True(harness.State.EntityMotion.IsLocalMountUnresolved);
         await harness.Apply(new ClientboundSetPassengersPacket(42, []));
         Assert.False(harness.State.EntityMotion.IsLocalMountUnresolved);
     }

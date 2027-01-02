@@ -103,9 +103,6 @@ internal static class IntentionalMarkers
         new(ProtocolPhase.Play, PacketFlow.Clientbound, "move_minecart_along_track", MarkerReason.KnownGap, Between(768, 776),
             "The 1.21.2 minecart-on-rail movement packet. Unbound below 26.3, so a consumer riding a minecart on a server with the new movement enabled sees no server-driven position."),
 
-        new(ProtocolPhase.Play, PacketFlow.Clientbound, "move_vehicle", MarkerReason.KnownGap, Between(107, 776),
-            "The server-driven vehicle position correction. Its serverbound twin is bound from 477, so below 26.3 UMPK can send vehicle movement but ignores every correction that the server sends back."),
-
         new(ProtocolPhase.Play, PacketFlow.Clientbound, "player_chat_header", MarkerReason.KnownGap, Only(760),
             "The 1.19.1 detached chat header, used to relay a signed message's header when the body was filtered out. Unbound on the one protocol that carries it; the v2 signing chain is separately documented as partial."),
 

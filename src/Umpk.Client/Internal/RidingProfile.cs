@@ -22,7 +22,10 @@ internal enum SneakSlowdown
 /// <param name="PositionPacketDismounts">Whether every position packet takes the player off its vehicle (1.16 to 1.16.5). The 1.17 to 1.19.3 packet carries a flag for that.</param>
 /// <param name="PositionPacketMovesPassenger">Whether a position packet moves a passenger. From 1.21.2 a passenger only confirms it.</param>
 /// <param name="BoatTurnsNewRider">Whether a boat turns a player that gets on to its own yaw (1.18.2+).</param>
+/// <param name="HorseTurnsNewRider">Whether a horse or a relative of it turns a player that gets on to its own view (1.21.9+).</param>
 /// <param name="BoatLimitsYaw">Whether a boat keeps its riders within 105 degrees of its yaw (1.9+).</param>
+/// <param name="SteersBoats">Whether the client moves the boat that its player steers (1.9+). Recordings of the original client prove the rules from 1.14.4 on.</param>
+/// <param name="SeatsAfterReport">Whether the client reports the yaw from before the seat turned the player (until 26.2). Later clients report after all entities moved.</param>
 /// <param name="StepsOnTopOfVehicle">Whether the client itself puts a player that gets off on top of the vehicle (1.8).</param>
 internal readonly record struct RidingProfile(
     int Protocol,
@@ -30,7 +33,10 @@ internal readonly record struct RidingProfile(
     bool PositionPacketDismounts,
     bool PositionPacketMovesPassenger,
     bool BoatTurnsNewRider,
+    bool HorseTurnsNewRider,
     bool BoatLimitsYaw,
+    bool SteersBoats,
+    bool SeatsAfterReport,
     bool StepsOnTopOfVehicle)
 {
     // Through 1.20.1 the seat is a share of the vehicle's height minus the player's riding offset. From 1.20.2 the player's vehicle attachment point, .6 over its feet, meets the top of the vehicle.
@@ -53,7 +59,10 @@ internal readonly record struct RidingProfile(
         PositionPacketDismounts: protocol is >= 735 and < 755,
         PositionPacketMovesPassenger: protocol < 768,
         BoatTurnsNewRider: protocol >= 758,
+        HorseTurnsNewRider: protocol >= 773,
         BoatLimitsYaw: protocol >= 107,
+        SteersBoats: protocol >= 107,
+        SeatsAfterReport: protocol < 777,
         StepsOnTopOfVehicle: protocol < 107);
 
     /// <summary>The metadata index of the baby flag of ageable mobs, zombies and zoglins. A piglin has it one later from 1.16.2.</summary>
@@ -67,8 +76,15 @@ internal readonly record struct RidingProfile(
         _ => 16,
     };
 
+    /// <summary>Whether the client simulates this vehicle when the local player has its front seat.</summary>
+    public bool CanSteer(Entity vehicle) => SteersBoats && IsBoat(vehicle);
+
     public static bool IsBoat(Entity vehicle) => vehicle.Type.Id.IsMinecraft
         && (vehicle.Type.Id.Path.EndsWith("boat", StringComparison.Ordinal) || vehicle.Type.Id.Path.EndsWith("raft", StringComparison.Ordinal));
+
+    /// <summary>Whether the original game derives this vehicle from its horse.</summary>
+    public static bool IsHorseLike(Entity vehicle) => vehicle.Type.Id.IsMinecraft
+        && vehicle.Type.Id.Path is "horse" or "donkey" or "mule" or "skeleton_horse" or "zombie_horse" or "llama" or "trader_llama" or "camel" or "camel_husk";
 
     /// <summary>The distance from the vehicle's position to the feet of the player in one of its seats.</summary>
     /// <param name="vehicle">The vehicle, whose yaw turns the seat.</param>
@@ -96,7 +112,7 @@ internal readonly record struct RidingProfile(
         return new Vec3d(x * cos - z * sin, y, x * sin + z * cos);
     }
 
-    /// <summary>Turns the player with a boat as the boat's own rider placement does.</summary>
+    /// <summary>Keeps the player's yaw near the one of a boat, as the boat's own rider placement does.</summary>
     public float LimitYaw(Entity vehicle, float yaw)
     {
         if (!BoatLimitsYaw || !IsBoat(vehicle))

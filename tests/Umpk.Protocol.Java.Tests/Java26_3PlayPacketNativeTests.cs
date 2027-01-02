@@ -28,7 +28,7 @@ public sealed class Java26_3PlayPacketNativeTests
     [
         "minecraft:sign_update", "minecraft:open_sign_editor", "minecraft:login", "minecraft:respawn", "minecraft:set_entity_data", "minecraft:animate",
         "minecraft:set_equipment", "minecraft:place_ghost_recipe", "minecraft:update_recipes", "minecraft:set_time", "minecraft:update_advancements",
-        "minecraft:game_rule_values",
+        "minecraft:game_rule_values", "minecraft:move_vehicle",
     ];
 
     public static TheoryData<string, int> Rows()

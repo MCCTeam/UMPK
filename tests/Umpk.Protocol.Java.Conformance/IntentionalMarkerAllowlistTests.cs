@@ -177,14 +177,14 @@ public sealed class IntentionalMarkerAllowlistTests
             .GroupBy(a => a.Reason)
             .ToDictionary(g => g.Key, g => g.Count());
 
-        // The enabled-feature codec removes one KnownGap on protocols 761–763; all other marker reasons retain their exact totals. The code-of-conduct pair has codecs on all seven protocols that carry it, which removes two rows. 36 play packets are modeled from 26.3, so 26.3, 26.4 and 26.4.1 each keep three rows. The game rule pair has codecs from 26.1, which removes two rows. The 1.8 sign update and the numeric recipe placement of 1.12.1 and 1.12.2 have codecs, which removes two rows.
-        Assert.Equal(60, IntentionalMarkers.All.Count);
-        Assert.Equal(1003, IntentionalMarkers.All.Sum(a => a.Protocols.Count));
+        // The enabled-feature codec removes one KnownGap on protocols 761–763; all other marker reasons retain their exact totals. The code-of-conduct pair has codecs on all seven protocols that carry it, which removes two rows. 36 play packets are modeled from 26.3, so 26.3, 26.4 and 26.4.1 each keep three rows. The game rule pair has codecs from 26.1, which removes two rows. The 1.8 sign update and the numeric recipe placement of 1.12.1 and 1.12.2 have codecs, which removes two rows. The correction of a steered vehicle has a codec from 1.9, which removes one.
+        Assert.Equal(59, IntentionalMarkers.All.Count);
+        Assert.Equal(955, IntentionalMarkers.All.Sum(a => a.Protocols.Count));
         Assert.Equal(2, byReason[MarkerReason.HandledElsewhere]);
         Assert.Equal(2, byReason[MarkerReason.WrongCodecWouldBeWorse]);
         Assert.Equal(2, byReason[MarkerReason.DatasetArtifact]);
         Assert.Equal(12, byReason[MarkerReason.NoConsumerWorthWriting]);
-        Assert.Equal(42, byReason[MarkerReason.KnownGap]);
+        Assert.Equal(41, byReason[MarkerReason.KnownGap]);
     }
 
     private static Dictionary<(ProtocolPhase, PacketFlow, string), SortedSet<int>> ActualMarkers()

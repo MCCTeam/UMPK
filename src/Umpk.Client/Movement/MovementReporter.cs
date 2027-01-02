@@ -149,22 +149,31 @@ internal sealed class MovementReporter(ClientSessionServices services)
         _lastHorizontalCollision = state.HorizontalCollision;
     }
 
-    /// <summary>Publishes one tick of a ride as <c>LocalPlayer.tick</c> does for a passenger: the rotation and, through 1.21.1, the steer input on every tick; from 1.21.2 the input flags when they change. No position, sprint or status packet leaves, and the ordinary movement baselines keep their values for the time after the ride.</summary>
+    /// <summary>Publishes one tick of a ride as <c>LocalPlayer.tick</c> does for a passenger: the rotation and, through 1.21.1, the steer input on every tick; from 1.21.2 the input flags when they change. A steered boat reports its paddles before and a steered vehicle its place after them. No position, sprint or status packet leaves, and the ordinary movement baselines keep their values for the time after the ride.</summary>
     /// <remarks>The ground and collision flags are false. The original client takes them from a fall that it discards when it seats the player again, and the server does not read them from a passenger.</remarks>
-    internal async ValueTask ReportRidingAsync(bool sendRotation, Func<object, string, ValueTask<bool>> send)
+    internal async ValueTask ReportRidingAsync(bool sendPosition, Func<object, string, ValueTask<bool>> send)
     {
         ArgumentNullException.ThrowIfNull(send);
 
         SelfState self = services.State.Self;
         bool steers = services.Wire.CanSendPlay(EntityPackets.Serverbound.SteerVehicle);
+        if (Rider.TakeReleasedJump() is { } charge)
+            await send(new ServerboundPlayerCommandPacket(self.EntityId, services.Version.Version.Protocol < NoShiftPlayerCommandMinProtocol ? 5 : 3, charge), "player_command:riding_jump").ConfigureAwait(false);
+
+        if (Rider.Paddles is { } paddles)
+            await send(paddles, "paddle_boat").ConfigureAwait(false);
+
         if (!steers)
             await ReportInputAsync(Rider.Input, send).ConfigureAwait(false);
 
-        if (sendRotation)
-            await send(new ServerboundMovePlayerRotPacket(self.Yaw, self.Pitch, OnGround: false, HorizontalCollision: false), "move_player").ConfigureAwait(false);
+        if (sendPosition)
+            await send(new ServerboundMovePlayerRotPacket(Rider.ReportedYaw, self.Pitch, OnGround: false, HorizontalCollision: false), "move_player").ConfigureAwait(false);
 
         if (steers)
             await send(Rider.Steer(Rider.Input), "player_input").ConfigureAwait(false);
+
+        if (sendPosition && Rider.VehiclePlace is { } place)
+            await send(place, "move_vehicle").ConfigureAwait(false);
     }
 
     private async ValueTask ReportInputAsync(MovementInput input, Func<object, string, ValueTask<bool>> send)

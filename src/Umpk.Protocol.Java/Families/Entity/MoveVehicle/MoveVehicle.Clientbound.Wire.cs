@@ -4,8 +4,8 @@ namespace Umpk.Protocol.Java.Codecs;
 
 internal static partial class EntityMoveCodecs
 {
-    /// <summary>Vehicle correction (26.3+): three coordinates, yaw and pitch.</summary>
-    internal static readonly PacketCodec<ClientboundMoveVehiclePacket> MoveVehicleV26_3 =
+    /// <summary>Vehicle correction (1.9+): three coordinates, yaw and pitch. The records of 1.21.2 and 26.3 write the same bytes.</summary>
+    internal static readonly PacketCodec<ClientboundMoveVehiclePacket> MoveVehicle =
         PacketCodec<ClientboundMoveVehiclePacket>.Of(
             static (ref PacketWriter w, ClientboundMoveVehiclePacket p, PacketCodecContext _) =>
             {
@@ -23,6 +23,6 @@ internal static partial class EntityMoveCodecs
     internal static void DeclareMoveVehicle(PacketBindings bindings)
     {
         bindings.Packet(EntityPackets.Clientbound.MoveVehicle)
-            .From(JavaProtocols.V26_3, EntityMoveCodecs.MoveVehicleV26_3);
+            .From(JavaProtocols.V1_9, EntityMoveCodecs.MoveVehicle);
     }
 }

@@ -10,7 +10,7 @@ namespace Umpk.Physics;
 ///
 /// <para>The engine uses a snapshot-and-step shape. It covers elytra, attribute-driven speed, sprint-swim, jump boost, block jump and speed factors, and entity colliders.</para>
 /// </summary>
-public sealed class PlayerPhysics : IPistonPushTarget
+public sealed partial class PlayerPhysics : IPistonPushTarget
 {
     private readonly IPhysicsWorldView _world;
     private PhysicsProfile _profile;
@@ -433,6 +433,9 @@ public sealed class PlayerPhysics : IPistonPushTarget
         }
 
         ApplyCurrent(_waterFlow, _waterFlowCells, PhysicsConstants.WaterPushScale);
+        if (_vehicle is { LavaCurrentsPush: false })
+            return;
+
         ApplyCurrent(
             _lavaFlow,
             _lavaFlowCells,
@@ -462,10 +465,10 @@ public sealed class PlayerPhysics : IPistonPushTarget
         _velocity = _velocity.Add(impulse);
     }
 
-    private static Vec3d AveragedImpulse(Vec3d accumulated, int cells, double scale) =>
+    private Vec3d AveragedImpulse(Vec3d accumulated, int cells, double scale) =>
         cells == 0 || accumulated.LengthSqr() < PhysicsConstants.CombinedPushEpsilon
             ? Vec3d.Zero
-            : accumulated.Scale(1.0 / cells).Scale(scale);
+            : MeanCurrent(accumulated, cells).Scale(scale);
 
     private void ApplyCurrent(Vec3d accumulated, int cells, double scale)
     {
@@ -474,7 +477,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
             return;
 
         // The local player is a Player, so the accumulated flow is AVERAGED over the cells; only non-player entities normalize it instead.
-        Vec3d impulse = accumulated.Scale(1.0 / cells).Scale(scale);
+        Vec3d impulse = MeanCurrent(accumulated, cells).Scale(scale);
         if (Math.Abs(_velocity.X) < PhysicsConstants.AxisVelocityThreshold
             && Math.Abs(_velocity.Z) < PhysicsConstants.AxisVelocityThreshold
             && impulse.Length() < PhysicsConstants.FluidPushMinimum)
@@ -863,7 +866,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         }
         : EyeHeightForPose(_pose);
 
-    private Aabb BoundingBox => _bodyDimensions is not null ? _bodyBounds : Aabb.OfSize(_position.X, _position.Y, _position.Z, ScaledWidth(_pose, _dimensionsScale), Height);
+    private Aabb BoundingBox => _vehicle is { } vehicle ? vehicle.BoxAt(_position) : _bodyDimensions is not null ? _bodyBounds : Aabb.OfSize(_position.X, _position.Y, _position.Z, ScaledWidth(_pose, _dimensionsScale), Height);
 
     // Velocity zeroing
 
@@ -1201,6 +1204,9 @@ public sealed class PlayerPhysics : IPistonPushTarget
             return effectiveSpeed;
         }
 
+        if (_vehicle is not null)
+            return _vehicleAirSpeed;
+
         // Off-ground: flat air speed (getFlyingSpeed), not attribute-scaled. Creative-fly scales speed.
         if (_conditions.CreativeFlying)
         {
@@ -1223,7 +1229,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         bool sprintAwareWater = _profile.WaterTravel == WaterTravelEra.SprintAware;
         float slowDown = sprintAwareWater && _sprinting
             ? PhysicsConstants.WaterSprintSlowDown
-            : PhysicsConstants.WaterSlowDown;
+            : _vehicle?.WaterDrag ?? PhysicsConstants.WaterSlowDown;
         float speed = PhysicsConstants.WaterBaseSpeed;
 
         // Water movement efficiency blend (swimming-update era only).
@@ -1275,7 +1281,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
     /// <param name="oldY">The entity Y captured before relative and collision-aware movement.</param>
     private void JumpOutOfFluid(double oldY)
     {
-        if (_profile.FluidInteraction == FluidInteractionEra.Combined && !_jumping && !_swimming)
+        if (_profile.FluidInteraction == FluidInteractionEra.Combined && !_jumping && !_swimming && _vehicle is null)
             return;
 
         Vec3d movement = _velocity;
@@ -1487,7 +1493,10 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
         Aabb box = BoundingBox;
         Vec3d resolved = CollisionResolver.Collide(
-            _world, box, movement, _onGround, Body, _conditions.StepHeight ?? PhysicsConstants.StepHeight, _profile.Movement.Step, _colliders, _stepColliders);
+            _world, box, movement, _onGround, Body, _vehicle?.StepHeight ?? _conditions.StepHeight ?? PhysicsConstants.StepHeight, _profile.Movement.Step, _colliders, _stepColliders);
+
+        if (_vehicle is { StopsTinySteps: true })
+            resolved = StopTinySteps(resolved);
 
         Vec3d from = _position;
         double resolvedLenSqr = resolved.LengthSqr();
@@ -1496,7 +1505,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
             _bodyBounds = box.Move(resolved.X, resolved.Y, resolved.Z);
             _position = new Vec3d((_bodyBounds.MinX + _bodyBounds.MaxX) / 2D, _bodyBounds.MinY, (_bodyBounds.MinZ + _bodyBounds.MaxZ) / 2D);
         }
-        else if (resolvedLenSqr > 1.0E-7 || movement.LengthSqr() - resolvedLenSqr < 1.0E-7)
+        else if (resolvedLenSqr > 1.0E-7 || _vehicle is not { SkipsTinyMoves: true } && movement.LengthSqr() - resolvedLenSqr < 1.0E-7)
             _position = _position.Add(resolved);
 
         bool blockedX = !MthEqual(movement.X, resolved.X);
@@ -1519,7 +1528,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         }
 
         UpdateSupportingBlock(resolved);
-        if (!_inWater && rules.FluidRecheck != FluidRecheck.None)
+        if (!_inWater && rules.FluidRecheck != FluidRecheck.None && _vehicle is not { Living: false })
             SenseFluidsAfterMove(rules.FluidRecheck == FluidRecheck.WaterAndLava);
 
         if (rules.FallDistance == FallDistanceRule.ExcludesLandingMove)
@@ -1670,6 +1679,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
             : IsSlime(below) ? -vy
             : rule == BounceRule.SlimeAndBeds && IsBed(below) ? -vy * 0.66F
             : 0.0;
+        returned *= BounceShare;
         _bouncedThisTick |= returned > 0.0;
         _velocity = new Vec3d(_velocity.X, returned, _velocity.Z);
     }
@@ -1690,12 +1700,12 @@ public sealed class PlayerPhysics : IPistonPushTarget
             if (_verticalCollisionBelow)
                 restitution = -current.Y <= gravity || _sneaking || SuppressesBounce(effectBlock)
                     ? 0.0
-                    : Math.Max(own, BounceRestitution(effectBlock));
+                    : Math.Max(own, BounceRestitution(effectBlock) * BounceShare);
 
             if (restitution > 0.0 && current.Y != 0.0)
             {
                 double portion = resolved.Y / current.Y;
-                double drag = 1.0 + portion * (ModifiedFriction(PhysicsConstants.DragY, _conditions.AirDragModifier) - 1.0);
+                double drag = 1.0 + portion * ((_vehicle?.AirDrag ?? ModifiedFriction(PhysicsConstants.DragY, _conditions.AirDragModifier)) - 1.0);
                 y = (portion * gravity - current.Y) * drag * restitution;
                 _bouncedThisTick |= _verticalCollisionBelow;
             }
@@ -1860,6 +1870,15 @@ public sealed class PlayerPhysics : IPistonPushTarget
             (int)Math.Floor(box.MaxY - inset),
             (int)Math.Floor(box.MaxZ - inset));
 
+        public int Min(int axis) => axis switch { 0 => MinX, 1 => MinY, _ => MinZ };
+
+        public CellRange With(int axis, int min, int max) => axis switch
+        {
+            0 => this with { MinX = min, MaxX = max },
+            1 => this with { MinY = min, MaxY = max },
+            _ => this with { MinZ = min, MaxZ = max },
+        };
+
         public bool Contains(int x, int y, int z) => x >= MinX && x <= MaxX && y >= MinY && y <= MaxY && z >= MinZ && z <= MaxZ;
     }
 
@@ -1890,6 +1909,12 @@ public sealed class PlayerPhysics : IPistonPushTarget
         if (rules.BlockContactSweepsDiagonally)
         {
             SweepCells(box, end);
+            return;
+        }
+
+        if (_vehicle is not null)
+        {
+            TouchVehiclePath(box);
             return;
         }
 
@@ -2073,7 +2098,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
             case "cobweb" or "web":
                 MakeStuckInBlock(_conditions.HasWeaving ? PhysicsConstants.WeavingStuckSpeedMultiplier : PhysicsConstants.WebStuckSpeedMultiplier);
                 break;
-            case "sweet_berry_bush":
+            case "sweet_berry_bush" when _vehicle is not { Living: false }:
                 MakeStuckInBlock(PhysicsConstants.SweetBerryStuckSpeedMultiplier);
                 break;
             case "powder_snow":
@@ -2106,7 +2131,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
                 return;
 
         _inPowderSnow = true;
-        if (BlockAtFeet().IsPowderSnow)
+        if (BlockAtFeet().IsPowderSnow || _vehicle is { Living: false })
             MakeStuckInBlock(PhysicsConstants.PowderSnowStuckSpeedMultiplier);
 
     }
@@ -2119,7 +2144,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         if (_onGround || _position.Y > pos.Y + HoneyHeight - PhysicsConstants.CollisionEpsilon || fallSpeed >= -PhysicsConstants.DefaultGravity)
             return;
 
-        double reach = HoneyHalfWidth + (float)ScaledWidth(_pose, _dimensionsScale) / 2.0F - PhysicsConstants.CollisionEpsilon;
+        double reach = HoneyHalfWidth + (_vehicle?.Width ?? (float)ScaledWidth(_pose, _dimensionsScale)) / 2.0F - PhysicsConstants.CollisionEpsilon;
         if (Math.Abs(pos.X + 0.5 - _position.X) <= reach && Math.Abs(pos.Z + 0.5 - _position.Z) <= reach)
             return;
 
@@ -2152,6 +2177,9 @@ public sealed class PlayerPhysics : IPistonPushTarget
         bool atMouth = _profile.Movement.BubbleColumnMouthNeedsAir
             ? above.IsDefault || above.IsAir
             : _world.GetCollisionShapes(above).Length == 0 && !IsWater(above) && !IsLava(above);
+
+        if (atMouth && _vehicle is { Living: false })
+            return;
 
         double vy = (atMouth, down) switch
         {
@@ -2189,7 +2217,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
     private double GetEffectiveGravity()
     {
-        double gravity = _conditions.Gravity ?? PhysicsConstants.DefaultGravity;
+        double gravity = _vehicle?.Gravity ?? _conditions.Gravity ?? PhysicsConstants.DefaultGravity;
         if (_conditions.HasSlowFalling && _velocity.Y <= 0.0)
             return Math.Min(gravity, PhysicsConstants.SlowFallingCap);
 
@@ -2251,7 +2279,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
     // Vanilla step on behavior: reduces horizontal speed walking on slime with small vertical speed.
     private void ApplySlimeStepOn()
     {
-        if (!_onGround)
+        if (!_onGround || _vehicle is { SlimeSlows: false })
             return;
 
         if (!IsSlime(_world.GetBlock(GroundPosition(EffectProbeDepth))))

@@ -8,6 +8,7 @@ using Umpk.Game.Items;
 using Umpk.Game.Players;
 using Umpk.Game.Registries;
 using Umpk.Geometry;
+using Umpk.Physics;
 using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Packets;
 
@@ -74,8 +75,11 @@ internal sealed class EntityApplier : IApplier
             case ClientboundMoveEntityPosPacket move:
                 if (store.TryGet(move.EntityId, out Entity? posEntity) && posEntity is not null)
                 {
-                    context.State.EntityTrail.Leave(posEntity, context.State.SessionTick);
                     Vec3d target = DecodeRelative(posEntity, context, move.Steps, move.DeltaX, move.DeltaY, move.DeltaZ, out VanillaPositionStep[] movePath);
+                    if (IsSteered(posEntity, context))
+                        return true;
+
+                    context.State.EntityTrail.Leave(posEntity, context.State.SessionTick);
                     bool deferred = (movePath.Length != 0 && context.State.EntityMotion.TryObservePath(posEntity, movePath, null, null, move.StartImmediately))
                         || context.State.EntityMotion.TryObserveInterpolation(posEntity, target, null, null);
                     if (!deferred)
@@ -94,6 +98,9 @@ internal sealed class EntityApplier : IApplier
             case ClientboundMoveEntityRotPacket rot:
                 if (store.TryGet(rot.EntityId, out Entity? rotEntity) && rotEntity is not null)
                 {
+                    if (IsSteered(rotEntity, context))
+                        return true;
+
                     context.State.EntityTrail.Leave(rotEntity, context.State.SessionTick);
                     Vec3d previous = rotEntity.Position;
                     Vec3d? target = null;
@@ -124,8 +131,11 @@ internal sealed class EntityApplier : IApplier
             case ClientboundMoveEntityPosRotPacket posRot:
                 if (store.TryGet(posRot.EntityId, out Entity? prEntity) && prEntity is not null)
                 {
-                    context.State.EntityTrail.Leave(prEntity, context.State.SessionTick);
                     Vec3d target = DecodeRelative(prEntity, context, posRot.Steps, posRot.DeltaX, posRot.DeltaY, posRot.DeltaZ, out VanillaPositionStep[] rotationPath);
+                    if (IsSteered(prEntity, context))
+                        return true;
+
+                    context.State.EntityTrail.Leave(prEntity, context.State.SessionTick);
                     bool deferred = (rotationPath.Length != 0 && context.State.EntityMotion.TryObservePath(prEntity, rotationPath, SignedPacketAngle(posRot.Yaw), SignedPacketAngle(posRot.Pitch), posRot.StartImmediately))
                         || context.State.EntityMotion.TryObserveInterpolation(prEntity, target, SignedPacketAngle(posRot.Yaw), SignedPacketAngle(posRot.Pitch));
                     if (!deferred)
@@ -147,6 +157,12 @@ internal sealed class EntityApplier : IApplier
                 if (store.TryGet(teleport.EntityId, out Entity? tpEntity) && tpEntity is not null)
                 {
                     context.State.EntityTrail.Leave(tpEntity, context.State.SessionTick);
+                    if (teleport.ModernValues is null && IsSteered(tpEntity, context))
+                    {
+                        context.State.PacketBases.Set(tpEntity, new Vec3d(teleport.X, teleport.Y, teleport.Z));
+                        return true;
+                    }
+
                     // A modern relative teleport changes displayed state; the independent base is replaced by entity_position_sync instead.
                     _ = context.State.PacketBases.Get(tpEntity);
                     Vec3d previous = tpEntity.Position;
@@ -191,9 +207,12 @@ internal sealed class EntityApplier : IApplier
             case ClientboundEntityPositionSyncPacket sync:
                 if (store.TryGet(sync.EntityId, out Entity? syncEntity) && syncEntity is not null)
                 {
+                    context.State.PacketBases.Set(syncEntity, sync.Values.Position);
+                    if (IsSteered(syncEntity, context))
+                        return true;
+
                     context.State.EntityTrail.Leave(syncEntity, context.State.SessionTick);
                     Vec3d previous = syncEntity.Position;
-                    context.State.PacketBases.Set(syncEntity, sync.Values.Position);
                     bool deferred = context.State.EntityMotion.TryObservePositionSync(syncEntity, sync.Values, DecodePath(sync.Path), sync.Path is EntityPositionPath.Stepped { StartImmediately: true });
                     if (sync.Path?.HeadYRot is { } headYaw)
                         syncEntity.HeadYaw = headYaw;
@@ -402,6 +421,8 @@ internal sealed class EntityApplier : IApplier
                     && context.MetadataKeys.TryResolveIndex(dyingShulker.Type, EntityMetadataKeys.Health, out int shulkerHealth))
                     // Original LivingEntity.handleEntityEvent(3) sets non-player health to zero before publishing the death effects. The hard-box predicate reads that health independently of placement obstruction.
                     dyingShulker.Metadata.Set(shulkerHealth, MetadataValue.Float(0));
+                if (entityEvent.EventId is BoatPulledDown or BoatThrownUp && store.TryGet(entityEvent.EntityId, out Entity? boat) && boat is not null && IsSteered(boat, context) && RidingProfile.IsBoat(boat))
+                    boat.Velocity = BoatRules.ForProtocol(context.Version.Version.Protocol).AfterBubbleColumn(boat.Velocity, entityEvent.EventId == BoatPulledDown);
                 if (store.TryGet(entityEvent.EntityId, out Entity? statusCow) && statusCow is not null)
                 {
                     context.State.EntityMotion.ObserveCowStatus(statusCow, entityEvent.EventId);
@@ -797,6 +818,11 @@ internal sealed class EntityApplier : IApplier
         if (moved)
             await context.PublishAsync(new EntityMoved(vehicle.Id)).ConfigureAwait(false);
     }
+
+    /// <summary>Whether the local player steers this entity. Its movement packets then only move the base of later relative packets, as in <c>ClientPacketListener.handleMoveEntity</c>.</summary>
+    private static bool IsSteered(Entity entity, ApplierContext context) => ReferenceEquals(entity, context.State.EntityMotion.SteeredVehicle);
+
+    private const sbyte BoatPulledDown = 71, BoatThrownUp = 72;
 
     private const double VehicleCorrectionThreshold = 1.0E-5F;
 

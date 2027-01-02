@@ -159,6 +159,8 @@ public sealed class UmpkClient : IAsyncDisposable
         State.EntityGeometry.PlacementEnvelopeWorldContext = () => _physics?.HasCompletePistonContext is true
             && LegacyWolfPlacementEnvelope.WorldContextIsKnown(State.WorldOrNull);
         _movementReporter = new MovementReporter(_services);
+        if (_physics is not null)
+            State.EntityMotion.CanSteer = _movementReporter.Rider.CanSteer;
         _navigator = _physics is not null
             ? new Navigator(_services, _physics, _leases, _logger, () => Actions?.Interaction)
             : null;
@@ -1097,7 +1099,12 @@ public sealed class UmpkClient : IAsyncDisposable
 
             // A passenger ticks right after its vehicle.
             if (_physics is { } seated)
+            {
+                if (readiness.MovementEligible && _movementReporter.Rider.Drive(seated) is { } driven)
+                    _interpolatedEntityMoves.Add(driven.Id);
                 _movementReporter.Rider.TakeSeat(seated);
+            }
+
             if (changedVehicles is not null)
                 foreach (int vehicleId in changedVehicles)
                     await _eventBus.PublishAsync(new EntityPassengersChanged(vehicleId)).ConfigureAwait(false);

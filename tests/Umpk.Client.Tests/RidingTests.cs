@@ -16,7 +16,7 @@ using Xunit;
 namespace Umpk.Client.Tests;
 
 /// <summary>The local player as a passenger: the seat, the packets of each tick, the held input and the dismount.</summary>
-public sealed class RidingTests
+public sealed partial class RidingTests
 {
     private const int VehicleId = 700;
     private const float InputScale = 0.98F;
@@ -512,6 +512,8 @@ public sealed class RidingTests
         ServerboundMovePlayerRotPacket => "move_player_rot",
         ServerboundPlayerInputPacket => "player_input",
         ServerboundClientTickEndPacket => "client_tick_end",
+        ServerboundPaddleBoatPacket => "paddle_boat",
+        ServerboundMoveVehiclePacket => "move_vehicle",
         _ => packet.GetType().Name,
     })];
 

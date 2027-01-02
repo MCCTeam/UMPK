@@ -19,6 +19,7 @@ internal sealed class VehicleRider(ClientSessionServices services)
     private static readonly Identifier s_scale = Identifier.Minecraft("scale");
 
     private readonly RidingProfile _profile = RidingProfile.ForProtocol(services.Version.Version.Protocol);
+    private readonly VehicleDriver _driver = new(services);
     private Entity? _seated;
     private Entity? _steered;
     private MovementInput _held;
@@ -28,6 +29,21 @@ internal sealed class VehicleRider(ClientSessionServices services)
     private bool _sneakedBeforeDismount;
 
     private SelfState Self => services.State.Self;
+
+    /// <summary>The yaw that this tick reports.</summary>
+    public float ReportedYaw { get; private set; }
+
+    /// <summary>The paddles of a steered boat, or null.</summary>
+    public ServerboundPaddleBoatPacket? Paddles => _driver.Paddles;
+
+    /// <summary>The charge of the jump that the player released in this tick, or null.</summary>
+    public int? TakeReleasedJump() => _driver.TakeReleasedJump();
+
+    /// <summary>Whether this client moves the vehicle when the local player has its front seat.</summary>
+    public bool CanSteer(Entity vehicle) => _profile.CanSteer(vehicle) || _driver.CanSteerMount(vehicle);
+
+    /// <summary>Where the steered vehicle is, or null.</summary>
+    public ServerboundMoveVehiclePacket? VehiclePlace => _driver.Place;
 
     /// <summary>Whether the local player rides a tracked vehicle.</summary>
     public bool IsRiding => Self.Vehicle is not null;
@@ -76,6 +92,7 @@ internal sealed class VehicleRider(ClientSessionServices services)
 
     public void Reset()
     {
+        _driver.Reset();
         _seated = null;
         _steered = null;
         _sneakedLastTick = false;
@@ -84,6 +101,16 @@ internal sealed class VehicleRider(ClientSessionServices services)
         if (_dismounts > 0)
             Self.Sneaking = _sneakedBeforeDismount;
         _dismounts = 0;
+    }
+
+    /// <summary>Moves the vehicle that the player steers.</summary>
+    /// <returns>The vehicle when it moved.</returns>
+    public Entity? Drive(PhysicsEngineHolder physics)
+    {
+        if (_profile.HorseTurnsNewRider && Self.Vehicle is { } vehicle && !ReferenceEquals(vehicle, _seated) && RidingProfile.IsHorseLike(vehicle))
+            (Self.Yaw, Self.Pitch) = (vehicle.Yaw, vehicle.Pitch);
+
+        return _driver.Tick(physics, Input);
     }
 
     /// <summary>Puts the player into its seat after the entities of this tick have moved, as <c>Entity.rideTick</c> does: no velocity, and the position of the vehicle plus the seat.</summary>
@@ -108,7 +135,9 @@ internal sealed class VehicleRider(ClientSessionServices services)
         Self.Position = vehicle.Position.Add(_profile.SeatOffset(vehicle, index, riders, Self.Attributes.Value(s_scale, 1.0)));
         Self.Velocity = Vec3d.Zero;
         Self.OnGround = false;
-        Self.Yaw = _profile.LimitYaw(vehicle, Self.Yaw);
+        float yaw = Self.Yaw;
+        Self.Yaw = _profile.LimitYaw(vehicle, yaw + _driver.Turn);
+        ReportedYaw = _profile.SeatsAfterReport ? yaw : Self.Yaw;
 
         // The engine does not step while the player rides. It keeps the seat as its position, so that the first free step starts there.
         physics.ResyncPosition();

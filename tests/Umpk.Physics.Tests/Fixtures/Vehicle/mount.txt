@@ -1,0 +1,210 @@
+# Mount scenarios: a saddled animal with the local player on it. One space separates fields.
+# scenario NAME | fill X0 Y0 Z0 X1 Y1 Z1 STATE | mount TYPE X Y Z YAW SPEED JUMP | velocity X Y Z | look YAW | jump CHARGE | stand 0|1 | boost TICKS | ticks COUNT KEYS
+# "not VERSION..." leaves the scenario out of these versions. A scenario with a block or an animal that a version does not have is left out of that version's recording.
+
+scenario horse_walk_all_keys
+fill -40 60 -40 40 60 40 minecraft:stone
+mount horse 0.5 61 0.5 0 0.225 0.7
+ticks 5 -
+ticks 30 W
+look 35.5
+ticks 15 WA
+look -71.25
+ticks 15 WD
+ticks 10 A
+ticks 10 D
+ticks 15 S
+ticks 10 SA
+ticks 5 WS
+ticks 10 -
+
+scenario horse_jumps
+fill -40 60 -60 40 60 60 minecraft:grass_block[snowy=false]
+mount horse 0.5 61 0.5 20 0.3 0.9
+ticks 10 W
+jump 100
+ticks 45 W
+jump 0
+ticks 40 W
+jump 45
+ticks 30 -
+jump 90
+ticks 5 -
+jump 60
+ticks 40 W
+
+scenario horse_jump_charged_in_air
+fill -40 60 -60 40 60 60 minecraft:stone
+mount horse 0.5 63.5 0.5 0 0.25 0.6
+jump 80
+ticks 30 W
+ticks 20 -
+
+scenario horse_stands
+fill -40 60 -60 40 60 60 minecraft:stone
+mount horse 0.5 61 0.5 0 0.25 0.6
+ticks 10 W
+stand 1
+ticks 15 W
+stand 0
+ticks 10 W
+jump 100
+ticks 3 W
+stand 1
+ticks 20 W
+stand 0
+ticks 10 W
+
+scenario horse_steps_and_wall
+fill -20 60 -20 20 60 60 minecraft:stone
+fill -20 61 6 20 61 60 minecraft:stone
+fill -20 62 12 20 63 60 minecraft:stone
+fill -20 61 3 20 61 3 minecraft:stone_slab[type=bottom,waterlogged=false]
+mount horse 0.5 61 0.5 12 0.225 0.7
+ticks 70 W
+ticks 10 S
+
+scenario horse_on_ice
+fill -40 60 -40 40 60 60 minecraft:ice
+mount horse 0.5 61 0.5 0 0.3 0.7
+ticks 50 W
+look 90
+ticks 30 W
+ticks 30 -
+
+scenario horse_soft_ground
+fill -20 60 -20 20 60 4 minecraft:stone
+fill -20 60 5 20 60 8 minecraft:soul_sand
+fill -20 60 9 20 60 12 minecraft:slime_block
+fill -20 60 13 20 60 30 minecraft:stone
+mount horse 0.5 61 0.5 0 0.3 0.7
+ticks 100 W
+
+scenario horse_honey_ground
+fill -20 60 -20 20 60 4 minecraft:stone
+fill -20 60 5 20 60 20 minecraft:honey_block
+mount horse 0.5 61 0.5 0 0.3 0.7
+ticks 50 W
+jump 100
+ticks 40 W
+
+scenario horse_slime_bounce
+fill -10 60 -10 10 60 10 minecraft:slime_block
+mount horse 0.5 66 0.5 0 0.3 0.7
+ticks 80 -
+
+scenario horse_falls_off_edge
+fill -10 70 -10 10 70 4 minecraft:stone
+fill -10 60 5 10 60 60 minecraft:stone
+mount horse 0.5 71 0.5 0 0.3375 0.7
+ticks 60 W
+
+scenario horse_still_water
+fill -20 55 -20 20 55 40 minecraft:stone
+fill -20 56 -20 20 60 40 minecraft:water[level=0]
+mount horse 0.5 61 0.5 0 0.25 0.7
+ticks 40 -
+ticks 40 W
+ticks 20 WA
+ticks 20 S
+
+scenario horse_shallow_water
+fill -20 60 -20 20 60 40 minecraft:stone
+fill -20 61 -20 20 61 40 minecraft:water[level=0]
+mount horse 0.5 61 0.5 0 0.25 0.7
+ticks 30 W
+jump 100
+ticks 40 W
+
+scenario horse_leaves_water
+fill -20 55 -20 20 55 40 minecraft:stone
+fill -20 56 -20 20 60 5 minecraft:water[level=0]
+fill -20 56 6 20 60 40 minecraft:stone
+mount horse 0.5 60 0.5 0 0.25 0.7
+ticks 80 W
+
+scenario horse_flowing_water
+fill -4 60 -4 4 60 12 minecraft:stone
+fill -4 61 -4 4 61 -3 minecraft:water[level=0]
+fill -4 61 -2 4 61 -2 minecraft:water[level=1]
+fill -4 61 -1 4 61 -1 minecraft:water[level=2]
+fill -4 61 0 4 61 0 minecraft:water[level=3]
+fill -4 61 1 4 61 1 minecraft:water[level=4]
+fill -4 61 2 4 61 2 minecraft:water[level=5]
+fill -4 61 3 4 61 3 minecraft:water[level=6]
+fill -4 61 4 4 61 4 minecraft:water[level=7]
+mount horse 0.5 61 -2.2 90 0.25 0.7
+ticks 30 -
+ticks 20 W
+
+scenario horse_bubble_column
+fill -4 60 -4 4 60 4 minecraft:stone
+fill -4 61 -4 4 68 4 minecraft:bubble_column[drag=false]
+mount horse 0.5 62 0.5 0 0.25 0.7
+ticks 40 -
+ticks 20 W
+
+scenario horse_in_web_and_bush
+fill -20 60 -20 20 60 40 minecraft:stone
+fill -2 61 3 2 62 3 minecraft:cobweb
+fill -2 61 6 2 61 7 minecraft:sweet_berry_bush[age=3]
+mount horse 0.5 61 0.5 0 0.3 0.7
+ticks 90 W
+
+scenario horse_in_powder_snow
+fill -20 60 -20 20 60 40 minecraft:stone
+fill -2 61 3 2 62 6 minecraft:powder_snow
+mount horse 0.5 61 0.5 0 0.3 0.7
+ticks 90 W
+
+scenario horse_climbs_ladder
+fill -20 60 -20 20 60 40 minecraft:stone
+fill -20 61 3 20 66 3 minecraft:stone
+fill -20 61 2 20 66 2 minecraft:ladder[facing=north,waterlogged=false]
+mount horse 0.5 61 0.5 0 0.3 0.7
+ticks 50 W
+ticks 20 -
+
+scenario donkey_walks_and_jumps
+fill -40 60 -40 40 60 60 minecraft:stone
+mount donkey 0.5 61 0.5 -15 0.175 0.5
+ticks 30 W
+jump 100
+ticks 30 WD
+
+scenario mule_swims
+fill -20 55 -20 20 55 40 minecraft:stone
+fill -20 56 -20 20 60 40 minecraft:water[level=0]
+mount mule 0.5 60 0.5 0 0.175 0.5
+ticks 40 W
+
+scenario skeleton_horse_swims
+fill -20 55 -20 20 55 60 minecraft:stone
+fill -20 56 -20 20 60 60 minecraft:water[level=0]
+mount skeleton_horse 0.5 60 0.5 0 0.2 0.7
+ticks 60 W
+jump 100
+ticks 20 W
+
+scenario zombie_horse_swims
+fill -20 55 -20 20 55 40 minecraft:stone
+fill -20 56 -20 20 60 40 minecraft:water[level=0]
+mount zombie_horse 0.5 60 0.5 0 0.2 0.7
+ticks 40 W
+
+scenario pig_walks
+fill -40 60 -40 40 60 60 minecraft:stone
+fill -20 61 6 20 61 60 minecraft:stone
+mount pig 0.5 61 0.5 0 0.25 0
+ticks 60 -
+look 50
+ticks 20 S
+boost 150
+ticks 170 -
+
+scenario pig_falls_and_swims
+fill -10 70 -10 10 70 4 minecraft:stone
+fill -10 55 -10 10 55 60 minecraft:stone
+fill -10 56 -10 10 60 60 minecraft:water[level=0]
+mount pig 0.5 71.5 3.5 0 0.25 0
+ticks 120 -

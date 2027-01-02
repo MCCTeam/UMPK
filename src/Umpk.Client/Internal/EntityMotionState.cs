@@ -76,6 +76,24 @@ internal sealed partial class EntityMotionState
     /// <summary>The entity that the local player rides, when it is tracked.</summary>
     public Entity? LocalMount => _localMountVehicle;
 
+    /// <summary>Which vehicles this client moves itself when the local player has the front seat. Unset when it moves none.</summary>
+    public Func<Entity, bool>? CanSteer { get; set; }
+
+    /// <summary>The vehicle that the local player steers, whose movement this client owns. The server's movement packets for it have no effect.</summary>
+    public Entity? SteeredVehicle => _localMountVehicle is { Vehicle: null } vehicle && _localMountBefore.Length == 0 && CanSteer is { } canSteer && canSteer(vehicle) ? vehicle : null;
+
+    /// <summary>Records the place that a steered vehicle reached in its tick.</summary>
+    public void PlaceSteeredVehicle(Entity vehicle, EntityGeometryState geometry)
+    {
+        if (_boats.TryGetValue(vehicle, out BoatMotion? boat))
+        {
+            boat.Position.Cancel();
+            PullPosition(vehicle, boat.Position);
+        }
+
+        geometry.ObservePosition(vehicle, independent: true);
+    }
+
     /// <summary>The local player's place among the tracked riders of its vehicle, and their number.</summary>
     public (int Index, int Riders) LocalSeat
     {

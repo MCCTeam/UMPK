@@ -1,0 +1,276 @@
+# Boat scenarios. One space separates fields.
+# scenario NAME | fill X0 Y0 Z0 X1 Y1 Z1 STATE | boat X Y Z YAW RIDERS | velocity X Y Z | event ID | ticks COUNT KEYS
+# "not VERSION..." leaves the scenario out of these versions. On 1.14.4 the client itself breaks a lily pad that a boat touches.
+# A scenario with a block that a version does not have is left out of that version's recording.
+
+scenario still_water_all_keys
+fill -12 60 -12 12 60 30 minecraft:stone
+fill -12 61 -12 12 63 30 minecraft:water[level=0]
+boat 0.5 63.4 0.5 0 1
+ticks 30 -
+ticks 40 W
+ticks 20 WA
+ticks 20 WD
+ticks 15 A
+ticks 15 D
+ticks 20 S
+ticks 10 AD
+ticks 10 WS
+ticks 20 -
+
+scenario two_riders
+fill -12 60 -12 12 60 30 minecraft:stone
+fill -12 61 -12 12 63 30 minecraft:water[level=0]
+boat 0.5 63.4 0.5 37.5 2
+ticks 10 -
+ticks 40 W
+ticks 25 WD
+ticks 20 -
+
+scenario flowing_water
+fill -4 60 -4 4 60 12 minecraft:stone
+fill -4 61 -4 4 61 -3 minecraft:water[level=0]
+fill -4 61 -2 4 61 -2 minecraft:water[level=1]
+fill -4 61 -1 4 61 -1 minecraft:water[level=2]
+fill -4 61 0 4 61 0 minecraft:water[level=3]
+fill -4 61 1 4 61 1 minecraft:water[level=4]
+fill -4 61 2 4 61 2 minecraft:water[level=5]
+fill -4 61 3 4 61 3 minecraft:water[level=6]
+fill -4 61 4 4 61 4 minecraft:water[level=7]
+boat 0.5 62.2 -2.2 90 1
+ticks 30 -
+ticks 30 A
+ticks 30 W
+
+scenario off_shore_onto_land
+fill -6 60 -6 6 62 2 minecraft:stone
+fill -6 60 3 6 60 20 minecraft:stone
+fill -6 61 3 6 62 20 minecraft:water[level=0]
+boat 0.5 63 -3.5 0 1
+ticks 70 W
+ticks 20 S
+ticks 60 WA
+
+scenario land_grass
+fill -8 60 -8 8 60 24 minecraft:grass_block[snowy=false]
+boat 0.5 61 0.5 20 1
+ticks 5 -
+ticks 60 W
+ticks 30 WA
+ticks 20 S
+ticks 20 -
+
+scenario packed_ice
+fill -20 60 -8 20 60 120 minecraft:packed_ice
+boat 0.5 61 0.5 0 1
+ticks 5 -
+ticks 80 W
+ticks 15 WA
+ticks 15 WD
+ticks 30 -
+
+scenario blue_ice
+fill -20 60 -8 20 60 160 minecraft:blue_ice
+boat 0.5 61.0 0.5 -15 1
+ticks 60 W
+ticks 10 D
+ticks 30 S
+
+scenario ice_and_stone_edge
+fill -8 60 -8 0 60 40 minecraft:ice
+fill 1 60 -8 8 60 40 minecraft:stone
+boat 1.0 61 0.5 0 1
+ticks 60 W
+ticks 20 WD
+
+scenario slime_floor
+fill -8 60 -8 8 60 24 minecraft:slime_block
+boat 0.5 64 0.5 0 1
+ticks 60 W
+ticks 20 -
+
+scenario bed_landing
+fill -8 60 -8 8 60 24 minecraft:white_bed[facing=north,occupied=false,part=foot]
+boat 0.5 64 0.5 0 1
+ticks 40 W
+
+scenario honey_floor
+fill -8 60 -8 8 60 24 minecraft:honey_block
+boat 0.5 62 0.5 0 1
+ticks 40 W
+
+scenario soul_sand_floor
+fill -8 60 -8 8 60 24 minecraft:soul_sand
+boat 0.5 61 0.5 0 1
+ticks 40 W
+
+scenario fall_on_stone
+fill -8 60 -8 8 60 24 minecraft:stone
+boat 0.5 72 0.5 10 1
+ticks 50 W
+ticks 20 -
+
+scenario fall_into_water
+fill -8 56 -8 8 56 24 minecraft:stone
+fill -8 57 -8 8 63 24 minecraft:water[level=0]
+boat 0.5 75 0.5 0 1
+ticks 90 W
+
+scenario fall_into_shallow_flow
+fill -8 60 -8 8 60 24 minecraft:stone
+fill -8 61 -8 8 61 24 minecraft:water[level=4]
+boat 0.5 66 0.5 0 1
+ticks 50 W
+
+scenario under_water
+fill -8 50 -8 8 50 24 minecraft:stone
+fill -8 51 -8 8 63 24 minecraft:water[level=0]
+boat 0.5 55 0.5 0 1
+ticks 50 W
+ticks 40 -
+
+scenario under_flowing_water
+fill -8 50 -8 8 50 24 minecraft:stone
+fill -8 51 -8 8 63 24 minecraft:water[level=8]
+boat 0.5 55 0.5 0 1
+ticks 40 W
+ticks 20 -
+
+scenario waterfall
+fill -6 50 -6 6 50 30 minecraft:stone
+fill -6 51 3 6 52 30 minecraft:water[level=0]
+fill -6 51 -6 6 62 1 minecraft:stone
+fill -6 63 -6 6 63 1 minecraft:water[level=0]
+fill -6 53 2 6 63 2 minecraft:water[level=8]
+boat 0.5 64 -3.5 0 1
+ticks 110 W
+
+scenario wall_head_on
+fill -6 60 -6 6 60 20 minecraft:stone
+fill -6 61 -6 6 62 20 minecraft:water[level=0]
+fill -6 61 8 6 64 8 minecraft:stone
+boat 0.5 62.5 0.5 0 1
+ticks 70 W
+ticks 20 S
+ticks 30 WA
+
+scenario wall_slide
+fill -6 60 -6 6 60 40 minecraft:stone
+fill -6 61 -6 6 62 40 minecraft:water[level=0]
+fill 3 61 -6 3 64 40 minecraft:stone
+boat 0.5 62.5 0.5 -40 1
+ticks 70 W
+
+scenario slab_step
+fill -6 60 -6 6 60 20 minecraft:stone
+fill -6 61 6 6 61 20 minecraft:oak_slab[type=bottom,waterlogged=false]
+boat 0.5 61 0.5 0 1
+ticks 60 W
+
+scenario low_ceiling
+fill -6 58 -6 6 58 20 minecraft:stone
+fill -6 59 -6 6 62 20 minecraft:water[level=0]
+fill -6 63 4 6 63 20 minecraft:stone
+boat 0.5 62.9 -2.5 0 1
+ticks 60 W
+
+scenario lily_pads
+not 1.14.4
+fill -6 60 -6 6 60 20 minecraft:stone
+fill -6 61 -6 6 61 20 minecraft:water[level=0]
+fill -6 62 4 6 62 20 minecraft:lily_pad
+boat 0.5 61.9 0.5 0 1
+ticks 50 W
+
+scenario cobweb
+fill -6 60 -6 6 60 20 minecraft:stone
+fill -1 61 3 2 61 4 minecraft:cobweb
+boat 0.5 61 0.5 0 1
+ticks 60 W
+
+scenario berry_bush
+fill -6 60 -6 6 60 20 minecraft:packed_ice
+fill -1 61 3 2 61 5 minecraft:sweet_berry_bush[age=2]
+boat 0.5 61 0.5 0 1
+ticks 60 W
+
+scenario powder_snow
+fill -6 60 -6 6 60 20 minecraft:packed_ice
+fill -6 61 4 6 61 6 minecraft:powder_snow
+boat 0.5 61 0.5 0 1
+ticks 60 W
+
+scenario honey_wall
+fill -6 50 -6 6 50 20 minecraft:stone
+fill -6 51 3 6 62 3 minecraft:honey_block
+boat 0.5 62 2.0 0 1
+ticks 60 W
+
+scenario lava_surface
+fill -6 60 -6 6 60 20 minecraft:stone
+fill -6 61 -6 6 62 20 minecraft:lava[level=0]
+boat 0.5 63.5 0.5 0 1
+ticks 50 W
+
+scenario flowing_lava
+fill -6 60 -6 6 60 20 minecraft:stone
+fill -6 61 -6 6 61 -1 minecraft:lava[level=0]
+fill -6 61 0 6 61 0 minecraft:lava[level=2]
+fill -6 61 1 6 61 1 minecraft:lava[level=4]
+fill -6 61 2 6 61 2 minecraft:lava[level=6]
+boat 0.5 61.5 0.0 90 1
+ticks 40 -
+
+scenario bubble_column_up
+fill -6 50 -6 6 50 20 minecraft:stone
+fill -6 51 -6 6 62 20 minecraft:water[level=0]
+fill -1 51 4 2 62 7 minecraft:bubble_column[drag=false]
+boat 0.5 62.6 0.5 0 1
+ticks 45 W
+event 72
+ticks 60 W
+
+scenario bubble_column_down
+fill -6 50 -6 6 50 20 minecraft:stone
+fill -6 51 -6 6 62 20 minecraft:water[level=0]
+fill -1 51 4 2 62 7 minecraft:bubble_column[drag=true]
+boat 0.5 62.6 0.5 0 1
+ticks 45 W
+event 71
+ticks 60 W
+
+scenario knocked
+fill -12 60 -12 12 60 30 minecraft:stone
+fill -12 61 -12 12 63 30 minecraft:water[level=0]
+boat 0.5 63.4 0.5 0 1
+ticks 10 -
+velocity 0.6 0.4 -0.5
+ticks 50 WD
+
+scenario waterlogged_slabs
+fill -6 60 -6 6 60 20 minecraft:stone
+fill -6 61 -6 6 61 20 minecraft:oak_slab[type=bottom,waterlogged=true]
+boat 0.5 62 0.5 0 1
+ticks 40 W
+
+scenario negative_coordinates
+fill -40 60 -40 -10 60 -10 minecraft:stone
+fill -40 61 -40 -10 62 -10 minecraft:water[level=0]
+boat -25.37 62.5 -22.81 211 1
+ticks 50 W
+ticks 30 WA
+ticks 20 D
+
+scenario fall_under_ledge
+fill -6 56 -6 6 56 20 minecraft:stone
+fill -6 57 -6 6 62 20 minecraft:water[level=0]
+fill -6 62 2 6 90 20 minecraft:stone
+boat 0.5 88 1.25 0 1
+ticks 60 W
+
+scenario falling_water_column
+fill -6 40 -6 6 40 20 minecraft:stone
+fill -6 41 -6 6 41 20 minecraft:water[level=0]
+fill -6 42 -6 6 60 20 minecraft:water[level=8]
+boat 0.5 70 0.5 0 1
+ticks 80 WD

@@ -203,7 +203,7 @@ public static class ComponentNbt
             style.Color = TextColor.Parse(color.Value);
 
         if (c.TryGet("shadow_color", out NbtTag? shadow))
-            style.ShadowColor = ReadShadowColor(shadow);
+            style.ShadowColor = NbtNumbers.ReadShadowColor(shadow);
 
         style.Bold = ReadOptionalBool(c, "bold");
         style.Italic = ReadOptionalBool(c, "italic");
@@ -227,15 +227,6 @@ public static class ComponentNbt
 
         return style.Build();
     }
-
-    // Vanilla writes the packed number and also accepts the four channels red, green, blue and alpha between 0 and 1.
-    private static int ReadShadowColor(NbtTag tag) => tag switch
-    {
-        NbtNumeric packed => packed.AsInt,
-        NbtList { Count: 4 } channels when channels.All(static channel => channel is NbtNumeric) => ComponentSerializationNames.PackArgb(
-            ((NbtNumeric)channels[0]).AsFloat, ((NbtNumeric)channels[1]).AsFloat, ((NbtNumeric)channels[2]).AsFloat, ((NbtNumeric)channels[3]).AsFloat),
-        _ => throw new ComponentFormatException("'shadow_color' must be a number or a list of four numbers"),
-    };
 
     private static bool? ReadOptionalBool(NbtCompound c, string key) =>
         c.TryGet(key, out NbtNumeric? n) ? n.AsSByte != 0 : null;
@@ -320,22 +311,9 @@ public static class ComponentNbt
         if (type.Length == 0)
             type = source.GetString("type");
 
-        Guid uuid = ReadUuid(source, era);
+        Guid uuid = source.TryGet(era == ComponentWireEra.Modern ? "uuid" : "id", out NbtTag? id) ? NbtNumbers.ReadUuid(id) : Guid.Empty;
         Component? name = source.TryGet("name", out NbtTag? nameTag) ? ReadComponent(nameTag, era) : null;
         return new HoverShowEntity(type.Length == 0 ? "minecraft:pig" : type, uuid, name);
-    }
-
-    private static Guid ReadUuid(NbtCompound c, ComponentWireEra era)
-    {
-        string key = era == ComponentWireEra.Modern ? "uuid" : "id";
-        // Int-array UUID form (four ints) is the canonical NBT encoding.
-        if (c.TryGet(key, out NbtIntArray? arr) && arr.Value.Length == 4)
-            return IntsToGuid(arr.Value);
-
-        if (c.TryGet(key, out NbtString? s) && Guid.TryParse(s.Value, out Guid parsed))
-            return parsed;
-
-        return Guid.Empty;
     }
 
     private static string StringField(NbtCompound c, string primary, string fallback)
@@ -599,28 +577,12 @@ public static class ComponentNbt
         return new NbtIntArray(ints);
     }
 
-    private static Guid IntsToGuid(int[] ints)
-    {
-        Span<byte> bytes = stackalloc byte[16];
-        for (int i = 0; i < 4; i++)
-            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(bytes.Slice(i * 4, 4), ints[i]);
-
-        return ReadGuidBigEndian(bytes);
-    }
-
     private static void WriteGuidBigEndian(Guid guid, Span<byte> destination)
     {
         // Guid.TryWriteBytes emits the .NET mixed-endian layout; reorder to the Java big-endian form.
         Span<byte> raw = stackalloc byte[16];
         _ = guid.TryWriteBytes(raw);
         MixedToBigEndian(raw, destination);
-    }
-
-    private static Guid ReadGuidBigEndian(ReadOnlySpan<byte> source)
-    {
-        Span<byte> raw = stackalloc byte[16];
-        BigToMixedEndian(source, raw);
-        return new Guid(raw);
     }
 
     // .NET Guid bytes: first three groups are little-endian (int, short, short), last eight are as-is.
@@ -636,21 +598,6 @@ public static class ComponentNbt
         bigEndian[7] = mixed[6];
         for (int i = 8; i < 16; i++)
             bigEndian[i] = mixed[i];
-
-    }
-
-    private static void BigToMixedEndian(ReadOnlySpan<byte> bigEndian, Span<byte> mixed)
-    {
-        mixed[0] = bigEndian[3];
-        mixed[1] = bigEndian[2];
-        mixed[2] = bigEndian[1];
-        mixed[3] = bigEndian[0];
-        mixed[4] = bigEndian[5];
-        mixed[5] = bigEndian[4];
-        mixed[6] = bigEndian[7];
-        mixed[7] = bigEndian[6];
-        for (int i = 8; i < 16; i++)
-            mixed[i] = bigEndian[i];
 
     }
 }

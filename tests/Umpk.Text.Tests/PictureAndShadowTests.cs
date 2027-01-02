@@ -53,6 +53,45 @@ public sealed class PictureAndShadowTests
         Assert.Throws<ComponentFormatException>(() => ComponentNbt.From(Compound(("text", new NbtString("x")), ("shadow_color", new NbtString("red")))));
     }
 
+    // A list whose numbers all have one integer type arrives as an array tag, and vanilla reads every array tag as a list of numbers.
+    [Fact]
+    public void Whole_Shadow_Channels_May_Arrive_As_An_Array()
+    {
+        NbtTag[] channels = [new NbtIntArray([1, 0, 1, 1]), new NbtByteArray([1, 0, 1, 1]), new NbtLongArray([1, 0, 1, 1]), new NbtList { new NbtInt(1), new NbtInt(0), new NbtInt(1), new NbtInt(1) }];
+
+        foreach (NbtTag tag in channels)
+            Assert.Equal(unchecked((int)0xFFFF00FF), ComponentNbt.From(Compound(("text", new NbtString("x")), ("shadow_color", tag))).Style.ShadowColor);
+
+        Assert.Equal(unchecked((int)0xFFFF00FF), ComponentJson.Parse("{\"text\":\"x\",\"shadow_color\":[1,0,1,1]}").Style.ShadowColor);
+        Assert.Equal(0x7FFF3F00, ComponentJson.Parse("{\"text\":\"x\",\"shadow_color\":[1,0.25,0,0.5]}").Style.ShadowColor);
+        Assert.Throws<ComponentFormatException>(() => ComponentNbt.From(Compound(("text", new NbtString("x")), ("shadow_color", new NbtIntArray([1, 0, 1])))));
+        Assert.Throws<ComponentFormatException>(() => ComponentJson.Parse("{\"text\":\"x\",\"shadow_color\":[1,0,1,1,1]}"));
+    }
+
+    // Vanilla reads an entity UUID as a string or as four numbers in any list or array form.
+    [Fact]
+    public void A_Hovered_Entity_Id_May_Be_Four_Numbers()
+    {
+        var expected = new Guid("00000001-ffff-fffe-0000-000300000004");
+        NbtTag[] ids = [new NbtIntArray([1, -2, 3, 4]), new NbtLongArray([1, -2, 3, 4]), new NbtByteArray([1, -2, 3, 4]), new NbtList { new NbtInt(1), new NbtInt(-2), new NbtInt(3), new NbtInt(4) }, new NbtString(expected.ToString())];
+
+        foreach (NbtTag id in ids)
+        {
+            NbtCompound modern = Compound(("text", new NbtString("x")), ("hover_event", Compound(("action", new NbtString("show_entity")), ("id", new NbtString("minecraft:pig")), ("uuid", id))));
+            NbtCompound legacy = Compound(("text", new NbtString("x")), ("hoverEvent", Compound(("action", new NbtString("show_entity")), ("contents", Compound(("type", new NbtString("minecraft:pig")), ("id", id))))));
+
+            Assert.Equal(expected, Assert.IsType<HoverShowEntity>(ComponentNbt.From(modern).Style.HoverEvent).Id);
+            Assert.Equal(expected, Assert.IsType<HoverShowEntity>(ComponentNbt.From(legacy, ComponentWireEra.Legacy).Style.HoverEvent).Id);
+        }
+
+        foreach (string json in new[]
+        {
+            "{\"text\":\"x\",\"hover_event\":{\"action\":\"show_entity\",\"id\":\"minecraft:pig\",\"uuid\":[1,-2,3,4]}}",
+            "{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"type\":\"minecraft:pig\",\"id\":[1,-2,3,4]}}}",
+        })
+            Assert.Equal(expected, Assert.IsType<HoverShowEntity>(ComponentJson.Parse(json).Style.HoverEvent).Id);
+    }
+
     [Fact]
     public void A_Shadow_Color_Is_Inherited()
     {

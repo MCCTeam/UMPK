@@ -376,11 +376,7 @@ public static class ComponentJson
         if (reader.TokenType == JsonTokenType.Number)
             return unchecked((int)(reader.TryGetInt64(out long packed) ? packed : (long)reader.GetDouble()));
 
-        if (JsonNbt.Read(ref reader) is NbtList { Count: 4 } channels && channels.All(static channel => channel is NbtNumeric))
-            return ComponentSerializationNames.PackArgb(
-                ((NbtNumeric)channels[0]).AsFloat, ((NbtNumeric)channels[1]).AsFloat, ((NbtNumeric)channels[2]).AsFloat, ((NbtNumeric)channels[3]).AsFloat);
-
-        throw new ComponentFormatException("'shadow_color' must be a number or a list of four numbers");
+        return NbtNumbers.ReadShadowColor(JsonNbt.Read(ref reader));
     }
 
     private static ClickEvent ReadClickEvent(ref Utf8JsonReader reader, ComponentWireEra era)
@@ -488,7 +484,7 @@ public static class ComponentJson
 
         public string? EntityType { get; set; }
 
-        public string? EntityUuidText { get; set; }
+        public Guid EntityUuid { get; set; }
 
         public Component? EntityName { get; set; }
     }
@@ -532,7 +528,7 @@ public static class ComponentJson
                     fields.ItemData = ReadEmbeddedNbt(ref reader);
                     break;
                 case "uuid":
-                    fields.EntityUuidText = reader.GetString();
+                    fields.EntityUuid = NbtNumbers.ReadUuid(JsonNbt.Read(ref reader));
                     break;
                 case "name":
                     fields.EntityName = ReadComponent(ref reader, era);
@@ -583,9 +579,9 @@ public static class ComponentJson
             {
                 case "id":
                     // In a legacy contents object, 'id' is the item id (show_item) or the UUID (show_entity).
-                    string idValue = reader.GetString()!;
-                    fields.ItemId = idValue;
-                    fields.EntityUuidText = idValue;
+                    NbtTag id = JsonNbt.Read(ref reader);
+                    fields.ItemId = (id as NbtString)?.Value;
+                    fields.EntityUuid = NbtNumbers.ReadUuid(id);
                     sawPayloadField = true;
                     break;
                 case "count":
@@ -597,7 +593,7 @@ public static class ComponentJson
                     sawPayloadField = true;
                     break;
                 case "uuid":
-                    fields.EntityUuidText = reader.GetString();
+                    fields.EntityUuid = NbtNumbers.ReadUuid(JsonNbt.Read(ref reader));
                     sawPayloadField = true;
                     break;
                 case "tag":
@@ -641,7 +637,7 @@ public static class ComponentJson
             case "show_item":
                 return new HoverShowItem(fields.ItemId ?? "minecraft:air", fields.ItemCount, fields.ItemData);
             case "show_entity":
-                return new HoverShowEntity(fields.EntityType ?? "minecraft:pig", ParseUuid(fields.EntityUuidText), fields.EntityName);
+                return new HoverShowEntity(fields.EntityType ?? "minecraft:pig", fields.EntityUuid, fields.EntityName);
             default:
                 throw new ComponentFormatException($"Unknown hoverEvent action '{fields.Action}'");
         }
@@ -690,14 +686,6 @@ public static class ComponentJson
 
     private static int ParseInt(string? value) =>
         int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int i) ? i : 0;
-
-    private static Guid ParseUuid(string? text)
-    {
-        if (text is null)
-            return Guid.Empty;
-
-        return Guid.TryParse(text, out Guid guid) ? guid : Guid.Empty;
-    }
 
     // Before 1.20.3, components use a stable insertion order: style, extra, then content. Style fields are bold, italic, underlined, strikethrough, obfuscated, color, insertion, clickEvent, hoverEvent, then font. These representative contract values pin that order:
     //   {"bold":true,"color":"red","insertion":"ins","font":"minecraft:alt","extra":[{"text":"child"}],"text":"hello"}

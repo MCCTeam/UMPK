@@ -753,7 +753,7 @@ public static class MoveHelper
     /// <remarks>
     /// <para><b>The floor can take the jump away.</b> Effective jump strength is multiplied by the supporting block's jump factor, and the only block in the game with a jump factor under 1.0 is <c>minecraft:honey_block</c> at 0.5. A stone takeoff apexes at 1.2522 blocks and clears an ordinary kerb, and a honey takeoff apexes at <b>0.383852</b> - below even the 0.6 auto-step, so a jump out of honey buys the body nothing a walk did not already give it. No jump-requiring move may be planned from one.</para>
     /// <para>The feet cell is read first, and the cell below is consulted only when its factor is 1.0. This preserves the behavior of a carpet laid over honey, where the feet never touch the honey's own box: the carpet reads 1.0, the fallback finds the honey, and the apex is the same 0.383852. A one-cell classifier sees carpet and clears the jump.</para>
-    /// <para><b>Exact today, conservative if the dataset grows.</b> Across all 50 supported protocols, 0.5 is the only sub-unit factor. A future factor near 1.0 might still clear a kerb and would be refused here; refusing costs a route, granting strands the bot in front of a wall it cannot climb.</para>
+    /// <para><b>Exact today, conservative if the dataset grows.</b> Across all 52 supported protocols, 0.5 is the only sub-unit factor. A future factor near 1.0 might still clear a kerb and would be refused here; refusing costs a route, granting strands the bot in front of a wall it cannot climb.</para>
     /// </remarks>
     /// <param name="ctx">The planning context.</param>
     /// <param name="x">The takeoff cell's X.</param>

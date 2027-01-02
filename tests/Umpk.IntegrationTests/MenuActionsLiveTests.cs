@@ -26,10 +26,11 @@ public sealed partial class MenuActionsLiveTests(MenuActionsLiveTests.ReleaseSer
 {
     private const string Username = "UmpkMenu";
     private const int FirstPort = 25700;
+    private const int PortPairs = 4;
 
     private static readonly (string Version, int Protocol)[] AllReleases =
     [
-        ("26.4.1", 779), ("26.4", 778), ("26.3", 777), ("1.21.11", 774), ("1.20.4", 765), ("1.16.5", 754), ("1.12.2", 340), ("1.8.9", 47),
+        ("26.4.1", 779), ("26.4", 778), ("26.3", 777), ("1.21.11", 774), ("1.20.4", 765), ("1.16.5", 754), ("1.14.4", 498), ("1.13.2", 404), ("1.12.2", 340), ("1.8.9", 47),
     ];
 
     private static readonly MenuAction[] AllActions = [.. Actions()];
@@ -105,10 +106,11 @@ public sealed partial class MenuActionsLiveTests(MenuActionsLiveTests.ReleaseSer
                 try
                 {
                     ConfigureServerLogging(_evidence);
-                    int port = FirstPort + Array.FindIndex(AllReleases, r => r.Version == version);
+                    // Only one server runs at a time. Its predecessor used another pair.
+                    int port = FirstPort + (Array.FindIndex(AllReleases, r => r.Version == version) % PortPairs);
                     using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(5));
                     _server = await LocalServer.StartAsync(
-                        IntegrationConfig.ServerDir(version), JavaRuntimes.ForProtocol(protocol), TimeSpan.FromSeconds(180), limit.Token, port, port + 10, prepare: PrepareServer);
+                        IntegrationConfig.ServerDir(version), JavaRuntimes.ForProtocol(protocol), TimeSpan.FromSeconds(180), limit.Token, port, port + PortPairs, prepare: PrepareServer);
                     _session = new Session(_server, version, protocol);
                     await _session.ConnectAsync(limit.Token);
                 }
@@ -672,6 +674,13 @@ public sealed partial class MenuActionsLiveTests
         yield return Act("lectern-buttons", LecternAsync, fourteen);
         yield return Act("villager-trade", TradeAsync);
         yield return Act("anvil-rename", AnvilAsync);
+        yield return Act("anvil-result", (s, ct) => ResultAsync(s, ct, "anvil", [Worn(s), Worn(s)], "iron_sword"));
+        yield return Act("smithing-result", SmithAsync, From(735, "the smithing table got its menu in 1.16"));
+        yield return Act("grindstone-result", (s, ct) => ResultAsync(s, ct, "grindstone", [Worn(s), Worn(s)], "iron_sword"), fourteen);
+        yield return Act("cartography-result", CartographyAsync, fourteen);
+        yield return Act("stonecutter-result", (s, ct) => ResultAsync(s, ct, "stonecutter", ["stone"], null, button: 0), fourteen);
+        // Before 1.19 the button is the ordinal of the pattern, and ordinal 0 is the base, which a loom refuses. Later it is the index in the list of selectable patterns.
+        yield return Act("loom-result", (s, ct) => ResultAsync(s, ct, "loom", ["white_banner", "red_dye"], "white_banner", button: s.Protocol < 759 ? 1 : 0, result: 3), fourteen);
         yield return Act("book-edit", (s, ct) => BookAsync(s, ct, title: null));
         yield return Act("book-sign", (s, ct) => BookAsync(s, ct, title: "My Title"));
         yield return Act("sign-update", SignAsync);
@@ -1037,6 +1046,67 @@ public sealed partial class MenuActionsLiveTests
         await s.ExpectClientMatchesServerPlayerAsync(saved, ct);
     }
 
+    private static string Worn(Session s) => s.Protocol >= 766 ? "iron_sword[damage=100]" : s.Legacy ? "iron_sword" : "iron_sword{Damage:100}";
+
+    /// <summary>Puts each input in with a plain click, and expects the result. Then takes out each input in turn, which clears the result, and puts it back, which brings the result again. A shift-click takes it.</summary>
+    private static async Task ResultAsync(Session s, CancellationToken ct, string block, string[] inputs, string? expected, int? button = null, int? result = null, bool given = false)
+    {
+        int slot = result ?? inputs.Length, hotbar = slot + 28;
+        await s.ConsoleAsync(s.Legacy ? $"xp 30L {Username}" : $"xp set {Username} 30 levels", ct);
+        for (int i = 0; i < inputs.Length && !given; i++)
+            await s.GiveAsync($"hotbar.{i}", inputs[i], 1, ct, damage: inputs[i] == "iron_sword" ? 100 : 0);
+
+        await s.OpenAsync("minecraft:" + block, ct);
+        for (int i = 0; i < inputs.Length; i++)
+        {
+            await s.LeftAsync(hotbar + i, ct);
+            await s.LeftAsync(i, ct);
+        }
+
+        await ResultShowsAsync("the result");
+        for (int i = 0; i < inputs.Length; i++)
+        {
+            await s.LeftAsync(i, ct);
+            await s.WaitAsync(c => c.State.Inventory.GetSlot(slot).IsEmpty, $"the result cleared without input {i}", ct);
+            await s.LeftAsync(i, ct);
+            await ResultShowsAsync($"the result with input {i} again");
+        }
+
+        string shown = await s.OnLoopAsync(c => Session.Name(c.State.Inventory.GetSlot(slot)), ct);
+        Assert.Equal(expected ?? shown, shown);
+
+        await s.ShiftAsync(slot, ct);
+        await Task.Delay(700, ct);
+        await s.Client.Actions.Inventory.CloseAsync(ct);
+        SortedDictionary<int, ServerStack> saved = Session.Inventory(await s.PlayerDataAsync(ct));
+        Assert.Equal(shown, Assert.Single(saved.Values).Item);
+        await s.ExpectClientMatchesServerPlayerAsync(saved, ct);
+
+        async Task ResultShowsAsync(string what)
+        {
+            if (button is { } id)
+            {
+                await Task.Delay(300, ct);
+                await s.Client.Actions.Inventory.ClickContainerButtonAsync(id, ct: ct);
+            }
+
+            await s.WaitAsync(c => !c.State.Inventory.GetSlot(slot).IsEmpty, what, ct);
+        }
+    }
+
+    private static Task SmithAsync(Session s, CancellationToken ct) =>
+        ResultAsync(s, ct, "smithing_table", s.Protocol >= 763 ? ["netherite_upgrade_smithing_template", "diamond_sword", "netherite_ingot"] : ["diamond_sword", "netherite_ingot"], "netherite_sword");
+
+    private static async Task CartographyAsync(Session s, CancellationToken ct)
+    {
+        // Only a map that a player opened has the saved data that the table reads.
+        await s.GiveAsync("hotbar.0", "map", 1, ct);
+        await s.Client.Actions.Interaction.UseItemAsync(ct: ct);
+        await s.WaitAsync(c => Session.Name(c.State.Inventory.GetSlot(HotbarFirst)) == "filled_map", "the opened map", ct);
+        await s.GiveAsync("hotbar.1", "paper", 1, ct);
+        await ResultAsync(s, ct, "cartography_table", ["filled_map", "paper"], "filled_map", given: true);
+    }
+
     private static async Task BookAsync(Session s, CancellationToken ct, string? title)
     {
         await s.GiveAsync("hotbar.0", "writable_book", 1, ct);
@@ -1055,7 +1125,7 @@ public sealed partial class MenuActionsLiveTests
 
     private static async Task SignAsync(Session s, CancellationToken ct)
     {
-        await s.GiveAsync("hotbar.0", s.Legacy ? "sign" : "oak_sign", 1, ct);
+        await s.GiveAsync("hotbar.0", s.Protocol < 477 ? "sign" : "oak_sign", 1, ct);
         var ground = new BlockPos(s.Cell.X, s.Cell.Y - 1, s.Cell.Z);
         int opened = 0;
         using IDisposable subscription = s.Client.Events.Subscribe<SignEditorOpened>(_ => Interlocked.Increment(ref opened));

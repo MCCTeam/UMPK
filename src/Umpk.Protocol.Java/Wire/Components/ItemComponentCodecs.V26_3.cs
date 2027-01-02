@@ -5,19 +5,22 @@ using Umpk.Text.Serialization;
 
 namespace Umpk.Protocol.Java.Codecs;
 
-// The components that are modeled from 26.3 on, in the order of the vanilla component registry where that is practical. Together with the older families they give every component id of protocols 777-779 a codec.
+// The weapon, entity-variant and 26.3 component families, in the order of the vanilla component registry where that is practical. Together with the older families they give every component id from protocol 770 on a codec.
 internal static partial class ItemComponentCodecs
 {
-    /// <summary>Builds the codecs that protocols 777 and later add to the shared set. A codec whose id the era does not declare drops out of the table.</summary>
+    /// <summary>Builds the codecs of these families for one era. A codec whose id the era does not declare drops out of the table.</summary>
+    /// <param name="unwrappedHolders">775+: the references are plain holders and the sets are holder sets. Before that some references are either a holder or a bare name, and some sets are a bare tag.</param>
+    /// <param name="paletteForm">777+: an inline trim material names a palette.</param>
     /// <returns>The codecs.</returns>
-    public static ItemComponentCodec[] MakeComponentsV26_3() =>
+    public static ItemComponentCodec[] MakeLateComponents(bool unwrappedHolders, bool paletteForm) =>
     [
         new UseEffectsCodecImpl(),
-        MakeHolder(DataComponents.DamageType, RegistryNames.DamageType),
+        MakeHolder(DataComponents.DamageType, RegistryNames.DamageType, eitherWrapped: !unwrappedHolders),
         new WeaponCodecImpl(),
         new AttackRangeCodecImpl(),
-        new BlocksAttacksCodecImpl(),
+        new BlocksAttacksCodecImpl(bypassedByTag: !unwrappedHolders),
         new KineticWeaponCodecImpl(),
+        new SwingAnimationCodecImpl(DataComponents.SwingAnimation),
         new SwingAnimationCodecImpl(DataComponents.AttackAnimation),
         new SwingAnimationCodecImpl(DataComponents.InteractAnimation),
         MakeHolder(DataComponents.BlockTransformer, RegistryNames.BlockTransformer),
@@ -25,13 +28,14 @@ internal static partial class ItemComponentCodecs
 
         // dispense_behavior has no network codec of its own, so its data form travels as one NBT tag.
         new NbtPayloadCodec(DataComponents.DispenseBehavior),
-        new ProvidesTrimMaterialCodecImpl(),
+        new ProvidesTrimMaterialCodecImpl(eitherWrapped: !unwrappedHolders, paletteForm),
         new HolderSetComponentCodec(
             DataComponents.ProvidesBannerPatterns,
             RegistryNames.BannerPattern,
             field: null,
             static set => new ProvidesBannerPatternsComponent(set),
-            static v => ((ProvidesBannerPatternsComponent)v).Patterns),
+            static v => ((ProvidesBannerPatternsComponent)v).Patterns,
+            bareTag: !unwrappedHolders),
         new BreakSoundCodecImpl(),
         new CompostableCodecImpl(),
         new CookingFuelCodecImpl(),
@@ -50,9 +54,9 @@ internal static partial class ItemComponentCodecs
         MakeHolder(DataComponents.PigSoundVariant, RegistryNames.PigSoundVariant),
         MakeHolder(DataComponents.CowVariant, RegistryNames.CowVariant),
         MakeHolder(DataComponents.CowSoundVariant, RegistryNames.CowSoundVariant),
-        MakeHolder(DataComponents.ChickenVariant, RegistryNames.ChickenVariant),
+        MakeHolder(DataComponents.ChickenVariant, RegistryNames.ChickenVariant, eitherWrapped: !unwrappedHolders),
         MakeHolder(DataComponents.ChickenSoundVariant, RegistryNames.ChickenSoundVariant),
-        MakeHolder(DataComponents.ZombieNautilusVariant, RegistryNames.ZombieNautilusVariant),
+        MakeHolder(DataComponents.ZombieNautilusVariant, RegistryNames.ZombieNautilusVariant, eitherWrapped: !unwrappedHolders),
         MakeHolder(DataComponents.FrogVariant, RegistryNames.FrogVariant),
         new NamedVariantCodec(DataComponents.HorseVariant, VariantFallback.Wrap, "white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown"),
         new NamedVariantCodec(DataComponents.LlamaVariant, VariantFallback.Clamp, "creamy", "white", "brown", "gray"),
@@ -66,18 +70,36 @@ internal static partial class ItemComponentCodecs
         MakeDyeColor(DataComponents.CushionColor),
     ];
 
-    private static RegistryHolderCodec MakeHolder(DataComponentType type, Identifier registryId) => new(type, registryId);
+    private static RegistryHolderCodec MakeHolder(DataComponentType type, Identifier registryId, bool eitherWrapped = false) => new(type, registryId, eitherWrapped);
 
-    /// <summary>A plain registry reference: the VarInt network id, with no inline branch and no offset.</summary>
-    private sealed class RegistryHolderCodec(DataComponentType type, Identifier registryId) : ItemComponentCodec(type)
+    /// <summary>A plain registry reference: the VarInt network id, with no inline branch and no offset. The either-wrapped form has a leading boolean, and its false branch is the entry's name. The data form is the name in both cases.</summary>
+    private sealed class RegistryHolderCodec(DataComponentType type, Identifier registryId, bool eitherWrapped) : ItemComponentCodec(type)
     {
-        public override object Decode(ref PacketReader reader, PacketCodecContext context) => new RegistryHolderComponent(reader.ReadVarInt());
+        public override object Decode(ref PacketReader reader, PacketCodecContext context) =>
+            eitherWrapped && !reader.ReadBool()
+                ? new RegistryHolderComponent(-1) { Key = Identifier.Parse(reader.ReadString()) }
+                : new RegistryHolderComponent(reader.ReadVarInt());
 
-        public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context) =>
-            writer.WriteVarInt(((RegistryHolderComponent)value).NetworkId);
+        public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context)
+        {
+            var holder = (RegistryHolderComponent)value;
+            if (!eitherWrapped && holder.Key is not null)
+                throw new ProtocolViolationException($"{Type.Id} has no branch for a bare name on this protocol.");
 
-        public override int Hash(in HashOps ops, object value, PacketCodecContext context) =>
-            HashHolder(ops, context, registryId, ((RegistryHolderComponent)value).NetworkId);
+            if (eitherWrapped)
+                writer.WriteBool(holder.Key is null);
+
+            if (holder.Key is { } key)
+                writer.WriteString(key.ToString());
+            else
+                writer.WriteVarInt(holder.NetworkId);
+        }
+
+        public override int Hash(in HashOps ops, object value, PacketCodecContext context)
+        {
+            var holder = (RegistryHolderComponent)value;
+            return holder.Key is { } key ? ops.String(key.ToString()) : HashHolder(ops, context, registryId, holder.NetworkId);
+        }
     }
 
     /// <summary>What vanilla makes of a variant id outside its table.</summary>
@@ -248,7 +270,7 @@ internal static partial class ItemComponentCodecs
         }
     }
 
-    private sealed class BlocksAttacksCodecImpl() : ItemComponentCodec(DataComponents.BlocksAttacks)
+    private sealed class BlocksAttacksCodecImpl(bool bypassedByTag) : ItemComponentCodec(DataComponents.BlocksAttacks)
     {
         private static readonly BlockDamageReduction DefaultReduction = new(90.0f, null, 0.0f, 1.0f);
 
@@ -263,7 +285,7 @@ internal static partial class ItemComponentCodecs
             var itemDamage = new BlockItemDamage(reader.ReadFloat(), reader.ReadFloat(), reader.ReadFloat());
             return new BlocksAttacksComponent(
                 delay, cooldownScale, reductions, itemDamage,
-                reader.ReadOptional(ReadHolderSetRef), reader.ReadOptional(ReadSoundEvent), reader.ReadOptional(ReadSoundEvent));
+                bypassedByTag ? reader.ReadOptional(ReadTagRef) : reader.ReadOptional(ReadHolderSetRef), reader.ReadOptional(ReadSoundEvent), reader.ReadOptional(ReadSoundEvent));
         }
 
         public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context)
@@ -281,7 +303,11 @@ internal static partial class ItemComponentCodecs
             writer.WriteFloat(blocks.ItemDamage.Threshold);
             writer.WriteFloat(blocks.ItemDamage.Base);
             writer.WriteFloat(blocks.ItemDamage.Factor);
-            writer.WriteOptional(blocks.BypassedBy, WriteHolderSetRef);
+            if (bypassedByTag)
+                writer.WriteOptional(blocks.BypassedBy, WriteTagRef);
+            else
+                writer.WriteOptional(blocks.BypassedBy, WriteHolderSetRef);
+
             writer.WriteOptional(blocks.BlockSound, WriteSoundEvent);
             writer.WriteOptional(blocks.DisabledSound, WriteSoundEvent);
         }
@@ -425,19 +451,34 @@ internal static partial class ItemComponentCodecs
             new HashFields(ops).Int("nutrition", ((VillagerFoodComponent)value).Nutrition).Build();
     }
 
-    private sealed class ProvidesTrimMaterialCodecImpl() : ItemComponentCodec(DataComponents.ProvidesTrimMaterial)
+    private sealed class ProvidesTrimMaterialCodecImpl(bool eitherWrapped, bool paletteForm) : ItemComponentCodec(DataComponents.ProvidesTrimMaterial)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
+            if (eitherWrapped && !reader.ReadBool())
+                return new ProvidesTrimMaterialComponent(null) { Key = Identifier.Parse(reader.ReadString()) };
+
             int marker = ReadHolderMarker(ref reader);
             return marker != 0
                 ? new ProvidesTrimMaterialComponent(marker - 1)
-                : new ProvidesTrimMaterialComponent(null, ReadTrimMaterial(ref reader, paletteForm: true));
+                : new ProvidesTrimMaterialComponent(null, ReadTrimMaterial(ref reader, paletteForm));
         }
 
         public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context)
         {
             var provides = (ProvidesTrimMaterialComponent)value;
+            if (!eitherWrapped && provides.Key is not null)
+                throw new ProtocolViolationException("provides_trim_material has no branch for a bare name on this protocol.");
+
+            if (eitherWrapped)
+                writer.WriteBool(provides.Key is null);
+
+            if (provides.Key is { } key)
+            {
+                writer.WriteString(key.ToString());
+                return;
+            }
+
             if (provides.HolderId is { } id)
             {
                 writer.WriteVarInt(id + 1);
@@ -448,15 +489,18 @@ internal static partial class ItemComponentCodecs
             WriteTrimMaterial(
                 ref writer,
                 provides.Direct ?? throw new ProtocolViolationException("A provides_trim_material component carries neither a holder id nor an inline material."),
-                paletteForm: true);
+                paletteForm);
         }
 
         public override int Hash(in HashOps ops, object value, PacketCodecContext context)
         {
             var provides = (ProvidesTrimMaterialComponent)value;
+            if (provides.Key is { } key)
+                return ops.String(key.ToString());
+
             return provides.HolderId is { } id
                 ? HashHolder(ops, context, RegistryNames.TrimMaterial, id)
-                : HashTrimMaterial(ops, provides.Direct ?? throw new ComponentHashUnavailableException("The trim material is missing."), paletteForm: true);
+                : HashTrimMaterial(ops, provides.Direct ?? throw new ComponentHashUnavailableException("The trim material is missing."), paletteForm);
         }
     }
 

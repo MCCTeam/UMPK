@@ -13,7 +13,7 @@ using Session = Umpk.Client.Tests.ComponentAdventureMiningSessionTests.Session;
 
 namespace Umpk.Client.Tests;
 
-/// <summary>Constructed compact weapon-component frames through the real connection/session. These are managed wire witnesses; the original protocol770 native21B witness stays separate. From 777 every component has a codec, so no frame can lose a slot and the loss enters at the session loop instead.</summary>
+/// <summary>What a lost held slot does to the attack charge. The charge components exist from protocol 774, where every component has a codec, so no frame can lose a slot and the loss enters at the session loop.</summary>
 public sealed class InventoryAttackChargeKnowledgeSessionTests
 {
     private const int WeaponComponent = 29;
@@ -259,63 +259,6 @@ public sealed class InventoryAttackChargeKnowledgeSessionTests
     }
 
     private static async Task LossAndFence(Session session, short lostSlot = 36)
-    {
-        BoundPacketCodec codec = BoundDescriptorCodec.Clientbound(session.Protocol, "container_set_slot");
-        var bytes = new ArrayBufferWriter<byte>();
-        var writer = new PacketWriter(bytes);
-        writer.WriteVarInt(0);
-        writer.WriteVarInt(7);
-        writer.WriteShort(lostSlot);
-        writer.WriteVarInt(1);
-        writer.WriteVarInt(Spear(session).Item.NetworkId);
-        writer.WriteVarInt(1);
-        writer.WriteVarInt(0);
-        writer.WriteVarInt(WeaponComponent);
-        writer.WriteVarInt(1);
-        writer.WriteFloat(0);
-        byte[] body = bytes.WrittenSpan.ToArray();
-        var context = new PacketCodecContext(session.Client.State.Registries!, IConnectionCodecState.Empty);
-        if (session.Protocol >= 777)
-        {
-            Assert.IsType<ClientboundContainerSetSlotPacket>(codec.Decode(body, context));
-            await LoseSlotOnTheSessionLoop(session, lostSlot);
-            return;
-        }
-
-        var fault = Assert.Throws<UnmodeledItemComponentException>(() => codec.Decode(body, context));
-        Assert.Equal(WeaponComponent, fault.ComponentWireId);
-        Assert.Equal(Identifier.Minecraft("weapon"), fault.ComponentId);
-        int observed = 0;
-        int decodedLoss = 0;
-        void Observe(PacketObservation frame)
-        {
-            if (frame.Phase == ProtocolPhase.Play && frame.Flow == PacketFlow.Clientbound
-                && frame.WireId == codec.WireId && frame.RawPayload.SequenceEqual(body))
-                Interlocked.Increment(ref observed);
-        }
-        using IDisposable subscription = session.Client.Events.Subscribe<PacketReceived>(received =>
-        {
-            if (received.Packet is ClientboundContainerSetSlotPacket { ContainerId: 0, StateId: 7 } slot && slot.Slot == lostSlot)
-                Interlocked.Increment(ref decodedLoss);
-        });
-        session.Client.PacketFrameObserved += Observe;
-        try
-        {
-            await session.Server.SendFrameAsync(codec.WireId, body, session.Token);
-            ItemStack fence = new(session.Client.State.Registries!.Items[Identifier.Minecraft("stone")], 2);
-            await SendKnownAndWait(session, new ClientboundContainerSetSlotPacket(0, 8, 9, fence),
-                packet => packet is ClientboundContainerSetSlotPacket { ContainerId: 0, StateId: 8, Slot: 9, Item.Count: 2 });
-            Assert.Equal(1, Volatile.Read(ref observed));
-            Assert.Equal(0, Volatile.Read(ref decodedLoss));
-            Assert.Equal(fence, session.Client.State.Inventory.GetSlot(9));
-        }
-        finally
-        {
-            session.Client.PacketFrameObserved -= Observe;
-        }
-    }
-
-    private static async Task LoseSlotOnTheSessionLoop(Session session, short lostSlot)
     {
         var loss = new InboundDecodeLoss(
             ProtocolPhase.Play, PacketFlow.Clientbound, default, WeaponComponent, Identifier.Minecraft("weapon"),

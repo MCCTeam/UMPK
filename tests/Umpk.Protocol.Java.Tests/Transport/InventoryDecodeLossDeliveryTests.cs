@@ -16,7 +16,7 @@ public sealed class InventoryDecodeLossDeliveryTests
     private const int Cursor = 3;
     private const int PlayerSlot = 4;
     private const int Unscoped = 5;
-    private const int WeaponComponent = 26;
+    private const int UnmodeledComponent = 34;
 
     [Theory]
     [InlineData(Slot, InventoryUpdateLossKind.ContainerSlot, 0, 7, 36, null, false)]
@@ -44,8 +44,8 @@ public sealed class InventoryDecodeLossDeliveryTests
         Assert.Null(loss.BeforePacketIndex);
         Assert.Equal(ProtocolPhase.Play, loss.Phase);
         Assert.Equal(PacketFlow.Clientbound, loss.Flow);
-        Assert.Equal(WeaponComponent, loss.ComponentWireId);
-        Assert.Equal(Identifier.Minecraft("weapon"), loss.ComponentId);
+        Assert.Equal(UnmodeledComponent, loss.ComponentWireId);
+        Assert.Equal(Identifier.Minecraft("dyed_color"), loss.ComponentId);
         Assert.Equal(wireId, item.Frame.WireId);
         Assert.Equal(body, item.Frame.Payload.ToArray());
         Assert.Equal(body, loss.Frame.Payload.ToArray());
@@ -191,7 +191,7 @@ public sealed class InventoryDecodeLossDeliveryTests
 
     private static JavaConnection Connect(System.IO.Pipelines.IDuplexPipe pipe, bool deliverLosses, bool useUnscopedBinding = false, bool frameMode = false)
     {
-        var builder = new ProtocolDescriptorBuilder(new GameVersion(GameEdition.Java, "1.21.5", 770), new ProtocolFeatures());
+        var builder = new ProtocolDescriptorBuilder(new GameVersion(GameEdition.Java, "1.21.4", 769), new ProtocolFeatures());
         (int WireId, string Name)[] entries = [(Delimiter, "bundle_delimiter"), (Slot, "container_set_slot"), (Contents, "container_set_content"), (Cursor, "set_cursor_item"), (PlayerSlot, "set_player_inventory")];
         foreach ((int wireId, string name) in entries)
             PacketRegistrar.Register(builder, ProtocolPhase.Play, PacketFlow.Clientbound, wireId, "minecraft:" + name);
@@ -253,7 +253,7 @@ public sealed class InventoryDecodeLossDeliveryTests
         writer.WriteVarInt(ItemTestRegistries.DiamondSword);
         writer.WriteVarInt(1);
         writer.WriteVarInt(0);
-        writer.WriteVarInt(WeaponComponent);
+        writer.WriteVarInt(UnmodeledComponent);
         writer.WriteVarInt(0);
         return bytes.WrittenSpan.ToArray();
     }
@@ -263,7 +263,7 @@ public sealed class InventoryDecodeLossDeliveryTests
         public bool TryDecode(in FrameDecodeContext context, out object packet)
         {
             if (context.WireId == Unscoped)
-                throw new UnmodeledItemComponentException(WeaponComponent, Identifier.Minecraft("weapon"));
+                throw new UnmodeledItemComponentException(UnmodeledComponent, Identifier.Minecraft("dyed_color"));
             return inner.TryDecode(in context, out packet);
         }
 

@@ -292,6 +292,11 @@ internal sealed partial class Emitter
             string stackSizesMember = InternItemStackSizes(version, stackSizes);
             sb.AppendLine($"    public static ReadOnlySpan<byte> ItemStackSizes => SharedTables.{stackSizesMember};");
         }
+        if (ComponentRegistryTable.IsNeeded(version))
+        {
+            string componentRegistriesMember = InternComponentRegistries(version);
+            sb.AppendLine($"    public static ReadOnlySpan<byte> ComponentRegistryNames => SharedTables.{componentRegistriesMember};");
+        }
         string interactionsMember = InternBlockInteractions(version);
         sb.AppendLine($"    public static ReadOnlySpan<byte> BlockInteractions => SharedTables.{interactionsMember};");
         if (BedFacingTable.Load(version) is not null || BedExitCellTable.Load(version) is not null)
@@ -681,6 +686,21 @@ internal sealed partial class Emitter
         return InternBlob("itemstacksizes", version.Protocol, ms.ToArray());
     }
 
+    private string InternComponentRegistries(VersionData version)
+    {
+        // Packed registry names: [VarInt registryCount][per registry: string id, VarInt entryCount, per entry: string name]. The position of a name is its network id.
+        using MemoryStream ms = new();
+        WriteVarInt(ms, ComponentRegistryTable.RegistryNames.Count);
+        foreach (string registry in ComponentRegistryTable.RegistryNames)
+        {
+            byte[] id = Encoding.UTF8.GetBytes(registry);
+            WriteVarInt(ms, id.Length);
+            ms.Write(id);
+            ms.Write(PackStringList([.. version.Registries[registry].Select(entry => entry.Name)]));
+        }
+        return InternBlob("componentregistries", version.Protocol, ms.ToArray());
+    }
+
     /// <summary>Vanilla <c>PushReaction</c>'s own declaration order.</summary>
     private static int ReactionOrdinal(string name) => name switch
     {
@@ -911,6 +931,7 @@ internal sealed partial class Emitter
         "blockmining" => "BlockMining",
         "itemattack" => "ItemAttackDefaults",
         "itemstacksizes" => "ItemStackSizes",
+        "componentregistries" => "ComponentRegistryNames",
         "blockinteractions" => "BlockInteractions",
         "bedinteractions" => "BedInteractions",
         "entitygeometry" => "EntityGeometry",

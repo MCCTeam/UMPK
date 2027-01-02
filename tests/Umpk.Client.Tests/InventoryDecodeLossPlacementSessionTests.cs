@@ -1,5 +1,4 @@
 using System.Buffers;
-using System.Security.Cryptography;
 using Umpk.Client.Actions;
 using Umpk.Client.Events;
 using Umpk.Client.Tests.Support;
@@ -14,16 +13,14 @@ using Session = Umpk.Client.Tests.ComponentAdventureMiningSessionTests.Session;
 
 namespace Umpk.Client.Tests;
 
-/// <summary>Eight managed placement callers with source-bound item participation. Main36 loss uses the original native payload; other slot headers are constructed witnesses.</summary>
+/// <summary>Eight managed placement callers with source-bound item participation. Main36 loss uses the frame of <see cref="UnmodeledSlotFrame"/> unchanged; the other losses change its slot header.</summary>
 public sealed class InventoryDecodeLossPlacementSessionTests
 {
-    private const int Protocol = 770;
-    private const string NativeBase64 = "AAcAJAEBAQAMAQAAAAEaAQAAAAAA";
-    private const string NativeSha256 = "578cc93204fbdc086a8c783fcc0442525635ef4cc4388311ed14bda69ff5e165";
+    private const int Protocol = UnmodeledSlotFrame.Protocol;
     private const long UseBarrier = 0x706C616365;
 
     [Theory]
-    [InlineData("selected-main-native-loss")]
+    [InlineData("selected-main-loss")]
     [InlineData("unknown-main-button-independent-activation")]
     [InlineData("selected-offhand-constructed-loss")]
     [InlineData("known-main-unrelated-slot-loss")]
@@ -45,7 +42,7 @@ public sealed class InventoryDecodeLossPlacementSessionTests
         bool axeSneaking = scene == "known-main-axe-sneaking-unknown-offhand-transform";
         bool knownPass = scene == "known-main-axe-unknown-offhand-nontransform";
         bool knownSuccess = known || independentButton || axeSneaking;
-        bool itemDependent = offhand || scene == "selected-main-native-loss" || axeContext;
+        bool itemDependent = offhand || scene == "selected-main-loss" || axeContext;
         bool sneaking = scene == "sneaking-unknown-other-hand" || axeSneaking;
         Hand hand = offhand ? Hand.Off : Hand.Main;
         short lostSlot = offhand || sneaking || axeContext ? (short)45 : known ? (short)10 : (short)36;
@@ -80,7 +77,7 @@ public sealed class InventoryDecodeLossPlacementSessionTests
             Assert.False(await session.Client.InvokeAsync(client => client.State.Self.Sneaking, session.Token));
             Assert.True(await session.Client.InvokeAsync(client => client.State.EnabledFeatures.IsUnobservedItemEnabled(client.State.Registries, Protocol) is true, session.Token));
         }
-        await DeliverLossAndFence(session, lostSlot, originalNative: scene == "selected-main-native-loss" || independentButton);
+        await DeliverLossAndFence(session, lostSlot, unchanged: scene == "selected-main-loss" || independentButton);
         Assert.False(session.Client.State.Inventory.IsPlayerSlotAvailable(lostSlot));
         Assert.Equal(known || sneaking || offhand || axeContext, session.Client.State.Inventory.IsPlayerSlotAvailable(36));
         Assert.Equal(!offhand && !sneaking && !axeContext, session.Client.State.Inventory.IsPlayerSlotAvailable(45));
@@ -140,7 +137,7 @@ public sealed class InventoryDecodeLossPlacementSessionTests
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await action.WaitAsync(session.Token));
         }
 
-        if (scene == "selected-main-native-loss")
+        if (scene == "selected-main-loss")
         {
             // This known native border rejection precedes the inventory-dependent prediction phase even while main36 remains unavailable.
             BlockPos outside = new(30_000_000, Session.Target.Y, Session.Target.Z);
@@ -164,18 +161,17 @@ public sealed class InventoryDecodeLossPlacementSessionTests
         => SendKnownAndWait(session, new ClientboundContainerSetSlotPacket(0, 6, slot, stack),
             packet => packet is ClientboundContainerSetSlotPacket update && update.ContainerId == 0 && update.StateId == 6 && update.Slot == slot);
 
-    private static async Task DeliverLossAndFence(Session session, short slot, bool originalNative)
+    private static async Task DeliverLossAndFence(Session session, short slot, bool unchanged)
     {
-        byte[] body = Convert.FromBase64String(NativeBase64);
-        Assert.Equal(21, body.Length);
-        Assert.Equal(NativeSha256, Convert.ToHexStringLower(SHA256.HashData(body)));
-        if (originalNative)
+        byte[] body = Convert.FromBase64String(UnmodeledSlotFrame.Base64);
+        Assert.Equal(UnmodeledSlotFrame.Length, body.Length);
+        if (unchanged)
             Assert.Equal(36, slot);
         else
         {
             body[2] = (byte)(slot >> 8);
             body[3] = (byte)slot;
-            Assert.Equal(Convert.FromBase64String(NativeBase64)[4..], body[4..]);
+            Assert.Equal(Convert.FromBase64String(UnmodeledSlotFrame.Base64)[4..], body[4..]);
         }
         BoundPacketCodec codec = BoundDescriptorCodec.Clientbound(Protocol, "container_set_slot");
         var context = new PacketCodecContext(session.Client.State.Registries!, IConnectionCodecState.Empty);

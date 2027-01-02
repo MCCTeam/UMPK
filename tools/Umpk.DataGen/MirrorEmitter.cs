@@ -485,6 +485,14 @@ internal sealed partial class Emitter
             sb.AppendLine(CultureInfo.InvariantCulture, $"        {version.Protocol} => global::Umpk.Data.Java.V{version.Protocol}.Descriptor.GameRuleDefs,");
         sb.AppendLine("        _ => default,");
         sb.AppendLine("    };");
+        sb.AppendLine();
+        sb.AppendLine("    /// <summary>The packed names of the built-in registries that item-component hashes need, or an empty span for the protocols whose clicks carry no hashes.</summary>");
+        sb.AppendLine("    private static ReadOnlySpan<byte> ComponentRegistryNames(int protocol) => protocol switch");
+        sb.AppendLine("    {");
+        foreach (VersionData version in versions.Where(ComponentRegistryTable.IsNeeded))
+            sb.AppendLine(CultureInfo.InvariantCulture, $"        {version.Protocol} => global::Umpk.Data.Java.V{version.Protocol}.Descriptor.ComponentRegistryNames,");
+        sb.AppendLine("        _ => default,");
+        sb.AppendLine("    };");
         sb.AppendLine("}");
 
         Add("JavaGameData.Dispatch.g.cs", sb.ToString());

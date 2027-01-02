@@ -34,8 +34,8 @@ internal static class PersistentNbtHash
         var entries = new List<(int, int)>(compound.Count);
         foreach ((string name, NbtTag value) in compound)
         {
-            // The text model always writes the count of a hovered item; the data form omits a count of one.
-            if (showsItem && name == "count" && value is NbtInt { Value: 1 })
+            // The text model always writes the count of a hovered item, while the data form omits a count of one from 775 on.
+            if (showsItem && !ops.WritesHoverCountOfOne && name == "count" && value is NbtInt { Value: 1 })
                 continue;
 
             int hash = name == "with" ? HashArguments(ops, value)

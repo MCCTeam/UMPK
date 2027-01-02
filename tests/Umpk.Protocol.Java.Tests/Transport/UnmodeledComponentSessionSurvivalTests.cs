@@ -7,17 +7,17 @@ using Xunit;
 
 namespace Umpk.Protocol.Java.Tests.Transport;
 
-/// <summary>End to end, at the connection: an item component UMPK does not model costs the PACKET and the session keeps running. Everything here is real - real 1.21.5 codec registration, real <see cref="DescriptorFrameCodecBinding"/>, real length-delimited frames over a real <see cref="JavaConnection"/> read loop.</summary>
+/// <summary>End to end, at the connection: an item component UMPK does not model costs the PACKET and the session keeps running. Everything here is real - real 1.21.4 codec registration, real <see cref="DescriptorFrameCodecBinding"/>, real length-delimited frames over a real <see cref="JavaConnection"/> read loop.</summary>
 /// <remarks>
 /// <para>These run with the DEFAULT <see cref="DecodeFailureMode.FailConnection"/> policy on purpose. The recovery is deliberately not routed through that policy: the policy governs framing strictness, and an unmodeled component is provably not a framing fault, since the offending id came out of the era's own component table. The companion assertion is <see cref="RealFramingFault_StillClosesTheConnection"/>: a fault that IS about framing still closes the session under the same options, so the recovery cannot be hiding one.</para>
 /// </remarks>
 public class UnmodeledComponentSessionSurvivalTests
 {
-    private const int Protocol1_21_5 = 770;
-    private const int SetSlotWireId = 0x14; // minecraft:container_set_slot on 770
-    private const int MapIdWireId = 37;     // minecraft:map_id on 770
-    // minecraft:weapon is present on 770 and remains unmodeled by UMPK.
-    private const int WeaponWireId = 26;
+    private const int Protocol1_21_4 = 769;
+    private const int SetSlotWireId = 0x14; // minecraft:container_set_slot
+    private const int MapIdWireId = 36;     // minecraft:map_id on 769
+    // From 770 every component has a codec; the 769 form of minecraft:dyed_color has none.
+    private const int UnmodeledWireId = 34;
 
     private static CancellationToken Ct() => new CancellationTokenSource(TimeSpan.FromSeconds(10)).Token;
 
@@ -30,10 +30,10 @@ public class UnmodeledComponentSessionSurvivalTests
         conn.SetPhase(ProtocolPhase.Play);
         conn.Start();
 
-        // Frame 1: a diamond sword carrying minecraft:weapon, which UMPK does not model. Its payload has no length prefix, so the rest of this frame is unreadable and the packet must be abandoned.
+        // Frame 1: a diamond sword carrying minecraft:dyed_color, which UMPK does not model. Its payload has no length prefix, so the rest of this frame is unreadable and the packet must be abandoned.
         await FramingTests.WriteRawFrameAsync(
             pair.Right.Output,
-            Frame(SetSlot(slot: 3, itemId: ItemTestRegistries.DiamondSword, (WeaponWireId, 0))));
+            Frame(SetSlot(slot: 3, itemId: ItemTestRegistries.DiamondSword, (UnmodeledWireId, 0))));
 
         // Frame 2: an ordinary filled map. If the session died on frame 1 this never arrives.
         await FramingTests.WriteRawFrameAsync(
@@ -70,7 +70,7 @@ public class UnmodeledComponentSessionSurvivalTests
         for (int i = 0; i < 25; i++)
             await FramingTests.WriteRawFrameAsync(
                 pair.Right.Output,
-                Frame(SetSlot(slot: i, itemId: ItemTestRegistries.DiamondSword, (WeaponWireId, i))));
+                Frame(SetSlot(slot: i, itemId: ItemTestRegistries.DiamondSword, (UnmodeledWireId, i))));
 
         await FramingTests.WriteRawFrameAsync(
             pair.Right.Output,
@@ -90,10 +90,10 @@ public class UnmodeledComponentSessionSurvivalTests
         conn.SetPhase(ProtocolPhase.Play);
         conn.Start();
 
-        // 770 declares 96 components (0..95); 96 is one past the end, so the reader is provably lost.
+        // 769 declares 67 components (0..66); 67 is one past the end, so the reader is provably lost.
         await FramingTests.WriteRawFrameAsync(
             pair.Right.Output,
-            Frame(SetSlot(slot: 1, itemId: ItemTestRegistries.DiamondSword, (96, 0))));
+            Frame(SetSlot(slot: 1, itemId: ItemTestRegistries.DiamondSword, (67, 0))));
 
         var closed = await Assert.ThrowsAsync<ConnectionClosedException>(async () =>
         {
@@ -149,7 +149,7 @@ public class UnmodeledComponentSessionSurvivalTests
     private static DescriptorFrameCodecBinding RealBinding()
     {
         var builder = new ProtocolDescriptorBuilder(
-            new GameVersion(GameEdition.Java, "1.21.5", Protocol1_21_5), new ProtocolFeatures());
+            new GameVersion(GameEdition.Java, "1.21.4", Protocol1_21_4), new ProtocolFeatures());
         PacketRegistrar.Register(builder, ProtocolPhase.Play, PacketFlow.Clientbound, SetSlotWireId, "minecraft:container_set_slot");
         return new DescriptorFrameCodecBinding(builder.Build(), ItemTestRegistries.Context);
     }
@@ -164,7 +164,7 @@ public class UnmodeledComponentSessionSurvivalTests
         return buffer.WrittenSpan.ToArray();
     }
 
-    /// <summary>A 770 container_set_slot body: VarInt container id, VarInt state id, short slot, then the modern component stack. Each component is its wire id followed by an INLINE VarInt payload with no length prefix, which is exactly why an unmodeled one cannot be skipped.</summary>
+    /// <summary>A 769 container_set_slot body: VarInt container id, VarInt state id, short slot, then the modern component stack. Each component is its wire id followed by an INLINE VarInt payload with no length prefix, which is exactly why an unmodeled one cannot be skipped.</summary>
     private static byte[] SetSlot(int slot, int itemId, params (int WireId, int Value)[] components)
     {
         var buffer = new ArrayBufferWriter<byte>();

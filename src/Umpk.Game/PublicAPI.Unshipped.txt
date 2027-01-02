@@ -3021,6 +3021,7 @@ static Umpk.Game.Items.DataComponents.ShulkerColor.get -> Umpk.Game.Items.DataCo
 static Umpk.Game.Items.DataComponents.StoredEnchantments.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.StoredEnchantmentsComponent!>!
 static Umpk.Game.Items.DataComponents.SulfurCubeContent.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.SulfurCubeContentComponent!>!
 static Umpk.Game.Items.DataComponents.SuspiciousStewEffects.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.SuspiciousStewEffectsComponent!>!
+static Umpk.Game.Items.DataComponents.SwingAnimation.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.SwingAnimationComponent!>!
 static Umpk.Game.Items.DataComponents.Tool.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.ToolComponent!>!
 static Umpk.Game.Items.DataComponents.TooltipDisplay.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.TooltipDisplayComponent!>!
 static Umpk.Game.Items.DataComponents.TooltipStyle.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.TooltipStyleComponent!>!
@@ -3614,11 +3615,15 @@ Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.Direct.init -> void
 Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.Equals(Umpk.Game.Items.Components.ProvidesTrimMaterialComponent? other) -> bool
 Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.HolderId.get -> int?
 Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.HolderId.init -> void
+Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.Key.get -> Umpk.Identifier?
+Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.Key.init -> void
 Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.ProvidesTrimMaterialComponent(int? HolderId, Umpk.Game.Items.Components.TrimMaterialDetails? Direct = null) -> void
 Umpk.Game.Items.Components.RegistryHolderComponent
 Umpk.Game.Items.Components.RegistryHolderComponent.<Clone>$() -> Umpk.Game.Items.Components.RegistryHolderComponent!
 Umpk.Game.Items.Components.RegistryHolderComponent.Deconstruct(out int NetworkId) -> void
 Umpk.Game.Items.Components.RegistryHolderComponent.Equals(Umpk.Game.Items.Components.RegistryHolderComponent? other) -> bool
+Umpk.Game.Items.Components.RegistryHolderComponent.Key.get -> Umpk.Identifier?
+Umpk.Game.Items.Components.RegistryHolderComponent.Key.init -> void
 Umpk.Game.Items.Components.RegistryHolderComponent.NetworkId.get -> int
 Umpk.Game.Items.Components.RegistryHolderComponent.NetworkId.init -> void
 Umpk.Game.Items.Components.RegistryHolderComponent.RegistryHolderComponent(int NetworkId) -> void

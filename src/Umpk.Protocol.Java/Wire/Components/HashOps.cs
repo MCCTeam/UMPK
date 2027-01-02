@@ -51,6 +51,9 @@ internal readonly struct HashOps
     /// <summary>Creates a HashOps instance. <paramref name="forceSoftwareCrc"/> forces the software CRC path.</summary>
     public HashOps(bool forceSoftwareCrc = false) => _forceSoftware = forceSoftwareCrc;
 
+    /// <summary>Whether the data form of a hovered item always has its count. Through 774 a count of one is written as well; from 775 on it is omitted.</summary>
+    public bool WritesHoverCountOfOne { get; init; }
+
     /// <summary>The precomputed hash of the empty value (tag 1).</summary>
     public int Empty => Crc([TagEmpty]);
 

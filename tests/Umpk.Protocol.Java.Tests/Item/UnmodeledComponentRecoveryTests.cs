@@ -113,22 +113,22 @@ public class UnmodeledComponentRecoveryTests
     [Fact]
     public void CompactPatch_UnmodeledComponent_RaisesThePacketScopedFault()
     {
-        // minecraft:weapon on 1.21.5 (wire id 26) is a real, still-unmodeled component with a composite payload. Its bytes here are deliberate garbage: the point is that the fault fires on the id lookup, before any payload is read. (This probe named minecraft:equippable, wire id 28, until that one got a codec; it had to move to a component no era types.)
-        const int weaponWireId = 26;
+        // The 1.21.4 form of minecraft:dyed_color (wire id 34) is a real component without a codec. Its bytes here are deliberate garbage: the point is that the fault fires on the id lookup, before any payload is read. From 770 every component has a codec.
+        const int unmodeledWireId = 34;
         byte[] frame = SetSlotFrame(
-            770,
+            769,
             containerId: 0,
             stateId: 1,
             slot: 0,
             count: 1,
             itemId: ItemTestRegistries.DiamondSword,
-            components: [(weaponWireId, static (ref PacketWriter w) => w.WriteVarInt(0))]);
+            components: [(unmodeledWireId, static (ref PacketWriter w) => w.WriteVarInt(0))]);
 
-        BoundPacketCodec bound = BoundCodec.At(770, PacketFlow.Clientbound, ContainerSetSlot);
+        BoundPacketCodec bound = BoundCodec.At(769, PacketFlow.Clientbound, ContainerSetSlot);
 
         var ex = Assert.Throws<UnmodeledItemComponentException>(() => bound.DecodeFrame(frame));
-        Assert.Equal(weaponWireId, ex.ComponentWireId);
-        Assert.Equal(Identifier.Minecraft("weapon"), ex.ComponentId);
+        Assert.Equal(unmodeledWireId, ex.ComponentWireId);
+        Assert.Equal(Identifier.Minecraft("dyed_color"), ex.ComponentId);
         Assert.Equal(0, ex.WireId); // BoundCodec registers at wire id 0.
         Assert.IsNotType<ProtocolViolationException>(ex);
     }
@@ -198,7 +198,7 @@ public class UnmodeledComponentRecoveryTests
     [Fact]
     public void RemovalOfAnUnmodeledComponent_RoundTripsWithoutFaulting()
     {
-        const int weaponWireId = 26; // unmodeled on 770 (see CompactPatch_... for why not equippable)
+        const int unmodeledWireId = 34; // minecraft:dyed_color on 769
         var buffer = new ArrayBufferWriter<byte>();
         var w = new PacketWriter(buffer);
         w.WriteVarInt(0);
@@ -208,10 +208,10 @@ public class UnmodeledComponentRecoveryTests
         w.WriteVarInt(ItemTestRegistries.DiamondSword);
         w.WriteVarInt(0);                 // added
         w.WriteVarInt(1);                 // removed
-        w.WriteVarInt(weaponWireId);      // ... this one
+        w.WriteVarInt(unmodeledWireId);      // ... this one
         byte[] frame = buffer.WrittenSpan.ToArray();
 
-        BoundPacketCodec bound = BoundCodec.At(770, PacketFlow.Clientbound, ContainerSetSlot);
+        BoundPacketCodec bound = BoundCodec.At(769, PacketFlow.Clientbound, ContainerSetSlot);
         var packet = Assert.IsType<ClientboundContainerSetSlotPacket>(bound.DecodeFrame(frame));
 
         Assert.Equal(frame, bound.Encode(packet));
@@ -221,7 +221,8 @@ public class UnmodeledComponentRecoveryTests
     [Fact]
     public void DelimitedPatch_CapturesAnUnmodeledPayloadVerbatim()
     {
-        const int weaponWireId = 26;
+        const int unmodeledWireId = 34;
+        ItemComponentTable table = ItemComponentTable.V1_21_4();
         byte[] payload = [0x07, 0x2A, 0x01, 0xFF, 0x10];
 
         var buffer = new ArrayBufferWriter<byte>();
@@ -230,24 +231,24 @@ public class UnmodeledComponentRecoveryTests
         w.WriteVarInt(ItemTestRegistries.DiamondSword);
         w.WriteVarInt(1);                        // added
         w.WriteVarInt(0);                        // removed
-        w.WriteVarInt(weaponWireId);
+        w.WriteVarInt(unmodeledWireId);
         w.WriteByteArray(payload);               // length-prefixed
         byte[] bytes = buffer.WrittenSpan.ToArray();
 
         var reader = new PacketReader(bytes);
         ItemStack stack = ItemStackCodecs.ReadDelimitedStack(
-            ref reader, ItemTestRegistries.Context, ItemStackCodecs.ComponentsV1_21_5);
+            ref reader, ItemTestRegistries.Context, table);
         Assert.Equal(0, reader.Remaining);
 
         DataComponentEntry entry = Assert.Single(stack.Components.Patch);
         var unmodeled = Assert.IsType<UnmodeledComponent>(entry.Value);
-        Assert.Equal(Identifier.Minecraft("weapon"), unmodeled.ComponentId);
+        Assert.Equal(Identifier.Minecraft("dyed_color"), unmodeled.ComponentId);
         Assert.Equal(payload, unmodeled.Payload.ToArray());
 
         var out1 = new ArrayBufferWriter<byte>();
         var writer = new PacketWriter(out1);
         ItemStackCodecs.WriteDelimitedStack(
-            ref writer, stack, ItemTestRegistries.Context, ItemStackCodecs.ComponentsV1_21_5);
+            ref writer, stack, ItemTestRegistries.Context, table);
         Assert.Equal(bytes, out1.WrittenSpan.ToArray());
     }
 

@@ -29,6 +29,7 @@ internal sealed partial class ItemComponentTable
         _codecByWire = codecByWire;
         _wireById = wireById;
         _codecByKey = codecByKey;
+        WritesHoverCountOfOne = !layout.UnwrappedHolders;
         ShapeToken = "components/" + WireShapeDigest.Of(DigestRows(idByWire, codecByWire, layout));
 
         _unmodeledKeyByWire = new DataComponentType?[idByWire.Length];
@@ -37,6 +38,9 @@ internal sealed partial class ItemComponentTable
                 _unmodeledKeyByWire[i] = DataComponents.Unmodeled(idByWire[i]);
 
     }
+
+    /// <summary>Whether the data form of a hovered item has its count even when it is one. True through 774.</summary>
+    internal bool WritesHoverCountOfOne { get; }
 
     /// <summary>This era's contribution to the <see cref="WireShape"/> of every codec that closes over it: the digest of its <c>(wire id, identifier, component type)</c> rows and the layout axes that decide which payload codec each row gets. Renaming a codec class cannot move it, while rebinding a packet to a neighboring era's table necessarily does.</summary>
     internal string ShapeToken { get; }
@@ -169,7 +173,7 @@ internal sealed partial class ItemComponentTable
     /// <returns>The table.</returns>
     public static ItemComponentTable V26_2() => BuildModern(ItemComponentLayout.V26_2, bindMeasuredAdventure: true, adventureForm: ItemComponentCodecs.AdventurePredicateForm.Either15);
 
-    /// <summary>Builds the 26.3 (protocol 777) component id table: its own 122-id ordering, the 26.3 payload family with a codec for every id, and the 26.1 nested-stack template form.</summary>
+    /// <summary>Builds the 26.3 (protocol 777) component id table: its own 122-id ordering, the 26.3 payload family, and the 26.1 nested-stack template form.</summary>
     /// <returns>The table.</returns>
     public static ItemComponentTable V26_3() => BuildModern(ItemComponentLayout.V26_3, bindMeasuredAdventure: true, adventureForm: ItemComponentCodecs.AdventurePredicateForm.Either15);
 
@@ -206,8 +210,8 @@ internal sealed partial class ItemComponentTable
         }
 
         // Named factories select the measured plain or Either partial-predicate profile; 26.1 also adds the villager predicate registry entry.
-        ItemComponentCodecs.ModernAdventurePredicateCodec? canBreak = bindMeasuredAdventure ? ItemComponentCodecs.MakeAdventureV1_21_5(DataComponents.CanBreak, adventureForm, layout.EveryComponent) : null;
-        ItemComponentCodecs.ModernAdventurePredicateCodec? canPlaceOn = bindMeasuredAdventure ? ItemComponentCodecs.MakeAdventureV1_21_5(DataComponents.CanPlaceOn, adventureForm, layout.EveryComponent) : null;
+        ItemComponentCodecs.ModernAdventurePredicateCodec? canBreak = bindMeasuredAdventure ? ItemComponentCodecs.MakeAdventureV1_21_5(DataComponents.CanBreak, adventureForm) : null;
+        ItemComponentCodecs.ModernAdventurePredicateCodec? canPlaceOn = bindMeasuredAdventure ? ItemComponentCodecs.MakeAdventureV1_21_5(DataComponents.CanPlaceOn, adventureForm) : null;
 
         // The typed component set. Nested-stack codecs are created fresh per table and bound below so their nested decoding uses this era's table.
         NestedStackComponentCodec container = ItemComponentCodecs.MakeContainer(layout.NestedStacks);
@@ -254,10 +258,10 @@ internal sealed partial class ItemComponentTable
             layout.TypedEntityData ? ItemComponentCodecs.ProfileV1_21_9 : ItemComponentCodecs.Profile,
             ItemComponentCodecs.WritableBookContent,
             ItemComponentCodecs.WrittenBookContent,
-            layout.EveryComponent ? ItemComponentCodecs.TrimV26_3 : ItemComponentCodecs.Trim,
+            layout.LatePayloads ? ItemComponentCodecs.TrimV26_3 : ItemComponentCodecs.Trim,
             ItemComponentCodecs.Tool,
             ItemComponentCodecs.PiercingWeapon,
-            layout.EveryComponent ? ItemComponentCodecs.AttributeModifiersV26_3 : layout.AttributeDisplay ? ItemComponentCodecs.AttributeModifiersV26_2 : ItemComponentCodecs.AttributeModifiersV1_21_5,
+            layout.AttributeDisplay ? ItemComponentCodecs.AttributeModifiersV26_2 : ItemComponentCodecs.AttributeModifiersV1_21_5,
 
             // Fixed-shape components shared by protocols 770 and 776.
             ItemComponentCodecs.MapId,
@@ -298,27 +302,25 @@ internal sealed partial class ItemComponentTable
             ItemComponentCodecs.Fireworks,
             ItemComponentCodecs.FireworkExplosion,
 
-            // These components use their era-specific codecs. The measured 770 Adventure pair is appended below; later modern tables retain the unmodeled boundary.
+            // These components use their era-specific codecs. The Adventure pair is appended below.
             ItemComponentCodecs.BannerPatterns,
             layout.TypedEntityData ? ItemComponentCodecs.BeesV1_21_9 : ItemComponentCodecs.Bees,
             ItemComponentCodecs.SuspiciousStewEffects,
             ItemComponentCodecs.LodestoneTracker,
-            layout.OptionalSounds ? ItemComponentCodecs.ConsumableV26_4 : layout.EveryComponent ? ItemComponentCodecs.ConsumableV26_3 : ItemComponentCodecs.Consumable,
-            layout.EveryComponent ? ItemComponentCodecs.DeathProtectionV26_3 : ItemComponentCodecs.DeathProtection,
+            layout.OptionalSounds ? ItemComponentCodecs.ConsumableV26_4 : layout.LatePayloads ? ItemComponentCodecs.ConsumableV26_3 : layout.TridentAnimation ? ItemComponentCodecs.ConsumableV1_21_11 : ItemComponentCodecs.Consumable,
+            layout.LatePayloads ? ItemComponentCodecs.DeathProtectionV26_3 : ItemComponentCodecs.DeathProtection,
             ItemComponentCodecs.Enchantable,
             ItemComponentCodecs.Repairable,
             ItemComponentCodecs.UseCooldown,
             layout.UnwrappedHolders ? ItemComponentCodecs.DamageResistantV26_1 : ItemComponentCodecs.DamageResistant,
             layout.OptionalSounds ? ItemComponentCodecs.EquippableV26_4 : layout.ShearableEquippable ? ItemComponentCodecs.EquippableV1_21_6 : ItemComponentCodecs.EquippableV1_21_5,
-            layout.EveryComponent ? ItemComponentCodecs.InstrumentV26_3 : layout.UnwrappedHolders ? ItemComponentCodecs.InstrumentV26_1 : ItemComponentCodecs.InstrumentV1_21_5,
+            layout.LatePayloads ? ItemComponentCodecs.InstrumentV26_3 : layout.UnwrappedHolders ? ItemComponentCodecs.InstrumentV26_1 : ItemComponentCodecs.InstrumentV1_21_5,
             layout.UnwrappedHolders ? ItemComponentCodecs.JukeboxPlayableV26_1 : ItemComponentCodecs.JukeboxPlayableV1_21_5,
+            .. ItemComponentCodecs.MakeLateComponents(layout.UnwrappedHolders, paletteForm: layout.LatePayloads),
         ];
 
         if (canBreak is not null && canPlaceOn is not null)
             typed = [.. typed, canBreak, canPlaceOn];
-
-        if (layout.EveryComponent)
-            typed = [.. typed, .. ItemComponentCodecs.MakeComponentsV26_3()];
 
         var codecByWire = new Dictionary<int, ItemComponentCodec>(typed.Length);
         var codecByKey = new Dictionary<DataComponentType, ItemComponentCodec>(typed.Length);

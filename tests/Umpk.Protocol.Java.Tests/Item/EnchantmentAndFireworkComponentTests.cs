@@ -558,21 +558,20 @@ public class EnchantmentAndFireworkComponentTests
         Assert.Equal(8, Assert.IsType<ClientboundContainerSetSlotPacket>(second.Packet).Slot);
     }
 
-    /// <summary>This guard preserves packet-scoped failure for a component the era declares but UMPK does not model (<c>minecraft:weapon</c>, wire id 26 on 770) must STILL cost the packet, because the compact patch carries no length prefix and there is genuinely nothing to skip. Typing more components does not turn the recovery into a catch-all.</summary>
-    /// <remarks><c>minecraft:weapon</c> is intentionally unmodeled in every era, so it remains a stable probe.</remarks>
+    /// <summary>This guard preserves packet-scoped failure: a component the era declares but UMPK does not model (the 769 form of <c>minecraft:dyed_color</c>, wire id 34) must STILL cost the packet, because the compact patch carries no length prefix and there is genuinely nothing to skip. Typing more components does not turn the recovery into a catch-all.</summary>
     [Fact]
     public void AStillUnmodeledComponent_StillRaisesThePacketScopedFault()
     {
         byte[] frame = SetSlotFrame(
-            770,
+            769,
             slot: 0,
             itemId: ItemTestRegistries.DiamondSword,
-            componentWireId: 26,
+            componentWireId: 34,
             write: static (ref PacketWriter w) => w.WriteVarInt(0));
 
-        BoundPacketCodec bound = BoundCodec.At(770, PacketFlow.Clientbound, SetSlot);
+        BoundPacketCodec bound = BoundCodec.At(769, PacketFlow.Clientbound, SetSlot);
         var ex = Assert.Throws<UnmodeledItemComponentException>(() => bound.DecodeFrame(frame));
-        Assert.Equal(Identifier.Minecraft("weapon"), ex.ComponentId);
+        Assert.Equal(Identifier.Minecraft("dyed_color"), ex.ComponentId);
     }
 
     // The size of the remaining class, pinned so it can only shrink knowingly.
@@ -583,22 +582,21 @@ public class EnchantmentAndFireworkComponentTests
     /// <remarks>
     /// Typing <c>enchantments</c>, <c>stored_enchantments</c>, <c>fireworks</c> and <c>firework_explosion</c> moved these from 18/19/25/25/40/40/40/47/51/51. Typing <c>pot_decorations</c> on <c>BuildPreV1_21_5</c> then moved 766/767/768/769 down by one more each (14/15/21/21 -&gt; 13/14/20/20).
     /// <para>Typing the fifteen components that previously had no codec on any protocol moved the untyped counts to <c>6/6/5/5/25/25/25/32/36/36</c> for 766/767/768/769/770/771/773/774/775/776. Typing <c>painting/variant</c> then moved the 770+ counts down once more to <c>24/24/24/24/31/35/35/47</c> for 770/771/772/773/774/775/776/777. It remains absent before 770, matching vanilla's introduction boundary.</para>
-    /// <para>From 777 every component has a codec, so the count is zero. ItemComponentVectorTests proves each of them against the official classes.</para>
-    /// <para>The measured 770–777 Adventure pair reduces each affected table by two untyped components; later profiles preserve their Either and predicate-registry boundaries.</para>
-    /// <para>What is still untyped is now dominated by 1.21.5+ additions no normal session needs to decode (<c>weapon</c>, <c>blocks_attacks</c>, the mob <c>*/variant</c> family, <c>break_sound</c>), and on 766-769 the six components whose pre-1.21.5 wire shape genuinely differs (<c>attribute_modifiers</c>, <c>dyed_color</c>, <c>potion_contents</c>, <c>trim</c>, <c>tool</c>, and on 766/767 <c>food</c>). A drop in a number here without a corresponding new codec means the table lost entries, which is the opposite of progress.</para>
+    /// <para>From 770 every component has a codec, so the count is zero. ItemComponentVectorTests and ItemComponentEarlierHashTests prove the codecs against the official 26.2, 26.3 and 26.4 classes, and ItemComponentLiveTests against the 1.21.11 server.</para>
+    /// <para>What is still untyped is on 766-769: components whose pre-1.21.5 wire shape genuinely differs (<c>attribute_modifiers</c>, <c>dyed_color</c>, <c>potion_contents</c>, <c>trim</c>, and on 766/767 <c>food</c>). A drop in a number here without a corresponding new codec means the table lost entries, which is the opposite of progress.</para>
     /// </remarks>
     [Theory]
     [InlineData(766, 56, 5)]
     [InlineData(767, 57, 5)]
     [InlineData(768, 67, 4)]
     [InlineData(769, 67, 4)]
-    [InlineData(770, 96, 22)]
-    [InlineData(771, 96, 22)]
-    [InlineData(772, 96, 22)]
-    [InlineData(773, 96, 22)]
-    [InlineData(774, 104, 28)]
-    [InlineData(775, 110, 32)]
-    [InlineData(776, 111, 32)]
+    [InlineData(770, 96, 0)]
+    [InlineData(771, 96, 0)]
+    [InlineData(772, 96, 0)]
+    [InlineData(773, 96, 0)]
+    [InlineData(774, 104, 0)]
+    [InlineData(775, 110, 0)]
+    [InlineData(776, 111, 0)]
     [InlineData(777, 122, 0)]
     [InlineData(778, 123, 0)]
     [InlineData(779, 123, 0)]

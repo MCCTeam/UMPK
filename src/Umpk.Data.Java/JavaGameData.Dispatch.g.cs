@@ -1145,4 +1145,20 @@ public static partial class JavaGameData
         779 => global::Umpk.Data.Java.V779.Descriptor.GameRuleDefs,
         _ => default,
     };
+
+    /// <summary>The packed names of the built-in registries that item-component hashes need, or an empty span for the protocols whose clicks carry no hashes.</summary>
+    private static ReadOnlySpan<byte> ComponentRegistryNames(int protocol) => protocol switch
+    {
+        770 => global::Umpk.Data.Java.V770.Descriptor.ComponentRegistryNames,
+        771 => global::Umpk.Data.Java.V771.Descriptor.ComponentRegistryNames,
+        772 => global::Umpk.Data.Java.V772.Descriptor.ComponentRegistryNames,
+        773 => global::Umpk.Data.Java.V773.Descriptor.ComponentRegistryNames,
+        774 => global::Umpk.Data.Java.V774.Descriptor.ComponentRegistryNames,
+        775 => global::Umpk.Data.Java.V775.Descriptor.ComponentRegistryNames,
+        776 => global::Umpk.Data.Java.V776.Descriptor.ComponentRegistryNames,
+        777 => global::Umpk.Data.Java.V777.Descriptor.ComponentRegistryNames,
+        778 => global::Umpk.Data.Java.V778.Descriptor.ComponentRegistryNames,
+        779 => global::Umpk.Data.Java.V779.Descriptor.ComponentRegistryNames,
+        _ => default,
+    };
 }

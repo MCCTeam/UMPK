@@ -363,6 +363,7 @@ internal static class Descriptor
     public static ReadOnlySpan<byte> BlockMining => SharedTables.BlockMiningV777;
     public static ReadOnlySpan<byte> ItemAttackDefaults => SharedTables.ItemAttackDefaultsV777;
     public static ReadOnlySpan<byte> ItemStackSizes => SharedTables.ItemStackSizesV777;
+    public static ReadOnlySpan<byte> ComponentRegistryNames => SharedTables.ComponentRegistryNamesV776;
     public static ReadOnlySpan<byte> BlockInteractions => SharedTables.BlockInteractionsV777;
     public static ReadOnlySpan<byte> EntityGeometry => SharedTables.EntityGeometryV776;
     public static ReadOnlySpan<byte> BlockTargeting => SharedTables.BlockTargetingV777;

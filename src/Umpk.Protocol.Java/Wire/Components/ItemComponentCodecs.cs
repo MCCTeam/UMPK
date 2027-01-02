@@ -216,9 +216,6 @@ internal static partial class ItemComponentCodecs
     /// <summary><c>minecraft:attribute_modifiers</c> for the 26.2 shape (trailing display field).</summary>
     public static ItemComponentCodec AttributeModifiersV26_2 { get; } = new AttributeModifiersCodecImpl(hasDisplay: true);
 
-    /// <summary><c>minecraft:attribute_modifiers</c> from 777: the 26.2 wire form, with the display kept so that it re-encodes.</summary>
-    public static ItemComponentCodec AttributeModifiersV26_3 { get; } = new AttributeModifiersCodecImpl(hasDisplay: true, keepsDisplay: true);
-
     // Components the era listed but UMPK did not model
 
     /// <summary><c>minecraft:map_id</c>: a VarInt saved-map id, identical on 766/767/770/776. A filled map in inventory carries it, which is why an unmodeled map_id disconnected every 1.20.5+ client. The hashed form is the plain integer.</summary>
@@ -1730,7 +1727,7 @@ internal static partial class ItemComponentCodecs
         }
     }
 
-    private sealed class AttributeModifiersCodecImpl(bool hasDisplay, bool keepsDisplay = false) : ItemComponentCodec(DataComponents.AttributeModifiers)
+    private sealed class AttributeModifiersCodecImpl(bool hasDisplay) : ItemComponentCodec(DataComponents.AttributeModifiers)
     {
         private static readonly string[] Operations = ["add_value", "add_multiplied_base", "add_multiplied_total"];
 
@@ -1751,7 +1748,7 @@ internal static partial class ItemComponentCodecs
                     operationId >= 0 && operationId < Operations.Length ? Operations[operationId] : Operations[0],
                     SlotName(slotId))
                 {
-                    Display = keepsDisplay ? display : null,
+                    Display = display,
                 });
             }
 
@@ -1770,7 +1767,7 @@ internal static partial class ItemComponentCodecs
                 writer.WriteVarInt(OperationId(modifier.Operation));
                 writer.WriteVarInt(SlotId(modifier.Slot));
                 if (hasDisplay)
-                    WriteDisplay(ref writer, keepsDisplay ? modifier.Display : null);
+                    WriteDisplay(ref writer, modifier.Display);
             }
         }
 

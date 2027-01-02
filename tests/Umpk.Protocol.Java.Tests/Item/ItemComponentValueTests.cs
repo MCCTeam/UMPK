@@ -150,18 +150,18 @@ public sealed class ItemComponentValueTests
         Assert.Throws<ComponentHashUnavailableException>(() => codec.Hash(new HashOps(), value, ItemTestRegistries.Context));
     }
 
-    [Fact]
-    public void HiddenConsumeEffectsAreKeptFrom26_3()
+    [Theory]
+    [InlineData(Latest)]
+    [InlineData(JavaProtocols.V26_2)]
+    public void HiddenConsumeEffectsAreKept(int protocol)
     {
-        MobEffectDetail effect = Assert.Single(Assert.Single(Value<ConsumableComponent>("consumable", "hidden_effects").OnConsumeEffects).ApplyEffects!);
+        MobEffectDetail effect = Assert.Single(Assert.Single(Value<ConsumableComponent>("consumable", "hidden_effects", protocol).OnConsumeEffects).ApplyEffects!);
 
         Assert.Equal(40, effect.Duration);
         Assert.Equal((1, 90), (effect.HiddenEffect!.Amplifier, effect.HiddenEffect.Duration));
         Assert.Equal((0, 300), (effect.HiddenEffect.HiddenEffect!.Amplifier, effect.HiddenEffect.HiddenEffect.Duration));
         Assert.Null(effect.HiddenEffect.HiddenEffect.HiddenEffect);
         Assert.Equal(effect.Effect, effect.HiddenEffect.Effect);
-        Assert.Null(Assert.Single(Assert.Single(
-            Value<ConsumableComponent>("consumable", "hidden_effects", JavaProtocols.V26_2).OnConsumeEffects).ApplyEffects!).HiddenEffect);
     }
 
     /// <summary>PotionContents.customEffects() copies each effect, and the copy drops its hidden effect, so vanilla writes the shorter form back.</summary>
@@ -184,16 +184,17 @@ public sealed class ItemComponentValueTests
         Assert.Throws<ProtocolViolationException>(() => Unread(Latest, "minecraft:potion_contents", payload));
     }
 
-    [Fact]
-    public void AttributeDisplaysAreKeptFrom26_3()
+    [Theory]
+    [InlineData(Latest)]
+    [InlineData(JavaProtocols.V26_2)]
+    public void AttributeDisplaysAreKept(int protocol)
     {
-        IReadOnlyList<AttributeModifierEntry> modifiers = Value<AttributeModifiersComponent>("attribute_modifiers", "displays").Modifiers;
+        IReadOnlyList<AttributeModifierEntry> modifiers = Value<AttributeModifiersComponent>("attribute_modifiers", "displays", protocol).Modifiers;
 
         Assert.Null(modifiers[0].Display);
         Assert.Equal(AttributeModifierDisplayKind.Hidden, modifiers[1].Display!.Kind);
         Assert.Equal(AttributeModifierDisplayKind.Override, modifiers[2].Display!.Kind);
         Assert.Equal("v", modifiers[2].Display!.Text!.ToPlainText());
-        Assert.All(Value<AttributeModifiersComponent>("attribute_modifiers", "displays", JavaProtocols.V26_2).Modifiers, modifier => Assert.Null(modifier.Display));
     }
 
     [Fact]

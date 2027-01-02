@@ -495,7 +495,7 @@ internal static partial class ItemStackCodecs
         if (stack.IsEmpty)
             return HashedStackValue.Empty;
 
-        var ops = new HashOps();
+        var ops = new HashOps { WritesHoverCountOfOne = table.WritesHoverCountOfOne };
         var added = new List<(int, int)>();
         var removed = new List<int>();
         foreach (DataComponentEntry entry in stack.Components.Patch)

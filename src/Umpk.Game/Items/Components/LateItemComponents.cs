@@ -2,11 +2,15 @@ using Umpk.Text;
 
 namespace Umpk.Game.Items.Components;
 
-// Payload records of the components that UMPK models from 26.3 on. Registry holders keep their network id, because the id is the wire value and the registry that names it belongs to the session.
+// Payload records of the weapon, entity-variant and 26.3 component families. Registry holders keep their network id, because the id is the wire value and the registry that names it belongs to the session.
 
 /// <summary>A component whose whole payload is one reference into a registry: <c>minecraft:damage_type</c>, <c>minecraft:block_transformer</c>, <c>minecraft:provides_pottery_pattern</c> and the data-driven entity variants and sound variants.</summary>
 /// <param name="NetworkId">The entry's network id in the registry that the component key implies.</param>
-public sealed record RegistryHolderComponent(int NetworkId);
+public sealed record RegistryHolderComponent(int NetworkId)
+{
+    /// <summary>The entry's name, for the unresolved branch that <c>damage_type</c>, <c>chicken/variant</c> and <c>zombie_nautilus/variant</c> have through 1.21.11. When it is set, <see cref="NetworkId"/> is not used.</summary>
+    public Identifier? Key { get; init; }
+}
 
 /// <summary>A built-in entity variant, such as <c>minecraft:fox/variant</c>, <c>minecraft:salmon/size</c> or <c>minecraft:tropical_fish/pattern</c>.</summary>
 /// <param name="Name">The vanilla variant name.</param>
@@ -95,7 +99,7 @@ public sealed record KineticWeaponComponent(
 /// <param name="MinRelativeSpeed">The minimum speed relative to the target.</param>
 public sealed record KineticWeaponCondition(int MaxDurationTicks, float MinSpeed = 0.0f, float MinRelativeSpeed = 0.0f);
 
-/// <summary>The arm animation of an attack or an interaction (<c>minecraft:attack_animation</c> and <c>minecraft:interact_animation</c>).</summary>
+/// <summary>The arm animation of an attack or an interaction (<c>minecraft:attack_animation</c> and <c>minecraft:interact_animation</c>, or <c>minecraft:swing_animation</c> through 26.2).</summary>
 /// <param name="Type">The animation name: none, whack or stab.</param>
 /// <param name="DurationTicks">The animation length in ticks.</param>
 public sealed record SwingAnimationComponent(string Type = "whack", int DurationTicks = 6);
@@ -137,10 +141,14 @@ public sealed record MobVisibilityComponent(HolderSetRef TargetingEntityTypes, f
 /// <param name="Sound">The sound.</param>
 public sealed record BreakSoundComponent(SoundEventRef Sound);
 
-/// <summary>The trim material an item provides in a smithing table (<c>minecraft:provides_trim_material</c>). Exactly one branch is set.</summary>
+/// <summary>The trim material an item provides in a smithing table (<c>minecraft:provides_trim_material</c>). Exactly one of the two parameters and <see cref="Key"/> is set.</summary>
 /// <param name="HolderId">The trim-material network id, for the reference branch.</param>
 /// <param name="Direct">The inline trim material, for the direct branch.</param>
-public sealed record ProvidesTrimMaterialComponent(int? HolderId, TrimMaterialDetails? Direct = null);
+public sealed record ProvidesTrimMaterialComponent(int? HolderId, TrimMaterialDetails? Direct = null)
+{
+    /// <summary>The material's name, for the unresolved branch that exists through 1.21.11.</summary>
+    public Identifier? Key { get; init; }
+}
 
 /// <summary>The banner patterns an item unlocks in a loom (<c>minecraft:provides_banner_patterns</c>).</summary>
 /// <param name="Patterns">The pattern set.</param>

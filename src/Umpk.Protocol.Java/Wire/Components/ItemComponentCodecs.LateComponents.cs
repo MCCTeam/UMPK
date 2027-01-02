@@ -31,14 +31,17 @@ internal static partial class ItemComponentCodecs
     /// <summary><c>minecraft:can_place_on</c> on 766-769.</summary>
     public static ItemComponentCodec CanPlaceOnV1_20_5 { get; } = new AdventureModePredicateCodecImpl(DataComponents.CanPlaceOn);
 
-    /// <summary><c>minecraft:consumable</c> on protocols 768-776: float seconds, animation VarInt, sound holder, particle boolean, then a VarInt-counted list of consume effects.</summary>
-    public static ItemComponentCodec Consumable { get; } = new ConsumableCodecImpl(v26_3Effects: false, optionalSound: false);
+    /// <summary><c>minecraft:consumable</c> on protocols 768-773: float seconds, animation VarInt, sound holder, particle boolean, then a VarInt-counted list of consume effects.</summary>
+    public static ItemComponentCodec Consumable { get; } = new ConsumableCodecImpl(tridentAnimation: false, v26_3Effects: false, optionalSound: false);
+
+    /// <summary><c>minecraft:consumable</c> on 774-776: the same wire form. 1.21.11 renamed animation 5 from <c>spear</c> to <c>trident</c> and added a new <c>spear</c>, which only the data form shows.</summary>
+    public static ItemComponentCodec ConsumableV1_21_11 { get; } = new ConsumableCodecImpl(tridentAnimation: true, v26_3Effects: false, optionalSound: false);
 
     /// <summary><c>minecraft:consumable</c> on 777: the 768 form with the 26.3 consume effects.</summary>
-    public static ItemComponentCodec ConsumableV26_3 { get; } = new ConsumableCodecImpl(v26_3Effects: true, optionalSound: false);
+    public static ItemComponentCodec ConsumableV26_3 { get; } = new ConsumableCodecImpl(tridentAnimation: true, v26_3Effects: true, optionalSound: false);
 
     /// <summary><c>minecraft:consumable</c> from 778: the 777 form with an optional sound.</summary>
-    public static ItemComponentCodec ConsumableV26_4 { get; } = new ConsumableCodecImpl(v26_3Effects: true, optionalSound: true);
+    public static ItemComponentCodec ConsumableV26_4 { get; } = new ConsumableCodecImpl(tridentAnimation: true, v26_3Effects: true, optionalSound: true);
 
     /// <summary><c>minecraft:damage_resistant</c> on 768-774: a bare tag identifier string.</summary>
     public static ItemComponentCodec DamageResistant { get; } = new DamageResistantCodecImpl(holderSetForm: false);
@@ -182,6 +185,12 @@ internal static partial class ItemComponentCodecs
 
     }
 
+    /// <summary>A bare tag identifier, which some components carry where a later protocol has a holder set.</summary>
+    private static HolderSetRef ReadTagRef(ref PacketReader reader) => new(Identifier.Parse(reader.ReadString()), []);
+
+    private static void WriteTagRef(ref PacketWriter writer, HolderSetRef set) =>
+        writer.WriteString((set.Tag ?? throw new ProtocolViolationException("This protocol carries a bare tag here, but the value is a direct holder set.")).ToString());
+
     /// <summary>A holder marker: 0 announces an inline value, and <c>n</c> is the registry entry <c>n - 1</c>.</summary>
     private static int ReadHolderMarker(ref PacketReader reader)
     {
@@ -190,7 +199,7 @@ internal static partial class ItemComponentCodecs
     }
 
     /// <summary>One consume effect: a plain VarInt type id followed by the selected payload. The five types and their id order are unchanged from protocol 768. From 777 <c>teleport_randomly</c> carries a directional-particles flag after its diameter.</summary>
-    /// <remarks>The <c>apply_effects</c> branch reuses the potion effect reader and writer. Through 776 those drop an effect's hidden sub-effect, so such an effect does not re-encode byte for byte there.</remarks>
+    /// <remarks>The <c>apply_effects</c> branch reuses the potion effect reader and writer. Unlike potion contents it keeps an effect's hidden effects, because vanilla writes and hashes them here.</remarks>
     private static ConsumeEffectEntry ReadConsumeEffect(ref PacketReader reader, bool v26_3)
     {
         int typeId = reader.ReadVarInt();
@@ -199,7 +208,7 @@ internal static partial class ItemComponentCodecs
             case 0:
                 {
                     // apply_effects: effect list followed by a float probability.
-                    MobEffectDetail[] effects = reader.ReadList((ref PacketReader r) => PotionContentsCodecImpl.ReadEffect(ref r, keepsHiddenEffect: v26_3));
+                    MobEffectDetail[] effects = reader.ReadList((ref PacketReader r) => PotionContentsCodecImpl.ReadEffect(ref r, keepsHiddenEffect: true));
                     float probability = reader.ReadFloat();
                     return new ConsumeEffectEntry(typeId, effects, probability);
                 }
@@ -232,7 +241,7 @@ internal static partial class ItemComponentCodecs
             case 0:
                 writer.WriteList(
                     effect.ApplyEffects ?? [],
-                    (ref PacketWriter w, MobEffectDetail e) => PotionContentsCodecImpl.WriteEffect(ref w, e, keepsHiddenEffect: v26_3));
+                    (ref PacketWriter w, MobEffectDetail e) => PotionContentsCodecImpl.WriteEffect(ref w, e, keepsHiddenEffect: true));
                 writer.WriteFloat(effect.Probability);
                 break;
 
@@ -293,14 +302,20 @@ internal static partial class ItemComponentCodecs
 
     // Concrete codec kinds
 
-    /// <summary>A component whose entire payload is one holder set. Its data form is the set itself, or a map that holds the set under <paramref name="field"/>.</summary>
-    private sealed class HolderSetComponentCodec(DataComponentType type, Identifier registryId, string? field, Func<HolderSetRef, object> wrap, Func<object, HolderSetRef> unwrap)
+    /// <summary>A component whose entire payload is one holder set. Its data form is the set itself, or a map that holds the set under <paramref name="field"/>. With <paramref name="bareTag"/> the wire has a tag identifier and no holder set.</summary>
+    private sealed class HolderSetComponentCodec(DataComponentType type, Identifier registryId, string? field, Func<HolderSetRef, object> wrap, Func<object, HolderSetRef> unwrap, bool bareTag = false)
         : ItemComponentCodec(type)
     {
-        public override object Decode(ref PacketReader reader, PacketCodecContext context) => wrap(ReadHolderSetRef(ref reader));
+        public override object Decode(ref PacketReader reader, PacketCodecContext context) =>
+            wrap(bareTag ? ReadTagRef(ref reader) : ReadHolderSetRef(ref reader));
 
-        public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context) =>
-            WriteHolderSetRef(ref writer, unwrap(value));
+        public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context)
+        {
+            if (bareTag)
+                WriteTagRef(ref writer, unwrap(value));
+            else
+                WriteHolderSetRef(ref writer, unwrap(value));
+        }
 
         public override int Hash(in HashOps ops, object value, PacketCodecContext context)
         {
@@ -541,12 +556,11 @@ internal static partial class ItemComponentCodecs
     private static readonly SoundEventRef AbsentSound = new(0);
 
     /// <summary><c>minecraft:consumable</c> from 768.</summary>
-    private sealed class ConsumableCodecImpl(bool v26_3Effects, bool optionalSound) : ItemComponentCodec(DataComponents.Consumable)
+    private sealed class ConsumableCodecImpl(bool tridentAnimation, bool v26_3Effects, bool optionalSound) : ItemComponentCodec(DataComponents.Consumable)
     {
-        private static readonly string[] Animations =
-            ["none", "eat", "drink", "block", "bow", "trident", "crossbow", "spyglass", "toot_horn", "brush", "bundle", "spear"];
-
-        private const int TridentAnimation = 5;
+        private readonly string[] _animations = tridentAnimation
+            ? ["none", "eat", "drink", "block", "bow", "trident", "crossbow", "spyglass", "toot_horn", "brush", "bundle", "spear"]
+            : ["none", "eat", "drink", "block", "bow", "spear", "crossbow", "spyglass", "toot_horn", "brush", "bundle"];
 
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
@@ -591,14 +605,7 @@ internal static partial class ItemComponentCodecs
             return fields.Build();
         }
 
-        private string AnimationName(int id)
-        {
-            // 1.21.11 renamed animation 5 from "spear" to "trident", and this codec also serves the protocols before it.
-            if (id == TridentAnimation && !v26_3Effects)
-                throw new ComponentHashUnavailableException("The trident animation has two names on the protocols that share this codec.");
-
-            return id >= 0 && id < Animations.Length ? Animations[id] : Animations[0];
-        }
+        private string AnimationName(int id) => id >= 0 && id < _animations.Length ? _animations[id] : _animations[0];
     }
 
     /// <summary><c>minecraft:damage_resistant</c>. On 768-774 the payload is a bare tag identifier; from 775 it is a full holder set. The two shapes share one record: the tag form decodes into <see cref="HolderSetRef.Tag"/>.</summary>
@@ -606,25 +613,15 @@ internal static partial class ItemComponentCodecs
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context) =>
             new DamageResistantComponent(
-                holderSetForm ? ReadHolderSetRef(ref reader) : new HolderSetRef(Identifier.Parse(reader.ReadString()), []));
+                holderSetForm ? ReadHolderSetRef(ref reader) : ReadTagRef(ref reader));
 
         public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context)
         {
             HolderSetRef types = ((DamageResistantComponent)value).Types;
             if (holderSetForm)
-            {
                 WriteHolderSetRef(ref writer, types);
-                return;
-            }
-
-            if (types.Tag is not { } tag)
-            {
-                // The pre-26.1 wire has room for a tag key and nothing else, so a direct id list here could not be expressed. A value decoded on this era always has the tag.
-                throw new ProtocolViolationException(
-                    "damage_resistant carries a bare tag key on this protocol, but the value has a direct holder set instead.");
-            }
-
-            writer.WriteString(tag.ToString());
+            else
+                WriteTagRef(ref writer, types);
         }
 
         public override int Hash(in HashOps ops, object value, PacketCodecContext context) =>

@@ -109,6 +109,7 @@ public static partial class JavaGameData
         Registry<object> sounds = BuildSoundNames(protocol);
         if (sounds.Count > 0)
             builder.Add(sounds);
+        AddComponentRegistries(builder, protocol);
 
         // The 26.4.1 game rule request names each rule by its id in this registry.
         var gameRules = new RegistryBuilder<object>(Identifier.Minecraft("game_rule"));

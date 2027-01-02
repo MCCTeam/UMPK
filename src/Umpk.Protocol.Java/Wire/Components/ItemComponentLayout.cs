@@ -15,9 +15,10 @@ namespace Umpk.Protocol.Java.Codecs;
 /// <param name="AttributeDisplay">771+: each attribute-modifier entry gained a trailing display field.</param>
 /// <param name="ShearableEquippable">771+: <c>equippable</c> gained the <c>canBeSheared</c> + <c>shearingSound</c> tail. Set on the same eras as <paramref name="AttributeDisplay"/> and kept separate from it, because one field is appended to a modifier entry and the other to the equippable record; nothing says the next release moves them together.</param>
 /// <param name="TypedEntityData">773+: <c>profile</c> changed shape, while <c>entity_data</c> and <c>block_entity_data</c> gained a registry type id before the tag. <c>bucket_entity_data</c> did not move with them.</param>
-/// <param name="UnwrappedHolders">775+: <c>damage_resistant</c> became a holder set, and <c>instrument</c> and <c>jukebox_playable</c> lost their holder-or-inline wrapper.</param>
+/// <param name="UnwrappedHolders">775+: <c>damage_resistant</c> became a holder set, as did <c>provides_banner_patterns</c> and the bypass set of <c>blocks_attacks</c>. <c>instrument</c>, <c>jukebox_playable</c>, <c>provides_trim_material</c>, <c>damage_type</c>, <c>chicken/variant</c> and <c>zombie_nautilus/variant</c> lost the wrapper that allowed a bare name.</param>
 /// <param name="PotDecorationsStacks">777+: <c>pot_decorations</c> is exactly four optional item-stack templates (back, left, right, front) instead of a counted id list.</param>
-/// <param name="EveryComponent">777+: every component id of the era has a codec, <c>teleport_randomly</c> carries a directional-particles flag, an inline <c>instrument</c> carries its durability cost, and an inline trim material names a palette. The values that the older tables drop or refuse (the hidden effects of consume effects, attribute displays, adventure predicates other than damage) are kept.</param>
+/// <param name="TridentAnimation">774+: the data form of <c>consumable</c> names animation 5 <c>trident</c> instead of <c>spear</c>, and animation 11 is the new <c>spear</c>.</param>
+/// <param name="LatePayloads">777+: <c>teleport_randomly</c> carries a directional-particles flag, an inline <c>instrument</c> carries its durability cost, and an inline trim material names a palette.</param>
 /// <param name="OptionalSounds">778+: the sounds of <c>consumable</c> and <c>equippable</c> became optional, and <c>tooltip_display</c> gained a leading split-lines bool.</param>
 internal readonly record struct ItemComponentLayout(
     string[] Ordering,
@@ -30,7 +31,8 @@ internal readonly record struct ItemComponentLayout(
     bool TypedEntityData,
     bool UnwrappedHolders,
     bool PotDecorationsStacks = false,
-    bool EveryComponent = false,
+    bool TridentAnimation = false,
+    bool LatePayloads = false,
     bool OptionalSounds = false)
 {
     /// <summary>766 (1.20.5/1.20.6): the first component era.</summary>
@@ -57,11 +59,11 @@ internal readonly record struct ItemComponentLayout(
     /// <summary>773 (1.21.9/1.21.10): as 771 plus the three components 1.21.9 re-shaped.</summary>
     public static ItemComponentLayout V1_21_9 { get; } = V1_21_6 with { TypedEntityData = true };
 
-    /// <summary>774 (1.21.11): its own 104-id ordering, the 773 payloads.</summary>
-    public static ItemComponentLayout V1_21_11 { get; } = V1_21_9 with { Ordering = ComponentIds.V1_21_11 };
+    /// <summary>774 (1.21.11): its own 104-id ordering, the 773 payloads, and the renamed trident animation.</summary>
+    public static ItemComponentLayout V1_21_11 { get; } = V1_21_9 with { Ordering = ComponentIds.V1_21_11, TridentAnimation = true };
 
     /// <summary>775 (26.1): its own 110-id ordering, the 26.x payloads, template nested stacks.</summary>
-    public static ItemComponentLayout V26_1 { get; } = V1_21_9 with
+    public static ItemComponentLayout V26_1 { get; } = V1_21_11 with
     {
         Ordering = ComponentIds.V26_1,
         NestedStacks = NestedStackForm.Template,
@@ -71,8 +73,8 @@ internal readonly record struct ItemComponentLayout(
     /// <summary>776 (26.2): the 111-id ordering (<c>sulfur_cube_content</c> at 78), the 26.1 payloads.</summary>
     public static ItemComponentLayout V26_2 { get; } = V26_1 with { Ordering = ComponentIds.V26_2 };
 
-    /// <summary>777 (26.3): its own 122-id ordering (thirteen components added, <c>swing_animation</c> and <c>map_color</c> removed), the 26.3 payloads, and a codec for every id.</summary>
-    public static ItemComponentLayout V26_3 { get; } = V26_2 with { Ordering = ComponentIds.V26_3, PotDecorationsStacks = true, EveryComponent = true };
+    /// <summary>777 (26.3): its own 122-id ordering (thirteen components added, <c>swing_animation</c> and <c>map_color</c> removed), and the 26.3 payloads.</summary>
+    public static ItemComponentLayout V26_3 { get; } = V26_2 with { Ordering = ComponentIds.V26_3, PotDecorationsStacks = true, LatePayloads = true };
 
     /// <summary>778 (26.4): its own ordering (<c>dispense_behavior</c> added), optional sounds and the split-lines tooltip flag.</summary>
     public static ItemComponentLayout V26_4 { get; } = V26_3 with { Ordering = ComponentIds.V26_4, OptionalSounds = true };
@@ -86,7 +88,8 @@ internal readonly record struct ItemComponentLayout(
             $"shear={(ShearableEquippable ? 1 : 0)},typedentity={(TypedEntityData ? 1 : 0)}," +
             $"unwrapped={(UnwrappedHolders ? 1 : 0)}";
         form = PotDecorationsStacks ? $"{form},potstacks=1" : form;
-        form = EveryComponent ? $"{form},every=1" : form;
+        form = TridentAnimation ? $"{form},trident=1" : form;
+        form = LatePayloads ? $"{form},late=1" : form;
         return OptionalSounds ? $"{form},optsounds=1" : form;
     }
 

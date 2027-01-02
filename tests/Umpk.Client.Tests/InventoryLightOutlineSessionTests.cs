@@ -1,5 +1,4 @@
 using System.Buffers;
-using System.Security.Cryptography;
 using Umpk.Client.Events;
 using Umpk.Client.Tests.Support;
 using Umpk.Data.Java;
@@ -17,15 +16,13 @@ using Session = Umpk.Client.Tests.ComponentAdventureMiningSessionTests.Session;
 
 namespace Umpk.Client.Tests;
 
-/// <summary>Protocol770 light-block outline knowledge through framed inventory updates and the existing view-mining caller. Native755/777 support is source-only and outside these rows. Public cached block-only raycasts remain best-effort; no original-client input is executed.</summary>
+/// <summary>Protocol 769 light-block outline knowledge through framed inventory updates and the existing view-mining caller. Native755/777 support is source-only and outside these rows. Public cached block-only raycasts remain best-effort; no original-client input is executed.</summary>
 public sealed class InventoryLightOutlineSessionTests
 {
-    private const int Protocol = 770;
+    private const int Protocol = UnmodeledSlotFrame.Protocol;
     private const int Window = 5;
     private const int ContainerSlots = 54;
     private const int PlayerMainInContainer = ContainerSlots + 27;
-    private const string NativeLossBase64 = "AAcAJAEBAQAMAQAAAAEaAQAAAAAA";
-    private const string NativeLossSha256 = "578cc93204fbdc086a8c783fcc0442525635ef4cc4388311ed14bda69ff5e165";
     private static readonly BlockPos Front = new(2, 66, 1);
     private static readonly BlockPos Behind = new(2, 66, 0);
     private static readonly BlockPos OffRay = new(4, 66, 1);
@@ -276,20 +273,19 @@ public sealed class InventoryLightOutlineSessionTests
 
     private static async Task SendLossAsync(Session session, int playerSlot)
     {
-        byte[] native = Convert.FromBase64String(NativeLossBase64);
-        Assert.Equal(21, native.Length);
-        Assert.Equal(NativeLossSha256, Convert.ToHexStringLower(SHA256.HashData(native)));
-        Assert.Equal(new byte[] { 0, 7, 0, 36 }, native[..4]);
-        byte[] body = native.ToArray();
+        byte[] original = Convert.FromBase64String(UnmodeledSlotFrame.Base64);
+        Assert.Equal(UnmodeledSlotFrame.Length, original.Length);
+        Assert.Equal(new byte[] { 0, 7, 0, 36 }, original[..4]);
+        byte[] body = original.ToArray();
         if (playerSlot != 36)
         {
-            // Constructed header witness: only the menu-slot header changes; the original native component payload remains byte-identical. It is not attributed to a native offhand/unrelated-slot capture.
+            // Constructed header witness: only the menu-slot header changes; the component payload remains byte-identical.
             body[2] = (byte)(playerSlot >> 8);
             body[3] = (byte)playerSlot;
-            Assert.Equal(native[4..], body[4..]);
+            Assert.Equal(original[4..], body[4..]);
         }
         else
-            Assert.Equal(native, body);
+            Assert.Equal(original, body);
         BoundPacketCodec codec = BoundDescriptorCodec.Clientbound(Protocol, "container_set_slot");
         int raw = 0, applied = 0;
         void Observe(PacketObservation frame)

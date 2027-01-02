@@ -77,6 +77,7 @@ internal static partial class Validator
             ValidateBlockMining(version, problems);
             ItemAttackTable.Load(version)?.Validate(version, problems);
             ItemStackSizeTable.Validate(version, problems);
+            ComponentRegistryTable.Validate(version, problems);
             InteractionTable.Load(version)?.Validate(version, problems);
             BedFacingTable.Load(version)?.Validate(version, problems);
             BedExitCellTable.Load(version)?.Validate(version, problems);

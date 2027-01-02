@@ -161,12 +161,25 @@ public sealed class ModernAdventurePredicateNativeCodecTests
     };
 
     [Fact]
-    public void NativeUnmodeledRecursiveExactComponentKeepsPacketScopedIdentity()
+    public void NativeRecursiveExactWeaponMatcherRoundTripsAndHashes()
     {
         byte[] payload = Convert.FromBase64String("AAcAJAEBAQAMAQAAAAEaAQAAAAAA");
         var context = new PacketCodecContext(JavaGameData.Registries(770), IConnectionCodecState.Empty);
         BoundPacketCodec bound = BoundCodec.At(770, PacketFlow.Clientbound, "minecraft:container_set_slot");
-        var error = Assert.Throws<UnmodeledItemComponentException>(() => bound.Decode(payload, context));
-        Assert.Equal(Identifier.Minecraft("weapon"), error.ComponentId);
+
+        var packet = Assert.IsType<ClientboundContainerSetSlotPacket>(bound.Decode(payload, context));
+
+        AdventureModePredicateComponent canBreak = Assert.IsType<AdventureModePredicateComponent>(packet.Item.Components.Get(DataComponents.CanBreak));
+        DataComponentEntry exact = Assert.Single(Assert.Single(canBreak.Predicates).ComponentMatchers!.Exact);
+        Assert.Equal(new WeaponComponent(), exact.Value);
+        var written = new ArrayBufferWriter<byte>();
+        var writer = new PacketWriter(written);
+        bound.Encode(ref writer, packet, context);
+        Assert.Equal(payload, written.WrittenSpan.ToArray());
+
+        // The default weapon has an empty data form.
+        var ops = new HashOps();
+        int expected = ops.Map([(ops.String("components"), ops.Map([(ops.String("minecraft:weapon"), ops.EmptyMap)]))]);
+        Assert.Equal(expected, ItemComponentVectors.Codec(Table(770), "minecraft:can_break").Hash(ops, canBreak, context));
     }
 }

@@ -1,6 +1,5 @@
 using System.Buffers;
 using System.IO.Pipelines;
-using System.Security.Cryptography;
 using Umpk.Client.Events;
 using Umpk.Client.State;
 using Umpk.Client.Tests.Support;
@@ -18,15 +17,13 @@ namespace Umpk.Client.Tests;
 
 using Session = Support.BlockUseSession;
 
-/// <summary>Four protocol770 construction boundaries beyond the closed-inventory Respawn/repeated-Join pair. Snapshots run in JoinedGame before the unchanged helper can refill inventory. These managed framed witnesses do not assert automatic carried-index synchronization or all-era behavior.</summary>
+/// <summary>Four protocol 769 construction boundaries beyond the closed-inventory Respawn/repeated-Join pair. Snapshots run in JoinedGame before the unchanged helper can refill inventory. These managed framed witnesses do not assert automatic carried-index synchronization or all-era behavior.</summary>
 public sealed class InventoryPlayerConstructionBoundarySessionTests
 {
-    private const int Protocol = 770;
+    private const int Protocol = UnmodeledSlotFrame.Protocol;
     private const int SelectedSlot = 5;
     private const int LostSlot = 36;
     private const int SelectedMenuSlot = 36 + SelectedSlot;
-    private const string NativeLossBase64 = "AAcAJAEBAQAMAQAAAAEaAQAAAAAA";
-    private const string NativeLossSha256 = "578cc93204fbdc086a8c783fcc0442525635ef4cc4388311ed14bda69ff5e165";
     private static readonly CommonPlayerSpawnInfo Spawn = new(0, "minecraft:overworld", 0, 0, -1, false, false, null, 0, 63);
 
     [Fact]
@@ -183,9 +180,8 @@ public sealed class InventoryPlayerConstructionBoundarySessionTests
         Assert.Equal(SelectedSlot, session.Client.State.Self.HeldSlot);
         Assert.True(session.Client.State.Inventory.IsPlayerSlotAvailable(LostSlot));
 
-        byte[] loss = Convert.FromBase64String(NativeLossBase64);
-        Assert.Equal(21, loss.Length);
-        Assert.Equal(NativeLossSha256, Convert.ToHexStringLower(SHA256.HashData(loss)));
+        byte[] loss = Convert.FromBase64String(UnmodeledSlotFrame.Base64);
+        Assert.Equal(UnmodeledSlotFrame.Length, loss.Length);
         Assert.Equal(new byte[] { 0, 7, 0, LostSlot }, loss[..4]);
         BoundPacketCodec lossCodec = BoundDescriptorCodec.Clientbound(Protocol, "container_set_slot");
         int rawLossFrames = 0;

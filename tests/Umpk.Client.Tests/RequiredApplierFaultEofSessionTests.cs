@@ -1,5 +1,4 @@
 using System.Buffers;
-using System.Security.Cryptography;
 using Umpk.Client.Events;
 using Umpk.Client.State;
 using Umpk.Client.Tests.Support;
@@ -16,15 +15,13 @@ namespace Umpk.Client.Tests;
 
 using Session = Support.BlockUseSession;
 
-/// <summary>Protocol770 framed session closure with a real captured peer. The required-applier-fault row must observe EOF before public disconnect, disposal, or another manually supplied player tick.</summary>
+/// <summary>Protocol 769 framed session closure with a real captured peer. The required-applier-fault row must observe EOF before public disconnect, disposal, or another manually supplied player tick.</summary>
 public sealed class RequiredApplierFaultEofSessionTests
 {
-    private const int Protocol = 770;
+    private const int Protocol = UnmodeledSlotFrame.Protocol;
     private const int SelectedSlot = 5;
     private const int LostSlot = 36;
     private const int SelectedMenuSlot = 36 + SelectedSlot;
-    private const string NativeLossBase64 = "AAcAJAEBAQAMAQAAAAEaAQAAAAAA";
-    private const string NativeLossSha256 = "578cc93204fbdc086a8c783fcc0442525635ef4cc4388311ed14bda69ff5e165";
     private static readonly CommonPlayerSpawnInfo Spawn = new(0, "minecraft:overworld", 0, 0, -1, false, false, null, 0, 63);
 
     [Fact]
@@ -219,9 +216,8 @@ public sealed class RequiredApplierFaultEofSessionTests
         var held = new ClientboundSetHeldSlotPacket(SelectedSlot);
         await SendKnownAndWaitAsync(session, held, actual => Assert.Equal(held, actual));
 
-        byte[] loss = Convert.FromBase64String(NativeLossBase64);
-        Assert.Equal(21, loss.Length);
-        Assert.Equal(NativeLossSha256, Convert.ToHexStringLower(SHA256.HashData(loss)));
+        byte[] loss = Convert.FromBase64String(UnmodeledSlotFrame.Base64);
+        Assert.Equal(UnmodeledSlotFrame.Length, loss.Length);
         Assert.Equal(new byte[] { 0, 7, 0, LostSlot }, loss[..4]);
         BoundPacketCodec codec = BoundDescriptorCodec.Clientbound(Protocol, "container_set_slot");
         int rawLossFrames = 0;

@@ -280,6 +280,9 @@ public static class DataComponents
     /// <summary><c>minecraft:attack_animation</c>.</summary>
     public static DataComponentType<SwingAnimationComponent> AttackAnimation { get; } = Make<SwingAnimationComponent>("attack_animation");
 
+    /// <summary><c>minecraft:swing_animation</c> (1.21.11 through 26.2).</summary>
+    public static DataComponentType<SwingAnimationComponent> SwingAnimation { get; } = Make<SwingAnimationComponent>("swing_animation");
+
     /// <summary><c>minecraft:interact_animation</c>.</summary>
     public static DataComponentType<SwingAnimationComponent> InteractAnimation { get; } = Make<SwingAnimationComponent>("interact_animation");
 
@@ -420,7 +423,7 @@ public static class DataComponents
         Bees, CanBreak, CanPlaceOn, Consumable, DamageResistant, DeathProtection, Enchantable,
         Equippable, Instrument, PaintingVariant, JukeboxPlayable, LodestoneTracker, Repairable, UseCooldown,
         UseEffects, DamageType, Weapon, AttackRange, BlocksAttacks, KineticWeapon,
-        AttackAnimation, InteractAnimation, BlockTransformer, VillagerFood, DispenseBehavior, ProvidesTrimMaterial,
+        SwingAnimation, AttackAnimation, InteractAnimation, BlockTransformer, VillagerFood, DispenseBehavior, ProvidesTrimMaterial,
         ProvidesBannerPatterns, BreakSound, Compostable, CookingFuel, BrewingFuel, MobVisibility,
         VillagerVariant, WolfVariant, WolfSoundVariant, FoxVariant, SalmonSize, ParrotVariant,
         TropicalFishPattern, MooshroomVariant, RabbitVariant, PigVariant, PigSoundVariant, CowVariant,

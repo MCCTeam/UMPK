@@ -168,9 +168,7 @@ internal sealed class ChatApplier : IApplier
                 ? Internal.SignedChatVerification.RecordForCache(packet, context.SignatureCache)
                 : null;
 
-        // Warn about the cache going from trusted to desynced EXACTLY ONCE, whichever of the two triggers above (the chat-stream gap, or an unresolvable last-seen entry inside RecordForCache) caused it, naming the cause. Once desynced, essentially every later signed message fails verification for the rest of the session (the chain index a declined message should have advanced never does, so
-        // the very next message's crypto check is reconstructed against the wrong index and fails too);
-        // logging that on every single one of those later messages would be per-message spam.
+        // Most later messages refer to the cache and fail as well, so the cause is logged once and not for each of them.
         LogSignatureCacheDesyncOnce(context, wasDesyncedBeforeThisMessage);
 
         ChatVerification verification;
@@ -275,12 +273,8 @@ internal sealed class ChatApplier : IApplier
             return;
 
         context.Logger.LogWarning(
-            "Chat signature cache desynced for this connection (cause: {Reason}). Chat signature " +
-            "verification is now degraded for every sender for the rest of this session with no " +
-            "in-session recovery: per Umpk.Protocol.Java.Signing.MessageSignatureCache.IsDesynced, the " +
-            "very next message from the peer that triggered this -- even one with a fully valid inline " +
-            "signature -- is expected to also fail, because the chain index a declined message should " +
-            "have advanced never does. Messages are still delivered and there is no false accept.",
+            "Chat signature cache desynced for this connection (cause: {Reason}). Until the next connection, a message that refers to " +
+            "an earlier signature by its cache id cannot be verified. Messages are still delivered, marked as not verified.",
             context.SignatureCache.DesyncReason ?? "unknown");
     }
 

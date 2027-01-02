@@ -5373,6 +5373,7 @@ Umpk.Protocol.Java.Signing.SignedChatVerifier.IsBroken.get -> bool
 Umpk.Protocol.Java.Signing.SignedChatVerifier.NextIndex.get -> int
 Umpk.Protocol.Java.Signing.SignedChatVerifier.SignedChatVerifier(Umpk.Protocol.Java.Signing.ChatSignatureEra era, string! publicKeyPem, System.DateTimeOffset keyExpiresAt, System.Guid sender, System.Guid sessionId) -> void
 Umpk.Protocol.Java.Signing.SignedChatVerifier.Verify(string! message, System.DateTimeOffset timestamp, long salt, System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Signing.AcknowledgedMessage!>! lastSeen, byte[]! signature, byte[]? precedingSignature, System.DateTimeOffset now, string? decoratedJson = null) -> Umpk.Protocol.Java.Signing.ChatVerificationOutcome
+Umpk.Protocol.Java.Signing.SignedChatVerifier.VerifyReceived(int index, string! message, System.DateTimeOffset timestamp, long salt, System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Signing.AcknowledgedMessage!>! lastSeen, byte[]! signature, byte[]? precedingSignature, System.DateTimeOffset now, string? decoratedJson = null) -> Umpk.Protocol.Java.Signing.ChatVerificationOutcome
 Umpk.Protocol.Java.SkinParts
 Umpk.Protocol.Java.SkinParts.All = Umpk.Protocol.Java.SkinParts.Cape | Umpk.Protocol.Java.SkinParts.Jacket | Umpk.Protocol.Java.SkinParts.LeftSleeve | Umpk.Protocol.Java.SkinParts.RightSleeve | Umpk.Protocol.Java.SkinParts.LeftPantsLeg | Umpk.Protocol.Java.SkinParts.RightPantsLeg | Umpk.Protocol.Java.SkinParts.Hat -> Umpk.Protocol.Java.SkinParts
 Umpk.Protocol.Java.SkinParts.Cape = 1 -> Umpk.Protocol.Java.SkinParts

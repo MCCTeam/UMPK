@@ -43,6 +43,103 @@ public class SignedChatVerificationTests
         Assert.False(outcome.ShouldDisconnect);
     }
 
+    /// <summary>A private message to oneself arrives twice, as the sent and as the received copy. Both carry the same signed message, and the messages after it stay valid.</summary>
+    [Fact]
+    public void PlayerChat_V3_TheSameMessageTwice_KeepsTheChain()
+    {
+        using var peer = new Peer(ChatSignatureEra.V1_19_3);
+        ClientboundPlayerChatPacket whisper = peer.Say("whisper"), next = peer.Say("next");
+
+        Assert.Equal(ChatVerificationStatus.Ok, peer.Receive(whisper));
+        Assert.Equal(ChatVerificationStatus.Ok, peer.Receive(whisper));
+        Assert.Equal(ChatVerificationStatus.Ok, peer.Receive(next));
+    }
+
+    /// <summary>The packet carries the place of the message in the sender's chain. The messages before the join and the private messages to others leave gaps that the receiver cannot see.</summary>
+    [Fact]
+    public void PlayerChat_V3_MessagesThatThisClientNeverGot_KeepTheChain()
+    {
+        using var peer = new Peer(ChatSignatureEra.V1_19_3);
+        peer.Say("before the join");
+        ClientboundPlayerChatPacket first = peer.Say("first");
+        peer.Say("to somebody else");
+        ClientboundPlayerChatPacket second = peer.Say("second");
+
+        Assert.Equal(ChatVerificationStatus.Ok, peer.Receive(first));
+        Assert.Equal(ChatVerificationStatus.Ok, peer.Receive(second));
+        Assert.Equal(ChatVerificationStatus.ChainBroken, peer.Receive(first));
+        Assert.Equal(ChatVerificationStatus.ChainBroken, peer.Receive(peer.Say("third")));
+    }
+
+    /// <summary>Only the server compares the times of a sender's messages.</summary>
+    [Fact]
+    public void PlayerChat_V3_AnEarlierTime_KeepsTheChain()
+    {
+        using var peer = new Peer(ChatSignatureEra.V1_19_3);
+
+        Assert.Equal(ChatVerificationStatus.Ok, peer.Receive(peer.Say("late", 10)));
+        Assert.Equal(ChatVerificationStatus.Ok, peer.Receive(peer.Say("early")));
+    }
+
+    [Fact]
+    public void PlayerChat_V2_TheSameMessageTwice_KeepsTheChain()
+    {
+        using var peer = new Peer(ChatSignatureEra.V1_19_1);
+        ClientboundPlayerChatPacket whisper = peer.Say("whisper"), next = peer.Say("next");
+
+        Assert.Equal(ChatVerificationStatus.Ok, peer.Receive(whisper));
+        Assert.Equal(ChatVerificationStatus.Ok, peer.Receive(whisper));
+        Assert.Equal(ChatVerificationStatus.Ok, peer.Receive(next));
+        Assert.Equal(ChatVerificationStatus.ChainBroken, peer.Receive(whisper));
+    }
+
+    /// <summary>1.19 has no chain, so one bad message says nothing about the next.</summary>
+    [Fact]
+    public void PlayerChat_V1_ABadMessage_LeavesTheNextValid()
+    {
+        using var peer = new Peer(ChatSignatureEra.V1_19);
+
+        Assert.Equal(ChatVerificationStatus.UnsignedChat, peer.Receive(peer.Say("signed") with { SignedContent = "changed" }));
+        Assert.Equal(ChatVerificationStatus.Ok, peer.Receive(peer.Say("next")));
+    }
+
+    /// <summary>A player that signs messages, and the client that receives some of them.</summary>
+    private sealed class Peer : IDisposable
+    {
+        private readonly RSA _rsa = RSA.Create(2048);
+        private readonly ChatSignatureEra _era;
+        private readonly PlayerCertificates _certificates;
+        private readonly ChatSigningSession _signer = new(Sender, Session);
+        private readonly SignedChatVerifier _verifier;
+        private int _index;
+        private byte[]? _previous;
+
+        public Peer(ChatSignatureEra era)
+        {
+            _era = era;
+            _certificates = new PlayerCertificates(
+                _rsa.ExportSubjectPublicKeyInfoPem(), _rsa.ExportPkcs8PrivateKeyPem(), "", "", DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow);
+            _verifier = new SignedChatVerifier(era, _certificates.PublicKeyPem, _certificates.ExpiresAt, Sender, Session);
+        }
+
+        public ClientboundPlayerChatPacket Say(string text, int second = 0)
+        {
+            DateTimeOffset at = Ts.AddSeconds(second);
+            byte[] signature = _signer.Sign(_certificates, _era, text, at, Salt, []);
+            var packet = new ClientboundPlayerChatPacket(
+                Sender, _index++, signature, text, at.ToUnixTimeMilliseconds(), Salt, UnsignedContent: null, ChatTypeId: 0, SenderName: Component.Text("Steve"), TargetName: null)
+            {
+                PreviousSignature = _previous,
+            };
+            _previous = signature;
+            return packet;
+        }
+
+        public ChatVerificationStatus Receive(ClientboundPlayerChatPacket packet) => SignedChatVerification.Verify(packet, _verifier, Ts).Status;
+
+        public void Dispose() => _rsa.Dispose();
+    }
+
     [Fact]
     public void PlayerChat_NoSignature_ReturnsUnsignedWithoutThrowing()
     {
@@ -306,9 +403,9 @@ public class SignedChatVerificationTests
         Assert.False(verifier.IsBroken);
     }
 
-    /// <summary>Pins the TOTAL, PERMANENT verification blackout that was actually measured, not merely "later cache-id references fail", which is what an earlier version of the docs implied. After ONE message takes the unresolvable arm, the peer's chain index never advances past it, so the VERY NEXT message -- even one whose own window is EMPTY, needing no cache lookup at all -- also fails, through the pre-existing crypto-check/<see cref="SignedChatVerifier.IsBroken"/> mechanism, not through <c>RecordForCache</c>'s unresolvable arm a second time. From there the chain is latched and every later message for that peer is <see cref="ChatVerificationStatus.ChainBroken"/>.</summary>
+    /// <summary>A message whose last-seen window cannot be resolved stays unverified, but the next message that needs no cache names its own place in the chain and verifies.</summary>
     [Fact]
-    public void PlayerChat_V3_AfterPoisoning_TheNextMessageFailsEvenWithAFullInlineSignature()
+    public void PlayerChat_V3_AfterPoisoning_AMessageWithoutCacheReferencesVerifies()
     {
         using RSA rsa = RSA.Create(2048);
         PlayerCertificates certs = Certificates(rsa);
@@ -342,8 +439,7 @@ public class SignedChatVerificationTests
         Assert.False(verifier.IsBroken);
         Assert.Equal(1, verifier.NextIndex); // unchanged: #2 never reached the chain check
 
-        // #3: an EMPTY last-seen window -- a fully inline-signed message that needs no cache lookup at
-        // all. The old, softer doc claim ("only later cache-id references fail") would predict this verifies. It must not: the sender actually signed #3 with its real running index (2, since the signer's own counter advanced on #2 too, whether or not this side ever checked it), but this side's verifier is still expecting index 1, so the reconstructed payload does not match the signature and the crypto check fails.
+        // #3: an empty last-seen window needs no cache, and the packet carries the index that the sender signed.
         DateTimeOffset ts3 = Ts.AddSeconds(2);
         byte[] sig3 = signer.Sign(certs, ChatSignatureEra.V1_19_3, "three", ts3, Salt, []);
         var packet3 = new ClientboundPlayerChatPacket(
@@ -353,19 +449,16 @@ public class SignedChatVerificationTests
 
         ChatVerificationOutcome outcome3 = SignedChatVerification.Verify(packet3, verifier, ts3, cache);
 
-        Assert.Equal(ChatVerificationStatus.UnsignedChat, outcome3.Status);
-        Assert.True(verifier.IsBroken);
+        Assert.Equal(ChatVerificationStatus.Ok, outcome3.Status);
+        Assert.False(verifier.IsBroken);
 
-        // And #4, with nothing wrong with it either, is now flatly ChainBroken -- the cascade the corrected docs describe, not a one-off refusal.
         DateTimeOffset ts4 = Ts.AddSeconds(3);
         byte[] sig4 = signer.Sign(certs, ChatSignatureEra.V1_19_3, "four", ts4, Salt, []);
         var packet4 = new ClientboundPlayerChatPacket(
             Sender, Index: 3, Signature: sig4, SignedContent: "four",
             TimestampMillis: ts4.ToUnixTimeMilliseconds(), Salt: Salt,
             UnsignedContent: null, ChatTypeId: 0, SenderName: Component.Text("milutinke"), TargetName: null);
-        Assert.Equal(
-            ChatVerificationStatus.ChainBroken,
-            SignedChatVerification.Verify(packet4, verifier, ts4, cache).Status);
+        Assert.Equal(ChatVerificationStatus.Ok, SignedChatVerification.Verify(packet4, verifier, ts4, cache).Status);
     }
 
     /// <summary>The v2 (1.19.1/1.19.2) case the empty-window tests structurally cannot reach: a NON-EMPTY last-seen window verifies, and the peer's chain stays usable afterwards.</summary>

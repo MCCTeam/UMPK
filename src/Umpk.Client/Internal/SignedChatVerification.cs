@@ -90,7 +90,8 @@ internal static class SignedChatVerification
             return new ChatVerificationOutcome(ChatVerificationStatus.UnsignedChat, false, "chat.disabled.missingProfileKey");
 
         // v2 signs its wire-provided preceding signature and decorated component. Both are absent in v1 and v3, so they can be passed through unconditionally.
-        return verifier.Verify(
+        return verifier.VerifyReceived(
+            p.Index,
             SignedText(p),
             DateTimeOffset.FromUnixTimeMilliseconds(p.TimestampMillis),
             p.Salt,

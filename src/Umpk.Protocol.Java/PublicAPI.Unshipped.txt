@@ -8994,3 +8994,5 @@ override Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.ToString() -> s
 static Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket? left, Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket? right) -> bool
 static Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket? left, Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket? right) -> bool
 static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.SetGameRule -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket!>!
+Umpk.Protocol.Java.Packets.ChunkBlockEntity.BlockEntityType.get -> int?
+Umpk.Protocol.Java.Packets.ChunkBlockEntity.BlockEntityType.init -> void

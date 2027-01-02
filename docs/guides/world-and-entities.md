@@ -80,6 +80,8 @@ ChunkColumn? column = client.State.World.GetColumn(new ChunkPos(0, 0));
 RegistryEntry<BiomeDefinition> biome = client.State.World.GetBiome(pos);
 ```
 
+`GetBlockEntity` gives the type and the data of a block entity from 1.21.5. `GetBlockEntityNbt` gives the data alone and works on every version: the wire names no type before 1.18, and from 1.18 to 1.21.4 UMPK has no names for the type ids. Both are empty again when the block is replaced.
+
 `GetBiome` works on every supported protocol. `biome.Id` is the name the server uses, such as `minecraft:plains` or a datapack's own biome. From 1.16.2 the names come from the server. Before that the ids are fixed, so the names come from `JavaGameData.Registries`, which the client needs through `UseStaticRegistries`. Check `biome.IsDefault` first: it is true outside loaded chunks and when the id has no known name. The value carries the name only, not temperature or colors.
 
 From 1.15 through 26.3 the server stores one biome per 4x4x4 cell, and `GetBiome` returns the cell that holds the block. Vanilla also blurs the borders between cells when it picks a biome for a single block, so a block next to a border can differ from the F3 screen. From 26.4 the server sends one biome per block, and `GetBiome` returns exactly that.

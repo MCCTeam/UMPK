@@ -14,6 +14,8 @@ namespace Umpk.Game.World;
 /// </summary>
 public sealed class World
 {
+    private static readonly string[] CopperFamilies = ["copper_chest", "copper_golem_statue"];
+
     private readonly ConcurrentDictionary<ChunkPos, ChunkColumn> _columns = new();
     private readonly IBlockDataSource _blockData;
     private readonly Registry<BiomeDefinition> _biomes;
@@ -144,7 +146,7 @@ public sealed class World
     /// <para>Every protocol from 1.8 to 1.16.5 carries a full-chunk (ground-up) flag because the server re-sends a chunk mid-session carrying ONLY the sections that changed: once 64 distinct block changes accumulate in one chunk in one tick, vanilla abandons the per-block and multi-block forms and broadcasts a chunk packet instead. That packet contains only the masked sections. Installing such a frame with <see cref="LoadColumn(ChunkColumn)"/> would erase every section it did not carry.</para>
     /// <para>An absent section is the wire's own record of what the frame omitted: the decoders only <c>SetSection</c> for the bits the packet's mask names, so a null slot here means "not carried", never "carried and empty". A carried section that is genuinely all air is a real, non-null section and does replace what was there.</para>
     /// <para>With no column loaded there is nothing to merge into and the column is installed whole. That case is not reachable from a vanilla server, which only sends a non-full frame for a column it has already sent in full, so this keeps the sections the frame does carry rather than inventing a buffering rule vanilla does not have.</para>
-    /// <para>This keeps the existing column's biomes, block-entity store and heightmap. Only a full frame carries biomes, and pre-1.17 codecs do not populate the other two. A codec that starts populating them requires corresponding merge logic.</para>
+    /// <para>The block entities of the carried sections are dropped, because the server sends the ones that still exist again. This keeps the existing column's biomes and heightmap. Only a full frame carries biomes, and pre-1.17 codecs do not populate the heightmap. A codec that starts populating it requires corresponding merge logic.</para>
     /// </remarks>
     public void MergeColumnSections(ChunkColumn column)
     {
@@ -160,6 +162,12 @@ public sealed class World
         for (int i = 0; i < shared; i++)
             if (bound.GetSection(i) is { } section)
                 existing.SetSection(i, section);
+
+        foreach (BlockPos position in _blockEntityNbt.Keys.Where(position => ChunkPos.Containing(position) == bound.Position && bound.GetSectionForY(position.Y) is not null))
+            _blockEntityNbt.TryRemove(position, out _);
+
+        foreach (BlockEntityData data in existing.BlockEntities.Where(data => bound.GetSectionForY(data.Position.Y) is not null))
+            existing.RemoveBlockEntity(data.Position);
 
     }
 
@@ -182,10 +190,34 @@ public sealed class World
     }
 
     /// <summary>Writes the raw block-state id at a position, loading the column if needed. Session-loop only.</summary>
+    /// <remarks>When the block itself changes, its block entity and raw payload go with it, as in vanilla's <c>LevelChunk.setBlockState</c>. Another state of the same block keeps them, and so does another stage of a copper chest or a copper golem statue.</remarks>
     public void SetBlockStateId(BlockPos pos, int stateId)
     {
         ChunkColumn column = GetColumn(pos) ?? LoadColumn(ChunkPos.Containing(pos));
+        if ((_blockEntityNbt.ContainsKey(pos) || column.GetBlockEntity(pos) is not null)
+            && !KeepsBlockEntity(column.GetBlockStateId(pos.X, pos.Y, pos.Z), stateId))
+        {
+            _blockEntityNbt.TryRemove(pos, out _);
+            column.RemoveBlockEntity(pos);
+        }
+
         column.SetBlockStateId(pos.X, pos.Y, pos.Z, stateId);
+    }
+
+    private bool KeepsBlockEntity(int oldStateId, int newStateId)
+    {
+        int oldBlock = _blockData.GetBlockNetworkId(oldStateId);
+        int newBlock = _blockData.GetBlockNetworkId(newStateId);
+        return oldBlock == newBlock || (CopperFamily(oldBlock) is { } family && family == CopperFamily(newBlock));
+    }
+
+    // The members of the block tags copper_chests and copper_golem_statues, which vanilla's shouldChangedStateKeepBlockEntity tests.
+    private string? CopperFamily(int blockNetworkId)
+    {
+        if (!_blockData.Blocks.TryGet(blockNetworkId, out RegistryEntry<BlockDefinition> block))
+            return null;
+
+        return CopperFamilies.FirstOrDefault(family => block.Id.Path.EndsWith(family, StringComparison.Ordinal));
     }
 
     /// <summary>Writes a block state at a position. Session-loop only.</summary>
@@ -208,7 +240,7 @@ public sealed class World
         return column is null ? LightLevels.Dark : column.GetLight(pos.X, pos.Y, pos.Z);
     }
 
-    /// <summary>The block entity at a position, or null.</summary>
+    /// <summary>The block entity at a position, or null. A session fills it from the chunk and block-entity packets when the protocol's wire form names the type and the version's data has the <c>minecraft:block_entity_type</c> registry; <see cref="GetBlockEntityNbt"/> has the raw payload on every version.</summary>
     public BlockEntityData? GetBlockEntity(BlockPos pos) => GetColumn(pos)?.GetBlockEntity(pos);
 
     /// <summary>Adds or replaces a block entity. Session-loop only.</summary>

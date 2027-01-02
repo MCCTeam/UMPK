@@ -1,6 +1,7 @@
 using Umpk.Client.Events;
 using Umpk.Client.Internal;
 using Umpk.Data.Java;
+using Umpk.Game.Registries;
 using Umpk.Game.World;
 using Umpk.Geometry;
 using Umpk.Nbt;
@@ -12,6 +13,8 @@ namespace Umpk.Client.Appliers;
 /// <summary>Applies world/terrain state: chunk load/unload, block and multi-block updates, block entities, time, world border variants, spawn position, view/simulation radii, plus the world effect events (level/block events, explosions, sounds). Requires the Terrain feature.</summary>
 internal sealed class WorldApplier : IApplier
 {
+    private static readonly Identifier BlockEntityTypeRegistry = Identifier.Minecraft("block_entity_type");
+
     public async ValueTask<bool> TryApplyAsync(object packet, ApplierContext context, CancellationToken ct)
     {
         // The world spawn is a SERVER fact rather than terrain, and it routinely arrives inside the join sequence, before the world exists. Handle it ahead of the world gate so an early announcement is recorded and publishes SpawnPositionChanged.
@@ -54,7 +57,12 @@ internal sealed class WorldApplier : IApplier
                 }
 
                 foreach (ChunkBlockEntity blockEntity in chunk.BlockEntities)
-                    world.SetBlockEntityNbt(blockEntity.Position, blockEntity.Nbt);
+                {
+                    if (blockEntity.Nbt.Count > 0)
+                        world.SetBlockEntityNbt(blockEntity.Position, blockEntity.Nbt);
+
+                    StoreTypedBlockEntity(world, context, blockEntity.Position, blockEntity.BlockEntityType, blockEntity.Nbt);
+                }
 
                 context.State.EntityGeometry.RefreshPlacementEnvelopes(context.State.EntitiesOrNull);
                 await context.PublishAsync(new ChunkLoaded(new ChunkPos(chunk.ChunkX, chunk.ChunkZ))).ConfigureAwait(false);
@@ -66,6 +74,7 @@ internal sealed class WorldApplier : IApplier
                 {
                     context.State.JukeboxPrediction.ObserveColumn(column, full: true);
                     world.LoadColumn(column);
+                    world.RemoveBlockEntityNbt(column.Position);
                     context.State.EntityGeometry.RefreshPlacementEnvelopes(context.State.EntitiesOrNull);
                     await context.PublishAsync(new ChunkLoaded(column.Position)).ConfigureAwait(false);
                 }
@@ -95,6 +104,10 @@ internal sealed class WorldApplier : IApplier
                 if (blockEntity.Nbt is NbtCompound nbt)
                 {
                     world.SetBlockEntityNbt(blockEntity.Position, nbt);
+
+                    // Before 1.18 the field is an action number, not a registry id.
+                    int? type = context.Version.Version.Protocol >= JavaProtocols.V1_18 ? blockEntity.BlockEntityType : null;
+                    StoreTypedBlockEntity(world, context, blockEntity.Position, type, nbt);
                     context.State.EntityGeometry.RefreshFixedPositions(context.State.EntitiesOrNull);
                 }
 
@@ -217,6 +230,17 @@ internal sealed class WorldApplier : IApplier
             default:
                 return false;
         }
+    }
+
+    /// <summary>Stores a block entity's typed entry when the wire named a type that the version's registry has.</summary>
+    private static void StoreTypedBlockEntity(Game.World.World world, ApplierContext context, BlockPos position, int? typeId, NbtCompound nbt)
+    {
+        if (typeId is { } id
+            && world.GetColumn(position) is { } column
+            && JavaGameData.Registries(context.Version.Version.Protocol).Snapshot.TryGetRegistry(BlockEntityTypeRegistry, out Registry<BlockEntityTypeDefinition> types)
+            && types.TryGet(id, out RegistryEntry<BlockEntityTypeDefinition> type))
+            column.SetBlockEntity(new BlockEntityData(position, type, nbt));
+
     }
 
     /// <summary>Applies a section-level block update and announces every change.</summary>

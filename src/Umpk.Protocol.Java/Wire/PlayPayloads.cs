@@ -38,5 +38,11 @@ public sealed record LastSeenMessageEntry(Guid ProfileId, byte[] Signature);
 /// <param name="Signature">The RSA-SHA256 signature over the argument value's signed body.</param>
 public sealed record SignedCommandArgument(string Name, byte[] Signature);
 
-/// <summary>A block-entity update embedded in a level-chunk packet.</summary>
-public sealed record ChunkBlockEntity(BlockPos Position, NbtCompound Nbt);
+/// <summary>A block entity embedded in a level-chunk packet.</summary>
+/// <param name="Position">The world position of the block.</param>
+/// <param name="Nbt">The synchronized data. It is empty when the block entity has no data for the client.</param>
+public sealed record ChunkBlockEntity(BlockPos Position, NbtCompound Nbt)
+{
+    /// <summary>The network id in the <c>minecraft:block_entity_type</c> registry, which chunks carry from 1.18. Null before that.</summary>
+    public int? BlockEntityType { get; init; }
+}

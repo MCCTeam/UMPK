@@ -685,13 +685,13 @@ public static partial class ChunkCodecs
             {
                 byte packed = reader.ReadByte();
                 short y = reader.ReadShort();
-                _ = reader.ReadVarInt(); // registry block-entity type; the NBT itself is type-independent.
-                if (reader.ReadNbt(nbtFormat) is NbtCompound nbt)
-                {
-                    int x = (chunkX << 4) + ((packed >> 4) & 15);
-                    int z = (chunkZ << 4) + (packed & 15);
-                    result.Add(new ChunkBlockEntity(new BlockPos(x, y, z), nbt));
-                }
+                int type = reader.ReadVarInt();
+                NbtTag nbt = reader.ReadNbt(nbtFormat);
+
+                // The server writes a bare end tag for a block entity without data for the client.
+                int x = (chunkX << 4) + ((packed >> 4) & 15);
+                int z = (chunkZ << 4) + (packed & 15);
+                result.Add(new ChunkBlockEntity(new BlockPos(x, y, z), nbt as NbtCompound ?? new NbtCompound()) { BlockEntityType = type });
             }
 
             return result;

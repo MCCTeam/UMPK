@@ -323,6 +323,52 @@ public sealed class RidingTests
         Assert.Equal(turned, session.Client.State.Self.Yaw);
     }
 
+    /// <summary>The server can close the connection before it takes the player off. Nothing would end the wait then.</summary>
+    [Theory]
+    [InlineData(754)]
+    [InlineData(779)]
+    public async Task ADismountEndsWithTheSession(int protocol)
+    {
+        await using BlockUseSession session = await RidingAsync(protocol, "pig");
+        Task dismount = session.Client.Actions.Movement.DismountAsync();
+        await session.Client.InvokeAsync(_ => true, session.Token);
+
+        await session.Server.DisposeAsync();
+
+        await Assert.ThrowsAsync<ConnectionClosedException>(() => dismount.WaitAsync(session.Token));
+        Assert.False(session.Client.State.Self.Sneaking);
+    }
+
+    /// <summary>Two callers share the key. It stays down until the last one stops waiting.</summary>
+    [Fact]
+    public async Task ACancelledDismountLeavesTheKeyToTheOther()
+    {
+        await using BlockUseSession session = await RidingAsync(779, "pig");
+        using var first = new CancellationTokenSource();
+        using var second = new CancellationTokenSource();
+        Task cancelled = session.Client.Actions.Movement.DismountAsync(first.Token);
+        Task waiting = session.Client.Actions.Movement.DismountAsync(second.Token);
+        Assert.True(await session.Client.InvokeAsync(client => client.State.Self.Sneaking, session.Token));
+
+        await first.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
+        Assert.True(session.Client.State.Self.Sneaking);
+
+        await second.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+        Assert.False(session.Client.State.Self.Sneaking);
+    }
+
+    /// <summary>An awaited handler holds up the ticks, so the wait could never end.</summary>
+    [Fact]
+    public async Task ADismountInsideAHandlerIsRefused()
+    {
+        await using BlockUseSession session = await RidingAsync(779, "pig");
+        Task[] refused = await session.Client.InvokeAsync(client => new[] { client.Actions.Movement.DismountAsync(session.Token) }, session.Token);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => refused[0]);
+        Assert.False(session.Client.State.Self.Sneaking);
+    }
+
     [Fact]
     public async Task SteeringAndDismountingNeedAVehicle()
     {

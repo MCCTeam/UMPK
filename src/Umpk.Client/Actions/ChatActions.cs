@@ -264,7 +264,10 @@ public sealed class ChatActions
     private static LastSeenMessagesUpdate EmptyAck() => new(0, new byte[AckBitsetBytes], 0);
 
     /// <summary>Completes the text at the cursor the way the vanilla client does. The result joins the host commands (<see cref="CommandService{TSource}"/>), what the client can work out from the server command tree and the session state, and an answer of the server where the tree asks for one or the client lacks the data. The input includes the leading slash of a command; other text gets no suggestions from the tree.</summary>
-    /// <remarks>Servers before 1.13 send no command tree. There the server completes the last word of any text, which includes the player names in a chat message.</remarks>
+    /// <remarks>
+    /// <para>Servers before 1.13 send no command tree. There the server completes the last word of any text, which includes the player names in a chat message.</para>
+    /// <para>An event handler holds up the packets of the session, so a call that is awaited there gets only what the client knows by itself. The same holds when the session ends before the server answers.</para>
+    /// </remarks>
     public async Task<CompletionResult> CompleteAsync(string input, int cursor, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -278,11 +281,11 @@ public sealed class ChatActions
         if (_services.Wire.CanSendPlay(UiPackets.Serverbound.LegacyTabComplete))
         {
             if (cursor > 0)
-                server = await AskServerAsync(async () =>
+                server = await AskServerAsync(async session =>
                 {
                     BlockPos? lookedAt = await ReadOnLoopAsync(
-                        () => _services.ReadInteractionPick(double.PositiveInfinity) is { Kind: InteractionPickKind.Block, BlockHit: { Hit: true } hit } ? hit.BlockPos : (BlockPos?)null, ct).ConfigureAwait(false);
-                    return await _completion.RequestLegacyAsync(typed, lookedAt, ct).ConfigureAwait(false);
+                        () => _services.ReadInteractionPick(double.PositiveInfinity) is { Kind: InteractionPickKind.Block, BlockHit: { Hit: true } hit } ? hit.BlockPos : (BlockPos?)null, session).ConfigureAwait(false);
+                    return await _completion.RequestLegacyAsync(typed, lookedAt, session).ConfigureAwait(false);
                 }, ct).ConfigureAwait(false);
         }
         else if (input.StartsWith('/') && _services.State.ServerCommands.Tree is { } tree)
@@ -291,7 +294,7 @@ public sealed class ChatActions
             (local, bool needsServer) = await ReadOnLoopAsync(() => tree.Complete(input[1..], Math.Max(0, cursor - 1)), ct).ConfigureAwait(false);
             local = Shift(local, 1);
             if (needsServer)
-                server = await AskServerAsync(() => _completion.RequestAsync(typed, ct), ct).ConfigureAwait(false);
+                server = await AskServerAsync(session => _completion.RequestAsync(typed, session), ct).ConfigureAwait(false);
         }
 
         return CompletionMerge.Merge(input, host, local, server);
@@ -301,11 +304,15 @@ public sealed class ChatActions
     private Task<T> ReadOnLoopAsync<T>(Func<T> read, CancellationToken ct) =>
         _services.Scheduler.IsCurrent ? Task.FromResult(read()) : _services.InvokeOnLoopResult(read, ct);
 
-    private async Task<CompletionResult> AskServerAsync(Func<Task<CompletionResult>> request, CancellationToken ct)
+    private async Task<CompletionResult> AskServerAsync(Func<CancellationToken, Task<CompletionResult>> request, CancellationToken ct)
     {
+        if (_services.Scheduler.IsCurrent || _services.CurrentSessionCancellation() is not { } session)
+            return CompletionResult.Empty;
+
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct, session);
         try
         {
-            return await request().ConfigureAwait(false);
+            return await request(lifetime.Token).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {

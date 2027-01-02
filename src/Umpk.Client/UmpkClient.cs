@@ -79,6 +79,9 @@ public sealed class UmpkClient : IAsyncDisposable
     private Func<Guid, SignedChatVerifier?>? _chatVerifiers;
     private MessageSignatureCache? _chatSignatureCache;
     private CancellationTokenSource? _sessionCts;
+
+    // Ends with the connection, while the tick loop goes on until the teardown. An action that waits for a tick or a packet waits on this one.
+    private CancellationTokenSource? _actionCts;
     private Task? _receiveTask;
     private Task? _tickTask;
     private DisconnectInfo? _disconnect;
@@ -127,7 +130,7 @@ public sealed class UmpkClient : IAsyncDisposable
             Logger = _logger,
             Scheduler = _scheduler,
             CurrentPhase = () => _connection?.Phase ?? ProtocolPhase.Play,
-            CurrentSessionCancellation = () => _sessionCts?.Token,
+            CurrentSessionCancellation = () => _actionCts?.Token,
             PrepareInteractionPacketSink = PrepareInteractionPacketSinkOnLoopAsync,
             ReadPhysicsState = () => State.EntityMotion.HasUnknownShulkerSelfDisplacement ? null : _physics?.EngineState,
             ReadBlockHit = distance => ClientSnapshots.CastView(this, distance, includeFluids: false, nativeCurrent: true),
@@ -368,10 +371,12 @@ public sealed class UmpkClient : IAsyncDisposable
 
         SetStatus(ClientStatus.Connecting);
         _disconnect = null;
+        _commandCompletions.ResetSession();
         _movementReporter.Reset();
         ResetReadiness();
         _navigator?.ResetSession();
         _sessionCts = new CancellationTokenSource();
+        _actionCts = CancellationTokenSource.CreateLinkedTokenSource(_sessionCts.Token);
 
         // Re-armed here, synchronously, after the status guard above and before this method's first await: a connect the guard rejects can never disturb a live session's signal, and everything from here on races against the fresh task only, never a fresh task racing this method's own suspension. See the Spawned property doc for the failure this closes.
         ArmSpawnedSignal();
@@ -531,7 +536,7 @@ public sealed class UmpkClient : IAsyncDisposable
         // The scheduler drains itself (default) or is pumped by the host. Attach plugins first (marshalled onto the session loop, so IClientPlugin.Attach genuinely runs there), then start the inbound pump and the tick driver.
         await Plugins.BeginSessionAsync(linked.Token).ConfigureAwait(false);
         CancellationTokenSource sessionCts = _sessionCts;
-        _receiveTask = ReceiveLoopAsync(connection, sessionCts.Token, sessionCts);
+        _receiveTask = ReceiveLoopAsync(connection, sessionCts.Token, sessionCts, _actionCts!);
         _tickTask = TickLoopAsync(connection, sessionCts);
 
         await _eventBus.PublishAsync(new PhaseChanged(ProtocolPhase.Play)).ConfigureAwait(false);
@@ -616,7 +621,7 @@ public sealed class UmpkClient : IAsyncDisposable
 
     }
 
-    private async Task ReceiveLoopAsync(JavaConnection connection, CancellationToken ct, CancellationTokenSource sessionCts)
+    private async Task ReceiveLoopAsync(JavaConnection connection, CancellationToken ct, CancellationTokenSource sessionCts, CancellationTokenSource actionCts)
     {
         try
         {
@@ -660,6 +665,16 @@ public sealed class UmpkClient : IAsyncDisposable
         }
         finally
         {
+            // No action that still waits can finish any more.
+            try
+            {
+                await actionCts.CancelAsync().ConfigureAwait(false);
+            }
+            catch (AggregateException callbackError)
+            {
+                _logger.LogDebug(callbackError, "A cancellation callback of the ended session failed.");
+            }
+
             // The session is over whether or not the teleport ever arrived; TrySetResult is a no-op if Spawned already completed true, and false if the server never placed the player at all.
             _spawned.TrySetResult(false);
             await _eventBus.PublishAsync(new Events.Disconnected(_disconnect ?? new DisconnectInfo { Reason = CloseReason.Local }))
@@ -1314,16 +1329,18 @@ public sealed class UmpkClient : IAsyncDisposable
         _spawned.TrySetResult(false);
 
         CancellationTokenSource? cts = Interlocked.Exchange(ref _sessionCts, null);
+        CancellationTokenSource? actionCts = Interlocked.Exchange(ref _actionCts, null);
         if (cts is not null)
-        {
             await cts.CancelAsync().ConfigureAwait(false);
-            cts.Dispose();
-        }
 
         Plugins.EndSession();
 
         await SafeAwait(_receiveTask).ConfigureAwait(false);
         await SafeAwait(_tickTask).ConfigureAwait(false);
+
+        // The loops cancel these sources too. Disposing one while that runs drops the callbacks that are left, and whoever waits on its token would never end.
+        actionCts?.Dispose();
+        cts?.Dispose();
 
         if (_connection is not null)
         {

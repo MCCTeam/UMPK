@@ -24,6 +24,8 @@ internal sealed class VehicleRider(ClientSessionServices services)
     private MovementInput _held;
     private bool _sneakedLastTick;
     private TaskCompletionSource? _onFoot;
+    private int _dismounts;
+    private bool _sneakedBeforeDismount;
 
     private SelfState Self => services.State.Self;
 
@@ -47,13 +49,29 @@ internal sealed class VehicleRider(ClientSessionServices services)
         _held = input;
     }
 
-    /// <summary>Completes at the end of the first tick on foot, so that the server sees the sneak key there before its release.</summary>
-    public Task WaitUntilOnFoot()
+    /// <summary>Presses sneak for a dismount. The task completes at the end of the first tick on foot, so that the server sees the key there before its release. Each call needs one <see cref="ReleaseDismount"/>.</summary>
+    public Task PressDismount()
     {
         if (!IsRiding)
             throw NoVehicle();
+        if (_dismounts++ == 0)
+        {
+            _sneakedBeforeDismount = Self.Sneaking;
+            Self.Sneaking = true;
+        }
+
         _onFoot ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         return _onFoot.Task;
+    }
+
+    /// <summary>Ends one dismount. The last one puts the sneak key back.</summary>
+    public void ReleaseDismount()
+    {
+        if (_dismounts == 0 || --_dismounts > 0)
+            return;
+
+        Self.Sneaking = _sneakedBeforeDismount;
+        _onFoot = null;
     }
 
     public void Reset()
@@ -63,6 +81,9 @@ internal sealed class VehicleRider(ClientSessionServices services)
         _sneakedLastTick = false;
         _onFoot?.TrySetCanceled();
         _onFoot = null;
+        if (_dismounts > 0)
+            Self.Sneaking = _sneakedBeforeDismount;
+        _dismounts = 0;
     }
 
     /// <summary>Puts the player into its seat after the entities of this tick have moved, as <c>Entity.rideTick</c> does: no velocity, and the position of the vehicle plus the seat.</summary>

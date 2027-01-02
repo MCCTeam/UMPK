@@ -170,28 +170,60 @@ public sealed class MovementActions
     /// <summary>Gets off the vehicle as a player does: presses sneak, waits until the server takes the player off, and releases the key one tick later.</summary>
     /// <remarks>The server decides when and where the player gets off. Cancel the token to give up; the key is then released and the player stays on the vehicle.</remarks>
     /// <param name="ct">Stops waiting.</param>
-    /// <exception cref="InvalidOperationException">The player rides no vehicle that the client tracks.</exception>
+    /// <exception cref="InvalidOperationException">The client is not connected, the player rides no vehicle that the client tracks, or the call came from an event handler, which holds up the ticks that it would wait for.</exception>
     /// <exception cref="FeatureDisabledException">The physics feature is off, so the session tick sends no movement.</exception>
+    /// <exception cref="ConnectionClosedException">The session ended first.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled.</exception>
     public async Task DismountAsync(CancellationToken ct = default)
     {
         RequirePhysics();
-        Task onFoot = Task.CompletedTask;
+        if (_services.Scheduler.IsCurrent)
+            throw new InvalidOperationException("A dismount must be awaited outside the session loop so ticks can advance.");
+        CancellationToken session = _services.CurrentSessionCancellation()
+            ?? throw new InvalidOperationException("The client is not connected.");
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct, session);
 
-        // Only the key changes here. The session tick sends it in the form of the version.
-        await OnLoopAsync(
-            () =>
-            {
-                onFoot = _reporter.Rider.WaitUntilOnFoot();
-                Self.Sneaking = true;
-            },
-            ct).ConfigureAwait(false);
+        Task onFoot = Task.CompletedTask;
+        bool pressed = false;
         try
         {
-            await onFoot.WaitAsync(ct).ConfigureAwait(false);
+            // Only the key changes here. The session tick sends it in the form of the version.
+            await _services.InvokeOnLoopResult(
+                () =>
+                {
+                    onFoot = _reporter.Rider.PressDismount();
+                    return pressed = true;
+                },
+                lifetime.Token).ConfigureAwait(false);
+            await onFoot.WaitAsync(lifetime.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw new ConnectionClosedException(CloseReason.Cancelled, "The session ended before the server took the player off the vehicle.", ex);
         }
         finally
         {
-            Self.Sneaking = false;
+            await ReleaseAsync().ConfigureAwait(false);
+        }
+
+        // The press may still be queued when the wait ends, so only the loop knows whether there is a key to release.
+        async Task ReleaseAsync()
+        {
+            try
+            {
+                await _services.InvokeOnLoopResult(
+                    () =>
+                    {
+                        if (pressed)
+                            _reporter.Rider.ReleaseDismount();
+                        return pressed;
+                    },
+                    CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (ObjectDisposedException)
+            {
+                // The client is gone, and the key with it.
+            }
         }
     }
 

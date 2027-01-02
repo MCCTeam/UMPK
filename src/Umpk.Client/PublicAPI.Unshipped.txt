@@ -1750,6 +1750,7 @@ Umpk.Client.State.SelfState.FlyingSpeed.get -> float
 Umpk.Client.State.SelfState.Food.get -> int
 Umpk.Client.State.SelfState.GameMode.get -> Umpk.Game.Players.GameMode
 Umpk.Client.State.SelfState.HasSpawned.get -> bool
+Umpk.Client.State.SelfState.IsLoaded.get -> bool
 Umpk.Client.State.SelfState.Health.get -> float
 Umpk.Client.State.SelfState.HealthObserved.get -> bool
 Umpk.Client.State.SelfState.HeldSlot.get -> int

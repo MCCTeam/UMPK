@@ -98,6 +98,8 @@ public bool IsLocalChunkLoaded { get; }
 
 False both before the first column of a freshly installed world arrives (a join, a respawn, or a dimension change) and whenever the player is outside every loaded column. UMPK combines that terrain signal with the first server placement in one session-owned readiness decision. Through protocol 768, and on protocol 769, movement follows current-column availability. Protocol 770 has vanilla's bounded 60-tick fallback and suppresses a late duplicate `player_loaded`; protocol 771+ becomes ready after the first usable terrain and stays ready across later unloads. Each supported modern session sends at most one `player_loaded` announcement.
 
+`State.Self.IsLoaded` is that decision, once its announcement has left. Wait for it before the first action in a world: from 1.21.4 the server ignores block, item and entity actions, without an answer, until it has the announcement.
+
 Skip the check and the client integrates gravity against a world with no terrain in it, so every dimension change opens with a free fall from the arrival position that the server then teleports back, and those falling positions go out on the wire as real movement.
 
 ### World events

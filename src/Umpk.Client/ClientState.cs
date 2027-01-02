@@ -309,6 +309,7 @@ public sealed class ClientState
 
         // player behavior becomes null, so nothing may be sent that presumes a spawned player; the join packet that ends the re-entry sets this true again.
         Self.HasSpawned = false;
+        Self.IsLoaded = false;
 
         // The screen is replaced by ServerReconfigScreen, which closes any dialog the play phase showed.
         Dialogs.Clear();

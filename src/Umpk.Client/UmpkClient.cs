@@ -369,7 +369,7 @@ public sealed class UmpkClient : IAsyncDisposable
         SetStatus(ClientStatus.Connecting);
         _disconnect = null;
         _movementReporter.Reset();
-        _movementReadiness.Reset();
+        ResetReadiness();
         _navigator?.ResetSession();
         _sessionCts = new CancellationTokenSource();
 
@@ -888,13 +888,19 @@ public sealed class UmpkClient : IAsyncDisposable
         await _eventBus.PublishAsync(new PhaseChanged(ProtocolPhase.Play)).ConfigureAwait(false);
     }
 
+    private void ResetReadiness()
+    {
+        _movementReadiness.Reset();
+        State.Self.IsLoaded = false;
+    }
+
     /// <summary>Creates and installs the world only after the current dimension can be resolved from the finalized session registries. Callers compute this before mutating prior join/respawn state, so a required modern dimension failure cannot leave a partially replaced world behind.</summary>
     private void SetupWorld(CommonWorldSetup setup)
     {
         if (WorldFactory.InstallWorld(State, setup, _settings.Version.Version.Protocol))
             _sequences.ResetLifetime();
         // A retained level still receives a new local player, including sessions without terrain storage.
-        _movementReadiness.Reset();
+        ResetReadiness();
         if (!_settings.Features.Terrain)
             return;
 
@@ -990,6 +996,8 @@ public sealed class UmpkClient : IAsyncDisposable
                     () => readinessSink.SendAsync(new ServerboundPlayerLoadedPacket(), CancellationToken.None),
                     "player_loaded")
                 .ConfigureAwait(false);
+
+        State.Self.IsLoaded = readiness.MovementEligible;
 
         bool controlsSelf = State.Self.CameraEntityId is null;
         if (_settings.Features.Physics && readiness.MovementEligible)
@@ -1340,7 +1348,7 @@ public sealed class UmpkClient : IAsyncDisposable
         _receiveTask = null;
         _tickTask = null;
         _movementReporter.Reset();
-        _movementReadiness.Reset();
+        ResetReadiness();
         _navigator?.ResetSession();
 
         // A dialog belongs to the connection that showed it: drop it so a reconnect does not resume with a stale one still reported as open.

@@ -34,6 +34,10 @@ public sealed class SelfState
     /// <summary>Whether the player has received the initial position and joined the world.</summary>
     public bool HasSpawned { get; internal set; }
 
+    /// <summary>Whether the player is past the loading screen: it is placed, its terrain has arrived and the session has ticked.</summary>
+    /// <remarks>Wait for this before the first action of a world. From 1.21.4 the server ignores every block, item and entity action without an answer until the client announces this state. A respawn, a dimension change and a reconfiguration start over. Before 1.21.2 it also turns false while the column of the player is not loaded.</remarks>
+    public bool IsLoaded { get; internal set; }
+
     /// <summary>Health (0-20 by default).</summary>
     public float Health { get; internal set; } = 20f;
 

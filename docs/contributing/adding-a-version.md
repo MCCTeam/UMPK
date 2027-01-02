@@ -104,7 +104,7 @@ Use more than one pin. Each pin has a different blind spot.
    python3 engineering/refactor/add-protocol-rows.py --check <protocol>
    ```
 
-5. Regenerate each mechanical pin, then review every line it moves. The corpus has captures for 49 of the 52 protocols; protocols 777, 778 and 779 do not yet have a committed corpus directory. Witness renderings are per protocol, but authored witnesses cover only 20 packet families.
+5. Regenerate each mechanical pin, then review every line it moves. The corpus has captures for all 52 protocols. Witness renderings are per protocol, but authored witnesses cover only 20 packet families.
 
    ```bash
    UMPK_UPDATE_CODEC_IDENTITY_PINS=1 dotnet test tests/Umpk.Protocol.Java.Conformance

@@ -101,4 +101,4 @@ One wrinkle worth knowing before it surprises you. `JavaVersion.Version.Name` ho
 
 Each protocol directory holds the extracted dataset for that version: packets, blocks, items, entities, registries, menus, argument types, metadata, collision shapes, and the feature flags that drive era-dependent behavior. See [the dataset](../concepts/the-dataset.md) for what is in those files and how they become compiled C#, and [adding a version](../contributing/adding-a-version.md) for how a new row gets here.
 
-Recorded packet captures under `fixtures/corpus/` cover 49 of the 52 protocols; protocols 777, 778 and 779 do not yet have a committed corpus directory. The dataset and hand-authored frames still cover behavior that a capture does not exercise. [Limitations](limitations.md) lists the remaining gaps.
+Recorded packet captures under `fixtures/corpus/` cover all 52 protocols. The dataset and hand-authored frames cover behavior that a capture does not exercise. [Limitations](limitations.md) lists the remaining gaps.

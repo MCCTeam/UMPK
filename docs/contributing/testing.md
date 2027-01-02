@@ -52,7 +52,7 @@ The default test run can report environment-gated skips. A skipped test did not 
 
 ### Recorded captures
 
-`fixtures/corpus/` holds 121 packet captures recorded off live vanilla servers, one or more for each protocol. Each binary `.umpkcap` has a JSON manifest beside it, for 242 files in total.
+`fixtures/corpus/` holds 130 packet captures recorded off live vanilla servers, one or more for each protocol. Each binary `.umpkcap` has a JSON manifest beside it, for 260 files in total.
 
 What a capture proves is the thing nothing else can prove: that a codec decodes bytes a real server actually sent. Every other test feeds the codec input that somebody wrote while thinking about the codec. The captures establish boundaries such as the chunk-tail boolean at protocols 762 and 763: the recorded 1.19.4 frame parses only with the boolean, while the recorded 1.20.1 frame parses only without it.
 

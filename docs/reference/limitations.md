@@ -29,7 +29,7 @@ The analyzer still makes every public change visible as a diff on a checked-in t
 
 ## Data coverage
 
-Recorded packet captures cover 49 of the 52 protocols; protocols 777, 778 and 779 do not yet have a committed corpus directory. A capture can still omit the packet or behavior that failed, so codec work also relies on the dataset and on hand-authored frames.
+Recorded packet captures cover all 52 protocols. A capture can still omit the packet or behavior that failed, so codec work also relies on the dataset and on hand-authored frames.
 
 Piston push data exists for 31 protocols. A protocol without it gets an empty table, which the client reads as "the blocks a piston pushes are not modeled here". That is deliberately not the same statement as "every block behaves normally", and nothing in the pipeline is allowed to collapse the two.
 

@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "minecraftVersion": "26.4.1",
+  "protocol": 779,
+  "scenario": "play-idle",
+  "frameCount": 5136,
+  "clientboundCount": 5136,
+  "serverboundCount": 0,
+  "recordedAtUtc": "2027-01-02T01:13:23.3876996\u002B00:00",
+  "durationMs": 16340,
+  "contentHash": "64c065bf57fee920f5e9e422272eb5b024b83f7304749379b72e1069caf8a18e",
+  "notes": "steady-state play: time, keepalive, entity ticks"
+}

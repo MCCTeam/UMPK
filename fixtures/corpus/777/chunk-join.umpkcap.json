@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "minecraftVersion": "26.3",
+  "protocol": 777,
+  "scenario": "chunk-join",
+  "frameCount": 3067,
+  "clientboundCount": 3067,
+  "serverboundCount": 0,
+  "recordedAtUtc": "2027-01-02T01:11:16.1399158\u002B00:00",
+  "durationMs": 14379,
+  "contentHash": "16c2081ab8a351b6d551150c617ac7dcf4f82bb46b0903e8529efc2b9cd7c9b0",
+  "notes": "join \u002B initial chunk streaming around spawn"
+}

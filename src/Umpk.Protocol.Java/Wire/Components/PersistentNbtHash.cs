@@ -38,7 +38,13 @@ internal static class PersistentNbtHash
             if (showsItem && !ops.WritesHoverCountOfOne && name == "count" && value is NbtInt { Value: 1 })
                 continue;
 
-            int hash = name == "with" ? HashArguments(ops, value)
+            IReadOnlyList<NbtTag>? arguments = name == "with" ? Arguments(value) : null;
+
+            // Vanilla omits an empty list of arguments.
+            if (arguments is { Count: 0 })
+                continue;
+
+            int hash = arguments is not null ? HashArguments(ops, arguments)
                 : IsOpaque(name) || value is NbtByte && name is "amplifier" or "flight_duration" ? ItemCodecPrimitives.HashNbt(ops, value)
                 : Hash(ops, value);
             entries.Add((ops.String(name), hash));
@@ -48,17 +54,24 @@ internal static class PersistentNbtHash
     }
 
     /// <summary>Translation arguments are texts or bare primitives. NBT has no boolean, so a received boolean argument is a byte to vanilla as well.</summary>
-    private static int HashArguments(in HashOps ops, NbtTag arguments)
+    private static int HashArguments(in HashOps ops, IReadOnlyList<NbtTag> arguments)
     {
-        if (arguments is not NbtList list)
-            return ItemCodecPrimitives.HashNbt(ops, arguments);
-
-        var hashes = new int[list.Count];
+        var hashes = new int[arguments.Count];
         for (int i = 0; i < hashes.Length; i++)
-            hashes[i] = list[i] is NbtNumeric number ? ItemCodecPrimitives.HashNbt(ops, number) : Hash(ops, list[i]);
+            hashes[i] = arguments[i] is NbtNumeric number ? ItemCodecPrimitives.HashNbt(ops, number) : Hash(ops, arguments[i]);
 
         return ops.List(hashes);
     }
+
+    /// <summary>The arguments a <c>with</c> tag holds, or null when the tag holds none. Vanilla reads an array tag as a list of numbers.</summary>
+    private static IReadOnlyList<NbtTag>? Arguments(NbtTag with) => with switch
+    {
+        NbtList list => [.. list],
+        NbtByteArray bytes => [.. bytes.Value.Select(static value => new NbtByte(value))],
+        NbtIntArray integers => [.. integers.Value.Select(static value => new NbtInt(value))],
+        NbtLongArray longs => [.. longs.Value.Select(static value => new NbtLong(value))],
+        _ => null,
+    };
 
     private static bool IsOpaque(string name) =>
         name is "payload" or "entity_data" or "minecraft:custom_data" or "minecraft:entity_data" or "minecraft:block_entity_data" or "minecraft:bucket_entity_data";

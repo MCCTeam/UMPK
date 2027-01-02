@@ -101,7 +101,7 @@ public sealed class LoreWirePreservationTests
     [InlineData(777, true)]
     [InlineData(778, true)]
     [InlineData(779, true)]
-    public void PrimitiveTranslationArgumentsRoundTripWithoutInventingADataHash(int protocol, bool boolean)
+    public void PrimitiveTranslationArgumentsRoundTripAndHashAsVanillaHashesThem(int protocol, bool boolean)
     {
         var argument = boolean ? (NbtTag)new NbtByte(1) : new NbtInt(1);
         var arguments = new NbtList { argument };
@@ -116,7 +116,9 @@ public sealed class LoreWirePreservationTests
         Assert.Equal("1", Assert.Single(content.Args).ToPlainText());
 
         Assert.Equal(original, EncodeLore(codec, lore, context));
-        Assert.Throws<ComponentHashUnavailableException>(() => codec.Hash(new HashOps(), lore, context));
+        // The rows primitive-byte and primitive-int of Fixtures/LoreArguments.native.json.
+        int loreHash = boolean ? 1316312487 : -1506332485;
+        Assert.Equal(loreHash, codec.Hash(new HashOps(), lore, context));
         if (protocol >= 777)
         {
             ItemComponentTable table = ItemComponentTable.V26_3();
@@ -124,9 +126,9 @@ public sealed class LoreWirePreservationTests
                 .With(DataComponents.Lore, lore)
                 .With(DataComponents.MapId, new MapIdComponent(29));
             HashedStackValue hashed = ItemStackCodecs.ToHashedStack(stack, table, context);
-            (int componentId, int hash) = Assert.Single(hashed.AddedComponentHashes);
-            Assert.Equal(table.WireId(DataComponents.MapId), componentId);
-            Assert.Equal(new HashOps().Int(29), hash);
+            Assert.Equal(
+                new[] { (table.WireId(DataComponents.MapId), new HashOps().Int(29)), (table.WireId(DataComponents.Lore), loreHash) }.Order(),
+                hashed.AddedComponentHashes.Order());
         }
     }
 
@@ -199,9 +201,9 @@ public sealed class LoreWirePreservationTests
     }
 
     [Theory]
-    [InlineData(false, "AQoHAAR3aXRoAAAAAQEIAAl0cmFuc2xhdGUADHByb2JlLm5hdGl2ZQA=")]
-    [InlineData(true, "AQoJAAVleHRyYQoAAAABBwAEd2l0aAAAAAEBCAAJdHJhbnNsYXRlAAxwcm9iZS5uYXRpdmUACAAEdGV4dAAEUm9vdAA=")]
-    public void OriginalLegacyNumericArrayArgumentsHaveNoSemanticHash(bool nested, string payload)
+    [InlineData(false, 1569892664, "AQoHAAR3aXRoAAAAAQEIAAl0cmFuc2xhdGUADHByb2JlLm5hdGl2ZQA=")]
+    [InlineData(true, 729413754, "AQoJAAVleHRyYQoAAAABBwAEd2l0aAAAAAEBCAAJdHJhbnNsYXRlAAxwcm9iZS5uYXRpdmUACAAEdGV4dAAEUm9vdAA=")]
+    public void OriginalLegacyNumericArrayArgumentsHashAsAListOfNumbers(bool nested, int vanillaHash, string payload)
     {
         var context = Context(766);
         byte[] original = Convert.FromBase64String(payload);
@@ -213,14 +215,15 @@ public sealed class LoreWirePreservationTests
         Assert.Equal(new NbtByte(1), Assert.IsType<TextContent>(Assert.Single(content.Args).Content).Number);
 
         Assert.Equal(original, EncodeLore(ItemComponentCodecs.LoreLegacy, lore, context));
-        Assert.Throws<ComponentHashUnavailableException>(() => ItemComponentCodecs.LoreLegacy.Hash(new HashOps(), lore, context));
-        Assert.Throws<ComponentHashUnavailableException>(() => ItemComponentCodecs.Lore.Hash(new HashOps(), lore, Context(777)));
+        // The rows probe and probe-nested of Fixtures/LoreArguments.native.json.
+        Assert.Equal(vanillaHash, ItemComponentCodecs.LoreLegacy.Hash(new HashOps(), lore, context));
+        Assert.Equal(vanillaHash, ItemComponentCodecs.Lore.Hash(new HashOps(), lore, Context(777)));
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OtherNumericArrayArgumentsCannotAcquireInventedSemanticHashes(bool longArray)
+    public void OtherNumericArrayArgumentsHashAsAListOfNumbers(bool longArray)
     {
         NbtTag arguments = longArray ? new NbtLongArray([42L]) : new NbtIntArray([42]);
         var component = new NbtCompound();
@@ -233,7 +236,8 @@ public sealed class LoreWirePreservationTests
         Assert.Equal(longArray ? new NbtLong(42) : new NbtInt(42), Assert.IsType<TextContent>(argument.Content).Number);
 
         Assert.Equal(original, EncodeLore(ItemComponentCodecs.LoreLegacy, lore, context));
-        Assert.Throws<ComponentHashUnavailableException>(() => ItemComponentCodecs.LoreLegacy.Hash(new HashOps(), lore, context));
+        // The rows numeric-array-long and numeric-array-int of Fixtures/LoreArguments.native.json.
+        Assert.Equal(longArray ? -54656928 : -285951757, ItemComponentCodecs.LoreLegacy.Hash(new HashOps(), lore, context));
     }
 
     private static PacketCodecContext Context(int protocol) => new(JavaGameData.Registries(protocol), IConnectionCodecState.Empty);

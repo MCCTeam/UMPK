@@ -90,6 +90,23 @@ Through 1.16.5 a server that accepts a click does not send the slots that the cl
 
 For the player window, slots 36 through 44 are the hotbar and slot 45 is the offhand. Do not pass a hotbar index to `CreativeSetSlotAsync`. That method takes player-window indices, not hotbar indices.
 
+## Drop, swap, and release the held item
+
+These actions need no open window. They follow the drop key, the swap key, and the release of the use button.
+
+```csharp
+await client.Actions.Interaction.DropHeldItemAsync(ct: ct);                   // one item
+await client.Actions.Interaction.DropHeldItemAsync(wholeStack: true, ct);     // the whole stack
+
+if (client.Capabilities.CanSwapHands)                                         // false on 1.8
+    await client.Actions.Interaction.SwapHandsAsync(ct);
+
+// Draw a bow for a second, then shoot.
+await client.Actions.Interaction.UseItemAsync(ct: ct);
+await Task.Delay(TimeSpan.FromSeconds(1), ct);
+await client.Actions.Interaction.ReleaseUseItemAsync(ct);
+```
+
 ## Choose version-dependent actions
 
 Some actions use different packet forms on different Java versions. Check `client.Capabilities` before you send an optional action.

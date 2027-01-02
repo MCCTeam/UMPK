@@ -2558,3 +2558,7 @@ Umpk.Client.State.SelfState.ImmediateRespawn.get -> bool
 Umpk.Client.Actions.SessionActions.RequestGameRulesAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Umpk.Client.Actions.SessionActions.SetGameRulesAsync(System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<Umpk.Identifier, string!>>! values, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Umpk.Client.ClientActionCapabilities.CanSetGameRules.get -> bool
+Umpk.Client.ClientActionCapabilities.CanSwapHands.get -> bool
+Umpk.Client.Actions.InteractionActions.DropHeldItemAsync(bool wholeStack = false, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Umpk.Client.Actions.InteractionActions.ReleaseUseItemAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Umpk.Client.Actions.InteractionActions.SwapHandsAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

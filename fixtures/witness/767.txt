@@ -152,7 +152,7 @@ Play Clientbound 0x56 minecraft:set_default_spawn_position WorldStateCodecs.SetD
     reject:P735(read:8) reject:P773(ProtocolViolationException)
 Play Clientbound 0x57 minecraft:set_display_objective ScoreboardCodecs.SetDisplayObjectiveV1_20_2 src:none
 Play Clientbound 0x58 minecraft:set_entity_data EntityDataCodecs.SetEntityDataV1_21 src:synth w:208 ok SetEntityData{EntityId=17185,Metadata=EntityMetadataList{Entries=[6:EntityDataEntry{Index=0,Valu h=039C2745
-    reject:P766(Slot:6573E06F) reject:P768(4:EntityDataEntry{Index=0)
+    reject:P766(4:EntityDataEntry{Index=0) reject:P768(4:EntityDataEntry{Index=0)
 Play Clientbound 0x59 minecraft:set_entity_link EntityStateCodecs.SetEntityLinkV1_9 src:none
 Play Clientbound 0x5A minecraft:set_entity_motion EntityMoveCodecs.SetEntityMotion src:none
 Play Clientbound 0x5B minecraft:set_equipment EntityEquipmentCodecs.SetEquipment(StackWire.Components(Table767), Umpk.Game.Entities.EquipmentSlot.Body) src:synth w:97 ok SetEquipment{EntityId=4660,LegacyItem=null,LegacySlot=MainHand,ModernRaw=b[95:4A1ED901],Slots=[2 h=3376C60F

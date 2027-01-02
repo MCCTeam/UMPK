@@ -132,21 +132,21 @@ internal static partial class EntityDataCodecs
     //
     // Decoding one needs the era's particle option-shape table and the era's item-component table (the "item" particle option carries a whole stack), and those move on their OWN schedule, independent of the metadata serializer table. The pairs below mirror the level_particles timeline exactly, which is the other consumer of the same two tables. PacketCodecContext deliberately exposes no protocol number, so this is per-instance data rather than an inline version branch.
     //
-    // This begins at 1.21.2, the first protocol with both the PARTICLES serializer and a particle option-shape table. Protocols 764-767 keep particle data verbatim because no complete shape table is available for that band.
+    // This begins at 1.21.2, the first protocol with a particle option-shape table. Vanilla has the PARTICLES serializer from 1.20.5, but protocols 764-767 keep particle data verbatim because no complete shape table is available for that band.
 
-    /// <summary>766 (1.20.5/1.20.6) entity metadata: the 31-entry pre-1.21.5 serializer table with NO particle decoding. Vanilla has no PARTICLES serializer before 1.21.2 and no particle shape table exists for this band, so a particle value stays captured rather than being decoded through a neighbouring era's ids. 768 gains the wired form below.</summary>
+    /// <summary>766 (1.20.5/1.20.6) entity metadata: the 31-entry pre-1.21.5 serializer table with NO particle decoding. No particle shape table exists for this band, so a particle value and everything after it stay captured rather than being decoded through a neighbouring era's ids. 768 gains the wired form below.</summary>
     public static readonly PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataV1_20_5 =
         SetEntityDataModern(
             ModernMetadataTable.V1_21_2,
             ComponentWireEra.Legacy,
             ComponentItems(ItemPacketCodecShared.Table766));
 
-    /// <summary>767 (1.21/1.21.1) entity metadata: the 766 form with the painting variant as a holder.</summary>
+    /// <summary>767 (1.21/1.21.1) entity metadata: the 766 form with the 1.21 component ids and the painting variant as a holder.</summary>
     public static readonly PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataV1_21 =
         SetEntityDataModern(
             ModernMetadataTable.V1_21_2,
             ComponentWireEra.Legacy,
-            ComponentItems(ItemPacketCodecShared.Table766),
+            ComponentItems(ItemPacketCodecShared.Table767),
             holders: MetadataHolderEra.V1_21);
 
     /// <summary>768 (1.21.2/1.21.3) entity metadata: pre-1.21.5 serializer table, 768 particles.</summary>

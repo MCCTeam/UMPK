@@ -37,6 +37,8 @@ internal sealed class SelfApplier : IApplier
                 await context.PublishAsync(new HealthChanged(health.Health, health.Food, health.Saturation)).ConfigureAwait(false);
                 if (health.Health <= 0)
                     await RequestImmediateRespawnAsync(context, ct).ConfigureAwait(false);
+                else
+                    self.RespawnRequested = false;
                 if (wasAlive && health.Health <= 0)
                     await context.PublishAsync(new Died()).ConfigureAwait(false);
 

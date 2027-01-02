@@ -40,6 +40,20 @@ public sealed class ImmediateRespawnTests
         Assert.Equal([Request, Request], harness.Recorder.Packets);
     }
 
+    /// <summary>A server plugin can revive a player without a respawn packet. The next death is a new one.</summary>
+    [Theory]
+    [InlineData(573)]
+    [InlineData(779)]
+    public async Task ADeathAfterARevivalAsksAgain(int protocol)
+    {
+        ApplierHarness harness = await JoinedAsync(protocol, showDeathScreen: false);
+        await harness.ApplyAsync(Health(0));
+        await harness.ApplyAsync(Health(10));
+        await harness.ApplyAsync(Health(0));
+
+        Assert.Equal([Request, Request], harness.Recorder.Packets);
+    }
+
     [Theory]
     [InlineData(573)]
     [InlineData(777)]

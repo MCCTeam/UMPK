@@ -149,6 +149,9 @@ public sealed class SelfState
     internal void TickItemCooldowns() => _cooldowns.Tick();
     internal void ClearItemCooldowns() => _cooldowns.Clear();
 
+    /// <summary>The item that the player uses right now.</summary>
+    internal Internal.ItemUseState ItemUse { get; } = new();
+
     /// <summary>The local player's active status effects, keyed by effect network id. The server sends <c>update_mob_effect</c> / <c>remove_mob_effect</c> for the player itself (vanilla only broadcasts a mob's effect packet to the entity and its player passengers), so unlike other entities the self effects are not in the shared entity store; they are tracked here as a queryable snapshot.</summary>
     public IReadOnlyDictionary<int, ActiveEffect> ActiveEffects => _effects;
 

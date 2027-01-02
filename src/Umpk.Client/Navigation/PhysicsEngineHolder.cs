@@ -178,6 +178,8 @@ internal sealed class PhysicsEngineHolder
             ElytraEquipped = false,
             ElytraFlying = false,
             UltraWarmDimension = IsUltraWarm(),
+            ItemUseSpeedFactor = self.ItemUse.SpeedFactor,
+            ItemUseAllowsSprint = self.ItemUse.AllowsSprint,
         };
 
         _engine.SetConditions(in conditions);
@@ -212,6 +214,15 @@ internal sealed class PhysicsEngineHolder
 
         SelfState self = _services.State.Self;
         self.AirSupply = AirSupplyRule.Next(self.AirSupply, EyeIsDrowningIn(_engine.State), IsDrowningImmune(self));
+    }
+
+    /// <summary>Ends an item use that the hand no longer supports, and gives the engine the use that the coming step moves with.</summary>
+    public void TickItemUse()
+    {
+        ItemUseState use = _services.State.Self.ItemUse;
+        use.Tick(_services.State, _services.Version.Version.Protocol);
+        if (_engine is { } engine && (engine.Conditions.ItemUseSpeedFactor != use.SpeedFactor || engine.Conditions.ItemUseAllowsSprint != use.AllowsSprint))
+            PushConditions();
     }
 
     /// <summary>Whether the eye is in water that DROWNS, which is not the same question as whether the eye is in water.</summary>
@@ -517,8 +528,12 @@ internal sealed class PhysicsEngineHolder
             Umpk.Data.Java.JavaGameData.LegacyItemBridgeEra,
             Umpk.Data.Java.JavaGameData.LegacyItemBridgeSource);
 
+        // An item in use slows the walk for a moment, and the plan is for the whole way.
+        PhysicsConditions conditions = _engine.Conditions with { ItemUseSpeedFactor = null, ItemUseAllowsSprint = false };
+        capabilities = capabilities with { JumpHeight = JumpHeight(conditions), StepHeight = Math.Min(conditions.StepHeight ?? PhysicsConstants.StepHeight, PhysicsConstants.StepHeight) };
+
         return new PlanCapture(
-            planning, start, goal, _engine.Conditions, _services.State.Self.AirSupply, capabilities);
+            planning, start, goal, conditions, _services.State.Self.AirSupply, capabilities);
     }
 
     /// <summary>The message template for the one per-plan statistics line. Every plan attempt emits it exactly once, INCLUDING the attempts that return null, so a failed navigation is as measurable as a successful one. The rendered shape is stable and machine-readable (<c>Plan computed: status=Success nodes=12345 planMs=87 regionCells=190000 segments=14</c>): the pathfinding harness greps the client debug log for it, so the token names and their order are a contract, not a formatting preference.</summary>
@@ -656,7 +671,7 @@ internal sealed class PhysicsEngineHolder
         double towards = remaining > 0.0 ? (((state.Velocity.X * dx) + (state.Velocity.Z * dz)) / remaining) : 0.0;
 
         // One press is a whole tick of input and cannot be made smaller, so the decision is not "am I still short of the point" but "which of the three inputs vanilla has leaves me CLOSEST to it": coast, a sneaking press, or a walking press. Pressing whenever short is what made the first version of this loop oscillate: from 0.283 away it pressed twice, overshot, turned round and burned its whole budget swinging, and the arrival then drifted 0.105 of a block once the idle tick took over.
-        double accel = _engine.Conditions.BaseMovementSpeedAttribute * Umpk.Physics.PhysicsConstants.InputFriction;
+        double accel = _engine.Conditions.BaseMovementSpeedAttribute * Umpk.Physics.PhysicsConstants.InputFriction * (_engine.Conditions.ItemUseSpeedFactor ?? 1F);
         double errorCoast = Math.Abs(remaining - (towards * GroundCoastFactor));
         // The crouch factor MUST be the same value the engine will actually use, not a copy of vanilla's 0.3 default. This term is a PREDICTION of what the engine does with a sneaking press (PlayerPhysics.MapInput scales the raw impulse by PhysicsConditions.SneakingSpeedFactor), and the two diverging does not degrade gracefully: under swift sneak III the engine's factor is 0.75, a controller predicting 0.3 would think a sneaking press lands at 40% of where it actually lands, and the coast/sneak/walk ranking below would pick the wrong input every time.
         double sneakFactor = _engine.Conditions.SneakingSpeedFactor;
@@ -690,6 +705,7 @@ internal sealed class PhysicsEngineHolder
         LastRequestedInput = MovementInput.None;
         LastAppliedInput = MovementInput.None;
         _reclose = null;
+        _itemUseWait = 0;
         _supervisor.Reset(_services.State.Self.Health);
     }
 
@@ -733,7 +749,7 @@ internal sealed class PhysicsEngineHolder
             return false;
 
         for (int i = 0; i < depends.Count; i++)
-            if (registries.MobEffects.TryGetNetworkId(depends[i], out int networkId)
+            if (MobEffectNumbers.TryGetNumber(registries, depends[i], out int networkId)
                 && !_services.State.Self.ActiveEffects.ContainsKey(networkId))
                 return true;
 
@@ -868,7 +884,17 @@ internal sealed class PhysicsEngineHolder
         else
             _reclose = null;
 
-        PathExecutorTick tick = executor.Tick(_engine.State);
+        if (WaitsForItemUse(executor))
+        {
+            if (++_itemUseWait > MaxItemUseWait)
+                return new NavigationTickOutcome(PathExecutorState.Failed, DeviationExceeded: false, NavigationPreemption.None);
+
+            ApplyInput(new MovementInput { Sneak = true });
+            return new NavigationTickOutcome(PathExecutorState.InProgress, DeviationExceeded: false, NavigationPreemption.None);
+        }
+
+        _itemUseWait = 0;
+        PathExecutorTick tick = executor.Tick(_engine.State, _engine.Conditions.ItemUseSpeedFactor ?? 1F);
         if (tick.PendingBreathHold is { } breath)
             return TickBreathHold(executor, breath, tick.DeviationExceeded);
 
@@ -913,6 +939,41 @@ internal sealed class PhysicsEngineHolder
         _engine.SetRotation(output.TargetYaw, output.TargetPitch);
         ApplyInput(output.Input);
         return new NavigationTickOutcome(PathExecutorState.InProgress, tick.DeviationExceeded, NavigationPreemption.None);
+    }
+
+    /// <summary>Whether the route comes to a jump over a gap while an item in use slows the player. The jump falls short then, so the body waits on the ground before it. A sneak keeps it from sliding off.</summary>
+    private bool WaitsForItemUse(PathExecutor executor)
+    {
+        if (_engine is not { Conditions.ItemUseSpeedFactor: < 1F, State.OnGround: true })
+            return false;
+
+        IReadOnlyList<PathSegment> segments = executor.Segments;
+        int index = executor.CurrentIndex;
+        return CrossesAGap(index) || CrossesAGap(index + 1);
+
+        // Every other move ends in a neighbouring cell.
+        bool CrossesAGap(int i) => i < segments.Count
+            && Math.Max(Math.Abs(segments[i].End.X - segments[i].Start.X), Math.Abs(segments[i].End.Z - segments[i].Start.Z)) > 1.5;
+    }
+
+    private int _itemUseWait;
+
+    /// <summary>How many ticks a route waits for an item use to end. The longest meal takes 40.</summary>
+    private const int MaxItemUseWait = 100;
+
+    /// <summary>How high a jump from flat ground lifts the feet, up to vanilla's own height. A jump boost is left out, because it can end on the way.</summary>
+    private static double JumpHeight(in PhysicsConditions conditions)
+    {
+        double velocity = conditions.JumpStrength ?? PhysicsConstants.BaseJumpPower;
+        double gravity = conditions.Gravity ?? PhysicsConstants.DefaultGravity;
+        double height = 0D;
+        for (int tick = 0; tick < 200 && velocity > 0D && height < Umpk.Pathfinding.Core.PathfinderCapabilities.VanillaJumpHeight; tick++)
+        {
+            height += velocity;
+            velocity = (velocity - gravity) * PhysicsConstants.DragY;
+        }
+
+        return Math.Min(height, Umpk.Pathfinding.Core.PathfinderCapabilities.VanillaJumpHeight);
     }
 
     /// <summary>Re-seeds the engine position AND velocity after a server teleport. Called from the player-position apply path with self state already holding the absolute post-teleport position, rotation and delta movement. Creates the engine first when the world is available but no engine exists yet, so a teleport that lands before the first tick seeds the engine at the server's position rather than at the origin.</summary>
@@ -1010,7 +1071,7 @@ internal sealed class PhysicsEngineHolder
         }
         else
         {
-            // The engine knows the water, the wall and the input scale that the sprint rules read; only hunger and the flight ability come from here. Item use is not tracked, so it does not end a sprint.
+            // The engine knows the water, the wall and the input scale that the sprint rules read; only hunger and the flight ability come from here.
             result = _engine.StepKeys(requested, maySprint: self.Food > 6 || self.MayFly);
             LastAppliedInput = requested with { Sprint = result.State.IsSprinting };
         }
@@ -1307,7 +1368,7 @@ internal sealed class PhysicsEngineHolder
     /// <remarks>
     /// <para>Reads <see cref="SelfState.ActiveEffects"/>, not the entity store. The server sends <c>update_mob_effect</c> for the player itself and <c>EntityApplier.ApplyEffectAsync</c>'s <c>isSelf</c> arm puts it there precisely because self is NOT a member of the shared <c>EntityStore</c>; a store lookup by the self entity id misses on every protocol.</para>
     /// <para>The wire id comes from the SESSION's own <c>minecraft:mob_effect</c> registry rather than from a literal, because numbering shifted from 1-based to 0-based at protocol 764 (1.20.2), moving every effect down one. <c>WireDecodedMobEffectTests</c> pins that boundary end to end. A one-based literal on a zero-based protocol names the NEXT effect: 8 is <c>minecraft:nausea</c>, 25 is <c>minecraft:luck</c>, 28 is <c>minecraft:conduit_power</c>, 30 is <c>minecraft:bad_omen</c>.</para>
-    /// <para>Protocols 107-404 carry no <c>minecraft:mob_effect</c> table. Vanilla fixed the numbers in its source there, and <see cref="LegacyMobEffects"/> has those that matter here.</para>
+    /// <para>Protocols 107-404 carry no <c>minecraft:mob_effect</c> table. Vanilla fixed the numbers in its source there, and <see cref="MobEffectNumbers"/> has them.</para>
     /// </remarks>
     private bool TryEffect(ConditionEffect effect, out int amplifier)
     {
@@ -1331,9 +1392,7 @@ internal sealed class PhysicsEngineHolder
 
             ids = _effectIds = new int[ConditionEffectNames.Length];
             for (int i = 0; i < ConditionEffectNames.Length; i++)
-                ids[i] = registries.MobEffects.Count == 0
-                    ? LegacyMobEffects.NetworkId(ConditionEffectNames[i]) ?? EffectAbsent
-                    : registries.MobEffects.TryGetNetworkId(ConditionEffectNames[i], out int networkId) ? networkId : EffectAbsent;
+                ids[i] = MobEffectNumbers.TryGetNumber(registries, ConditionEffectNames[i], out int networkId) ? networkId : EffectAbsent;
 
         }
 

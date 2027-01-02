@@ -1,5 +1,6 @@
 using Umpk.Client.Internal;
 using Umpk.Geometry;
+using Umpk.Physics;
 
 namespace Umpk.Client.Actions;
 
@@ -185,7 +186,7 @@ internal readonly record struct LegacyPlayerGeometryProfile(bool HasSizePhase, b
     {
         float sum = damageYaw + yaw;
         float radians = DeathPiBeforeDivision ? sum * (float)Math.PI / 180F : sum * (float)(Math.PI / 180.0);
-        (float cos, float sin) = VanillaTrigonometry.SinCos(radians, wideIndex: false);
+        (float sin, float cos) = VanillaSineTable.SinCos(radians, SineIndex.Single);
         return new(-cos * .1F, .1F, -sin * .1F);
     }
 }

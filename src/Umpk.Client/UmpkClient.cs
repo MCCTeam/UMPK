@@ -1060,6 +1060,7 @@ public sealed class UmpkClient : IAsyncDisposable
         {
             // Breath runs before the movement step and regardless of the lease, so it reads the water state the previous tick's movement left behind; and it ticks on every tick the player is alive, not only the ones where nothing else is steering. The server's own value overwrites this one whenever a set_entity_data for the local player arrives, on this same loop.
             _physics?.TickAirSupply();
+            _physics?.TickItemUse();
 
             bool movementFree = _leases.CurrentOwner is null;
             if (_physics is not null && State.Self.Vehicle is not null)

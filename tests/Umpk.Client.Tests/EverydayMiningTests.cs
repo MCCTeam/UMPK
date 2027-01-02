@@ -185,6 +185,33 @@ public sealed class EverydayMiningTests
         Assert.Equal(3, harness.Packets.Count);
     }
 
+    /// <summary>Vanilla's share of a dig in one tick for dirt (hardness 0.5) with the bare hand is 1 / 0.5 / 30. Haste adds a fifth for each level and mining fatigue I leaves 0.3 of it. The sum of fifty float steps of 0.02 stays just under 1.</summary>
+    [Theory]
+    [InlineData(340, 3, 1, 11)]
+    [InlineData(404, 3, 1, 11)]
+    [InlineData(765, 2, 1, 11)]
+    [InlineData(340, 4, 0, 51)]
+    [InlineData(404, 4, 0, 51)]
+    public async Task TheEffectsChangeTheMiningTime(int protocol, int effect, int amplifier, int expected)
+    {
+        await using var harness = new Harness(protocol);
+        harness.SetTarget("dirt");
+        harness.State.Self.OnGround = true;
+        await harness.Apply(new ClientboundUpdateMobEffectPacket(1, effect, amplifier, 2000, 0));
+        using var caller = new CancellationTokenSource();
+        Task mining = harness.Actions.DigBlockInViewAsync(Harness.Target, ct: caller.Token);
+        int ticks = 0;
+        while (harness.Packets.OfType<ServerboundPlayerActionPacket>().All(packet => packet.Action != 2) && ticks < 400)
+        {
+            await harness.Tick();
+            ticks++;
+        }
+
+        caller.Cancel();
+        await Record.ExceptionAsync(() => mining.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal(expected, ticks);
+    }
+
     private static async Task AssertMiningContinues(Harness harness)
     {
         using var caller = new CancellationTokenSource();

@@ -55,19 +55,33 @@ internal static class LegacyAttributes
     }
 }
 
-/// <summary>The effect numbers of 1.9 through 1.13.2 (protocols 107 to 404), where vanilla fixed them in its source and the dataset has no table.</summary>
-internal static class LegacyMobEffects
+/// <summary>The numbers of the status effects on the wire, by name and back. They come from the session's registry. The dataset has none for 1.9 through 1.13.2 (protocols 107 to 404), where vanilla fixed the numbers in its source.</summary>
+internal static class MobEffectNumbers
 {
-    /// <summary>The number of an effect that changes how the player moves or breathes, or null for any other name.</summary>
-    public static int? NetworkId(Identifier effect) => effect.Path switch
+    /// <summary>The effects of 1.13.2 from number 1 on. The older versions end earlier and agree on the rest.</summary>
+    private static readonly string[] s_fixed =
+    [
+        "speed", "slowness", "haste", "mining_fatigue", "strength", "instant_health", "instant_damage", "jump_boost", "nausea", "regeneration",
+        "resistance", "fire_resistance", "water_breathing", "invisibility", "blindness", "night_vision", "hunger", "weakness", "poison", "wither",
+        "health_boost", "absorption", "saturation", "glowing", "levitation", "luck", "unluck", "slow_falling", "conduit_power", "dolphins_grace",
+    ];
+
+    public static bool TryGetNumber(RegistryAccess registries, Identifier effect, out int number)
     {
-        "jump_boost" => 8,
-        "water_breathing" => 13,
-        "blindness" => 15,
-        "levitation" => 25,
-        "slow_falling" => 28,
-        "conduit_power" => 29,
-        "dolphins_grace" => 30,
-        _ => null,
-    };
+        if (registries.MobEffects.Count > 0)
+            return registries.MobEffects.TryGetNetworkId(effect, out number);
+
+        number = effect.Namespace == "minecraft" ? Array.IndexOf(s_fixed, effect.Path) + 1 : 0;
+        return number > 0;
+    }
+
+    public static bool TryGetName(RegistryAccess registries, int number, out Identifier effect)
+    {
+        if (registries.MobEffects.Count > 0)
+            return registries.MobEffects.TryGetKey(number, out effect);
+
+        bool known = number > 0 && number <= s_fixed.Length;
+        effect = known ? Identifier.Minecraft(s_fixed[number - 1]) : default;
+        return known;
+    }
 }

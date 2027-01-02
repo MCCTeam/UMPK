@@ -389,6 +389,10 @@ public sealed partial class InteractionActions
             await SendLegacyBlockPlaceAsync(nameof(UseItemAsync), LegacyUseItemPosition, LegacyUseItemFace, default, session, sink).ConfigureAwait(false);
         else
             await sink.SendAsync(new ServerboundUseItemPacket((int)hand, _sequences.Next(), _services.Self.Yaw, _services.Self.Pitch), session).ConfigureAwait(false);
+
+        int protocol = _services.Version.Version.Protocol;
+        if (ItemUseState.CertainlyStarts(_services.State, protocol, hand))
+            _services.Self.ItemUse.Start(_services.State, protocol, hand);
     }
 
     private ValueTask<IPacketSink> PrepareInteractionPacketSinkAsync(CancellationToken session)

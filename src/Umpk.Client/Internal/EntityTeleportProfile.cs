@@ -1,15 +1,16 @@
 using Umpk.Client.Actions;
 using Umpk.Geometry;
+using Umpk.Physics;
 using Umpk.Protocol.Java.Packets;
 
 namespace Umpk.Client.Internal;
 
 /// <summary>Native modern teleport arithmetic and current/target transitions. Packet-coordinate bases remain separately owned.</summary>
-internal readonly record struct EntityTeleportProfile(bool ClampPitchBeforeRotation, bool WideTrigIndex, bool UsesPendingRotation)
+internal readonly record struct EntityTeleportProfile(bool ClampPitchBeforeRotation, SineIndex SineIndex, bool UsesPendingRotation)
 {
     public static bool HasBlockPredictionTeleportBarrier(int protocol) => protocol >= 775;
 
-    public static EntityTeleportProfile ForProtocol(int protocol) => new(protocol >= 770, protocol >= 774, protocol >= 770);
+    public static EntityTeleportProfile ForProtocol(int protocol) => new(protocol >= 770, VanillaSineTable.IndexFor(protocol), protocol >= 770);
 
     public PositionMoveRotation GetSource(VanillaEntityInterpolation position, Vec3d knownMovement)
         => new(position.TargetPosition, knownMovement, UsesPendingRotation ? position.TargetYaw : position.Yaw, UsesPendingRotation ? position.TargetPitch : position.Pitch);
@@ -47,9 +48,9 @@ internal readonly record struct EntityTeleportProfile(bool ClampPitchBeforeRotat
         {
             float x = (float)((source.XRot - pitch) * (Math.PI / 180.0));
             float y = (float)((source.YRot - yaw) * (Math.PI / 180.0));
-            (float cosX, float sinX) = VanillaTrigonometry.SinCos(x, WideTrigIndex);
+            (float sinX, float cosX) = VanillaSineTable.SinCos(x, SineIndex);
             current = new Vec3d(current.X, (current.Y * cosX) + (current.Z * sinX), (current.Z * cosX) - (current.Y * sinX));
-            (float cosY, float sinY) = VanillaTrigonometry.SinCos(y, WideTrigIndex);
+            (float sinY, float cosY) = VanillaSineTable.SinCos(y, SineIndex);
             current = new Vec3d((current.X * cosY) + (current.Z * sinY), current.Y, (current.Z * cosY) - (current.X * sinY));
         }
         var movement = new Vec3d(

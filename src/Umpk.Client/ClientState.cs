@@ -235,6 +235,7 @@ public sealed class ClientState
         PlayerLifetime++;
         LegacySelfGeometry = null;
         Self.ClearItemCooldowns();
+        Self.ItemUse.Reset();
         SelfScaleDirty = false;
         EntityMotion.ResetLocalMount();
     }
@@ -325,6 +326,7 @@ public sealed class ClientState
         LegacySelfGeometry = null;
         Dialogs.Clear();
         Self.ClearItemCooldowns();
+        Self.ItemUse.Reset();
         Server.ResetForSessionEnd();
         RegistryTags.Clear();
         ToolTransformers.Clear();

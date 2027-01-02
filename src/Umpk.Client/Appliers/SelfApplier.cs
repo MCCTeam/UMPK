@@ -119,6 +119,11 @@ internal sealed class SelfApplier : IApplier
                 await context.PublishAsync(new EntityStatusChanged(death.EntityId, death.EventId)).ConfigureAwait(false);
                 return true;
 
+            case ClientboundEntityEventPacket { EventId: 9 } finished when finished.EntityId == self.EntityId:
+                self.ItemUse.Stop();
+                await context.PublishAsync(new EntityStatusChanged(finished.EntityId, finished.EventId)).ConfigureAwait(false);
+                return true;
+
             case ClientboundEntityEventPacket { EventId: >= 24 and <= 28 } permission when permission.EntityId == self.EntityId:
                 self.PermissionLevel = permission.EventId - 24;
                 await context.PublishAsync(new EntityStatusChanged(permission.EntityId, permission.EventId)).ConfigureAwait(false);
@@ -330,8 +335,14 @@ internal sealed class SelfApplier : IApplier
 
         TrackedLegacySelfGeometry? legacy = context.State.GetLegacySelfGeometry(context.Version.Version.Protocol);
         bool hasHealth = context.MetadataKeys.TryResolveIndex(playerType, EntityMetadataKeys.Health, out int healthIndex);
+        int protocol = context.Version.Version.Protocol;
         foreach (EntityDataEntry entry in packet.Metadata.Entries)
         {
+            // From 1.9 the flags of a living entity come right before its health. 1.8 has the use bit in the flags of every entity.
+            if (entry.Value.Kind == MetadataValueKind.Byte && protocol < 107 && entry.Index == 0)
+                self.ItemUse.ObserveSharedFlags(context.State, protocol, unchecked((byte)entry.Value.AsByte()));
+            if (entry.Value.Kind == MetadataValueKind.Byte && protocol >= 107 && hasHealth && entry.Index == healthIndex - 1)
+                self.ItemUse.ObserveLivingFlags(context.State, protocol, unchecked((byte)entry.Value.AsByte()));
             if (entry.Index == airIndex && entry.Value.Kind == MetadataValueKind.VarInt)
                 self.AirSupply = entry.Value.AsVarInt();
             if (legacy is not null && hasHealth && entry.Index == healthIndex && entry.Value.Kind == MetadataValueKind.Float)

@@ -76,6 +76,42 @@ public sealed partial class ImmediateCarriedItemSynchronizationSessionTests
             Assert.Equal(predicts ? wholeStack ? 0 : before.Count - 1 : before.Count, Held(session).Count);
         });
 
+    /// <summary>The client starts the use of an item itself where nothing but the item decides it, and the release ends it. Food depends on the hunger and a bow on an arrow, and the server's flags tell of those.</summary>
+    [Theory]
+    [InlineData(47, "iron_sword", true)]
+    [InlineData(47, "potion", true)]
+    [InlineData(47, "bread", false)]
+    [InlineData(404, "iron_sword", false)]
+    [InlineData(404, "shield", true)]
+    [InlineData(775, "shield", true)]
+    [InlineData(779, "milk_bucket", true)]
+    [InlineData(779, "spyglass", true)]
+    [InlineData(779, "bread", false)]
+    [InlineData(779, "bow", false)]
+    [InlineData(779, "stone", false)]
+    public Task UsingAnItemStartsTheUseThatIsCertain(int protocol, string item, bool starts)
+        => WithEntityInteraction(protocol, spawnCow: false, async session =>
+        {
+            await Slot(session, Selected, item);
+            await session.Client.Actions.Interaction.UseItemAsync(Hand.Main, session.Token);
+            Assert.Equal(starts ? Hand.Main : null, await session.Client.InvokeAsync(client => client.State.Self.ItemUse.Hand, session.Token));
+
+            await session.Client.Actions.Interaction.ReleaseUseItemAsync(session.Token);
+            Assert.Null(await session.Client.InvokeAsync(client => client.State.Self.ItemUse.Hand, session.Token));
+        });
+
+    [Theory]
+    [InlineData(404)]
+    [InlineData(779)]
+    public Task ABowWithAnArrowIsDrawnAtOnce(int protocol)
+        => WithEntityInteraction(protocol, spawnCow: false, async session =>
+        {
+            await Slot(session, Selected, "bow");
+            await Slot(session, Selected == 0 ? 1 : 0, "arrow");
+            await session.Client.Actions.Interaction.UseItemAsync(Hand.Main, session.Token);
+            Assert.Equal(Hand.Main, await session.Client.InvokeAsync(client => client.State.Self.ItemUse.Hand, session.Token));
+        });
+
     private static ItemStack Held(Support.BlockUseSession session) =>
         session.Client.State.Inventory.PlayerSlots[36 + session.Client.State.Self.HeldSlot];
 

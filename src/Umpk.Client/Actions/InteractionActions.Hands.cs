@@ -13,7 +13,11 @@ public sealed partial class InteractionActions
     /// <summary>Releases the item that <see cref="UseItemAsync"/> started to use. This shoots a drawn bow, throws a trident and stops eating or blocking. The server ignores it while no item is in use.</summary>
     /// <exception cref="InvalidOperationException">The client is not connected.</exception>
     public Task ReleaseUseItemAsync(CancellationToken ct = default) =>
-        RunHandActionAsync((sink, session) => SendHandActionAsync(sink, _blockProfile.ReleaseUseAction, session), ct);
+        RunHandActionAsync((sink, session) =>
+        {
+            _services.Self.ItemUse.Stop();
+            return SendHandActionAsync(sink, _blockProfile.ReleaseUseAction, session);
+        }, ct);
 
     /// <summary>Drops one item of the selected hotbar stack, or the whole stack. A spectator drops nothing.</summary>
     /// <param name="wholeStack">Whether to drop the whole stack.</param>

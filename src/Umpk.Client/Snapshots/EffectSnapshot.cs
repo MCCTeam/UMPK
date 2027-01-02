@@ -1,3 +1,4 @@
+using Umpk.Client.Internal;
 using Umpk.Client.State;
 using Umpk.Game.Entities;
 using Umpk.Game.Registries;
@@ -47,7 +48,7 @@ public sealed record EffectSnapshot(
         foreach (KeyValuePair<int, ActiveEffect> pair in state.Self.ActiveEffects)
         {
             ActiveEffect effect = pair.Value;
-            Identifier id = registries is not null && registries.MobEffects.TryGetKey(effect.EffectId, out Identifier key)
+            Identifier id = registries is not null && MobEffectNumbers.TryGetName(registries, effect.EffectId, out Identifier key)
                 ? key
                 : new Identifier(UnnamedNamespace, $"unknown_effect_{effect.EffectId}");
 

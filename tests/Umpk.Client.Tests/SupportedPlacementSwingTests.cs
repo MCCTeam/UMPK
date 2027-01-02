@@ -273,6 +273,31 @@ public sealed class SupportedPlacementSwingTests
         Assert.False(await dark.PlaceAsync(dark.Target, Direction.Up));
     }
 
+    /// <summary>Every block item that reaches the unknown result in an ordinary placement on stone. A new release must add its items to the rules or to this list.</summary>
+    [Theory]
+    [InlineData(776)]
+    [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
+    public async Task OnlyListedBlockItemsKeepAnUnknownResultOnStone(int protocol)
+    {
+        // Operator blocks need the player's permission level. The other items depend on fluid, on light or on tags that the scene does not have.
+        List<string> listed = ["big_dripleaf", "chain_command_block", "command_block", "creaking_heart", "frogspawn", "jigsaw", "lily_pad", "powder_snow_bucket", "repeating_command_block", "small_dripleaf", "structure_block", "test_block", "test_instance_block"];
+        if (protocol < 778)
+            listed.AddRange(["brown_mushroom", "red_mushroom"]);
+        List<string> unknown = [];
+        IBlockInteractionSource data = JavaGameData.BlockInteractionData(protocol);
+        foreach (RegistryEntry<ItemDefinition> entry in JavaGameData.Registries(protocol).Items)
+        {
+            if (!data.TryGetItem(entry.Id, out ItemUseOnInfo use) || use.PlacedBlock is null)
+                continue;
+            await using var scene = new Scene(protocol, entry.Id.Path);
+            if ((await scene.PredictAsync(scene.Target, Direction.Up)).Result == BlockUseResult.Unknown)
+                unknown.Add(entry.Id.Path);
+        }
+        Assert.Equal(listed.Order(StringComparer.Ordinal), unknown.Order(StringComparer.Ordinal));
+    }
+
     private sealed class Scene : IAsyncDisposable
     {
         private readonly ClientState _state;

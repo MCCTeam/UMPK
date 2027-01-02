@@ -8,13 +8,13 @@ internal sealed class LoginConnectionSwitch
 {
     private LoginSessionKeys? _keys;
 
-    private int? _compressionThreshold;
+    private int _compressionThreshold;
 
     /// <summary>Records the keys of a completed key exchange.</summary>
     public void SetKeys(LoginSessionKeys keys) => _keys = keys;
 
-    /// <summary>Records the announced compression threshold. A negative threshold means no compression.</summary>
-    public void SetCompressionThreshold(int threshold) => _compressionThreshold = threshold >= 0 ? threshold : null;
+    /// <summary>Records the announced compression threshold. Without an announcement it is 0. Only the option switches compression on, so a negative threshold does not prevent it: like 0, it compresses every frame.</summary>
+    public void SetCompressionThreshold(int threshold) => _compressionThreshold = Math.Max(0, threshold);
 
     /// <summary>Starts the options on the client's inbound bytes.</summary>
     public void ApplyClientInbound(JavaConnection connection, LoginConnectionOptions options) =>

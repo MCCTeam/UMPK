@@ -112,6 +112,33 @@ public sealed class KeyExchangeLoginTests
         Assert.False(client.CompressionEnabled);
     }
 
+    // Vanilla keeps the announced threshold in a field that starts at 0, and its compression option reads that field without a check. A negative threshold compresses every frame, as 0 does.
+    [Theory]
+    [InlineData(null)]
+    [InlineData(-1)]
+    public async Task TheCompressionOptionStartsCompressionWithoutAUsableThreshold(int? announced)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        CancellationToken ct = cts.Token;
+        await using FakeJavaServer server = FakeJavaServer.Create();
+        JavaVersion version = Version(778);
+        server.ServerConnection.BindCodec(new DescriptorFrameCodecBinding(version.Protocol), PacketFlow.Serverbound);
+        server.ServerConnection.SetDecodeFilter(PacketDecodeFilter.All);
+        await using JavaConnection client = Connect(server.ClientPipe, version, PacketFlow.Clientbound);
+        Task<LoginResult> login = JavaClientLogin.LoginAsync(client, version, Options(0, new RecordingAuthenticator()), ct);
+        await ReceiveStartAsync(server, login, ct);
+        if (announced is { } threshold)
+            await SendAsync(server, 778, "setup_compression", new ClientboundSetupCompressionPacket(threshold), ct);
+
+        await SendAsync(server, 778, "login_finished", Finished(LoginConnectionOptions.Compression), ct);
+        Assert.Equal(Array.IndexOf(Serverbound, "login_acknowledged"), (await NextAsync(server, login, ct)).WireId);
+        new LoginConnectionSwitch().ApplyServer(server.ServerConnection, LoginConnectionOptions.Compression);
+        server.ServerConnection.SetPhase(ProtocolPhase.Configuration);
+
+        Assert.Equal(0, (await NextAsync(server, login, ct)).WireId);
+        Assert.True(client.CompressionEnabled);
+    }
+
     [Fact]
     public async Task EncryptionWithoutAKeyExchangeFails()
     {

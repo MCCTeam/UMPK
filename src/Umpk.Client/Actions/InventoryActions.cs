@@ -4,6 +4,8 @@ using Umpk.Client.Internal;
 using Umpk.Client.State;
 using Umpk.Data.Java;
 using Umpk.Game.Inventory;
+using Umpk.Game.Inventory.Menus;
+using Umpk.Game.Items;
 using Umpk.Protocol.Java;
 using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Packets;
@@ -85,14 +87,18 @@ public sealed class InventoryActions
             throw new FeatureDisabledException("Inventory");
 
         ContainerSnapshot before = Inventory.CaptureActiveSnapshot();
-        SlotLayout layout = GenericLayouts.For(Inventory.ActiveSlotCount, Inventory.HasOpenContainer);
-        ClickResult result = ClickSimulator.Apply(before, action, layout);
+        MenuRules rules = ClientMenus.RulesFor(_services.State, _services.Version.Version.Protocol);
+        if (action is ClickAction.QuickMove move && rules is LecternMenu && !rules.Facts.Era.LecternQuickMoves && !before.GetSlot(move.Slot).IsEmpty)
+            throw new InvalidOperationException("A vanilla server of this version never finishes a quick-move in a lectern. Use the lectern's take-book button instead.");
+        ClickResult result = ClickSimulator.Apply(before, action, rules);
 
         int windowId = Inventory.OpenWindowId;
         int sentStateId = Inventory.StateId;
 
         // Optimistically apply the prediction and record it for causal reconciliation. Rapid clicks at the same server revision compose into one bounded pending snapshot.
         Inventory.ApplyPredictedSnapshot(result.State);
+        if (result.Offhand is { } offhand)
+            Inventory.SetSlot(InventoryState.PlayerWindowId, PlayerMenu.Offhand, offhand);
         Inventory.RecordPrediction(
             windowId,
             sentStateId,
@@ -109,10 +115,8 @@ public sealed class InventoryActions
             changed[i] = new PredictedSlot((short)change.Slot, change.Item);
         }
 
-        // The pre-1.17 click wire carries the CLICKED stack, which the server compares against its own click result to accept or reject the transaction (a mismatch is rejected and resynced). Vanilla reports the original stack of the clicked slot, which the pre-click snapshot still holds. The 1.17+ codecs ignore this field (they carry the changed-slots map instead).
-        Umpk.Game.Items.ItemStack legacyClicked = slot >= 0 && slot < before.SlotCount
-            ? before.GetSlot(slot)
-            : Umpk.Game.Items.ItemStack.Empty;
+        // Through 1.16.5 the server compares this stack with what its own click returned. Equal stacks accept the click and hide the slots that it changed, so an incomplete prediction asks for the rejection, which resends the whole window. The 1.17+ codecs ignore this field (they carry the changed-slots map instead).
+        ItemStack legacyClicked = result.TouchedServerAuthoritativeSlot ? StackThatNoClickReturns(before, slot) : result.Returned;
 
         await _sink.SendAsync(
             new ServerboundContainerClickPacket(
@@ -317,6 +321,15 @@ public sealed class InventoryActions
         return true;
     }
 
+    /// <summary>One item more than the click could take. An empty slot only ever returns an empty stack, so any other stack serves there.</summary>
+    private static ItemStack StackThatNoClickReturns(ContainerSnapshot before, int slot)
+    {
+        ItemStack clicked = before.GetSlot(slot);
+        for (int other = 0; clicked.IsEmpty && other < before.SlotCount; other++)
+            clicked = before.GetSlot(other);
+        return clicked.IsEmpty ? before.Cursor : clicked.Grow(1);
+    }
+
     private void Require(bool capable, string action, Identifier packet, string? detail = null)
     {
         if (!capable)
@@ -331,7 +344,7 @@ public sealed class InventoryActions
         ClickAction.Swap s => ((short)s.Slot, (byte)s.HotbarButton, 2),
         ClickAction.CloneSlot c => ((short)c.Slot, (byte)2, 3),
         ClickAction.Throw t => ((short)t.Slot, (byte)(t.WholeStack ? 1 : 0), 4),
-        ClickAction.Drag d => ((short)d.Slot, (byte)d.Button, 5),
+        ClickAction.Drag d => ((short)d.Slot, (byte)((int)d.Stage | ((int)d.Button << 2)), 5),
         ClickAction.PickupAll pa => ((short)pa.Slot, (byte)pa.Button, 6),
         _ => ((short)-999, (byte)0, 0),
     };

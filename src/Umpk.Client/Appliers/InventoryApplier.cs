@@ -1,6 +1,7 @@
 using Umpk.Client.Events;
 using Umpk.Client.Internal;
 using Umpk.Client.State;
+using Umpk.Game.Inventory.Menus;
 using Umpk.Game.Items;
 using Umpk.Protocol.Java;
 using Umpk.Protocol.Java.Packets;
@@ -35,6 +36,11 @@ internal sealed class InventoryApplier : IApplier
                     open.LegacyType,
                     MenuTypeResolver.Resolve(context.State.Registries, open.MenuTypeId, open.LegacyType));
                 await context.PublishAsync(new ContainerOpened(open.ContainerId)).ConfigureAwait(false);
+                return true;
+
+            case ClientboundMountScreenOpenPacket mount:
+                inventory.OpenContainer(mount.ContainerId, MountMenu.SlotCount(mount.InventoryColumns), isMount: true);
+                await context.PublishAsync(new ContainerOpened(mount.ContainerId)).ConfigureAwait(false);
                 return true;
 
             case ClientboundContainerClosePacket close:

@@ -83,6 +83,32 @@ public sealed class ItemStackSizeTests
     public void RenamedAndChangedItemsFollowTheirVersion(int protocol, string item, int size) =>
         Assert.Equal(size, Stack(protocol, item, 1).MaxStackSize);
 
+    /// <summary>The sizes that the item registration of 1.8 to 1.12.2 sets.</summary>
+    [Theory]
+    [InlineData("iron_sword", 1, 47)]
+    [InlineData("diamond_horse_armor", 1, 47)]
+    [InlineData("golden_boots", 1, 47)]
+    [InlineData("boat", 1, 47)]
+    [InlineData("chest_minecart", 1, 47)]
+    [InlineData("record_13", 1, 47)]
+    [InlineData("potion", 1, 47)]
+    [InlineData("mushroom_stew", 1, 47)]
+    [InlineData("water_bucket", 1, 47)]
+    [InlineData("bucket", 16, 47)]
+    [InlineData("snowball", 16, 47)]
+    [InlineData("sign", 16, 47)]
+    [InlineData("written_book", 16, 47)]
+    [InlineData("stone", 64, 47)]
+    [InlineData("bone", 64, 47)]
+    [InlineData("shield", 1, 107)]
+    [InlineData("purple_shulker_box", 1, 315)]
+    [InlineData("totem_of_undying", 1, 316)]
+    public void LegacyItemsHaveTheirVanillaStackSize(string item, int size, int firstProtocol)
+    {
+        foreach (int protocol in new[] { 47, 107, 110, 210, 315, 316, 335, 340 }.Where(protocol => protocol >= firstProtocol))
+            Assert.Equal((protocol, size), (protocol, Stack(protocol, item, 1).MaxStackSize));
+    }
+
     [Fact]
     public void EveryFlattenedProtocolMatchesItsMeasurement()
     {

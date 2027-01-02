@@ -195,7 +195,7 @@ public static partial class JavaGameData
             if (!Identifier.TryParse(name, out Identifier key) || !seenIds.Add(composite) || !seenKeys.Add(key))
                 continue;
 
-            items.Add(composite, key, new ItemDefinition());
+            items.Add(composite, key, new ItemDefinition(LegacyStackSize(key)));
         }
         return items.Build();
     }

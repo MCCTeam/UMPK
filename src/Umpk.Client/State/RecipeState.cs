@@ -1,3 +1,4 @@
+using Umpk.Client.Internal;
 using Umpk.Protocol.Java.Packets;
 
 namespace Umpk.Client.State;
@@ -51,9 +52,13 @@ public sealed class RecipeState
     /// <param name="recipeId">The numeric recipe id.</param>
     public bool IsUnlocked(int recipeId) => _unlockedIds.Contains(recipeId);
 
-    internal void Update(byte[] payload)
+    /// <summary>What the crafting stations accept, or null while the server has not sent it in a known form.</summary>
+    internal RecipeInputs? Inputs { get; private set; }
+
+    internal void Update(byte[] payload, RecipeInputs? inputs = null)
     {
         _latest = payload;
+        Inputs = inputs;
         Revision++;
     }
 
@@ -148,6 +153,7 @@ public sealed class RecipeState
         _unlockedIds.Clear();
         ReplaceBooks([]);
         _latest = [];
+        Inputs = null;
         OpaqueAdditions = 0;
     }
 

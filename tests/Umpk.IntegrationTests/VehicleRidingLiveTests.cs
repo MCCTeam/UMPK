@@ -201,11 +201,11 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
             HashSet<Entity> known = [.. await EntitiesAsync()];
             string name = Protocol >= 107 ? "minecraft:" + type : type switch { "minecart" => "MinecartRideable", "horse" => "EntityHorse", "boat" => "Boat", _ => "Pig" };
 
-            // Wild pigs and horses may live near the platform.
+            // Wild pigs and horses live on the ground below the platform and can come into view at any time.
             (_summoned, string mark) = Modern ? ("@e[tag=ridden,limit=1]", "Tags:[\"ridden\"]") : Protocol >= 107 ? ("@e[tag=ridden]", "Tags:[\"ridden\"]") : ("@e[name=ridden]", "CustomName:\"ridden\"");
             await SendAsync(FormattableString.Invariant($"summon {name} {place.X} {place.Y} {place.Z} {{{mark}{(data.Length > 0 ? "," : "")}{data}}}"));
             Entity? found = null;
-            await UntilAsync(async () => (found = (await EntitiesAsync()).FirstOrDefault(entity => !known.Contains(entity) && entity.Type.Id.Path == type)) is not null, $"{type} spawned");
+            await UntilAsync(async () => (found = (await EntitiesAsync()).FirstOrDefault(entity => !known.Contains(entity) && entity.Type.Id.Path == type && (entity.Position - place).Length() < 2)) is not null, $"{type} spawned");
             await Client.Actions.Interaction.InteractEntityAsync(found!.Id, ct: Token);
             await UntilAsync(() => ReferenceEquals(Self.Vehicle, found), $"the client rides the {type}");
             return found;

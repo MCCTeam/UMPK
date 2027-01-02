@@ -11,24 +11,28 @@ using Umpk.Game.Players;
 using Umpk.Geometry;
 using Umpk.Physics;
 using Umpk.Protocol.Java;
+using Umpk.Protocol.Java.Packets;
 using Umpk.Protocol.Java.Transport;
 using Xunit;
 using Xunit.Abstractions;
 
 namespace Umpk.IntegrationTests;
 
-/// <summary>Rides vehicles on real vanilla servers: the client sits where the server says, the held input moves a minecart, sneaking gets off, and the walk after that needs no correction.</summary>
+/// <summary>Rides vehicles on real vanilla servers: the client sits where the server says, the held input moves a minecart, the client steers a boat without a correction, sneaking gets off, and the walk after that needs no correction.</summary>
 [Collection(LiveServerCollection.Name)]
 public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
 {
     private const string Name = "UmpkRide";
-    private const int ServerPort = 25660;
+    private const int ServerPort = 25664;
     private static readonly Vec3d s_home = new(0.5, 150, 0.5);
 
     public static TheoryData<string, int> Versions => new()
     {
         { "1.8.9", 47 },
+        { "1.9.4", 110 },
         { "1.12.2", 340 },
+        { "1.13.2", 404 },
+        { "1.14.4", 498 },
         { "1.16.5", 754 },
         { "1.21.1", 767 },
         { "1.21.4", 769 },
@@ -45,13 +49,21 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
     {
         await using Session session = await Session.StartAsync(release, protocol, output);
         List<Exception> failures = [];
-        foreach ((string name, Func<Task> ride) in new (string, Func<Task>)[]
-        {
+        (string, Func<Task>)[] rides =
+        [
             ("minecart", session.RideMinecartAsync),
-            ("boat", () => session.RideAsync(protocol >= 768 ? "oak_boat" : "boat", "")),
+            // A 1.8 server moves the boat itself, and the client reads the speed of an animal from 1.16 on.
+            .. protocol < 107 ? [("boat", () => session.RideAsync("boat", ""))] : new (string, Func<Task>)[] { ("boat on water", session.DriveOverWaterAsync), ("boat on ice", session.DriveOverIceAsync) },
             ("pig", () => session.RideAsync("pig", protocol >= 770 ? "NoAI:1b,equipment:{saddle:{id:\"minecraft:saddle\",count:1}}" : "NoAI:1b,Saddle:1b")),
             ("horse", () => session.RideAsync("horse", "NoAI:1b,Tame:1b")),
-        })
+            .. protocol < 735 ? [] : new (string, Func<Task>)[]
+            {
+                ("saddled horse", () => session.DriveAnimalAsync("horse")),
+                ("saddled donkey", () => session.DriveAnimalAsync("donkey")),
+                ("saddled pig", () => session.DriveAnimalAsync("pig")),
+            },
+        ];
+        foreach ((string name, Func<Task> ride) in rides)
         {
             try
             {
@@ -75,7 +87,7 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
     private static partial Regex Numbers();
 
     /// <summary>One vanilla server and one client that stands on a platform at 150.</summary>
-    private sealed class Session : IAsyncDisposable
+    private sealed partial class Session : IAsyncDisposable
     {
         private readonly string _release;
         private readonly LocalServer _server;
@@ -83,6 +95,7 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
         private readonly CancellationTokenSource _budget = new(TimeSpan.FromMinutes(6));
         private readonly ConcurrentQueue<PositionCorrected> _corrections = new();
         private string? _summoned;
+        private int _vehicleCorrections;
 
         private Session(string release, JavaVersion version, LocalServer server, ITestOutputHelper output)
         {
@@ -134,6 +147,7 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
                 await SendAsync("forceload add -16 -16 15 15");
             await Client.ConnectAsync(new ServerEndpoint("127.0.0.1", ServerPort), Token);
             Client.Events.Subscribe<PositionCorrected>(_corrections.Enqueue);
+            Client.Events.Subscribe<PacketReceived>(received => _vehicleCorrections += received.Packet is ClientboundMoveVehiclePacket ? 1 : 0);
             await UntilAsync(() => Self.IsLoaded, "the client loaded");
 
             // The teleport loads the chunks, and the platform catches the player. A creative player survives the fall that the server already counted.
@@ -199,7 +213,7 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
         private async Task<Entity> MountAsync(string type, Vec3d place, string data)
         {
             HashSet<Entity> known = [.. await EntitiesAsync()];
-            string name = Protocol >= 107 ? "minecraft:" + type : type switch { "minecart" => "MinecartRideable", "horse" => "EntityHorse", "boat" => "Boat", _ => "Pig" };
+            string name = Protocol >= 315 ? "minecraft:" + type : type switch { "minecart" => "MinecartRideable", "horse" => "EntityHorse", "boat" => "Boat", _ => "Pig" };
 
             // Wild pigs and horses live on the ground below the platform and can come into view at any time.
             (_summoned, string mark) = Modern ? ("@e[tag=ridden,limit=1]", "Tags:[\"ridden\"]") : Protocol >= 107 ? ("@e[tag=ridden]", "Tags:[\"ridden\"]") : ("@e[name=ridden]", "CustomName:\"ridden\"");
@@ -207,7 +221,15 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
             Entity? found = null;
             await UntilAsync(async () => (found = (await EntitiesAsync()).FirstOrDefault(entity => !known.Contains(entity) && entity.Type.Id.Path == type && (entity.Position - place).Length() < 2)) is not null, $"{type} spawned");
             await Client.Actions.Interaction.InteractEntityAsync(found!.Id, ct: Token);
-            await UntilAsync(() => ReferenceEquals(Self.Vehicle, found), $"the client rides the {type}");
+            try
+            {
+                await UntilAsync(() => ReferenceEquals(Self.Vehicle, found), $"the client rides the {type}");
+            }
+            catch (TimeoutException timeout)
+            {
+                throw new TimeoutException($"{timeout.Message} Clicked {found.Id} at {found.Position}, tracked: {ReferenceEquals(Client.State.Entities.Get(found.Id), found)}, vehicle: {Self.Vehicle?.Id}, sneaking: {Self.Sneaking}, window: {Client.State.Inventory.OpenWindowId}, held: {Client.State.Inventory.PlayerSlots[36 + Self.HeldSlot]}.");
+            }
+
             return found;
         }
 
@@ -236,13 +258,13 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
             await AssertServerPositionAsync(0.05);
         }
 
-        /// <summary>Compares the player's position on both sides. Before 1.13 no command prints it, so the server marks it with an armor stand. These servers never tell a client about the first move of a new entity, which is the 1/16 block that a minecart climbs onto the rail. A 1.8 server also sends places in steps of 1/32 block, and a move only from 4/32 on.</summary>
+        /// <summary>Compares the player's position on both sides. Before 1.13 no command prints it, so the server marks it with an armor stand. Servers through 1.13.2 never tell a client about the first move of a new entity, which is the 1/16 block that a minecart climbs onto the rail. A 1.8 server also sends places in steps of 1/32 block, and a move only from 4/32 on.</summary>
         private async Task AssertServerPositionAsync(double tolerance)
         {
             Vec3d position = await Client.InvokeAsync(static client => client.State.Self.Position, Token);
             if (!Modern)
             {
-                string stand = Protocol >= 107 ? "minecraft:armor_stand" : "ArmorStand";
+                string stand = Protocol >= 315 ? "minecraft:armor_stand" : "ArmorStand";
                 await SendAsync($"execute {Name} ~ ~ ~ summon {stand} ~ ~ ~ {{NoGravity:1b}}");
                 Entity? mark = null;
                 await UntilAsync(async () => (mark = (await EntitiesAsync()).FirstOrDefault(static entity => entity.Type.Id.Path == "armor_stand")) is not null, "the mark spawned");
@@ -253,10 +275,18 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
                 return;
             }
 
-            string line = await AskAsync($"data get entity {Name} Pos", "data: [");
+            // The saved position of a passenger has the X and Z of its vehicle and its own Y.
+            Vec3d server = await ServerPositionAsync(Name);
+            if (Self.Vehicle is { } vehicle)
+                position = new Vec3d(vehicle.Position.X, position.Y, vehicle.Position.Z);
+            Assert.True((server - position).Length() < tolerance + (Protocol < 477 ? 0.0625 : 0), $"server {server}, client {position}");
+        }
+
+        private async Task<Vec3d> ServerPositionAsync(string entity)
+        {
+            string line = await AskAsync($"data get entity {entity} Pos", "data: [");
             double[] place = [.. Numbers().Matches(line[line.IndexOf("data: [", StringComparison.Ordinal)..]).Select(static match => double.Parse(match.Value, CultureInfo.InvariantCulture))];
-            var server = new Vec3d(place[0], place[1], place[2]);
-            Assert.True((server - position).Length() < tolerance, $"server {server}, client {position}");
+            return new Vec3d(place[0], place[1], place[2]);
         }
 
         private async Task RestAsync(Entity vehicle)

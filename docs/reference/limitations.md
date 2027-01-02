@@ -153,6 +153,7 @@ These parts of the vanilla client have no equivalent here. The client keeps the 
 - Completions for particles, loot tables and dialogs are requested from the server on every version, where vanilla 26.x answers some of them itself.
 - A command from a dialog runs at once. Vanilla asks the player first when the command needs a permission.
 - An accepted code of conduct is not stored for the next connection to the same server.
+- On 1.19.1 and 1.19.2, `player_chat_header` is not decoded. After a private message between two other players, the later messages of its sender are marked `ChatVerification.Failed`. They are still delivered.
 
 ### Smaller sharp edges
 

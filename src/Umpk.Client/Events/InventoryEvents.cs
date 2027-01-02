@@ -22,6 +22,6 @@ public sealed record ContainerPropertyChanged(int WindowId, int PropertyId, int 
 public sealed record RecipesUpdated(int Revision) : IClientEvent;
 
 /// <summary>Raised when the recipe book changes: an unlock init/add/remove on any era, or a settings update.</summary>
-/// <param name="UnlockedCount">How many recipes the unlocked sets now name. On 1.21.2+ this excludes additions whose entry payload stayed opaque; see <see cref="Umpk.Client.State.RecipeState.OpaqueAdditions"/>.</param>
+/// <param name="UnlockedCount">How many recipes are unlocked now. On 1.21.2+ this excludes additions that could not be decoded; see <see cref="Umpk.Client.State.RecipeState.OpaqueAdditions"/>.</param>
 /// <param name="Revision">The number of recipe-book changes applied so far.</param>
 public sealed record RecipeBookChanged(int UnlockedCount, int Revision) : IClientEvent;

@@ -46,5 +46,5 @@ internal sealed class RecipeApplier : IApplier
 
     private static ValueTask PublishBookAsync(RecipeState recipes, ApplierContext context) =>
         context.PublishAsync(
-            new RecipeBookChanged(recipes.UnlockedRecipes.Count + recipes.UnlockedRecipeIds.Count, recipes.BookRevision));
+            new RecipeBookChanged(recipes.UnlockedCount, recipes.BookRevision));
 }

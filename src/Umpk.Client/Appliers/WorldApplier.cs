@@ -101,7 +101,8 @@ internal sealed class WorldApplier : IApplier
                 return true;
 
             case ClientboundSetTimePacket time:
-                long dayTime = time.Clocks is null ? time.DayTime : context.State.WorldClocks.DayTime(world.Dimension.Type.Id);
+                // Before 1.21.2 a server with a stopped daylight cycle sends the day time negated, and vanilla drops the sign.
+                long dayTime = time.Clocks is null ? Math.Abs(time.DayTime) : context.State.WorldClocks.DayTime(world.Dimension.Type.Id);
                 world.SetTime(time.GameTime, dayTime);
                 await context.PublishAsync(new TimeChanged(time.GameTime, dayTime)).ConfigureAwait(false);
                 return true;

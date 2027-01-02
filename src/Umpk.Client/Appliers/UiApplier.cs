@@ -47,6 +47,11 @@ internal sealed class UiApplier : IApplier
                 await context.PublishAsync(new ScoreboardChanged()).ConfigureAwait(false);
                 return true;
 
+            case ClientboundLegacyDisplayObjectivePacket display:
+                context.State.Scoreboard.SetDisplay((DisplaySlot)display.Slot, string.IsNullOrEmpty(display.ObjectiveName) ? null : display.ObjectiveName);
+                await context.PublishAsync(new ScoreboardChanged()).ConfigureAwait(false);
+                return true;
+
             case ClientboundSetPlayerTeamPacket team:
                 ApplyTeam(team, context);
                 await context.PublishAsync(new TeamChanged(team.Name)).ConfigureAwait(false);

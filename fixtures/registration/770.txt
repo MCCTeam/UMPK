@@ -91,7 +91,7 @@ Play Clientbound 0x2E minecraft:move_entity_pos codec
 Play Clientbound 0x2F minecraft:move_entity_pos_rot codec
 Play Clientbound 0x30 minecraft:move_minecart_along_track marker
 Play Clientbound 0x31 minecraft:move_entity_rot codec
-Play Clientbound 0x32 minecraft:move_vehicle marker
+Play Clientbound 0x32 minecraft:move_vehicle codec
 Play Clientbound 0x33 minecraft:open_book codec
 Play Clientbound 0x34 minecraft:open_screen codec
 Play Clientbound 0x35 minecraft:open_sign_editor codec

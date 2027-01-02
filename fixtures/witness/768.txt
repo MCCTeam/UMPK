@@ -18,7 +18,7 @@
 #
 # A witness describes a BAND, so every protocol in one renders the same three columns. Payloads
 # are authored (WitnessCatalog); this file is rendered. Regenerate with UMPK_UPDATE_WITNESS_PINS=1.
-# witnessed 18 of 206 implemented bindings (corpus 5, synth 13)
+# witnessed 18 of 207 implemented bindings (corpus 5, synth 13)
 witnesses:
 Handshake Serverbound 0x00 minecraft:intention HandshakeCodecs.Intention src:none
 Status Clientbound 0x00 minecraft:status_response StatusCodecs.Response src:none
@@ -114,6 +114,7 @@ Play Clientbound 0x2E minecraft:merchant_offers MakeMerchantOffers(Table768) src
 Play Clientbound 0x2F minecraft:move_entity_pos EntityMoveCodecs.MoveEntityPosV1_9 src:none
 Play Clientbound 0x30 minecraft:move_entity_pos_rot EntityMoveCodecs.MoveEntityPosRotV1_9 src:none
 Play Clientbound 0x32 minecraft:move_entity_rot EntityMoveCodecs.MoveEntityRot src:none
+Play Clientbound 0x33 minecraft:move_vehicle EntityMoveCodecs.MoveVehicle src:none
 Play Clientbound 0x34 minecraft:open_book UiMiscCodecs.OpenBookV1_14 src:none
 Play Clientbound 0x35 minecraft:open_screen ContainerCodecs.OpenScreenV1_21_2 src:none
 Play Clientbound 0x36 minecraft:open_sign_editor UiMiscCodecs.OpenSignEditorV1_20 src:none
@@ -176,8 +177,8 @@ Play Clientbound 0x6A minecraft:set_subtitle_text TitleCodecs.SetSubtitleTextV1_
 Play Clientbound 0x6B minecraft:set_time WorldStateCodecs.SetTimeV1_21_2 src:none
 Play Clientbound 0x6C minecraft:set_title_text TitleCodecs.SetTitleTextV1_20_3 src:none
 Play Clientbound 0x6D minecraft:set_titles_animation TitleCodecs.SetTitlesAnimationV1_17 src:none
-Play Clientbound 0x6E minecraft:sound_entity WorldEffectCodecs.SoundEntityV1_14 src:none
-Play Clientbound 0x6F minecraft:sound WorldEffectCodecs.SoundV1_19 src:none
+Play Clientbound 0x6E minecraft:sound_entity WorldEffectCodecs.SoundEntityV1_19_3 src:none
+Play Clientbound 0x6F minecraft:sound WorldEffectCodecs.SoundV1_19_3 src:none
 Play Clientbound 0x70 minecraft:start_configuration ConfigurationCodecs.StartConfiguration src:none
 Play Clientbound 0x71 minecraft:stop_sound WorldEffectCodecs.StopSoundV1_13 src:none
 Play Clientbound 0x72 minecraft:store_cookie PlayCommonCodecs.StoreCookie src:none

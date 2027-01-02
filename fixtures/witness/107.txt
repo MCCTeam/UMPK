@@ -18,7 +18,7 @@
 #
 # A witness describes a BAND, so every protocol in one renders the same three columns. Payloads
 # are authored (WitnessCatalog); this file is rendered. Regenerate with UMPK_UPDATE_WITNESS_PINS=1.
-# witnessed 14 of 109 implemented bindings (corpus 7, synth 7)
+# witnessed 14 of 110 implemented bindings (corpus 7, synth 7)
 witnesses:
 Handshake Serverbound 0x00 minecraft:intention HandshakeCodecs.Intention src:none
 Status Clientbound 0x00 minecraft:status_response StatusCodecs.Response src:none
@@ -75,6 +75,7 @@ Play Clientbound 0x24 minecraft:map_item_data WorldMapCodecs.MapItemDataV1_9 src
 Play Clientbound 0x25 minecraft:move_entity_pos EntityMoveCodecs.MoveEntityPosV1_9 src:none
 Play Clientbound 0x26 minecraft:move_entity_pos_rot EntityMoveCodecs.MoveEntityPosRotV1_9 src:none
 Play Clientbound 0x27 minecraft:move_entity_rot EntityMoveCodecs.MoveEntityRot src:none
+Play Clientbound 0x29 minecraft:move_vehicle EntityMoveCodecs.MoveVehicle src:none
 Play Clientbound 0x2A minecraft:open_sign_editor UiMiscCodecs.OpenSignEditorV1_8 src:none
 Play Clientbound 0x2B minecraft:player_abilities UiMiscCodecs.PlayerAbilitiesV1_8 src:none
 Play Clientbound 0x2D minecraft:player_info PlayerListCodecs.LegacyPlayerListItemV1_8 src:none

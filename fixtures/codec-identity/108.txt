@@ -52,7 +52,7 @@ Play Clientbound 0x25 minecraft:move_entity_pos EntityMoveCodecs.MoveEntityPosV1
 Play Clientbound 0x26 minecraft:move_entity_pos_rot EntityMoveCodecs.MoveEntityPosRotV1_9 read:10 shape:opaque
 Play Clientbound 0x27 minecraft:move_entity_rot EntityMoveCodecs.MoveEntityRot read:4 shape:opaque
 Play Clientbound 0x28 minecraft:move_entity marker n/a shape:opaque
-Play Clientbound 0x29 minecraft:move_vehicle marker n/a shape:opaque
+Play Clientbound 0x29 minecraft:move_vehicle EntityMoveCodecs.MoveVehicle read:32 shape:3*double,2*float
 Play Clientbound 0x2A minecraft:open_sign_editor UiMiscCodecs.OpenSignEditorV1_8 read:8 shape:opaque
 Play Clientbound 0x2B minecraft:player_abilities UiMiscCodecs.PlayerAbilitiesV1_8 read:9 shape:opaque
 Play Clientbound 0x2C minecraft:player_combat marker n/a shape:opaque

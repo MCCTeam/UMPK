@@ -18,7 +18,7 @@
 #
 # A witness describes a BAND, so every protocol in one renders the same three columns. Payloads
 # are authored (WitnessCatalog); this file is rendered. Regenerate with UMPK_UPDATE_WITNESS_PINS=1.
-# witnessed 17 of 141 implemented bindings (corpus 6, synth 11)
+# witnessed 17 of 143 implemented bindings (corpus 6, synth 11)
 witnesses:
 Handshake Serverbound 0x00 minecraft:intention HandshakeCodecs.Intention src:none
 Status Clientbound 0x00 minecraft:status_response StatusCodecs.Response src:none
@@ -81,6 +81,7 @@ Play Clientbound 0x28 minecraft:merchant_offers MerchantCodecs.MerchantOffersV1_
 Play Clientbound 0x29 minecraft:move_entity_pos EntityMoveCodecs.MoveEntityPosV1_9 src:none
 Play Clientbound 0x2A minecraft:move_entity_pos_rot EntityMoveCodecs.MoveEntityPosRotV1_9 src:none
 Play Clientbound 0x2B minecraft:move_entity_rot EntityMoveCodecs.MoveEntityRot src:none
+Play Clientbound 0x2C minecraft:move_vehicle EntityMoveCodecs.MoveVehicle src:none
 Play Clientbound 0x2D minecraft:open_book UiMiscCodecs.OpenBookV1_14 src:none
 Play Clientbound 0x2E minecraft:open_screen ContainerCodecs.OpenScreenV1_14 src:none
 Play Clientbound 0x2F minecraft:open_sign_editor UiMiscCodecs.OpenSignEditorV1_14 src:none
@@ -130,6 +131,7 @@ Play Clientbound 0x58 minecraft:set_time WorldStateCodecs.SetTimeV1_8 src:none
 Play Clientbound 0x59 minecraft:set_title_text TitleCodecs.SetTitleTextV1_17 src:none
 Play Clientbound 0x5A minecraft:set_titles_animation TitleCodecs.SetTitlesAnimationV1_17 src:none
 Play Clientbound 0x5B minecraft:sound_entity WorldEffectCodecs.SoundEntityV1_14 src:none
+Play Clientbound 0x5C minecraft:sound WorldEffectCodecs.SoundV1_10 src:none
 Play Clientbound 0x5D minecraft:stop_sound WorldEffectCodecs.StopSoundV1_13 src:none
 Play Clientbound 0x5E minecraft:tab_list PlayerListCodecs.TabListV1_9 src:none
 Play Clientbound 0x60 minecraft:take_item_entity EntityStateCodecs.TakeItemEntityV1_11 src:none

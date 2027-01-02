@@ -143,7 +143,7 @@ Play          Clientbound minecraft:move_entity_pos                        47 En
 Play          Clientbound minecraft:move_entity_pos_rot                    47 EntityMoveCodecs.MoveEntityPosRotV1_8 via:minecraft:move_entity_position_rotation | 107-776 EntityMoveCodecs.MoveEntityPosRotV1_9 | 777 EntityMoveCodecs.MoveEntityPosRotV26_3 | 778- EntityMoveCodecs.MoveEntityPosRotV26_4
 Play          Clientbound minecraft:move_entity_rot                        47 EntityMoveCodecs.MoveEntityRot via:minecraft:move_entity_rotation | 107-776 EntityMoveCodecs.MoveEntityRot | 777- EntityMoveCodecs.MoveEntityRotV26_3
 Play          Clientbound minecraft:move_minecart_along_track              768-776 marker | 777- EntityMoveCodecs.MoveMinecartAlongTrackV26_3
-Play          Clientbound minecraft:move_vehicle                           107-776 marker | 777- EntityMoveCodecs.MoveVehicleV26_3
+Play          Clientbound minecraft:move_vehicle                           107- EntityMoveCodecs.MoveVehicle
 Play          Clientbound minecraft:open_book                              477- UiMiscCodecs.OpenBookV1_14
 Play          Clientbound minecraft:open_screen                            47-404 ContainerCodecs.OpenScreenV1_8 | 477-764 ContainerCodecs.OpenScreenV1_14 | 765-767 ContainerCodecs.OpenScreenV1_20_3 | 768-769 ContainerCodecs.OpenScreenV1_21_2 | 770- ContainerCodecs.OpenScreenModern
 Play          Clientbound minecraft:open_sign_editor                       47-404 UiMiscCodecs.OpenSignEditorV1_8 | 477-762 UiMiscCodecs.OpenSignEditorV1_14 | 763- UiMiscCodecs.OpenSignEditorV1_20
@@ -218,9 +218,9 @@ Play          Clientbound minecraft:set_title_text                         755-7
 Play          Clientbound minecraft:set_titles                             107-754 marker
 Play          Clientbound minecraft:set_titles_animation                   755- TitleCodecs.SetTitlesAnimationV1_17
 Play          Clientbound minecraft:show_dialog                            771- UiMiscCodecs.ShowDialogV1_21_6
-Play          Clientbound minecraft:sound                                  107-110 WorldEffectCodecs.SoundV1_9 | 210-578 WorldEffectCodecs.SoundV1_10 | 735-758 marker | 759- WorldEffectCodecs.SoundV1_19
+Play          Clientbound minecraft:sound                                  107-110 WorldEffectCodecs.SoundV1_9 | 210-758 WorldEffectCodecs.SoundV1_10 | 759-760 WorldEffectCodecs.SoundV1_19 | 761- WorldEffectCodecs.SoundV1_19_3
 Play          Clientbound minecraft:sound_effect                           47 WorldEffectCodecs.NamedSoundV1_8
-Play          Clientbound minecraft:sound_entity                           477- WorldEffectCodecs.SoundEntityV1_14
+Play          Clientbound minecraft:sound_entity                           477-758 WorldEffectCodecs.SoundEntityV1_14 | 759-760 WorldEffectCodecs.SoundEntityV1_19 | 761- WorldEffectCodecs.SoundEntityV1_19_3
 Play          Clientbound minecraft:spawn_weather_entity                   47 EntitySpawnCodecs.AddGlobalEntityV1_8
 Play          Clientbound minecraft:start_configuration                    764- ConfigurationCodecs.StartConfiguration
 Play          Clientbound minecraft:statistics                             47 marker

@@ -56,7 +56,7 @@ Play Clientbound 0x27 minecraft:move_entity_pos EntityMoveCodecs.MoveEntityPosV1
 Play Clientbound 0x28 minecraft:move_entity_pos_rot EntityMoveCodecs.MoveEntityPosRotV1_9 read:10 shape:opaque
 Play Clientbound 0x29 minecraft:move_entity_rot EntityMoveCodecs.MoveEntityRot read:4 shape:opaque
 Play Clientbound 0x2A minecraft:move_entity marker n/a shape:opaque
-Play Clientbound 0x2B minecraft:move_vehicle marker n/a shape:opaque
+Play Clientbound 0x2B minecraft:move_vehicle EntityMoveCodecs.MoveVehicle read:32 shape:3*double,2*float
 Play Clientbound 0x2C minecraft:open_book UiMiscCodecs.OpenBookV1_14 read:1 shape:opaque
 Play Clientbound 0x2D minecraft:open_screen ContainerCodecs.OpenScreenV1_14 fault:ComponentFormatException shape:opaque
 Play Clientbound 0x2E minecraft:open_sign_editor UiMiscCodecs.OpenSignEditorV1_14 read:8 shape:opaque
@@ -93,8 +93,8 @@ Play Clientbound 0x4C minecraft:set_player_team ScoreboardCodecs.SetPlayerTeamV1
 Play Clientbound 0x4D minecraft:set_score ScoreboardCodecs.LegacySetScoreV1_8 read:4 shape:opaque
 Play Clientbound 0x4E minecraft:set_time WorldStateCodecs.SetTimeV1_8 read:16 shape:opaque
 Play Clientbound 0x4F minecraft:set_titles marker n/a shape:opaque
-Play Clientbound 0x50 minecraft:sound_entity WorldEffectCodecs.SoundEntityV1_14 read:21 shape:opaque
-Play Clientbound 0x51 minecraft:sound marker n/a shape:opaque
+Play Clientbound 0x50 minecraft:sound_entity WorldEffectCodecs.SoundEntityV1_14 read:11 shape:opaque
+Play Clientbound 0x51 minecraft:sound WorldEffectCodecs.SoundV1_10 read:22 shape:opaque
 Play Clientbound 0x52 minecraft:stop_sound WorldEffectCodecs.StopSoundV1_13 read:1 shape:opaque
 Play Clientbound 0x53 minecraft:tab_list PlayerListCodecs.TabListV1_9 fault:ComponentFormatException shape:component,component|json
 Play Clientbound 0x54 minecraft:tag_query marker n/a shape:opaque

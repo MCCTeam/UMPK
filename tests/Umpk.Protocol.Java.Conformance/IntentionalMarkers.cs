@@ -189,7 +189,7 @@ internal static class IntentionalMarkers
             "The creative middle-click pick. Unbound over the band, so a creative client cannot pull a block into its hotbar; the band ends at 768 because 1.21.4 replaces the packet with a different pair of identifiers."),
 
         new(ProtocolPhase.Play, PacketFlow.Serverbound, "prepare_crafting_grid", MarkerReason.KnownGap, Only(335),
-            "The 1.12-only crafting-grid prefill request, replaced at 1.12.1 by minecraft:place_recipe. Unbound, so the 1.12 recipe book cannot fill the crafting grid."),
+            "The 1.12-only crafting-grid prefill request, replaced at 1.12.1 by minecraft:place_recipe. Unbound, so the 1.12 recipe book cannot fill the crafting grid. The request names no recipe: it lists every single stack move between the inventory and the grid, which the 1.12 client plans from the ingredients and the size of the recipe in its own jar. The server sends only recipe numbers, and the dataset holds no recipe contents."),
 
         new(ProtocolPhase.Play, PacketFlow.Serverbound, "recipe_book_update", MarkerReason.KnownGap, Between(335, 736),
             "The pre-1.16.2 combined recipe-book state update, the displayed and filtering toggles plus the seen set, split at 1.16.2 into recipe_book_change_settings and recipe_book_seen_recipe, both of which are bound. So recipe-book state is sent from 751 up and not on 335 through 736."),

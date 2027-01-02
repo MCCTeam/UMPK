@@ -3,6 +3,7 @@ using Umpk.Game.Items;
 namespace Umpk.Game.Inventory.Menus;
 
 /// <summary>Inputs, a result that the server computes from them, then the player's slots.</summary>
+/// <remarks>Most of these menus send every change of the result during the click. The cartography table and the stonecutter send a result that they compute, but clear one without a word.</remarks>
 internal abstract class CombinerMenu(MenuFacts facts, int inputs) : MenuRules(facts)
 {
     public override int ResultSlot => inputs;
@@ -111,6 +112,9 @@ internal sealed class StonecutterMenu(MenuFacts facts) : CombinerMenu(facts, 1)
         return true;
     }
 
+    // Another input item clears the result.
+    public override bool HidesChange(ClickWork work) => Era.HidesClickChanges && work.ChangedItem(0) && !work.Get(ResultSlot).IsEmpty;
+
     protected override bool RouteIn(ClickWork work, int slot) => work.Allows(Facts.Cuts(work.Get(slot)))
         ? work.MoveTo(slot, 0, 1)
         : SortInventory(work, slot);
@@ -169,6 +173,9 @@ internal sealed class CartographyMenu(MenuFacts facts) : CombinerMenu(facts, 2)
     public override bool GivesToDoubleClick(int slot) => slot != ResultSlot;
 
     public override bool OnTake(ClickWork work, int slot) => base.OnTake(work, slot) && (slot != ResultSlot || Era.CartographyTakesPlainly);
+
+    // A missing input clears the result.
+    public override bool HidesChange(ClickWork work) => Era.HidesClickChanges && !work.Get(ResultSlot).IsEmpty && (work.Get(0).IsEmpty || work.Get(1).IsEmpty);
 
     protected override bool RouteIn(ClickWork work, int slot)
     {

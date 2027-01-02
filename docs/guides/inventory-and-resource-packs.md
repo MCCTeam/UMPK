@@ -75,8 +75,8 @@ The prediction follows the rules of the open vanilla menu and of the connected v
 | Crafting grid and crafting table | Any click that changes the grid, through 1.11.2. Taking a result that empties a part of the grid or leaves a remainder, such as a bucket. |
 | Anvil | Taking a result while the second slot holds a stack of several items. From 1.21.2, taking any result that used a second item. |
 | Smithing table | A shift-click before 1.21.2, and a result that leaves all inputs filled. |
-| Stonecutter | A shift-click on an input before 26.3. |
-| Loom and cartography table | A result that leaves all inputs filled. Before 1.16, any cartography result. |
+| Stonecutter | A shift-click on an input before 26.3. Changing the input item while a result shows, through 1.16.5. |
+| Loom and cartography table | A result that leaves all inputs filled. Before 1.16, any cartography result. Through 1.16.5, taking an input out of a cartography table while a result shows. |
 | Merchant | Any click that changes the payment, through 1.16.5. Taking a result. |
 | Horse, donkey, llama, and nautilus | The saddle and armor slots. |
 | Lectern | Placing a book through the window. |
@@ -84,7 +84,7 @@ The prediction follows the rules of the open vanilla menu and of the connected v
 
 A server with its own recipes, tags, or menus can still correct a complete prediction. A menu type that the client does not know uses a generic layout.
 
-Through 1.16.5 a server that accepts a click does not send the slots that the click changed. A result slot that the server fills after you change an input can therefore stay empty in the client until the next full window update. The result is there on the server, and a shift-click on the slot still takes it. The result of a crafting grid always arrives: later versions send it on their own, and through 1.11.2 the client asks for the whole window after a click that changes the grid. The result of a trade arrives too, because through 1.16.5 the client asks for the whole window after a click that changes the payment.
+Through 1.16.5 a server that accepts a click does not send the slots that the click changed. Most menus send a result that they compute by themselves. Where a menu does not, the client asks for the whole window after your click, so the result slot is right after that answer: for a crafting grid through 1.11.2, for a trade, and for a result that a cartography table or a stonecutter clears when you take out an input.
 
 To ask for the whole window the client lets the server reject the click. Through 1.16.5 the server ignores every click between the rejection and its acknowledgement, so after an incomplete prediction the next `ClickAsync`, `ClickContainerButtonAsync`, or recipe placement waits for the window first. The wait ends after `ClientOptions.ActionTimeout` at the latest. A call from the session loop cannot wait.
 

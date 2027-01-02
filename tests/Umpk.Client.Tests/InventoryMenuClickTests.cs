@@ -366,6 +366,37 @@ public sealed class InventoryMenuClickTests
         Assert.Equal([$"{slot}:emerald", "^:emerald*9"], window.Describe());
     }
 
+    /// <summary>Through 1.16.5 the server sends what changed within an accepted click only when the menu itself does so. The cartography table and the stonecutter send a result that they compute, but not that they clear one. The other menus with a result send both.</summary>
+    [Theory]
+    [InlineData(754, "smithing", "1:netherite_ingot ^:diamond_sword", 0, MouseButton.Left, false)]
+    [InlineData(754, "smithing", "0:diamond_sword 1:netherite_ingot 2:netherite_sword", 1, MouseButton.Left, false)]
+    [InlineData(754, "smithing", "0:diamond_sword 1:netherite_ingot 2:netherite_sword", 2, MouseButton.Left, false)]
+    [InlineData(47, "anvil", "0:iron_sword 1:iron_ingot 2:iron_sword", 0, MouseButton.Left, false)]
+    [InlineData(404, "anvil", "0:iron_sword 1:iron_ingot 2:iron_sword", 1, MouseButton.Left, false)]
+    [InlineData(754, "anvil", "0:iron_sword 2:iron_sword ^:stone", 1, MouseButton.Left, false)]
+    [InlineData(754, "anvil", "0:iron_sword ^:iron_ingot", 1, MouseButton.Left, false)]
+    [InlineData(754, "cartography_table", "0:filled_map 1:paper 2:filled_map", 1, MouseButton.Left, true)]
+    [InlineData(754, "cartography_table", "0:filled_map 1:paper*4 2:filled_map", 1, MouseButton.Right, false)]
+    [InlineData(754, "cartography_table", "0:filled_map ^:paper", 1, MouseButton.Left, false)]
+    [InlineData(754, "stonecutter", "0:stone*4 1:stone_slab", 0, MouseButton.Left, true)]
+    [InlineData(498, "stonecutter", "0:stone*4 1:stone_slab ^:sandstone", 0, MouseButton.Left, true)]
+    [InlineData(755, "stonecutter", "0:stone*4 1:stone_slab", 0, MouseButton.Left, false)]
+    [InlineData(498, "cartography", "1:paper 0:filled_map 2:filled_map", 0, MouseButton.Left, true)]
+    [InlineData(755, "cartography_table", "0:filled_map 1:paper 2:filled_map", 1, MouseButton.Left, false)]
+    [InlineData(754, "stonecutter", "0:stone*4 1:stone_slab", 0, MouseButton.Right, false)]
+    [InlineData(754, "stonecutter", "0:stone*4 1:stone_slab", 1, MouseButton.Left, false)]
+    [InlineData(754, "stonecutter", "^:stone", 0, MouseButton.Left, false)]
+    [InlineData(754, "grindstone", "0:iron_sword 1:iron_sword 2:iron_sword", 0, MouseButton.Left, false)]
+    [InlineData(754, "loom", "0:white_banner 1:red_dye 3:white_banner", 1, MouseButton.Left, false)]
+    public async Task LegacyInputClickAsksForTheWindowWhenItHidesTheResult(int protocol, string menu, string slots, int slot, MouseButton button, bool asks)
+    {
+        var window = new Window(protocol, menu, slots);
+
+        ClickResult result = await window.Actions.ClickAsync(new ClickAction.Pickup(slot, button));
+
+        Assert.Equal(asks, result.TouchedServerAuthoritativeSlot);
+    }
+
     /// <summary>The lectern menu of 1.14 to 1.18.2 inherits a quickMoveStack that returns the slot's own stack, so the server never leaves the click loop.</summary>
     [Fact]
     public async Task LecternQuickMoveThatHangsTheServerIsRefused()
@@ -467,6 +498,7 @@ public sealed class InventoryMenuClickTests
             ["stonecutter"] = 38,
             ["loom"] = 40,
             ["cartography_table"] = 39,
+            ["cartography"] = 39,
             ["beacon"] = 37,
             ["merchant"] = 39,
             ["villager"] = 39,
@@ -490,7 +522,7 @@ public sealed class InventoryMenuClickTests
                     Assert.True(State.Registries.MenuTypes.TryGet(Identifier.Minecraft(menu), out RegistryEntry<MenuTypeDefinition> entry), $"{menu} is not a menu of {protocol}");
                     id = entry.NetworkId;
                 }
-                State.Inventory.OpenContainer(1, MenuSlots[menu], id, null, legacy, MenuTypeResolver.Resolve(State.Registries, id, legacy));
+                State.Inventory.OpenContainer(1, menu == "smithing" && protocol < 762 ? 39 : MenuSlots[menu], id, null, legacy, MenuTypeResolver.Resolve(State.Registries, id, legacy));
                 for (int property = 0; property < 9 && menu == "crafter_3x3"; property++)
                     State.Inventory.SetProperty(property, 0);
             }

@@ -49,6 +49,9 @@ internal sealed class ClickWork
     /// <summary>Whether the click left another stack in the slot.</summary>
     public bool Changed(int slot) => Has(slot) && !_slots[slot].Equals(_before.GetSlot(slot));
 
+    /// <summary>Whether the click changed which item the slot holds, and not only how many.</summary>
+    public bool ChangedItem(int slot) => !_slots[slot].IsSameItem(_before.GetSlot(slot));
+
     public void Set(int slot, ItemStack stack)
     {
         if (Has(slot))

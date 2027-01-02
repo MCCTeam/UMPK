@@ -61,6 +61,15 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
                 ("saddled horse", () => session.DriveAnimalAsync("horse")),
                 ("saddled donkey", () => session.DriveAnimalAsync("donkey")),
                 ("saddled pig", () => session.DriveAnimalAsync("pig")),
+                ("strider", () => session.DriveAnimalAsync("strider")),
+            },
+            .. protocol < 762 ? [] : new (string, Func<Task>)[] { ("camel", () => session.DriveAnimalAsync("camel")), ("sitting camel", () => session.DriveAnimalAsync("camel", sits: true)) },
+            .. protocol < 771 ? [] : new (string, Func<Task>)[] { ("happy ghast", () => session.FlyAsync("happy_ghast")) },
+            .. protocol < 774 ? [] : new (string, Func<Task>)[]
+            {
+                ("camel husk", () => session.DriveAnimalAsync("camel_husk")),
+                ("nautilus", () => session.FlyAsync("nautilus")),
+                ("zombie nautilus", () => session.FlyAsync("zombie_nautilus")),
             },
         ];
         foreach ((string name, Func<Task> ride) in rides)
@@ -92,7 +101,7 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
         private readonly string _release;
         private readonly LocalServer _server;
         private readonly ITestOutputHelper _output;
-        private readonly CancellationTokenSource _budget = new(TimeSpan.FromMinutes(6));
+        private readonly CancellationTokenSource _budget = new(TimeSpan.FromMinutes(10));
         private readonly ConcurrentQueue<PositionCorrected> _corrections = new();
         private string? _summoned;
         private int _vehicleCorrections;
@@ -194,7 +203,7 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
         {
             Entity vehicle = await MountAsync(type, new Vec3d(2.5, 150, 0.5), data);
             await Task.Delay(500, Token);
-            await AssertServerPositionAsync(0.01);
+            await AssertSeatAsync();
             await SendAsync($"tp {_summoned} -2.5 150 -2.5");
             await UntilAsync(() => (vehicle.Position - new Vec3d(-2.5, 150, -2.5)).Multiply(1, 0, 1).Length() < 0.05, $"the {type} moved");
             await RestAsync(vehicle);
@@ -210,7 +219,7 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
             await Task.Delay(1000, Token);
         }
 
-        private async Task<Entity> MountAsync(string type, Vec3d place, string data)
+        private async Task<Entity> MountAsync(string type, Vec3d place, string data, string? held = null)
         {
             HashSet<Entity> known = [.. await EntitiesAsync()];
             string name = Protocol >= 315 ? "minecraft:" + type : type switch { "minecart" => "MinecartRideable", "horse" => "EntityHorse", "boat" => "Boat", _ => "Pig" };
@@ -218,6 +227,12 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
             // Wild pigs and horses live on the ground below the platform and can come into view at any time.
             (_summoned, string mark) = Modern ? ("@e[tag=ridden,limit=1]", "Tags:[\"ridden\"]") : Protocol >= 107 ? ("@e[tag=ridden]", "Tags:[\"ridden\"]") : ("@e[name=ridden]", "CustomName:\"ridden\"");
             await SendAsync(FormattableString.Invariant($"summon {name} {place.X} {place.Y} {place.Z} {{{mark}{(data.Length > 0 ? "," : "")}{data}}}"));
+
+            // The pig of an earlier ride drops its saddle, and a click with a saddle in the hand opens the window of a horse.
+            await SendAsync($"clear {Name}");
+            if (held is not null)
+                await SendAsync($"give {Name} minecraft:{held}");
+            await UntilAsync(() => Client.State.Inventory.PlayerSlots[36 + Self.HeldSlot] is var stack && (held is null ? stack.IsEmpty : !stack.IsEmpty && stack.Item.Id.Path == held), $"the hand holds {held ?? "nothing"}");
             Entity? found = null;
             await UntilAsync(async () => (found = (await EntitiesAsync()).FirstOrDefault(entity => !known.Contains(entity) && entity.Type.Id.Path == type && (entity.Position - place).Length() < 2)) is not null, $"{type} spawned");
             await Client.Actions.Interaction.InteractEntityAsync(found!.Id, ct: Token);
@@ -235,7 +250,7 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
 
         private async Task AssertSeatAndDismountAsync(Entity vehicle)
         {
-            await AssertServerPositionAsync(0.01);
+            await AssertSeatAsync();
             (Vec3d rider, Vec3d seat) = await Client.InvokeAsync(client => (client.State.Self.Position, vehicle.Position), Token);
             Note($"{vehicle.Type.Id.Path}: rider - vehicle = {rider - seat}, vehicle yaw {vehicle.Yaw}");
 
@@ -256,6 +271,24 @@ public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
             await Task.Delay(500, Token);
             Assert.True(_corrections.Count == before, "corrected to " + string.Join(", ", _corrections.Skip(before)));
             await AssertServerPositionAsync(0.05);
+        }
+
+        /// <summary>Compares the seat on both sides. A horse rears at random, and each side moves the rider with its own animation, so a horse gets some time to come down.</summary>
+        private async Task AssertSeatAsync()
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    await AssertServerPositionAsync(0.01);
+                    return;
+                }
+                catch (Xunit.Sdk.XunitException moved) when (attempt < 6 && Self.Vehicle?.Type.Id.Path is "horse" or "donkey")
+                {
+                    Note($"attempt {attempt}: {moved.Message}");
+                    await Task.Delay(500, Token);
+                }
+            }
         }
 
         /// <summary>Compares the player's position on both sides. Before 1.13 no command prints it, so the server marks it with an armor stand. Servers through 1.13.2 never tell a client about the first move of a new entity, which is the 1/16 block that a minecart climbs onto the rail. A 1.8 server also sends places in steps of 1/32 block, and a move only from 4/32 on.</summary>

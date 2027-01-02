@@ -31,6 +31,8 @@ internal static class ClientMenus
         Equips = protocol switch { < JavaProtocols.V1_9 => QuickEquip.Armor, < JavaProtocols.V1_10 => QuickEquip.Worn, _ => QuickEquip.WornAndOffhand },
         WearsPumpkin = protocol < JavaProtocols.V1_13,
         DropsCraftedRest = protocol >= JavaProtocols.V1_11,
+        HidesCraftingResult = protocol < JavaProtocols.V1_12,
+        HidesTradeResult = protocol < JavaProtocols.V1_17,
         QuickMovesToGrid = protocol >= JavaProtocols.V1_15,
         BrewingFuel = protocol switch { < JavaProtocols.V1_9 => BrewingFuelSource.None, < JavaProtocols.V1_21_2 => BrewingFuelSource.Item, < JavaProtocols.V26_3 => BrewingFuelSource.Tag, _ => BrewingFuelSource.Component },
         BrewsFuelFirst = protocol >= JavaProtocols.V1_15,

@@ -194,11 +194,8 @@ internal static class IntentionalMarkers
         new(ProtocolPhase.Play, PacketFlow.Serverbound, "pick_item", MarkerReason.KnownGap, Between(393, 768),
             "The creative middle-click pick. Unbound over the band, so a creative client cannot pull a block into its hotbar; the band ends at 768 because 1.21.4 replaces the packet with a different pair of identifiers."),
 
-        new(ProtocolPhase.Play, PacketFlow.Serverbound, "place_recipe", MarkerReason.WrongCodecWouldBeWorse, Between(338, 340),
-            "Deliberate on U13's evidence. 1.12.1 and 1.12.2 send a NUMERIC crafting-manager recipe id where 1.13 and later send a resource location, and the bound codec is the by-name record. Binding it here would write a length-prefixed string into a field the server reads as an int."),
-
         new(ProtocolPhase.Play, PacketFlow.Serverbound, "prepare_crafting_grid", MarkerReason.KnownGap, Only(335),
-            "The 1.12-only crafting-grid prefill request, replaced at 1.12.1 by minecraft:place_recipe. Unbound, so the 1.12 recipe book cannot fill the crafting grid. Same family as the place_recipe entry above and equally narrow."),
+            "The 1.12-only crafting-grid prefill request, replaced at 1.12.1 by minecraft:place_recipe. Unbound, so the 1.12 recipe book cannot fill the crafting grid."),
 
         new(ProtocolPhase.Play, PacketFlow.Serverbound, "recipe_book_update", MarkerReason.KnownGap, Between(335, 736),
             "The pre-1.16.2 combined recipe-book state update, the displayed and filtering toggles plus the seen set, split at 1.16.2 into recipe_book_change_settings and recipe_book_seen_recipe, both of which are bound. So recipe-book state is sent from 751 up and not on 335 through 736."),
@@ -217,9 +214,6 @@ internal static class IntentionalMarkers
 
         new(ProtocolPhase.Play, PacketFlow.Serverbound, "set_test_block", MarkerReason.NoConsumerWorthWriting, Between(770, 776),
             "Part of the 1.21.5 game-test block tooling, driven only by a developer running the test framework. Nothing a client session would send."),
-
-        new(ProtocolPhase.Play, PacketFlow.Serverbound, "sign_update", MarkerReason.WrongCodecWouldBeWorse, Only(47),
-            "Declared deliberate in UiBindings with MarkerFrom(V1_8) and a full evidence comment from U13. 1.8 writes each of the four sign lines as an IChatComponent JSON string, per 1.8.9 MCP C12PacketUpdateSign, where the 1.9 codec writes a plain line. The FRAMING is identical, which is exactly why it looks like an off-by-one, and binding the 1.9 form would encode plain text into a field the 1.8 server hands to the JSON deserializer."),
 
         new(ProtocolPhase.Play, PacketFlow.Serverbound, "spectate_entity", MarkerReason.KnownGap, Only(775),
             "New at 26.1 and NOT the same packet as minecraft:teleport_to_entity, which stays registered and bound at a different wire id on the same protocol. The 26.1 decompiled ServerboundSpectateEntityPacket is a single VarInt entity id where teleport_to_entity carries a uuid. Unbound, so a spectator client on 26.1 cannot use the packet vanilla now uses."),

@@ -38,6 +38,7 @@ internal static class ClickEngine
             default:
                 throw new ArgumentOutOfRangeException(nameof(action), action, "Unhandled click action.");
         }
+        work.Partial |= rules.HidesChange(work);
         return work.Build();
     }
 

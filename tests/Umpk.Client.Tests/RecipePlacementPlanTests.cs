@@ -13,7 +13,8 @@ public sealed class RecipePlacementPlanTests
     // RecipePlacementSupport.Resolve: exactly one live form per version.
 
     [Theory]
-    [InlineData("1.12.2", RecipePlacementForm.None)]
+    [InlineData("1.11.2", RecipePlacementForm.None)]
+    [InlineData("1.12.2", RecipePlacementForm.NetworkId)]
     [InlineData("1.13", RecipePlacementForm.ResourceName)]
     [InlineData("1.16.5", RecipePlacementForm.ResourceName)]
     [InlineData("1.20.1", RecipePlacementForm.ResourceName)]
@@ -35,8 +36,8 @@ public sealed class RecipePlacementPlanTests
     // The trap the whole gate exists for: the identifier is present where the outbound table disagrees.
 
     [Theory]
-    [InlineData("1.12.2")] // present as a MARKER: 1.12.2 sends a numeric crafting-manager id neither record carries.
-    [InlineData("26.2")] // present and genuinely live, but as the network-id form only.
+    [InlineData("1.12.2")] // present and live as the numeric form, with a crafting-manager id.
+    [InlineData("26.2")] // present and genuinely live, as the numeric form with a display id.
     public void PlaceRecipeIdentifier_CannotSayWhichFormIsLive(string versionName)
     {
         JavaVersion version = Version(versionName);
@@ -78,7 +79,7 @@ public sealed class RecipePlacementPlanTests
     [Fact]
     public void Plan_Refuses_OnAVersionWithNoSendableForm()
     {
-        var placement = new RecipePlacementSupport(RecipePlacementForm.None, "1.12.2", 340);
+        var placement = new RecipePlacementSupport(RecipePlacementForm.None, "1.11.2", 316);
 
         RecipeCraftPlan plan = RecipeCraftPlan.Plan(placement, "minecraft:torch");
 

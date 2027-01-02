@@ -12,6 +12,14 @@ internal abstract class GridMenu(MenuFacts facts, int gridSlots) : MenuRules(fac
 
     public override bool DropsRest(int slot) => slot == Result && Era.DropsCraftedRest;
 
+    public override bool HidesChange(ClickWork work)
+    {
+        for (int grid = Result + 1; Era.HidesCraftingResult && grid < GridEnd; grid++)
+            if (work.Changed(grid))
+                return true;
+        return false;
+    }
+
     public override bool OnTake(ClickWork work, int slot)
     {
         if (slot != Result)

@@ -46,6 +46,9 @@ internal sealed class ClickWork
 
     public ItemStack Get(int slot) => Has(slot) ? _slots[slot] : ItemStack.Empty;
 
+    /// <summary>Whether the click left another stack in the slot.</summary>
+    public bool Changed(int slot) => Has(slot) && !_slots[slot].Equals(_before.GetSlot(slot));
+
     public void Set(int slot, ItemStack stack)
     {
         if (Has(slot))
@@ -162,7 +165,7 @@ internal sealed class ClickWork
 
         var changed = new List<SlotChange>();
         for (int slot = 0; slot < _slots.Length; slot++)
-            if (!_slots[slot].Equals(_before.GetSlot(slot)))
+            if (Changed(slot))
                 changed.Add(new SlotChange(slot, _slots[slot]));
         return new ClickResult(new ContainerSnapshot(_slots, Cursor, _before.StateId), changed, Partial, _dropped)
         {

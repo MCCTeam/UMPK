@@ -228,6 +228,7 @@ internal sealed class ConnectionApplier : IApplier
         if (transaction.Accepted)
             return;
 
+        context.State.InventoryOrNull?.ObserveRejection(transaction.ContainerId, transaction.ActionNumber);
         await context.Sink.SendAsync(
             new ServerboundTransactionPacket(transaction.ContainerId, transaction.ActionNumber, Accepted: true), ct)
             .ConfigureAwait(false);

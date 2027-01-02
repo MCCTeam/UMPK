@@ -7621,6 +7621,7 @@ static readonly Umpk.Protocol.Java.Codecs.UiMiscCodecs.ServerPongV1_17 -> Umpk.P
 static readonly Umpk.Protocol.Java.Codecs.UiMiscCodecs.ShowDialogV1_21_6 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundShowDialogPacket!>!
 static readonly Umpk.Protocol.Java.Codecs.UiMiscCodecs.SignUpdateV1_14 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ServerboundSignUpdatePacket!>!
 static readonly Umpk.Protocol.Java.Codecs.UiMiscCodecs.SignUpdateV1_20 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ServerboundSignUpdatePacket!>!
+static readonly Umpk.Protocol.Java.Codecs.UiMiscCodecs.SignUpdateV1_8 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ServerboundSignUpdatePacket!>!
 static readonly Umpk.Protocol.Java.Codecs.UiMiscCodecs.SignUpdateV1_9 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ServerboundSignUpdatePacket!>!
 static readonly Umpk.Protocol.Java.Codecs.UiMiscCodecs.WaypointV1_21_6 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundWaypointPacket!>!
 static readonly Umpk.Protocol.Java.Codecs.WorldBlockCodecs.AddTransientBlockV26_3 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ClientboundAddTransientBlockPacket!>!

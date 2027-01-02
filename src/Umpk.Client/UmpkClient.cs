@@ -9,9 +9,12 @@ using Umpk.Client.Navigation;
 using Umpk.Client.Plugins;
 using Umpk.Client.Snapshots;
 using Umpk.Commands;
+using Umpk.Data.Java;
 using Umpk.Geometry;
 using Umpk.Hosting;
+using Umpk.Nbt;
 using Umpk.Protocol.Java;
+using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Packets;
 using Umpk.Protocol.Java.Signing;
 using Umpk.Protocol.Java.Transport;
@@ -702,10 +705,48 @@ public sealed class UmpkClient : IAsyncDisposable
 
         // A frame-only item is an unmapped wire id or a registered marker under UnknownPacketPolicy.Preserve. Its readable content already reached PacketObserved synchronously on the connection read loop.
         if (item.Packet is null)
+        {
+            if (ReadPayloadOffers(item.Frame) is { } offers)
+                await _scheduler.InvokeAsync(
+                    () => State.Inventory.OpenWindowId == offers.ContainerId
+                        ? ApplyOnLoopAsync(offers, item.Frame.WireId, item.Frame.Payload.Length)
+                        : ValueTask.CompletedTask,
+                    ct).ConfigureAwait(false);
+
             return;
+        }
 
         await _scheduler.InvokeAsync(
             () => ApplyOnLoopAsync(item.Packet, item.Frame.WireId, item.Frame.Payload.Length), ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Reads the merchant offers that travel as a plugin message before 1.14. Like vanilla, a malformed list is logged and the session goes on.</summary>
+    private ClientboundMerchantOffersPacket? ReadPayloadOffers(InboundFrame frame)
+    {
+        if (_customPayloadWireId < 0 || frame.WireId != _customPayloadWireId)
+            return null;
+
+        int protocol = _settings.Version.Version.Protocol;
+        LegacyMenuPayloads.OffersForm? form = protocol switch
+        {
+            < JavaProtocols.V1_13 => LegacyMenuPayloads.OffersV1_8,
+            < JavaProtocols.V1_13_2 => LegacyMenuPayloads.OffersV1_13,
+            < JavaProtocols.V1_14 => LegacyMenuPayloads.OffersV1_13_2,
+            _ => null,
+        };
+        if (form is null)
+            return null;
+
+        try
+        {
+            return LegacyMenuPayloads.ReadOffers(
+                frame.Payload, form, new PacketCodecContext(State.Registries ?? JavaGameData.Registries(protocol), IConnectionCodecState.Empty));
+        }
+        catch (Exception ex) when (ex is ProtocolViolationException or NbtFormatException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+        {
+            _logger.LogWarning(ex, "The merchant offers could not be read.");
+            return null;
+        }
     }
 
     /// <summary>Applies the inventory effect of a packet that could not be decoded. Runs on the session loop.</summary>

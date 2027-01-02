@@ -54,6 +54,9 @@ internal abstract class MenuRules(MenuFacts facts)
     /// <summary>Whether a quick-move whose <see cref="OnTake"/> is unknown keeps its moves.</summary>
     public virtual bool KeepsPartialQuickMove => false;
 
+    /// <summary>Whether the click changed something that the server does not report unless it sends the whole window.</summary>
+    public virtual bool HidesChange(ClickWork work) => false;
+
     /// <summary>The branches of <c>quickMoveStack</c>. False when vanilla returns without finishing the move.</summary>
     public abstract bool Route(ClickWork work, int slot);
 

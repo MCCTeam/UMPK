@@ -324,6 +324,48 @@ public sealed class InventoryMenuClickTests
         Assert.Equal(6, clicked.Count);
     }
 
+    /// <summary>Through 1.11.2 the server never sends a crafting result by itself, so a click that changes the grid has to ask for the whole window. Other clicks in the same window do not.</summary>
+    [Theory]
+    [InlineData(47, Player, 1, true)]
+    [InlineData(47, "crafting_table", 9, true)]
+    [InlineData(316, Player, 4, true)]
+    [InlineData(316, "crafting_table", 1, true)]
+    [InlineData(47, Player, 20, false)]
+    [InlineData(47, "crafting_table", 20, false)]
+    [InlineData(335, Player, 1, false)]
+    [InlineData(335, "crafting_table", 1, false)]
+    public async Task LegacyCraftingGridClickAsksForTheWindow(int protocol, string menu, int slot, bool asks)
+    {
+        var window = new Window(protocol, menu, "^:stone*10");
+
+        ClickResult result = await window.Actions.ClickAsync(new ClickAction.Pickup(slot, MouseButton.Right));
+
+        Assert.Equal(asks, result.TouchedServerAuthoritativeSlot);
+        Assert.Equal([$"{slot}:stone", "^:stone*9"], window.Describe());
+        ServerboundContainerClickPacket sent = Assert.IsType<ServerboundContainerClickPacket>(Assert.Single(window.Sink.Packets));
+        Assert.Equal(asks, !(sent.LegacyClickedItem ?? ItemStack.Empty).IsEmpty);
+    }
+
+    /// <summary>Through 1.16.5 the server does not send the trade that a payment unlocked, because it holds back every slot that changed within an accepted click.</summary>
+    [Theory]
+    [InlineData(47, "villager", 0, true)]
+    [InlineData(340, "villager", 1, true)]
+    [InlineData(404, "villager", 0, true)]
+    [InlineData(477, "merchant", 0, true)]
+    [InlineData(754, "merchant", 1, true)]
+    [InlineData(340, "villager", 20, false)]
+    [InlineData(754, "merchant", 20, false)]
+    [InlineData(755, "merchant", 0, false)]
+    public async Task LegacyPaymentClickAsksForTheWindow(int protocol, string menu, int slot, bool asks)
+    {
+        var window = new Window(protocol, menu, "^:emerald*10");
+
+        ClickResult result = await window.Actions.ClickAsync(new ClickAction.Pickup(slot, MouseButton.Right));
+
+        Assert.Equal(asks, result.TouchedServerAuthoritativeSlot);
+        Assert.Equal([$"{slot}:emerald", "^:emerald*9"], window.Describe());
+    }
+
     /// <summary>The lectern menu of 1.14 to 1.18.2 inherits a quickMoveStack that returns the slot's own stack, so the server never leaves the click loop.</summary>
     [Fact]
     public async Task LecternQuickMoveThatHangsTheServerIsRefused()
@@ -427,6 +469,7 @@ public sealed class InventoryMenuClickTests
             ["cartography_table"] = 39,
             ["beacon"] = 37,
             ["merchant"] = 39,
+            ["villager"] = 39,
             ["crafter_3x3"] = 46,
             ["EntityHorse"] = 38,
             ["lectern"] = 1,

@@ -72,19 +72,21 @@ The prediction follows the rules of the open vanilla menu and of the connected v
 |---|---|
 | Furnace, blast furnace, and smoker | A shift-click on fuel or on any other item that is not a known smelting input. Before 1.21.2 the smelting inputs are not known either. |
 | Brewing stand | A shift-click on an ingredient before 1.13. |
-| Crafting grid and crafting table | Taking a result that empties a part of the grid or leaves a remainder, such as a bucket. |
+| Crafting grid and crafting table | Any click that changes the grid, through 1.11.2. Taking a result that empties a part of the grid or leaves a remainder, such as a bucket. |
 | Anvil | Taking a result while the second slot holds a stack of several items. From 1.21.2, taking any result that used a second item. |
 | Smithing table | A shift-click before 1.21.2, and a result that leaves all inputs filled. |
 | Stonecutter | A shift-click on an input before 26.3. |
 | Loom and cartography table | A result that leaves all inputs filled. Before 1.16, any cartography result. |
-| Merchant | Taking a result. |
+| Merchant | Any click that changes the payment, through 1.16.5. Taking a result. |
 | Horse, donkey, llama, and nautilus | The saddle and armor slots. |
 | Lectern | Placing a book through the window. |
 | Any window | A bundle that takes or gives items, and an item that only some entities can wear. |
 
 A server with its own recipes, tags, or menus can still correct a complete prediction. A menu type that the client does not know uses a generic layout.
 
-Through 1.16.5 a server that accepts a click does not send the slots that the click changed. A result slot that the server fills after you change an input can therefore stay empty in the client until the next full window update. On 1.8 this includes the result of a crafting grid, which later versions send on their own. The result is there on the server, and a shift-click on the slot still takes it.
+Through 1.16.5 a server that accepts a click does not send the slots that the click changed. A result slot that the server fills after you change an input can therefore stay empty in the client until the next full window update. The result is there on the server, and a shift-click on the slot still takes it. The result of a crafting grid always arrives: later versions send it on their own, and through 1.11.2 the client asks for the whole window after a click that changes the grid. The result of a trade arrives too, because through 1.16.5 the client asks for the whole window after a click that changes the payment.
+
+To ask for the whole window the client lets the server reject the click. Through 1.16.5 the server ignores every click between the rejection and its acknowledgement, so after an incomplete prediction the next `ClickAsync`, `ClickContainerButtonAsync`, or recipe placement waits for the window first. The wait ends after `ClientOptions.ActionTimeout` at the latest. A call from the session loop cannot wait.
 
 `ClickAsync` throws `InvalidOperationException` for a shift-click on a filled slot of a lectern window from 1.14 to 1.18.2, because that click makes the vanilla server loop forever.
 
@@ -124,7 +126,9 @@ if (client.Capabilities.CanPlaceRecipeByName)
 }
 ```
 
-`CanRenameItem` covers both the legacy plugin-channel route and the modern packet route. Recipe placement has two separate capability properties because the server uses an identifier form on older versions and a network-id form on newer versions. Use the matching action. Do not branch on a protocol number in application code.
+`CanRenameItem` covers both the legacy plugin-channel route and the modern packet route. Recipe placement has two separate capability properties because the server takes the recipe as an identifier on 1.13 through 1.21.1, and as a number on 1.12.1, 1.12.2 and from 1.21.2. `PlaceRecipeAsync` sends the number: the crafting-manager id from `State.Recipes.UnlockedRecipeIds` on 1.12.1 and 1.12.2, and the recipe display id from 1.21.2. Use the matching action. Do not branch on a protocol number in application code.
+
+`EditBookAsync`, `SelectTradeAsync`, and `UpdateSignAsync` work on every version. Before 1.16.4 the server edits the book in the player's hand, so select the book's hotbar slot first. Through 1.16.5 `EditBookAsync` sends the tracked book, and it throws `InvalidOperationException` when the slot holds no writable book.
 
 ## Close the container
 

@@ -23,6 +23,27 @@ public static partial class UiMiscCodecs
         w.WriteString(p.Line4, SignLineMaxLength);
     }
 
+    /// <summary>Sign update (1.8): pre-1.14 block position followed by four lines, each the JSON form of a text component. A line that is not plain text is read as its plain text.</summary>
+    public static readonly PacketCodec<ServerboundSignUpdatePacket> SignUpdateV1_8 =
+        PacketCodec<ServerboundSignUpdatePacket>.Of(
+            static (ref PacketWriter w, ServerboundSignUpdatePacket p, PacketCodecContext _) =>
+            {
+                w.WriteBlockPos(p.Pos, BlockPosLayout.PrePacked114);
+                w.WriteString(LegacyTextJson.FromPlain(p.Line1), SignLineMaxLength);
+                w.WriteString(LegacyTextJson.FromPlain(p.Line2), SignLineMaxLength);
+                w.WriteString(LegacyTextJson.FromPlain(p.Line3), SignLineMaxLength);
+                w.WriteString(LegacyTextJson.FromPlain(p.Line4), SignLineMaxLength);
+            },
+            static (ref PacketReader r, PacketCodecContext _) =>
+            {
+                BlockPos pos = r.ReadBlockPos(BlockPosLayout.PrePacked114);
+                return new ServerboundSignUpdatePacket(
+                    pos, IsFrontText: true,
+                    LegacyTextJson.ToPlain(r.ReadString(SignLineMaxLength)), LegacyTextJson.ToPlain(r.ReadString(SignLineMaxLength)),
+                    LegacyTextJson.ToPlain(r.ReadString(SignLineMaxLength)), LegacyTextJson.ToPlain(r.ReadString(SignLineMaxLength)));
+            },
+            WireShape.Of("pos,json,json,json,json"));
+
     /// <summary>Sign update (1.9-1.13.2): pre-1.14 block position (y in the middle 12 bits) followed by four line strings. No front/back flag.</summary>
     public static readonly PacketCodec<ServerboundSignUpdatePacket> SignUpdateV1_9 =
         PacketCodec<ServerboundSignUpdatePacket>.Of(
@@ -100,12 +121,9 @@ public static partial class UiMiscCodecs
     /// <summary>Adds this packet's timelines to the binding table.</summary>
     internal static void DeclareSignUpdate(PacketBindings bindings)
     {
-        // Protocol 47 carries a BlockPos plus four strings, the same framing as 1.9, but each string is component JSON rather than the plain line the record models, so the 1.9 codec would decode raw JSON into Lines. 1.9-1.13.2 uses the pre-1.14 block-pos packing; 1.14+ uses the 1.14 packing; 1.20+ adds the front/back text flag; 26.3 moves it behind the lines and types it as a sign text slot id.
+        // 1.8 carries a block position and four strings, the same framing as 1.9, but each string is component JSON rather than a plain line. 1.9-1.13.2 uses the pre-1.14 block-pos packing; 1.14+ uses the 1.14 packing; 1.20+ adds the front/back text flag; 26.3 moves it behind the lines and types it as a sign text slot id.
         bindings.Packet(UiPackets.Serverbound.SignUpdate)
-            .MarkerFrom(
-                JavaProtocols.V1_8,
-                MarkerReason.WrongCodecWouldBeWorse,
-                "1.8 writes each of the four sign lines as an IChatComponent JSON string where the 1.9 codec writes a plain line. The framing is identical, which is exactly why it looks like an off-by-one, and binding the 1.9 form would encode plain text into a field the 1.8 server hands to the JSON deserializer.")
+            .From(JavaProtocols.V1_8, UiMiscCodecs.SignUpdateV1_8)
             .From(JavaProtocols.V1_9, UiMiscCodecs.SignUpdateV1_9)
             .From(JavaProtocols.V1_14, UiMiscCodecs.SignUpdateV1_14)
             .From(JavaProtocols.V1_20, UiMiscCodecs.SignUpdateV1_20)

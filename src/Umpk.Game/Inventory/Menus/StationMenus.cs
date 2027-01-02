@@ -172,6 +172,8 @@ internal sealed class TradingMenu(MenuFacts facts) : MenuRules(facts)
     // The payment depends on the offer that the server selected.
     public override bool OnTake(ClickWork work, int slot) => slot != Result;
 
+    public override bool HidesChange(ClickWork work) => Era.HidesTradeResult && (work.Changed(0) || work.Changed(1));
+
     public override bool Route(ClickWork work, int slot) => slot < PlayerStart
         ? ToPlayer(work, slot, reverse: slot == Result)
         : SortInventory(work, slot);

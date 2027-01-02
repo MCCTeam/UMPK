@@ -20,6 +20,7 @@ public sealed class InventoryState
     private ItemStack[] _playerSlots = CreateEmpty(46);
     private ItemStack[]? _containerSlots;
     private PendingClickPrediction? _pending;
+    private PendingResync? _resync;
     private readonly Dictionary<int, int> _properties = [];
     private HashSet<int>? _unavailablePlayerSlots;
     private HashSet<int>? _unavailableContainerSlots;
@@ -250,6 +251,30 @@ public sealed class InventoryState
     /// <summary>Records or updates a container property. Properties reset when a window opens/closes.</summary>
     internal void SetProperty(int propertyId, int value) => _properties[propertyId] = value;
 
+    /// <summary>The end of the exchange that a click with an incomplete prediction started, or a completed task. Through 1.16.5 the server ignores clicks, buttons and recipe placements from its rejection of a click until the acknowledgement, so the next one has to wait for this.</summary>
+    internal Task Resync => _resync?.Done.Task ?? Task.CompletedTask;
+
+    /// <summary>Notes a click that the server will reject and answer with the whole window.</summary>
+    internal void ExpectResync(int windowId, short actionNumber)
+    {
+        EndResync();
+        _resync = new PendingResync(windowId, actionNumber);
+    }
+
+    /// <summary>Notes the server's rejection of a click. The window follows, and then the cursor, which ends the exchange.</summary>
+    internal void ObserveRejection(int windowId, short actionNumber)
+    {
+        if (_resync is { } resync && resync.WindowId == windowId && resync.ActionNumber == actionNumber)
+            resync.Rejected = true;
+    }
+
+    internal void EndResync()
+    {
+        PendingResync? resync = _resync;
+        _resync = null;
+        resync?.Done.TrySetResult();
+    }
+
     internal void OpenContainer(
         int windowId,
         int slotCount,
@@ -259,6 +284,7 @@ public sealed class InventoryState
         RegistryEntry<MenuTypeDefinition>? menuType = null,
         bool isMount = false)
     {
+        EndResync();
         OpenWindowId = windowId;
         IsMountOpen = isMount;
         OpenContainerMenuTypeId = menuTypeId;
@@ -287,6 +313,7 @@ public sealed class InventoryState
 
     internal void CloseContainer()
     {
+        EndResync();
         OpenWindowId = PlayerWindowId;
         IsMountOpen = false;
         OpenContainerMenuTypeId = -1;
@@ -475,6 +502,19 @@ public sealed class InventoryState
                 Before = SnapshotWithCursor(pending.Before, item),
                 Predicted = SnapshotWithCursor(pending.Predicted, item),
             };
+        if (_resync is { Rejected: true })
+            EndResync();
+    }
+
+    private sealed class PendingResync(int windowId, short actionNumber)
+    {
+        public int WindowId { get; } = windowId;
+
+        public short ActionNumber { get; } = actionNumber;
+
+        public bool Rejected { get; set; }
+
+        public TaskCompletionSource Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     private static bool SnapshotMatches(

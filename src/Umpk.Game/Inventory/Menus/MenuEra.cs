@@ -82,6 +82,12 @@ internal readonly record struct MenuEra
     /// <summary>The player drops the part of a quick-moved crafting result that finds no slot.</summary>
     public bool DropsCraftedRest { get; init; }
 
+    /// <summary>The server never sends a crafting result on its own: the vanilla client finds the recipe itself. The result then reaches this client only with the whole window.</summary>
+    public bool HidesCraftingResult { get; init; }
+
+    /// <summary>The server holds back every slot that changed within an accepted click, so the trade that a payment unlocks reaches this client only with the whole window.</summary>
+    public bool HidesTradeResult { get; init; }
+
     /// <summary>A quick-move from the player's slots fills the grid of a crafting table first.</summary>
     public bool QuickMovesToGrid { get; init; }
 

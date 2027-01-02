@@ -17,6 +17,9 @@ internal sealed class InventoryApplier : IApplier
     /// <summary>The container id that addresses the player inventory in INVENTORY index space rather than a window. Used through 1.21.1; replaced by <c>set_player_inventory</c> from 1.21.2.</summary>
     private const int PlayerInventoryContainerId = -2;
 
+    /// <summary>The main inventory and the hotbar, which end every container window.</summary>
+    private const int PlayerSlots = 36;
+
     public async ValueTask<bool> TryApplyAsync(object packet, ApplierContext context, CancellationToken ct)
     {
         InventoryState inventory = context.State.Inventory;
@@ -28,9 +31,11 @@ internal sealed class InventoryApplier : IApplier
 
             case ClientboundOpenScreenPacket open:
                 // Resolve the window KIND here, the one point where both eras' keys are in hand: the numeric menu id from 1.14, the window-type string before that. Consumers then read a single semantic type instead of inferring it from slot count and property presence.
+                // Through 1.13.2 the contents of a merchant window come before this packet and are lost, so its size has to include the player's slots here. The packet counts only the merchant's own. Every other window gets its contents afterwards.
+                int slotCount = open.LegacyType == "minecraft:villager" ? open.LegacySlotCount + PlayerSlots : Math.Max(1, open.LegacySlotCount);
                 inventory.OpenContainer(
                     open.ContainerId,
-                    Math.Max(1, open.LegacySlotCount),
+                    slotCount,
                     open.MenuTypeId,
                     open.Title,
                     open.LegacyType,

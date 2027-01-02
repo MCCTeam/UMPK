@@ -19,10 +19,10 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 {
     public static IEnumerable<object[]> ScaleReleases()
     {
-        string requested = Environment.GetEnvironmentVariable("UMPK_SCALE_RELEASES") ?? "1.20.5,1.21.5,26.3";
+        string requested = Environment.GetEnvironmentVariable("UMPK_SCALE_RELEASES") ?? "1.20.5,1.21.5,26.3,26.4,26.4.1";
         foreach (string release in requested.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
-            Assert.Contains(release, new[] { "1.20.5", "1.21.5", "26.3" });
+            Assert.Contains(release, new[] { "1.20.5", "1.21.5", "26.3", "26.4", "26.4.1" });
             Assert.True(JavaVersions.TryGetByName(release, out JavaVersion version));
             yield return [release, version.Version.Protocol];
         }
@@ -234,7 +234,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                     await WaitAsync(client, c => c.State.World.GetBlock(target).Block.Id == Identifier.Minecraft("stone") && c.State.Inventory.GetSlot(36).Count == count, "scaled placement result and stack", ct);
                 await Task.Delay(TimeSpan.FromSeconds(2.1), ct);
                 CapturedFrame[] actions = capture.Since(mark).Where(IsUseOrAnimation).ToArray();
-                Assert.Equal(success && protocol != 777 ? 2 : 1, actions.Length);
+                Assert.Equal(success && protocol < 777 ? 2 : 1, actions.Length);
                 AssertUsePacket(actions[0], protocol, target.Below());
                 if (actions.Length == 2)
                     Assert.IsType<ServerboundSwingPacket>(actions[1].Packet);

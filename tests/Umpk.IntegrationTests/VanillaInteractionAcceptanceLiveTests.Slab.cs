@@ -24,12 +24,12 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 {
     public static IEnumerable<object[]> SlabReleases()
     {
-        string[] names = (Environment.GetEnvironmentVariable("UMPK_SLAB_RELEASES") ?? "1.13,1.14,1.17,1.20.6,26.3").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        string[] names = (Environment.GetEnvironmentVariable("UMPK_SLAB_RELEASES") ?? "1.13,1.14,1.17,1.20.6,26.3,26.4,26.4.1").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         Assert.NotEmpty(names);
         Assert.Equal(names.Length, names.Distinct(StringComparer.Ordinal).Count());
         foreach (string name in names)
         {
-            Assert.Contains(name, new[] { "1.13", "1.14", "1.17", "1.20.6", "26.3" });
+            Assert.Contains(name, new[] { "1.13", "1.14", "1.17", "1.20.6", "1.21.11", "26.3", "26.4", "26.4.1" });
             Assert.True(JavaVersions.TryGetByName(name, out JavaVersion version));
             yield return [name, version.Version.Protocol];
         }
@@ -233,7 +233,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 var prediction = await client.InvokeAsync(c => ReadSlabPrediction(c, clicked, face, cursor), ct);
                 Assert.True(prediction.SendPacket);
                 Assert.Equal(success ? "Success" : "Fail", prediction.Result);
-                Assert.Equal(success ? protocol == 777 ? "Local" : "Packet" : "None", prediction.Swing);
+                Assert.Equal(success ? protocol >= 777 ? "Local" : "Packet" : "None", prediction.Swing);
                 int beforeState = await client.InvokeAsync(c => c.State.World.GetBlock(destination).StateId, ct);
                 int mark = capture.Mark();
                 await client.Actions.Interaction.PlaceBlockAsync(clicked, face, cursor, Hand.Main, insideBlock: false, ct: ct);
@@ -247,12 +247,12 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 Assert.Equal(count, await client.InvokeAsync(c => c.State.Inventory.GetSlot(36).Count, ct));
                 CapturedFrame[] segment = capture.Since(mark);
                 CapturedFrame[] actions = segment.Where(IsUseOrAnimation).ToArray();
-                Assert.Equal(success && protocol != 777 ? 2 : 1, actions.Length);
+                Assert.Equal(success && protocol < 777 ? 2 : 1, actions.Length);
                 var use = Assert.IsType<ServerboundUseItemOnPacket>(actions[0].Packet);
                 Assert.Equal((clicked, (int)face, 0), (use.Position, use.Face, use.Hand));
                 Assert.Equal(((float)cursor.X, (float)cursor.Y, (float)cursor.Z), (use.CursorX, use.CursorY, use.CursorZ));
                 Assert.False(use.Inside || use.WorldBorderHit);
-                if (success && protocol != 777)
+                if (success && protocol < 777)
                     Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(actions[1].Packet).Hand);
                 Assert.DoesNotContain(actions, frame => frame.Packet is ServerboundPunchPacket);
                 Assert.True(segment[^1].Milliseconds - actions[0].Milliseconds >= 900, "Retain the unchanged post-action capture tail.");

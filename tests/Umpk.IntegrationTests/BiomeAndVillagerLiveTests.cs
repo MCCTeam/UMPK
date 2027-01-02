@@ -29,6 +29,7 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
     private const int FirstFillBiomeProtocol = 762;
     private const int FirstRandomZombieVillagerProtocol = 773;
     private const int FirstBlockBiomeProtocol = 778;
+    private const int FirstCommandDimensionProtocol = 777;
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
@@ -58,6 +59,11 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
         { "1.16.1", 736, -1 },
         { "1.16.5", 754, 1 },
         { "1.17.1", 756, 1 },
+        { "26.3", 777, -1 },
+        { "26.4", 778, -1 },
+        { "26.4", 778, 1 },
+        { "26.4.1", 779, -1 },
+        { "26.4.1", 779, 1 },
     };
 
     [NightlyTheory]
@@ -102,6 +108,15 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
         await using (UmpkClient client = await ConnectAsync(server, protocol, ct.Token))
         {
             await WaitForTerrainAsync(client, ct.Token);
+            if (protocol >= FirstCommandDimensionProtocol)
+            {
+                World before = client.State.World;
+                await server.SendConsoleAsync($"execute in minecraft:{DimensionFolder(dimension)} run tp {Username} {(dimension == 1 ? 100.5 : 8.5)} 80 0.5", ct.Token);
+                Assert.True(await WaitUntilAsync(client, () => client.State.HasWorld && !ReferenceEquals(client.State.World, before), ct.Token), Tail(server));
+                Assert.Equal(Identifier.Minecraft(DimensionFolder(dimension)), client.State.World.Dimension.DimensionName);
+                await WaitForTerrainAsync(client, ct.Token);
+            }
+
             seen = await client.InvokeAsync(static c => CollectBiomes(c.State.World), ct.Token);
             await client.DisconnectAsync(CancellationToken.None);
         }
@@ -109,13 +124,15 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
         await AssertSavedAsync(server, protocol, dimension, [seen], ct.Token);
     }
 
+    private static string DimensionFolder(int dimension) => dimension switch { -1 => "the_nether", 1 => "the_end", _ => "overworld" };
+
     private async Task AssertSavedAsync(
         LocalServer server, int protocol, int dimension, List<Dictionary<BlockPos, (int Id, string Name)>> seen, CancellationToken ct)
     {
         await server.StopAsync(TimeSpan.FromSeconds(90), ct);
         string world = Path.Combine(server.WorkDirectory, "world");
         string folder = dimension == 0 ? "region" : Path.Combine($"DIM{dimension}", "region");
-        string current = Path.Combine(world, "dimensions", "minecraft", "overworld", "region");
+        string current = Path.Combine(world, "dimensions", "minecraft", DimensionFolder(dimension), "region");
         SavedWorldBiomes saved = SavedWorldBiomes.Read(Directory.Exists(current) ? current : Path.Combine(world, folder));
 
         foreach (Dictionary<BlockPos, (int Id, string Name)> biomes in seen)
@@ -277,7 +294,7 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
             directory =>
             {
                 File.AppendAllText(Path.Combine(directory, "server.properties"), "\nlevel-seed=umpk\n");
-                if (dimension != 0)
+                if (dimension != 0 && protocol < FirstCommandDimensionProtocol)
                     WritePlayer(directory, dimension);
 
             });

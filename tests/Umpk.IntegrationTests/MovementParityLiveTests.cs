@@ -22,6 +22,9 @@ public sealed class MovementParityLiveTests
     {
         { "1.21.5", 770 },
         { "1.21.11", 774 },
+        { "26.3", 777 },
+        { "26.4", 778 },
+        { "26.4.1", 779 },
     };
 
     [NightlyTheory]

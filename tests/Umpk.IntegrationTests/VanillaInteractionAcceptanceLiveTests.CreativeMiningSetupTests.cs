@@ -79,10 +79,12 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
     [InlineData(769)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task CreativeMiningOwnedSetupUsesReleaseClockAndWrap(int protocol)
     {
         // Constructed native command text tests exact release grammar and the existing 20-tick absence fence across wrap.
-        string Clock(long tick) => protocol == 777 ? FormattableString.Invariant($"The game time is {tick} tick(s)") : FormattableString.Invariant($"The time is {tick % int.MaxValue}");
+        string Clock(long tick) => protocol >= 777 ? FormattableString.Invariant($"The game time is {tick} tick(s)") : FormattableString.Invariant($"The time is {tick % int.MaxValue}");
         const long modulus = int.MaxValue;
         var script = new Queue<(string Command, string Response)>([
             ("time query gametime", Clock(modulus - 2)), ("execute unless entity @e[type=!minecraft:player]", "Test passed"), ("time query gametime", Clock(modulus - 1)),
@@ -105,14 +107,14 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
         Assert.True(evidence[2].Ready);
         Assert.Equal(0, ParseCreativeMiningNativeTick(Clock(0), protocol));
         Assert.Equal(int.MaxValue - 1, ParseCreativeMiningNativeTick(Clock(int.MaxValue - 1), protocol));
-        if (protocol == 777)
+        if (protocol >= 777)
             Assert.Equal((int)(long.MaxValue % int.MaxValue), ParseCreativeMiningNativeTick(Clock(long.MaxValue), protocol));
-        string prefix = protocol == 777 ? "The game time is " : "The time is ";
-        string suffix = protocol == 777 ? " tick(s)" : string.Empty;
-        string overflow = protocol == 777 ? "9223372036854775808" : "2147483647";
+        string prefix = protocol >= 777 ? "The game time is " : "The time is ";
+        string suffix = protocol >= 777 ? " tick(s)" : string.Empty;
+        string overflow = protocol >= 777 ? "9223372036854775808" : "2147483647";
         foreach (string invalid in new[] { "-1", "+1", "01", "1.0", "", overflow })
             Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => ParseCreativeMiningNativeTick(prefix + invalid + suffix, protocol));
-        string wrongEraText = protocol == 777 ? "The time is 1" : "The game time is 1 tick(s)";
+        string wrongEraText = protocol >= 777 ? "The time is 1" : "The game time is 1 tick(s)";
         Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => ParseCreativeMiningNativeTick(wrongEraText, protocol));
         Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => ParseCreativeMiningNativeTick(Clock(1) + " trailing", protocol));
     }
@@ -121,11 +123,13 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
     [InlineData(769)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task CreativeMiningOwnedSetupUsesReleaseEntityCountAndRejectsWrongPrefix(int protocol)
     {
         // Constructed command text tests the exact release count grammar before actor inspection and cleanup.
-        string Clock(long tick) => protocol == 777 ? FormattableString.Invariant($"The game time is {tick} tick(s)") : FormattableString.Invariant($"The time is {tick}");
-        string failedPrefix = protocol == 777 ? "Test failed. Count: " : "Test failed, count: ";
+        string Clock(long tick) => protocol >= 777 ? FormattableString.Invariant($"The game time is {tick} tick(s)") : FormattableString.Invariant($"The time is {tick}");
+        string failedPrefix = protocol >= 777 ? "Test failed. Count: " : "Test failed, count: ";
         const string presence = "execute unless entity @e[type=!minecraft:player]";
         const string actor = "data get entity @e[type=!minecraft:player,limit=1]";
         const string witness = "Rabbit has the following entity data: {UUID: [I; 1, 2, 3, 4], Pos: [0.0d, 64.0d, 0.0d], Health: 3.0f}";
@@ -152,7 +156,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
         Assert.All(evidence.Take(3), row => Assert.False(row.Ready));
         Assert.True(evidence[3].Ready);
 
-        string wrongEra = protocol == 777 ? "Test failed, count: 1" : "Test failed. Count: 1";
+        string wrongEra = protocol >= 777 ? "Test failed, count: 1" : "Test failed. Count: 1";
         foreach (string invalid in new[] { wrongEra, "Test failed count: 1", "Test failed, Count: 1" })
         {
             var commands = new List<string>();

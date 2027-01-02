@@ -25,6 +25,9 @@ public sealed class FilledMapLiveTests
         { "1.20.6", 766 },
         { "1.21.5", 770 },
         { "26.2", 776 },
+        { "26.3", 777 },
+        { "26.4", 778 },
+        { "26.4.1", 779 },
     };
 
     [NightlyTheory]

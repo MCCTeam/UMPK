@@ -17,9 +17,9 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 {
     public static IEnumerable<object[]> PillarReleases()
     {
-        (string Release, int Protocol)[] rows = [("1.8.9", 47), ("1.13", 393), ("26.3", 777)];
+        (string Release, int Protocol)[] rows = [("1.8.9", 47), ("1.13", 393), ("26.3", 777), ("26.4", 778), ("26.4.1", 779)];
         string? requested = Environment.GetEnvironmentVariable("UMPK_PILLAR_RELEASE");
-        Assert.True(requested is null || rows.Any(row => row.Release == requested), "UMPK_PILLAR_RELEASE must name one of the three bound native releases.");
+        Assert.True(requested is null || rows.Any(row => row.Release == requested), "UMPK_PILLAR_RELEASE must name a bound native release.");
         foreach ((string release, int protocol) in rows)
             if (requested is null || requested == release)
                 yield return [release, protocol];
@@ -55,14 +55,14 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             var destination = new BlockPos(x + 2, 101, z);
             string mobLootRule = protocol < 774 ? "doMobLoot" : "minecraft:mob_drops";
             await server.ConsoleAsync($"gamerule {mobLootRule} false", ct);
-            string entityDropsRule = protocol == 777 ? "minecraft:entity_drops" : "doEntityDrops";
+            string entityDropsRule = protocol >= 777 ? "minecraft:entity_drops" : "doEntityDrops";
             await server.ConsoleAsync($"gamerule {entityDropsRule} false", ct);
             string entityDropsQuery = await server.CommandAsync($"gamerule {entityDropsRule}", ct);
             Assert.Equal(protocol switch
             {
                 47 => "doEntityDrops = false",
                 393 => "Gamerule doEntityDrops is currently set to: false",
-                777 => "Game rule entity_drops is currently set to false",
+                >= 777 => "Game rule entity_drops is currently set to false",
                 _ => throw new ArgumentOutOfRangeException(nameof(protocol)),
             }, entityDropsQuery);
             await server.ConsoleAsync("difficulty peaceful", ct);
@@ -146,7 +146,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 {
                     47 => "Found " + Username,
                     393 => "Test passed, count: 1",
-                    777 => "Test passed. Count: 1",
+                    >= 777 => "Test passed. Count: 1",
                     _ => throw new ArgumentOutOfRangeException(nameof(protocol)),
                 };
                 Assert.Equal(expected, response);
@@ -199,7 +199,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 var prediction = observed.prediction;
                 Assert.True(prediction.SendPacket);
                 Assert.Equal("Success", prediction.Result);
-                Assert.Equal(protocol == 777 ? "Local" : "Packet", prediction.Swing);
+                Assert.Equal(protocol >= 777 ? "Local" : "Packet", prediction.Swing);
                 int mark = capture.Mark();
                 await client.Actions.Interaction.PlaceBlockAsync(clicked, face, cursor, Hand.Main, insideBlock: false, ct: ct);
                 string axis = face is Direction.Down or Direction.Up ? "y" : face is Direction.North or Direction.South ? "z" : "x";
@@ -211,7 +211,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 await AssertNativeCount(31);
                 CapturedFrame[] segment = capture.Since(mark);
                 CapturedFrame[] actions = segment.Where(IsUseOrAnimation).ToArray();
-                Assert.Equal(protocol == 777 ? 1 : 2, actions.Length);
+                Assert.Equal(protocol >= 777 ? 1 : 2, actions.Length);
                 if (protocol == 47)
                 {
                     var use = Assert.IsType<ServerboundLegacyBlockPlacePacket>(actions[0].Packet);
@@ -228,7 +228,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                     if (protocol >= 759)
                         Assert.Single(segment, frame => frame.Packet is ClientboundBlockChangedAckPacket ack && ack.Sequence == use.Sequence);
                 }
-                if (protocol != 777)
+                if (protocol < 777)
                     Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(actions[1].Packet).Hand);
                 Assert.DoesNotContain(actions, frame => frame.Packet is ServerboundPunchPacket);
                 Assert.True(segment[^1].Milliseconds - actions[0].Milliseconds >= 900);

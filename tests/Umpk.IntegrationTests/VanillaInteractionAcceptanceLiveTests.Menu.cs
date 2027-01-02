@@ -26,6 +26,8 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
     [InlineData("1.20.4", 765)]
     [InlineData("1.20.6", 766)]
     [InlineData("26.3", 777)]
+    [InlineData("26.4", 778)]
+    [InlineData("26.4.1", 779)]
     public async Task MenuUseMatchesNativeOpeningRefusalAndSwing(string release, int protocol)
     {
         Assert.True(JavaVersions.TryGetByName(release, out JavaVersion version));
@@ -195,10 +197,10 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                     Assert.True(observed.Milliseconds - processing.Milliseconds >= 2000, "Keep native traffic after the specific use-processing witness.");
                 CapturedFrame[] frames = capture.Since(mark);
                 CapturedFrame[] actions = frames.Where(IsUseOrAnimation).ToArray();
-                Assert.Equal(rejectHand ? 0 : clientSuccess && protocol != 777 ? 2 : 1, actions.Length);
+                Assert.Equal(rejectHand ? 0 : clientSuccess && protocol < 777 ? 2 : 1, actions.Length);
                 if (!rejectHand)
                     AssertMenuUse(actions[0], target, face, cursor, hand, main);
-                if (clientSuccess && protocol != 777 && !rejectHand)
+                if (clientSuccess && protocol < 777 && !rejectHand)
                     Assert.Equal((int)hand, Assert.IsType<ServerboundSwingPacket>(actions[1].Packet).Hand);
                 ClientboundOpenScreenPacket[] windows = frames.Select(frame => frame.Packet).OfType<ClientboundOpenScreenPacket>().ToArray();
                 Assert.Equal(nativeOpen ? 1 : 0, windows.Length);
@@ -461,7 +463,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
     private static string MenuStorageMatchFeedback(int protocol) => protocol switch
     {
         477 or 498 or 735 or 765 or 766 => "Test passed, count: 1",
-        777 => "Test passed. Count: 1",
+        777 or 778 or 779 => "Test passed. Count: 1",
         _ => throw new InvalidOperationException("No native storage feedback binding for this protocol.")
     };
 

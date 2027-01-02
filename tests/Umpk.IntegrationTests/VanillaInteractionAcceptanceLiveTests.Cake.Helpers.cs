@@ -57,7 +57,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             new("invulnerable-full-empty", Hand.Main, GameMode.Creative, true, null, 0, "Success", true, 1, "Packet"),
             new("hungry-offhand-empty", Hand.Off, GameMode.Survival, false, null, 0, "Success", true, 1, "Packet"),
         ],
-        766 =>
+        766 or 774 =>
         [
             new("hungry-empty", Hand.Main, GameMode.Survival, false, null, 0, "Success", true, 1, "Packet"),
             new("full-empty", Hand.Main, GameMode.Survival, true, null, 0, "Consume", false, 0, "None"),
@@ -68,7 +68,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             new("invulnerable-full-empty", Hand.Main, GameMode.Creative, true, null, 0, "Success", true, 1, "Packet"),
             new("hungry-offhand-empty", Hand.Off, GameMode.Survival, false, null, 0, "Pass", false, 0, "None"),
         ],
-        777 =>
+        777 or 778 or 779 =>
         [
             new("hungry-empty", Hand.Main, GameMode.Survival, false, null, 0, "Success", true, 0, "Local"),
             new("full-empty", Hand.Main, GameMode.Survival, true, null, 0, "Consume", false, 0, "None"),

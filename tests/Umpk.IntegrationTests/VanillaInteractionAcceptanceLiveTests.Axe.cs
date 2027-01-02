@@ -21,6 +21,9 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
     [InlineData("1.21.5", 770)]
     [InlineData("1.21.10", 773)]
     [InlineData("26.2", 776)]
+    [InlineData("26.3", 777)]
+    [InlineData("26.4", 778)]
+    [InlineData("26.4.1", 779)]
     public async Task AxeUseMatchesNativeStrippingCopperAndSwing(string release, int protocol)
     {
         Assert.True(JavaVersions.TryGetByName(release, out JavaVersion version));
@@ -46,6 +49,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             await server.ConsoleAsync($"gamerule {randomTickRule} 0", ct);
             string randomTickQuery = await server.CommandAsync($"gamerule {randomTickRule}", ct);
             string expectedRandomTickQuery = protocol < 393 ? "randomTickSpeed = 0"
+                : protocol >= 777 ? "Game rule random_tick_speed is currently set to 0"
                 : $"Gamerule {(protocol >= 774 ? "random_tick_speed" : "randomTickSpeed")} is currently set to: 0";
             Assert.Equal(expectedRandomTickQuery, randomTickQuery);
             bool randomTicksDisabled = randomTickQuery == expectedRandomTickQuery;
@@ -121,7 +125,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 }
                 await Task.Delay(TimeSpan.FromSeconds(2.1), ct);
                 CapturedFrame[] frames = capture.Since(mark).Where(IsUseOrAnimation).ToArray();
-                Assert.Equal(success ? 2 : 1, frames.Length);
+                Assert.Equal(success && protocol < 777 ? 2 : 1, frames.Length);
                 var use = Assert.IsType<ServerboundUseItemOnPacket>(frames[0].Packet);
                 Assert.Equal(target, use.Position);
                 Assert.Equal((int)face, use.Face);
@@ -136,7 +140,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                     Assert.True(use.Sequence > previousSequence);
                     previousSequence = use.Sequence;
                 }
-                if (success)
+                if (success && protocol < 777)
                     Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(frames[1].Packet).Hand);
                 scenarios.Add(new { before, after, face, blockedAbove, success, axis, damage, packets = frames.Length, sequence = protocol >= 759 ? use.Sequence : (int?)null });
                 await server.WriteAsync("axe-scenarios.json", scenarios);

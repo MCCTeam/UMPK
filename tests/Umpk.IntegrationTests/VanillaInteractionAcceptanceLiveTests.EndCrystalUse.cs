@@ -24,12 +24,12 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 {
     public static IEnumerable<object[]> EndCrystalUseReleases()
     {
-        string[] names = (Environment.GetEnvironmentVariable("UMPK_CRYSTAL_USE_RELEASES") ?? "1.9,1.12.2,1.13,26.2,26.3").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        string[] names = (Environment.GetEnvironmentVariable("UMPK_CRYSTAL_USE_RELEASES") ?? "1.9,1.12.2,1.13,26.2,26.3,26.4,26.4.1").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         Assert.NotEmpty(names);
         Assert.Equal(names.Length, names.Distinct(StringComparer.Ordinal).Count());
         foreach (string name in names)
         {
-            Assert.Contains(name, new[] { "1.9", "1.12.2", "1.13", "26.2", "26.3" });
+            Assert.Contains(name, new[] { "1.9", "1.12.2", "1.13", "26.2", "26.3", "26.4", "26.4.1" });
             Assert.True(JavaVersions.TryGetByName(name, out JavaVersion version));
             yield return [name, version.Version.Protocol];
         }
@@ -156,7 +156,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 CrystalUsePrediction prediction = await client.InvokeAsync(c => ReadCrystalUsePrediction(c, clicked, hand), ct);
                 Assert.True(prediction.SendPacket);
                 Assert.Equal(expectedPrediction, prediction.Result);
-                Assert.Equal(success ? protocol == 777 ? "Local" : "Packet" : "None", prediction.Swing);
+                Assert.Equal(success ? protocol >= 777 ? "Local" : "Packet" : "None", prediction.Swing);
                 await AssertNativeCount(countBefore);
                 await AssertNativeCrystals(crystalsBefore);
                 if (protocol < 393)
@@ -204,18 +204,18 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 Assert.Equal(neighborState, await client.InvokeAsync(c => c.State.World.GetBlock(clicked.Above()).StateId, ct));
                 CapturedFrame[] segment = capture.Since(mark);
                 CapturedFrame[] actions = segment.Where(IsUseOrAnimation).ToArray();
-                Assert.Equal(success && protocol != 777 ? 2 : 1, actions.Length);
+                Assert.Equal(success && protocol < 777 ? 2 : 1, actions.Length);
                 var use = Assert.IsType<ServerboundUseItemOnPacket>(actions[0].Packet);
                 Assert.Equal((clicked, (int)Direction.Up, (int)hand), (use.Position, use.Face, use.Hand));
                 Assert.Equal((.5f, 1f, .5f), (use.CursorX, use.CursorY, use.CursorZ));
                 Assert.False(use.Inside || use.WorldBorderHit);
-                if (success && protocol != 777)
+                if (success && protocol < 777)
                     Assert.Equal((int)hand, Assert.IsType<ServerboundSwingPacket>(actions[1].Packet).Hand);
                 Assert.DoesNotContain(segment, frame => frame.Packet is ServerboundPunchPacket or ServerboundPlayerActionPacket or ServerboundInteractPacket or ServerboundAttackPacket);
                 Assert.DoesNotContain(segment, frame => frame.Packet is ClientboundExplodePacket);
                 Assert.True(segment[^1].Milliseconds - processed.Milliseconds >= 2000, "Retain actual post-processing traffic under the unchanged capture cap.");
                 Assert.False(capture.Overflowed);
-                scenarios.Add(new { scene, clicked, hand, prediction, success, countBefore, countAfter, crystalsBefore, crystalsAfter, processingMilliseconds = processed.Milliseconds, packetOrder = actions.Select(frame => new { frame.Flow, frame.WireId, packet = frame.Packet!.GetType().Name, frame.Payload }).ToArray(), localOnlySwingHasNoGraphicalClaim = protocol == 777 && success, unknownRetained = expectedPrediction == "Unknown" });
+                scenarios.Add(new { scene, clicked, hand, prediction, success, countBefore, countAfter, crystalsBefore, crystalsAfter, processingMilliseconds = processed.Milliseconds, packetOrder = actions.Select(frame => new { frame.Flow, frame.WireId, packet = frame.Packet!.GetType().Name, frame.Payload }).ToArray(), localOnlySwingHasNoGraphicalClaim = protocol >= 777 && success, unknownRetained = expectedPrediction == "Unknown" });
                 await server.WriteAsync("crystal-use-scenarios.json", scenarios);
             }
 

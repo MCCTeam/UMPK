@@ -21,7 +21,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 {
     public static IEnumerable<object[]> ChainReleases()
     {
-        (string Release, int Protocol)[] rows = [("1.16", 735), ("1.16.2", 751), ("1.21.10", 773), ("26.3", 777)];
+        (string Release, int Protocol)[] rows = [("1.16", 735), ("1.16.2", 751), ("1.21.10", 773), ("26.3", 777), ("26.4", 778), ("26.4.1", 779)];
         string? selected = Environment.GetEnvironmentVariable("UMPK_CHAIN_RELEASE");
         Assert.True(selected is null || rows.Any(row => row.Release == selected), "UMPK_CHAIN_RELEASE must name a bound chain release.");
         foreach ((string release, int protocol) in rows)
@@ -107,7 +107,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             {
                 string rule = protocol < 774 ? oldName : newName;
                 await server.ConsoleAsync($"gamerule {rule} {value}", ct);
-                string expected = protocol == 777 ? $"Game rule {rule} is currently set to {value}" : $"Gamerule {rule} is currently set to: {value}";
+                string expected = protocol >= 777 ? $"Game rule {rule} is currently set to {value}" : $"Gamerule {rule} is currently set to: {value}";
                 Assert.Equal(expected, await server.CommandAsync($"gamerule {rule}", ct));
             }
             await server.ConsoleAsync($"fill {x - 4} 99 {z - 4} {x + 4} 99 {z + 4} minecraft:stone", ct);
@@ -259,7 +259,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 await server.WriteAsync("chain-" + scene.Name + "-inputs.json", inputs);
                 bool success = !scene.Adventure && scene.Body != "center";
                 string expectedResult = scene.Adventure ? "Pass" : success ? "Success" : "Fail";
-                string expectedSwing = success ? protocol == 777 ? "Local" : "Packet" : "None";
+                string expectedSwing = success ? protocol >= 777 ? "Local" : "Packet" : "None";
                 int mark = capture.Mark();
                 await client.Actions.Interaction.PlaceBlockAsync(clicked, scene.Face, cursor, Hand.Main, insideBlock: false, ct: ct);
                 string axis = protocol == 735 ? "y" : scene.Face.GetAxis().ToString().ToLowerInvariant();
@@ -275,7 +275,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                     Assert.Equal("Test passed", await server.CommandAsync("execute unless entity @e[type=!minecraft:player]", ct));
                 CapturedFrame[] segment = capture.Since(mark);
                 CapturedFrame[] actions = segment.Where(IsUseOrAnimation).ToArray();
-                int expectedPackets = success && protocol != 777 ? 2 : 1;
+                int expectedPackets = success && protocol < 777 ? 2 : 1;
                 observations.Add(new { scene.Name, scene.Item, scene.Face, scene.Water, scene.Adventure, scene.Occupied, scene.Body, clicked, destination, cursor, axis, resultState, nativeCount = count, previousMode, modeMark, modeIndex, abilitiesIndex, inputs.prediction, expectedResult, expectedSwing, expectedPackets, observedPackets = actions.Length, actions = actions.Select(frame => new { frame.Flow, frame.WireId, packet = frame.Packet!.GetType().Name, frame.Payload }).ToArray() });
                 await server.WriteAsync("chain-scenes.json", observations);
                 Assert.True(inputs.prediction.SendPacket);
@@ -286,7 +286,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 Assert.Equal((clicked, (int)scene.Face, 0), (use.Position, use.Face, use.Hand));
                 Assert.Equal(((float)cursor.X, (float)cursor.Y, (float)cursor.Z), (use.CursorX, use.CursorY, use.CursorZ));
                 Assert.False(use.Inside || use.WorldBorderHit);
-                if (success && protocol != 777)
+                if (success && protocol < 777)
                     Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(actions[1].Packet).Hand);
                 if (protocol >= 759)
                     Assert.Single(segment, frame => frame.Packet is ClientboundBlockChangedAckPacket ack && ack.Sequence == use.Sequence);
@@ -444,7 +444,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 
     private static ModernFlatBiomeWitness AssertReceivedModernFlatNativeBiomes(Capture capture, JavaVersion version, RegistryAccess registries, int protocol, int chunkX, int chunkZ)
     {
-        Assert.True(protocol is 766 or 769 or 773 or 774 or 775 or 776 or 777);
+        Assert.True(protocol is 766 or 769 or 773 or 774 or 775 or 776 or 777 or 778 or 779);
         Assert.False(capture.Overflowed);
         CapturedFrame[] frames = capture.Frames;
         CapturedFrame[] registryFrames = capture.BiomeRegistryFrames;

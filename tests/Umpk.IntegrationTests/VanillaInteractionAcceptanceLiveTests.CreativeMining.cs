@@ -22,12 +22,12 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 {
     public static IEnumerable<object[]> CreativeMiningRestrictionReleases()
     {
-        string[] releases = (Environment.GetEnvironmentVariable("UMPK_CREATIVE_MINING_RELEASES") ?? "1.21.4,1.21.5,26.3").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        string[] releases = (Environment.GetEnvironmentVariable("UMPK_CREATIVE_MINING_RELEASES") ?? "1.21.4,1.21.5,26.3,26.4,26.4.1").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         Assert.NotEmpty(releases);
         Assert.Equal(releases.Length, releases.Distinct(StringComparer.Ordinal).Count());
         foreach (string release in releases)
         {
-            Assert.Contains(release, new[] { "1.21.4", "1.21.5", "26.3" });
+            Assert.Contains(release, new[] { "1.21.4", "1.21.5", "26.3", "26.4", "26.4.1" });
             Assert.True(JavaVersions.TryGetByName(release, out JavaVersion version));
             yield return [release, version.Version.Protocol];
         }
@@ -175,7 +175,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 await Marker($"execute if items entity {Username} weapon.mainhand minecraft:{itemName}{componentPredicate}", name + "-item");
                 await NativeCount(itemName);
                 await AssertBlockAsync(server, protocol, target, "stone", ct);
-                int expectedInitialDestroyDelay = !creative && protocol == 769 ? 5 : !creative && protocol is 770 or 777 ? 4 : 0;
+                int expectedInitialDestroyDelay = !creative && protocol == 769 ? 5 : !creative && protocol is 770 or >= 777 ? 4 : 0;
                 long settled = await client.InvokeAsync(c => c.State.SessionTick, ct);
                 await WaitAsync(client, c => c.State.SessionTick >= settled + 10, "settled session ticks before action", ct);
                 await client.Actions.Movement.LookAtAsync(new(target.X + .5, target.Y + .5, target.Z + .5), ct);
@@ -265,7 +265,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 
     private static void AssertCreativeMiningAnimation(object? packet, int protocol)
     {
-        if (protocol == 777)
+        if (protocol >= 777)
             Assert.IsType<ServerboundPunchPacket>(packet);
         else
             Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(packet).Hand);
@@ -332,7 +332,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 
     private static async Task SettleCreativeMiningNativeEntitiesAsync(Func<string, CancellationToken, Task<string>> command, Func<IReadOnlyList<CreativeMiningSetupPoll>, Task> writeEvidence, CancellationToken ct, int protocol = 769, Func<TimeSpan, CancellationToken, Task>? delay = null)
     {
-        Assert.Contains(protocol, new[] { 769, 770, 777 });
+        Assert.Contains(protocol, new[] { 769, 770, 777, 778, 779 });
         delay ??= Task.Delay;
         const int maximumPolls = 24;
         const int minimumEmptyTicks = 20;
@@ -372,7 +372,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 }
                 else
                 {
-                    string failedPrefix = protocol == 777 ? "Test failed. Count: " : "Test failed, count: ";
+                    string failedPrefix = protocol >= 777 ? "Test failed. Count: " : "Test failed, count: ";
                     Assert.StartsWith(failedPrefix, presence, StringComparison.Ordinal);
                     Assert.True(int.TryParse(presence.AsSpan(failedPrefix.Length), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int count) && count > 0, "Native entity-count query must have an exact positive count.");
                     polls[^1] = poll = poll with { NativeEntityCount = count };
@@ -396,14 +396,14 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 
     private static int ParseCreativeMiningNativeTick(string response, int protocol)
     {
-        Assert.Contains(protocol, new[] { 769, 770, 777 });
-        string prefix = protocol == 777 ? "The game time is " : "The time is ";
-        string suffix = protocol == 777 ? " tick(s)" : string.Empty;
+        Assert.Contains(protocol, new[] { 769, 770, 777, 778, 779 });
+        string prefix = protocol >= 777 ? "The game time is " : "The time is ";
+        string suffix = protocol >= 777 ? " tick(s)" : string.Empty;
         Assert.StartsWith(prefix, response, StringComparison.Ordinal);
         Assert.EndsWith(suffix, response, StringComparison.Ordinal);
         ReadOnlySpan<char> digits = response.AsSpan(prefix.Length, response.Length - prefix.Length - suffix.Length);
         bool parsed = long.TryParse(digits, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long tick);
-        Assert.True(parsed && tick >= 0 && (protocol == 777 || tick < int.MaxValue), "Native gametime must match the release's nonnegative TimeCommand numeric range.");
+        Assert.True(parsed && tick >= 0 && (protocol >= 777 || tick < int.MaxValue), "Native gametime must match the release's nonnegative TimeCommand numeric range.");
         Assert.True(digits.SequenceEqual(tick.ToString(System.Globalization.CultureInfo.InvariantCulture)), "Native gametime must use the exact decimal TimeCommand response.");
         return (int)(tick % int.MaxValue);
     }

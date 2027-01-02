@@ -129,7 +129,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             var cursor = new Vec3d(face == Direction.West ? 0 : 1, .5, .5);
             Assert.Equal((x >> 4, z >> 4), (lower.X >> 4, lower.Z >> 4));
             await server.ConsoleAsync("difficulty peaceful", ct);
-            string dropRule = protocol == 777 ? "block_drops" : "doTileDrops";
+            string dropRule = protocol >= 777 ? "block_drops" : "doTileDrops";
             await server.ConsoleAsync("gamerule " + dropRule + " false", ct);
             string dropReadback = await server.CommandAsync("gamerule " + dropRule, ct);
             Assert.Contains(dropRule, dropReadback, StringComparison.Ordinal);
@@ -646,9 +646,9 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 
     private static DoorScenario[] DoorScenarios(int protocol)
     {
-        Assert.Contains(protocol, new[] { 47, 315, 393, 765, 766, 777 });
+        Assert.Contains(protocol, new[] { 47, 315, 393, 765, 766, 777, 778, 779 });
         string wood = protocol < 393 ? "wooden_door" : "oak_door";
-        bool remoteSwing = protocol != 777;
+        bool remoteSwing = protocol < 777;
         var rows = new List<DoorScenario>
         {
             new("wood-lower-empty", wood, false, false, true, Hand.Main, false, null, null, remoteSwing),

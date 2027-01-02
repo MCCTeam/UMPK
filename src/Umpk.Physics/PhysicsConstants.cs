@@ -224,6 +224,24 @@ public static class PhysicsConstants
     /// <inheritdoc cref="BubbleColumnAboveUp"/>
     public const double BubbleColumnAboveMaxUp = 1.8;
 
+    /// <summary>The downward bubble-column impulse per tick, in the column and at its mouth.</summary>
+    public const double BubbleColumnDown = 0.03;
+
+    /// <summary>The fastest descent a downward bubble column gives a body inside it.</summary>
+    public const double BubbleColumnInsideMaxDown = -0.3;
+
+    /// <summary>The fastest descent a downward bubble column gives a body at its mouth.</summary>
+    public const double BubbleColumnAboveMaxDown = -0.9;
+
+    /// <summary>The cobweb multiplier for a body with the weaving effect.</summary>
+    public static readonly Geometry.Vec3d WeavingStuckSpeedMultiplier = new(0.5, 0.25, 0.5);
+
+    /// <summary>The sweet berry bush multiplier, whose horizontal factors are widened from float.</summary>
+    public static readonly Geometry.Vec3d SweetBerryStuckSpeedMultiplier = new(0.8F, 0.75, 0.8F);
+
+    /// <summary>The powder snow multiplier.</summary>
+    public static readonly Geometry.Vec3d PowderSnowStuckSpeedMultiplier = new(0.9F, 1.5, 0.9F);
+
     // Below-feet sampling offset
 
     /// <summary>Vertical offset used to sample the block affecting movement below the feet.</summary>

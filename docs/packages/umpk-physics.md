@@ -21,9 +21,9 @@ It handles ground and air travel, water and lava, creative flight, elytra glidin
 
 `MovementInput` is the button state: `Forward`, `Back`, `Left`, `Right`, `Jump`, `Sneak`, `Sprint`, `AutoJump`. `MovementInput.None` is the neutral one.
 
-`PhysicsConditions` is everything the engine cannot work out for itself and the host must push in: `MovementSpeedAttribute`, `FlyingSpeed`, `GameMode`, `MayFly`, `CreativeFlying`, `ElytraEquipped`, `ElytraFlying`, `HasJumpBoost` and its amplifier, `HasLevitation`, `HasSlowFalling`, `HasDolphinsGrace`, `WaterMovementEfficiency` and `UltraWarmDimension`. `PhysicsConditions.Default` is survival with vanilla defaults.
+`PhysicsConditions` is everything the engine cannot work out for itself and the host must push in: `MovementSpeedAttribute`, `FlyingSpeed`, `GameMode`, `MayFly`, `CreativeFlying`, `ElytraEquipped`, `ElytraFlying`, `HasJumpBoost` and its amplifier, `HasLevitation`, `HasSlowFalling`, `HasDolphinsGrace`, `HasWeaving`, `WaterMovementEfficiency`, `Bounciness`, `AirDragModifier`, `FrictionModifier` and `UltraWarmDimension`. `PhysicsConditions.Default` is survival with vanilla defaults.
 
-`PhysicsProfile` is the era. `FluidMovement`, `WaterTravel`, `WaterClimbBumpAvailable`, `ElytraAvailable`, `SwimPoseAvailable`, `CrawlPoseAvailable`, `PoseDimensions` and `PositionSend`, plus the derived `Width`, `StandingHeight`, `CrouchHeight` and `SwimHeight`.
+`PhysicsProfile` is the era. `FluidMovement`, `WaterTravel`, `WaterClimbBumpAvailable`, `ElytraAvailable`, `SwimPoseAvailable`, `CrawlPoseAvailable`, `PoseDimensions`, `PositionSend` and `Movement`, plus the derived `Width`, `StandingHeight`, `CrouchHeight` and `SwimHeight`. `Movement` is a `MovementRules` value: bounce, fall distance, block contact, swim state and falling-fluid rules that the dataset has no field for. Set it with `MovementRules.ForProtocol(protocol)` when you build a profile from dataset features; without it the 1.21.5 rules apply.
 
 `IPhysicsWorldView` is the world seam: `GetBlock`, `GetCollisionShapes`, `IsChunkLoaded` and `CollectEntityColliders`.
 
@@ -80,7 +80,8 @@ PhysicsProfile profile = PhysicsProfile.FromFeatures(
     modernCrouchHeight: features.CrawlPose,
     dirtyCheckedPositionCadence:
         PhysicsProfile.PositionSendCadenceForProtocol(version.Version.Protocol)
-            == PositionSendCadence.DirtyChecked);
+            == PositionSendCadence.DirtyChecked)
+    with { Movement = MovementRules.ForProtocol(version.Version.Protocol) };
 ```
 
 ## Things that catch people out

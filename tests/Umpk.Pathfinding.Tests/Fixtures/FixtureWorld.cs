@@ -199,7 +199,7 @@ public sealed class FixtureWorld
     /// <summary><c>minecraft:bubble_column[drag=false]</c>: an UPWARD column, the state a soul-sand base makes. Water with no collision shape, plus the lift. Course row E12.</summary>
     public const int BubbleColumnUp = FixtureBlockData.BubbleColumnUpState;
 
-    /// <summary><c>minecraft:bubble_column[drag=true]</c>: a DOWNWARD column, from a magma base. Water, and deliberately no modelled downdraft - course row E13 stays deferred.</summary>
+    /// <summary><c>minecraft:bubble_column[drag=true]</c>: a DOWNWARD column, from a magma base. Water with a downdraft that the planner does not price - course row E13 stays deferred.</summary>
     public const int BubbleColumnDown = FixtureBlockData.BubbleColumnDownState;
 
     /// <summary>Fixture data for <c>WaterAtLevel</c>.</summary>

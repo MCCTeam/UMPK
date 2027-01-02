@@ -79,7 +79,10 @@ public sealed partial class JukeboxSequencedPredictionSessionTests
         await session.Tick();
         Assert.Empty(await session.Barrier());
         PhysicsState before = await ReadBody(session);
-        Assert.Equal(rawVelocityY == 0 ? 0 : -rawVelocityY / 8000D, before.FallDistance, precision: 10);
+        double fallen = rawVelocityY == 0 ? 0 : -rawVelocityY / 8000D;
+
+        // From 1.21.5 through 26.3 a move adds its descent to the fall distance as a float.
+        Assert.Equal(protocol is >= 770 and < 778 ? (float)fallen : fallen, before.FallDistance, precision: 10);
         Assert.Equal(initial.Y + rawVelocityY / 8000D, before.Position.Y, precision: 10);
         Assert.NotEqual(captured, before.Position);
         Assert.True(Aabb.BlockAt(Session.Target.X, Session.Target.Y, Session.Target.Z).Intersects(before.BoundingBox));

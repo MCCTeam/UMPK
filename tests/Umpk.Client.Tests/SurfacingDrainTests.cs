@@ -22,7 +22,7 @@ namespace Umpk.Client.Tests;
 /// <item><description><b>Wherever air is not reachable</b> (a lid resting straight on the water) BOTH
 /// inputs drown. Releasing <c>Sprint</c> there does not gain a single tick of air and costs 1.2 blocks of height.</description></item>
 /// </list>
-/// <para>The swim latch opens by itself. A <c>Jump</c>-holding body floats until its eye clears the surface, at which point <c>_isUnderWater</c> goes false and <c>PlayerPhysics.IsSwimmingState()</c> stops being satisfied however hard <c>Sprint</c> is held. The only thing that can pin a swimmer below that line is a lid within 0.2 of the surface - and a lid that low also excludes a 1.8-tall standing body, so there is no air under it to breathe either. The equilibrium is therefore not a pose bug; it is a sealed bore, where drowning is the correct outcome and no input bit can change it.</para>
+/// <para>The swim latch opens by itself. A <c>Jump</c>-holding body floats until its eye clears the surface, and a released <c>Sprint</c> or leaving the water ends the swim. The only thing that can pin a swimmer below that line is a lid within 0.2 of the surface - and a lid that low also excludes a 1.8-tall standing body, so there is no air under it to breathe either. The equilibrium is therefore not a pose bug; it is a sealed bore, where drowning is the correct outcome and no input bit can change it.</para>
 /// <para><see cref="ASealedLid_DrownsWhicheverWaySprintIsSet"/> reproduces BOTH of them in ONE geometry: <c>y=101.40 eye=101.80 pose=Swimming</c> for the sprinting arm and <c>y=100.20 eye=101.82 pose=Standing</c> for the released arm. In the same fixture, both drown.</para>
 /// <para>Every row drives the controller EXACTLY as <c>PhysicsEngineHolder.TickNavigation</c>'s <c>LifeSafetyAction.Surfacing</c> branch does - <c>SetRotation</c> from the controller's own pitch step, then <c>Step</c> with the controller's own input - so nothing here restates the controller in the test's own words.</para>
 /// </remarks>
@@ -94,7 +94,8 @@ public sealed class SurfacingDrainTests
         _output.WriteLine($"collar={collarHeight}  {{Jump,Sprint}} : {held}");
         _output.WriteLine($"collar={collarHeight}  {{Jump}}        : {released}");
 
-        Assert.Equal(AirSupplyRule.TotalAirSupply, held.EndAir);
+        // A swimmer bobs at the surface, so its eye dips for a tick or two between refills of four.
+        Assert.InRange(held.EndAir, AirSupplyRule.TotalAirSupply - 4, AirSupplyRule.TotalAirSupply);
         Assert.Equal(AirSupplyRule.TotalAirSupply, released.EndAir);
 
         // Jump+Sprint lifts harder, so the sprinting body reaches the air and starts gaining no later than the other.
@@ -104,7 +105,7 @@ public sealed class SurfacingDrainTests
     }
 
     /// <summary>The mechanism: the swim latch opens on its own, so <c>Sprint</c> cannot pin a body under water that it has the headroom to rise out of.</summary>
-    /// <remarks>Staying in the swimming state requires water, and UMPK models the rule at <c>PlayerPhysics.IsSwimmingState() =&gt; !CreativeFlying &amp;&amp; _sprinting &amp;&amp; _isUnderWater</c>, whose <c>_isUnderWater</c> is <c>_eyeInWater &amp;&amp; _inWater</c>. So the moment the floating body's eye clears the surface the latch opens with <c>Sprint</c> still held, and it does not re-close, because re-entering needs the eye wet again and the taller standing eye is higher still.</remarks>
+    /// <remarks>Starting to swim needs a sprinting body whose eye is under water. Staying in it needs only the sprint and water, so the swim ends when the body rises out.</remarks>
     [Fact]
     public void TheSwimLatchOpensByItself_OnceTheBodyHasHeadroom()
     {

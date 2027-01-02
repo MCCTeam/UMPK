@@ -162,7 +162,11 @@ internal sealed class PhysicsEngineHolder
             HasLevitation = TryEffect(ConditionEffect.Levitation, out int lev),
             LevitationAmplifier = lev,
             HasDolphinsGrace = TryEffect(ConditionEffect.DolphinsGrace, out _),
+            HasWeaving = TryEffect(ConditionEffect.Weaving, out _),
             WaterMovementEfficiency = ReadWaterMovementEfficiency(),
+            Bounciness = SessionCarriesAttribute(BouncinessAttributeId) ? self.Attributes.Value(BouncinessAttributeId, 0D) : 0D,
+            AirDragModifier = ReadModifier(AirDragModifierAttributeId),
+            FrictionModifier = ReadModifier(FrictionModifierAttributeId),
             SneakingSpeedFactor = ReadSneakingSpeed(),
             MovementEfficiency = ReadMovementEfficiency(),
             SoulSpeedLevel = ReadSoulSpeedLevel(),
@@ -1168,6 +1172,16 @@ internal sealed class PhysicsEngineHolder
         return (float)_services.State.Self.Attributes.Value(MovementEfficiencyAttributeId, 0.0);
     }
 
+    private static readonly Identifier BouncinessAttributeId = Identifier.Minecraft("bounciness");
+
+    private static readonly Identifier AirDragModifierAttributeId = Identifier.Minecraft("air_drag_modifier");
+
+    private static readonly Identifier FrictionModifierAttributeId = Identifier.Minecraft("friction_modifier");
+
+    /// <summary>A movement modifier attribute whose default is 1, or null where the session's registry does not have it (before 26.2).</summary>
+    private float? ReadModifier(Identifier attribute) =>
+        SessionCarriesAttribute(attribute) ? (float)_services.State.Self.Attributes.Value(attribute, 1D) : null;
+
     /// <summary>The soul-speed enchantment level on the boots, or 0. Non-zero only on the ENCHANTMENT era; from 1.21 the same fact arrives through <see cref="ReadMovementEfficiency"/> and this stays 0.</summary>
     /// <remarks>
     /// <para>On 1.16-1.20.6 the client resolves the bypass every tick from the boots and the block underfoot: a positive soul-speed level on a soul-speed block yields a speed factor of <c>1.0F</c>.</para>
@@ -1261,6 +1275,7 @@ internal sealed class PhysicsEngineHolder
         DolphinsGrace,
         WaterBreathing,
         ConduitPower,
+        Weaving,
     }
 
     /// <summary>Parallel to <see cref="ConditionEffect"/>, indexed by it.</summary>
@@ -1272,6 +1287,7 @@ internal sealed class PhysicsEngineHolder
         Identifier.Minecraft("dolphins_grace"),
         Identifier.Minecraft("water_breathing"),
         Identifier.Minecraft("conduit_power"),
+        Identifier.Minecraft("weaving"),
     ];
 
     /// <summary>The session's wire ids for <see cref="ConditionEffectNames"/>, resolved once; <see cref="EffectAbsent"/> where this protocol's registry does not carry the effect.</summary>

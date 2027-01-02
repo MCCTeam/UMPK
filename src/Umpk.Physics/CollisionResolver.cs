@@ -126,44 +126,87 @@ internal static class CollisionResolver
             {
                 for (int by = minBY; by <= maxBY; by++)
                 {
-                    BlockState block = world.GetBlock(new BlockPos(bx, by, bz));
+                    if (CollectCellColliders(world, new BlockPos(bx, by, bz), searchBox, entityBottom, in body, result, stopAfterFirst) && stopAfterFirst)
+                        return;
 
-                    if (world.CollisionQueryEra != BlockCollisionQueryEra.BoundingBoxes && world.GetCollisionGrid(block) is { } grid)
-                    {
-                        Vec3d offset = grid.OffsetAt(new BlockPos(bx, by, bz));
-                        if (VoxelCollisionQuery.Intersects(grid, new BlockPos(bx, by, bz), searchBox, world.CollisionQueryEra, offset))
-                        {
-                            foreach (Aabb box in grid.Boxes)
-                                result.Add(box.Move(offset).Move(bx, by, bz));
-                            if (stopAfterFirst)
-                                return;
-                        }
-                        continue;
-                    }
-
-                    // The two context-dependent shapes in the game, chained. Each is a no-op for the other's block and for every other block, and each bails on a flag read before it ever touches a registry path; the order between them is therefore free.
-                    ReadOnlySpan<Aabb> shapes = ScaffoldingCollision.ShapesFor(
-                        block, world.GetCollisionShapes(block), by, entityBottom, body.Descending);
-                    shapes = PowderSnowCollision.ShapesFor(block, shapes, by, entityBottom, in body);
-
-                    // The third position-dependent shape rule, and the only one that is a TRANSLATION rather than a substitution, which is why it composes into the move below instead of replacing the span. `shape behavior` and `shape behavior` both end in `shape.move(state.getOffset(pos))`; the shape table cannot carry it, because the table is keyed on the STATE and the offset is a hash of the POSITION. Treating it as a constant can make the client enter space that the server considers occupied.
-                    Vec3d shapeOffset = BlockShapeOffset.For(block, new BlockPos(bx, by, bz));
-
-                    for (int s = 0; s < shapes.Length; s++)
-                    {
-                        Aabb worldShape = shapes[s].Move(shapeOffset).Move(bx, by, bz);
-                        if (worldShape.Intersects(searchBox))
-                        {
-                            result.Add(worldShape);
-                            if (stopAfterFirst)
-                                return;
-                        }
-
-                    }
                 }
             }
         }
 
+    }
+
+    /// <summary>Collects the collision boxes of one cell that overlap <paramref name="searchBox"/> and returns whether there is any.</summary>
+    private static bool CollectCellColliders(
+        IPhysicsWorldView world, BlockPos pos, in Aabb searchBox, double entityBottom, in BodyCollisionContext body, ColliderBuffer result, bool stopAfterFirst)
+    {
+        BlockState block = world.GetBlock(pos);
+        if (world.CollisionQueryEra != BlockCollisionQueryEra.BoundingBoxes && world.GetCollisionGrid(block) is { } grid)
+        {
+            Vec3d offset = grid.OffsetAt(pos);
+            if (!VoxelCollisionQuery.Intersects(grid, pos, searchBox, world.CollisionQueryEra, offset))
+                return false;
+
+            foreach (Aabb box in grid.Boxes)
+                result.Add(box.Move(offset).Move(pos.X, pos.Y, pos.Z));
+            return true;
+        }
+
+        // The two context-dependent shapes in the game, chained. Each is a no-op for the other's block and for every other block, and each bails on a flag read before it ever touches a registry path; the order between them is therefore free.
+        ReadOnlySpan<Aabb> shapes = ScaffoldingCollision.ShapesFor(
+            block, world.GetCollisionShapes(block), pos.Y, entityBottom, body.Descending);
+        shapes = PowderSnowCollision.ShapesFor(block, shapes, pos.Y, entityBottom, in body);
+
+        // The third position-dependent shape rule, and the only one that is a TRANSLATION rather than a substitution, which is why it composes into the move below instead of replacing the span. `shape behavior` and `shape behavior` both end in `shape.move(state.getOffset(pos))`; the shape table cannot carry it, because the table is keyed on the STATE and the offset is a hash of the POSITION. Treating it as a constant can make the client enter space that the server considers occupied.
+        Vec3d shapeOffset = BlockShapeOffset.For(block, pos);
+
+        bool any = false;
+        for (int s = 0; s < shapes.Length; s++)
+        {
+            Aabb worldShape = shapes[s].Move(shapeOffset).Move(pos.X, pos.Y, pos.Z);
+            if (worldShape.Intersects(searchBox))
+            {
+                result.Add(worldShape);
+                any = true;
+                if (stopAfterFirst)
+                    return true;
+            }
+
+        }
+        return any;
+    }
+
+    /// <summary>Of the blocks whose collision shape overlaps <paramref name="box"/>, returns the one whose centre is nearest to <paramref name="feet"/>, or null. Of two at the same distance the later position in Y, Z, X order wins.</summary>
+    public static BlockPos? FindSupportingBlock(
+        IPhysicsWorldView world, in Aabb box, Vec3d feet, double entityBottom, in BodyCollisionContext body, ColliderBuffer scratch)
+    {
+        BlockPos? best = null;
+        double bestDistance = double.MaxValue;
+        int maxX = (int)Math.Floor(box.MaxX);
+        int maxY = (int)Math.Floor(box.MaxY);
+        int maxZ = (int)Math.Floor(box.MaxZ);
+
+        // Fences and walls reach half a block into the cell above them, so the scan starts one cell lower.
+        for (int y = (int)Math.Floor(box.MinY) - 1; y <= maxY; y++)
+            for (int z = (int)Math.Floor(box.MinZ); z <= maxZ; z++)
+                for (int x = (int)Math.Floor(box.MinX); x <= maxX; x++)
+                {
+                    var pos = new BlockPos(x, y, z);
+                    double dx = x + 0.5 - feet.X;
+                    double dy = y + 0.5 - feet.Y;
+                    double dz = z + 0.5 - feet.Z;
+                    double distance = dx * dx + dy * dy + dz * dz;
+                    if (distance > bestDistance)
+                        continue;
+
+                    scratch.Clear();
+                    if (!CollectCellColliders(world, pos, box, entityBottom, in body, scratch, stopAfterFirst: true))
+                        continue;
+
+                    best = pos;
+                    bestDistance = distance;
+                }
+
+        return best;
     }
 
     private static int CollectCandidateStepHeights(

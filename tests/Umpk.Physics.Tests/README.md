@@ -10,6 +10,8 @@ Hermetic tests for the physics engine, plus the parity-trace replay pipeline.
 - **Poses** (`PoseTests`): crouch, forced crawl under a low ceiling, swim pose, elytra fall-flying pose, legacy 1.65 crouch height.
 - **Elytra** (`ElytraTests`): level-glide lift, dive speed gain, climbable stops gliding.
 - **Conditions** (`ConditionsTests`): slow falling, levitation, creative fly ascend/descend and no gravity fall. These prove that host-provided conditions affect the movement step.
+- **Vanilla trajectories** (`VanillaMovementTests`): scripted key sequences that vanilla 26.2, 26.3 and 26.4 player classes ran on their own server, compared after every tick. See `Fixtures/Movement/README.md` for the recorder.
+- **Era rules** (`MovementRulesTests`): falling-fluid faces, bounce, fall distance, block speed factor, swim continuation, honey, slowing blocks and sinking in water on both sides of the release that changed each rule.
 - **Simulator** (`SimulatorTests`): `PhysicsSimulator.Run` matches step-by-step, determinism, purity, `PredictLanding`.
 - **Allocation** (`AllocationTests`): zero bytes per `Step` after warmup (also proven by the BenchmarkDotNet `MemoryDiagnoser` in `tests/Umpk.Benchmarks/PhysicsTickBenchmark.cs`).
 
@@ -34,4 +36,4 @@ The characterization traces above are UMPK's own engine output (the characteriza
 4. Export the per-tick log into the `PhysicsTrace` text format (`meta profile <name>`, `start ...`, one `tick <bits> px py pz vx vy vz pose onGround` line per tick), commit it under `Parity/Traces/vanilla_<era>_<scenario>.umpktrace`.
 5. Add a replay test that loads the committed vanilla trace, rebuilds the same course geometry, pushes the era's `PhysicsProfile` and the survival `PhysicsConditions`, and asserts `TraceReplay.Replay` keeps `MaxPositionDeviation`/`MaxVelocityDeviation` under the parity epsilon.
 
-Until that session is performed, the vanilla-recorded parity trace is a tracked deviation. The full pipeline and the self-characterization floor are in place and green.
+Until that session is performed, the client-recorded parity trace is a tracked deviation. `VanillaMovementTests` covers the movement classes of 26.2 and later without a client. The full pipeline and the self-characterization floor are in place and green.

@@ -48,7 +48,7 @@ public static PhysicsProfile FromFeatures(
 
 `ForProtocol` is a curated table with four breakpoints, and its own doc comment says it exists for tests and bootstrap. It carries a deliberate divergence: protocols 47 through 392 get `FluidMovementEra.Legacy` there, while the dataset gives them `SwimmingUpdate`, which is the correct answer and the one production uses. So `ForProtocol` is an approximation, fine for a fixture, wrong for a claim about 1.8 water.
 
-The production selector reads `ProtocolFeatures` and calls `FromFeatures`, but it is internal to `Umpk.Client`, so you cannot call it. If you are building your own engine and want the real per-version answer, call `FromFeatures` yourself with the eight flags derived from the version you negotiated.
+The production selector reads `ProtocolFeatures` and calls `FromFeatures`, but it is internal to `Umpk.Client`, so you cannot call it. If you are building your own engine and want the real per-version answer, call `FromFeatures` yourself with the eight flags derived from the version you negotiated, and set `Movement` to `MovementRules.ForProtocol(protocol)`. The movement rules cover what the dataset has no flag for, such as bounce and fall distance.
 
 `PositionSend` is advisory. The engine sends no packets at all.
 

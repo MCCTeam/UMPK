@@ -31,6 +31,7 @@ internal static class PhysicsProfileFactory
         {
             PoseDimensions = PhysicsProfile.PoseDimensionsForProtocol(version.Version.Protocol),
             FluidInteraction = PhysicsProfile.FluidInteractionForProtocol(version.Version.Protocol),
+            Movement = MovementRules.ForProtocol(version.Version.Protocol),
         };
     }
 }

@@ -89,7 +89,8 @@ public sealed class CobwebStuckSpeedTests
             if (step.Events.Landed)
             {
                 Assert.True(peak > 10.0, $"the body never built a fall distance worth zeroing (peak {peak:F3})");
-                Assert.Equal(0.0, step.Events.LandingFallDistance, 6);
+                // The move that lands counts its own descent from 1.21.5 on, and inside a web that is under a thousandth of a block.
+                Assert.InRange(step.Events.LandingFallDistance, 0.0, 0.001);
                 return;
             }
         }

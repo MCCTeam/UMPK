@@ -376,3 +376,29 @@ static Umpk.Physics.PhysicsBodyDimensions.operator ==(Umpk.Physics.PhysicsBodyDi
 Umpk.Physics.PhysicsState.BodyDimensions.get -> Umpk.Physics.PhysicsBodyDimensions?
 Umpk.Physics.PhysicsState.BodyDimensions.init -> void
 Umpk.Physics.PlayerPhysics.ApplyBodyGeometry(Umpk.Geometry.Aabb bounds, Umpk.Physics.PhysicsBodyDimensions? dimensions) -> void
+const Umpk.Physics.PhysicsConstants.BubbleColumnAboveMaxDown = -0.9 -> double
+const Umpk.Physics.PhysicsConstants.BubbleColumnDown = 0.03 -> double
+const Umpk.Physics.PhysicsConstants.BubbleColumnInsideMaxDown = -0.3 -> double
+override Umpk.Physics.MovementRules.Equals(object? obj) -> bool
+override Umpk.Physics.MovementRules.GetHashCode() -> int
+override Umpk.Physics.MovementRules.ToString() -> string!
+static readonly Umpk.Physics.PhysicsConstants.PowderSnowStuckSpeedMultiplier -> Umpk.Geometry.Vec3d
+static readonly Umpk.Physics.PhysicsConstants.SweetBerryStuckSpeedMultiplier -> Umpk.Geometry.Vec3d
+static readonly Umpk.Physics.PhysicsConstants.WeavingStuckSpeedMultiplier -> Umpk.Geometry.Vec3d
+static Umpk.Physics.MovementRules.ForProtocol(int protocol) -> Umpk.Physics.MovementRules!
+static Umpk.Physics.MovementRules.operator !=(Umpk.Physics.MovementRules? left, Umpk.Physics.MovementRules? right) -> bool
+static Umpk.Physics.MovementRules.operator ==(Umpk.Physics.MovementRules? left, Umpk.Physics.MovementRules? right) -> bool
+static Umpk.Physics.PlayerPhysics.GetWaterFlow(Umpk.Physics.IPhysicsWorldView! world, Umpk.Geometry.BlockPos pos, Umpk.Physics.PhysicsProfile! profile) -> Umpk.Geometry.Vec3d
+Umpk.Physics.MovementRules
+Umpk.Physics.MovementRules.<Clone>$() -> Umpk.Physics.MovementRules!
+Umpk.Physics.MovementRules.Equals(Umpk.Physics.MovementRules? other) -> bool
+Umpk.Physics.PhysicsConditions.AirDragModifier.get -> float?
+Umpk.Physics.PhysicsConditions.AirDragModifier.init -> void
+Umpk.Physics.PhysicsConditions.Bounciness.get -> double
+Umpk.Physics.PhysicsConditions.Bounciness.init -> void
+Umpk.Physics.PhysicsConditions.FrictionModifier.get -> float?
+Umpk.Physics.PhysicsConditions.FrictionModifier.init -> void
+Umpk.Physics.PhysicsConditions.HasWeaving.get -> bool
+Umpk.Physics.PhysicsConditions.HasWeaving.init -> void
+Umpk.Physics.PhysicsProfile.Movement.get -> Umpk.Physics.MovementRules!
+Umpk.Physics.PhysicsProfile.Movement.init -> void

@@ -118,6 +118,9 @@ public sealed record PhysicsProfile
     /// <summary>The fluid interaction era (jump gate, current and ledge hop).</summary>
     public FluidInteractionEra FluidInteraction { get; init; }
 
+    /// <summary>The movement rules without a dataset field. The default is the 1.21.5 rule set.</summary>
+    public MovementRules Movement { get; init; } = MovementRules.Modern;
+
     /// <summary>The position-send cadence era (advisory for the integration layer).</summary>
     public required PositionSendCadence PositionSend { get; init; }
 
@@ -176,7 +179,9 @@ public sealed record PhysicsProfile
     /// Curated in-code default profile for a protocol version. Provided for tests and bootstrap only; production consumers get the profile via <c>Umpk.Client.Navigation.PhysicsProfileFactory</c>, built from the generated <c>Umpk.Data.Java</c>/<c>ProtocolFeatures</c> data through <see cref="FromFeatures"/> (see <c>PhysicsProfileConformanceTests</c> in <c>Umpk.Client.Tests</c> for the per-protocol proof). Covers the three reference protocols: 47 (1.8), 770 (1.21.5), 776 (26.2). Any newer protocol resolves to the 1.13+ modern defaults.
     /// <para>KNOWN, deliberate divergence from the verified dataset: protocols 47-392 (1.8-1.12.2) carry <see cref="FluidMovementEra.Legacy"/> here, but the dataset (and therefore production) correctly gives them <see cref="FluidMovementEra.SwimmingUpdate"/> - the depth-strider water blend that flag gates has been present, unchanged, since Depth Strider shipped in 1.8. The dataset value therefore uses the swimming-update feature from protocol 47 onward, as checked by <c>PhysicsProfileConformanceTests.DatasetFluidMovement_MatchesVanilla_ForEveryProtocol</c>. This curated table is intentionally simplified and pinned by <c>PhysicsProfileEraTests.ForProtocol_PinsFeatureEraBreakpoints</c>; it is not a second source of truth for production behavior.</para>
     /// </summary>
-    public static PhysicsProfile ForProtocol(int protocolVersion) => protocolVersion switch
+    public static PhysicsProfile ForProtocol(int protocolVersion) => FeaturesForProtocol(protocolVersion) with { Movement = MovementRules.ForProtocol(protocolVersion) };
+
+    private static PhysicsProfile FeaturesForProtocol(int protocolVersion) => protocolVersion switch
     {
         // 1.8-client-decompiled ahd.java keeps the standing box while sneaking; its eye getter subtracts 0.08F from 1.62F.
         <= 47 => new PhysicsProfile

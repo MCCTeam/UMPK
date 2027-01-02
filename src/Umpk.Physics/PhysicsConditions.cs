@@ -95,6 +95,18 @@ public readonly record struct PhysicsConditions
     /// <summary>Whether the current dimension type is ultra-warm (vanilla <c>minecraft:the_nether</c>). Lava pushes an entity roughly three times as hard there: The lava-current push scale is 0.007 in an ultra-warm dimension and 0.0023333333333333335 otherwise. Water is unaffected.</summary>
     public bool UltraWarmDimension { get; init; }
 
+    /// <summary>The bounciness attribute: the share of its speed a body keeps when it hits a wall, a ceiling or the ground. 0, the default, stops it. Only protocols from 776 (26.2) use it.</summary>
+    public double Bounciness { get; init; }
+
+    /// <summary>The air drag modifier attribute, which scales the slowdown of a body in air. Null is the default of 1.</summary>
+    public float? AirDragModifier { get; init; }
+
+    /// <summary>The friction modifier attribute, which scales the slowdown that the block underfoot causes. Null is the default of 1.</summary>
+    public float? FrictionModifier { get; init; }
+
+    /// <summary>Whether the weaving effect is present. It makes cobwebs slow the body less.</summary>
+    public bool HasWeaving { get; init; }
+
     /// <summary>The default conditions: survival, speed 0.1, fly speed 0.05, crouch factor 0.3, no effects. Every one of those is vanilla's own value for a player with nothing equipped and nothing applied, which is what lets a host push this struct unchanged and stay byte-identical.</summary>
     public static PhysicsConditions Default => new()
     {

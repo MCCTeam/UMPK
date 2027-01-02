@@ -27,7 +27,7 @@ Status Serverbound 0x00 minecraft:status_request StatusCodecs.Request src:none
 Status Serverbound 0x01 minecraft:ping_request StatusCodecs.Ping src:none
 Login Clientbound 0x00 minecraft:login_disconnect LoginCodecs.DisconnectV1_8 src:none
 Login Clientbound 0x01 minecraft:hello LoginCodecs.ServerHelloV1_8 src:none
-Login Clientbound 0x02 minecraft:login_finished LoginCodecs.FinishedV1_8 src:corpus@47 w:50 ok LoginFinished{Properties=[0:],SessionId=null,StrictErrorHandling=false,Username='UmpkRecLogin',U h=43DC55DB
+Login Clientbound 0x02 minecraft:login_finished LoginCodecs.FinishedV1_8 src:corpus@47 w:50 ok LoginFinished{Options=None,Properties=[0:],SessionId=null,StrictErrorHandling=false,Username='Um h=85EFCE20
     reject:P735(ProtocolViolationException)
 Login Clientbound 0x03 minecraft:login_compression LoginCodecs.Compression src:none
 Login Serverbound 0x00 minecraft:hello LoginCodecs.ClientHelloV1_8 src:synth w:8 ok Hello{ProfileId=null,ProfileKey=null,Username='Witness'}
@@ -37,14 +37,14 @@ Play Clientbound 0x00 minecraft:keep_alive PlayKeepAliveCodecs.ClientV1_8 src:no
 Play Clientbound 0x01 minecraft:login JoinGameCodecs.V1_8 src:none
 Play Clientbound 0x02 minecraft:chat ChatCodecs.ClientLegacyV1_8 src:none
 Play Clientbound 0x03 minecraft:set_time WorldStateCodecs.SetTimeV1_8 src:none
-Play Clientbound 0x04 minecraft:set_equipment EntityEquipmentCodecs.SetEquipmentV1_8 src:synth w:10 ok SetEquipment{EntityId=4660,LegacyItem=EntityItemSlot{Count=2,Damage=3,IsEmpty=false,ItemId=1,Tag h=6A4EE202
+Play Clientbound 0x04 minecraft:set_equipment EntityEquipmentCodecs.SetEquipmentV1_8 src:synth w:10 ok SetEquipment{EntityId=4660,LegacyItem=EntityItemSlot{Count=2,Damage=3,IsEmpty=false,ItemId=1,Tag h=B746C83B
     reject:P107(NbtFormatException)
 Play Clientbound 0x05 minecraft:set_default_spawn_position WorldStateCodecs.SetDefaultSpawnV1_8 src:corpus@47 w:8 ok SetDefaultSpawnPosition{Angle=0,Dimension=null,Pitch=0,Position=BlockPos{BottomCenter='(-247.500 h=0EF48714
     reject:P477(228.0000)
 Play Clientbound 0x06 minecraft:set_health EntityStateCodecs.SetHealth src:none
 Play Clientbound 0x07 minecraft:respawn WorldStateCodecs.RespawnV1_8 src:synth w:11 ok Respawn{DataToKeep=0,DimensionTypeNbt=null,Legacy=LegacyRespawnFields{Difficulty=2,Dimension=-1, h=4178736B
     reject:P477(read:7)
-Play Clientbound 0x08 minecraft:player_position EntityMoveCodecs.PlayerPositionV1_8 src:corpus@47 w:33 ok PlayerPosition{ModernValues=null,Pitch=0,RelativeFlags=0,TeleportId=null,X=-244.5,Y=73,Yaw=0,Z=2 h=8D6BF015
+Play Clientbound 0x08 minecraft:player_position EntityMoveCodecs.PlayerPositionV1_8 src:corpus@47 w:33 ok PlayerPosition{DismountVehicle=false,ModernValues=null,Pitch=0,RelativeFlags=0,TeleportId=null,X h=4A293EB5
     reject:P107(ProtocolViolationException)
 Play Clientbound 0x09 minecraft:set_held_slot EntityStateCodecs.SetHeldSlotV1_8 src:none
 Play Clientbound 0x0A minecraft:use_bed EntityStateCodecs.UseBedV1_8 src:none
@@ -89,7 +89,7 @@ Play Clientbound 0x2C minecraft:spawn_weather_entity EntitySpawnCodecs.AddGlobal
 Play Clientbound 0x2D minecraft:open_screen ContainerCodecs.OpenScreenV1_8 src:none
 Play Clientbound 0x2E minecraft:container_close ContainerCodecs.ContainerCloseClientV1_8 src:none
 Play Clientbound 0x2F minecraft:set_slot ContainerCodecs.SetSlotV1_8 src:none
-Play Clientbound 0x30 minecraft:container_set_content ContainerCodecs.ContainerSetContentV1_8 src:synth w:17 ok ContainerSetContent{CarriedItem=ItemStack{Book=null,Components=[0:],Count=0,CustomName=null,Dama h=FDB1134E
+Play Clientbound 0x30 minecraft:container_set_content ContainerCodecs.ContainerSetContentV1_8 src:synth w:17 ok ContainerSetContent{CarriedItem=ItemStack{Book=null,Components=[0:],Count=0,CustomName=null,Dama h=45147274
     reject:P393(NbtFormatException)
 Play Clientbound 0x31 minecraft:container_set_data ContainerCodecs.ContainerSetDataV1_8 src:none
 Play Clientbound 0x32 minecraft:transaction ContainerCodecs.TransactionClientV1_8 src:none
@@ -102,7 +102,7 @@ Play Clientbound 0x3A minecraft:tab_complete CommandSuggestionCodecs.LegacyTabCo
 Play Clientbound 0x3B minecraft:scoreboard_objective ScoreboardCodecs.LegacyObjectiveV1_8 src:none
 Play Clientbound 0x3C minecraft:set_score ScoreboardCodecs.LegacySetScoreV1_8 src:none
 Play Clientbound 0x3D minecraft:display_scoreboard ScoreboardCodecs.LegacyDisplayObjectiveV1_8 src:none
-Play Clientbound 0x3E minecraft:set_player_team ScoreboardCodecs.SetPlayerTeamV1_8 src:synth w:55 ok SetPlayerTeam{Method=Add,Name='witnesses',Parameters=TeamParameters{CollisionRule=Always,Color=6 h=A502639E
+Play Clientbound 0x3E minecraft:set_player_team ScoreboardCodecs.SetPlayerTeamV1_8 src:synth w:55 ok SetPlayerTeam{Method=Add,Name='witnesses',Parameters=TeamParameters{CollisionRule=Always,Color=6 h=FE0EE460
     reject:P107(ProtocolViolationException)
 Play Clientbound 0x40 minecraft:disconnect PlayCommonCodecs.DisconnectV1_8 src:none
 Play Clientbound 0x41 minecraft:change_difficulty WorldStateCodecs.ChangeDifficultyV1_8 src:none

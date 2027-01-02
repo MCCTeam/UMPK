@@ -94,7 +94,7 @@ Play Clientbound 0x4D minecraft:set_display_objective ScoreboardCodecs.SetDispla
 Play Clientbound 0x4E minecraft:set_entity_data EntityDataCodecs.SetEntityDataV1_19_3 fault:ProtocolViolationException shape:varint,metadata|metadata/f4c82ffe,json,presentid,Packed114,JavaNamedRoot,poses/c719b0ac
 Play Clientbound 0x4F minecraft:set_entity_link EntityStateCodecs.SetEntityLinkV1_9 read:8 shape:opaque
 Play Clientbound 0x50 minecraft:set_entity_motion EntityMoveCodecs.SetEntityMotion read:7 shape:opaque
-Play Clientbound 0x51 minecraft:set_equipment EntityEquipmentCodecs.SetEquipmentV1_16 read:256 shape:opaque
+Play Clientbound 0x51 minecraft:set_equipment EntityEquipmentCodecs.SetEquipment(StackWire.PresentId, Umpk.Game.Entities.EquipmentSlot.Head) read:3 shape:varint,slot_list*(byte,stack)|presentid,slots=6
 Play Clientbound 0x52 minecraft:set_experience EntityStateCodecs.SetExperience read:6 shape:opaque
 Play Clientbound 0x53 minecraft:set_health EntityStateCodecs.SetHealth read:9 shape:opaque
 Play Clientbound 0x54 minecraft:set_objective ScoreboardCodecs.SetObjectiveV1_18 fault:ComponentFormatException shape:opaque

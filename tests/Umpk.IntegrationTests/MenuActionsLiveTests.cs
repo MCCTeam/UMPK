@@ -354,6 +354,8 @@ public sealed partial class MenuActionsLiveTests(MenuActionsLiveTests.ReleaseSer
             await ConsoleAsync($"setblock {CellText} minecraft:air", ct);
             await ConsoleAsync(protocol >= 315 ? "kill @e[type=item]" : "kill @e[type=Item]", ct);
             await ConsoleAsync(protocol >= 315 ? "kill @e[type=villager]" : "kill @e[type=Villager]", ct);
+            // A villager pays experience for a trade, and an orb that arrives after the reset raises the level.
+            await ConsoleAsync($"kill @e[type={(protocol >= 393 ? "experience_orb" : protocol >= 315 ? "xp_orb" : "XPOrb")}]", ct);
             await ConsoleAsync($"clear {Username}", ct);
             await ConsoleAsync(protocol < 393 ? $"xp -1000L {Username}" : $"xp set {Username} 0 levels", ct);
             await ConsoleAsync(string.Create(CultureInfo.InvariantCulture, $"tp {Username} 0.5 {_feetY} 0.5"), ct);

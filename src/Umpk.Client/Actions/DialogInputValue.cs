@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Umpk.Game.Dialogs;
 using Umpk.Nbt;
+using Umpk.Nbt.Snbt;
 
 namespace Umpk.Client.Actions;
 
@@ -40,15 +41,11 @@ internal readonly record struct DialogInputValue(NbtTag Tag, string Substitution
     private static ArgumentException Invalid(DialogInput input, string text) =>
         new($"The dialog input '{input.Key}' of kind {input.Kind} cannot hold the value '{text}'.");
 
-    // A whole number that fits an int has no fraction. Any other number has the form of Java's Float.toString: the shortest digits, with an exponent below 0.001 and from 10,000,000.
+    // A whole number that fits an int has no fraction. Any other number has the form of Java's Float.toString, which SNBT uses too.
     private static string Print(float number)
     {
         int whole = int.CreateSaturating(number);
-        if (whole == number)
-            return whole.ToString(CultureInfo.InvariantCulture);
-
-        double shortest = double.Parse(number.ToString("R", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
-        return shortest.ToString(Math.Abs(number) is >= 1e-3f and < 1e7f ? "0.0########" : "0.0########E0", CultureInfo.InvariantCulture);
+        return whole == number ? whole.ToString(CultureInfo.InvariantCulture) : SnbtPrinter.Print(new NbtFloat(number)).TrimEnd('f');
     }
 
     // StringTag.escapeWithoutQuotes: the text can stand inside a quoted SNBT string of either kind.

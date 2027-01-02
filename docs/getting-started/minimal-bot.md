@@ -32,24 +32,23 @@ Do not run the sample against a server you do not control. The sample sends a ch
 A client is built for one protocol version, so the sample has to know the version before it can build anything. It asks the server, with the same status ping from [your first status ping](status-ping.md):
 
 ```csharp
-// SRV lookup only when the user typed no port, which is what vanilla does.
-ServerEndpoint endpoint = requested.Port == ServerEndpoint.DefaultJavaPort
-    ? await new DnsSrvResolver().ResolveAsync(requested, ct)
-    : requested;
+// The ping and the client both do the SRV lookup with this resolver, and only when the user typed
+// no port, which is what vanilla does.
+var resolver = new DnsSrvResolver();
 
 // A client is built for one protocol version, so ask the server which one it speaks. This is the
 // same status ping StatusPing performs; only version.protocol is needed here.
 ServerStatus status = await JavaStatus
-    .QueryAsync(endpoint, TcpConnectionFactory.Shared, new JavaStatusOptions(), ct);
+    .QueryAsync(requested, new JavaStatusOptions(), ct, resolver, factory: null);
 if (status.Protocol is not int protocol)
 {
-    Console.Error.WriteLine($"{endpoint} answered the ping without a version.protocol field.");
+    Console.Error.WriteLine($"{requested} answered the ping without a version.protocol field.");
     return 1;
 }
 
 if (!JavaVersions.TryGetByProtocol(protocol, out JavaVersion version))
 {
-    Console.Error.WriteLine($"{endpoint} speaks protocol {protocol}, which UMPK has no data for.");
+    Console.Error.WriteLine($"{requested} speaks protocol {protocol}, which UMPK has no data for.");
     return 1;
 }
 ```
@@ -63,6 +62,7 @@ if (!JavaVersions.TryGetByProtocol(protocol, out JavaVersion version))
 ```csharp
 await using UmpkClient client = new UmpkClientBuilder()
     .UseVersion(version)
+    .UseAddressResolver(resolver)
     // Offline mode is the absence of an authenticator. The UUID is the one a vanilla offline
     // server derives from the name, so the bot keeps its identity across reconnects.
     .UseProfile(OfflineIdentity.ComputeProfile(username))
@@ -72,7 +72,9 @@ await using UmpkClient client = new UmpkClientBuilder()
     .Build();
 ```
 
-Three points here.
+Four points here.
+
+The client gets the address the user typed, not a resolved one. It presents that address to the server, and it keeps the connection properties of an address such as `user@host?key=value` when an SRV record redirects it. Without `UseAddressResolver` the client does no SRV lookup.
 
 Offline mode is not a flag. It is the absence of `UseAuthenticator`. If you never call it, the login runs unauthenticated and the server had better be in offline mode too. See [authentication](../guides/authentication.md) for the other half.
 
@@ -80,7 +82,7 @@ Offline mode is not a flag. It is the absence of `UseAuthenticator`. If you neve
 
 `UseStaticRegistries` is not optional in practice on any version. Registries are how item stacks and entity types decode. Without them, the first packet carrying a non-air item fails to decode and takes the session with it. `JavaGameData.Registries(protocol)` is the generated table for that protocol.
 
-`UmpkClientBuilder` has more: `UseConnectionFactory`, `UseAddressResolver`, `UseChatSigning`, `UseBlockShapes`, `UseLoggerFactory`, `UseScheduler`, `UseTickSource`, `AddPlugin`, and the three `Configure*` hooks for `ClientOptions`, `ClientFeatures` and `ClientPolicies`. The sample uses none of them, which is the point of it.
+`UmpkClientBuilder` has more: `UseConnectionFactory`, `UseChatSigning`, `UseBlockShapes`, `UseLoggerFactory`, `UseScheduler`, `UseTickSource`, `AddPlugin`, and the three `Configure*` hooks for `ClientOptions`, `ClientFeatures` and `ClientPolicies`. The sample uses none of them, which is the point of it.
 
 ## Subscribing
 
@@ -128,7 +130,7 @@ This is the bug you will write if you call `ConnectAsync` and move straight on. 
 `ConnectAndWaitForSpawnAsync` is `UmpkClient`'s answer to that window:
 
 ```csharp
-if (!await client.ConnectAndWaitForSpawnAsync(endpoint, ct))
+if (!await client.ConnectAndWaitForSpawnAsync(requested, ct))
 {
     return 1;
 }

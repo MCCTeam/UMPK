@@ -25,11 +25,12 @@ In chat, type a line and press Enter to send it. A leading slash runs a command 
 
 ## Step 1, ping
 
-The sample resolves the address the same way vanilla does, with an SRV lookup only when you typed no port, and then pings:
+The sample pings the address you typed. The ping does the SRV lookup the same way vanilla does, only when you typed no port, and the client later gets the same resolver:
 
 ```csharp
+var resolver = new DnsSrvResolver();
 ServerStatus status = await JavaStatus.QueryAsync(
-    endpoint, TcpConnectionFactory.Shared, new JavaStatusOptions(), ct);
+    requested, new JavaStatusOptions(), ct, resolver, factory: null);
 ```
 
 The ping answers two questions at once. It prints the MOTD, version, and player count, and its `version.protocol` field picks the protocol the client is built for. A client speaks exactly one protocol, so every bot starts this way. `MinimalBot` does the same lookup with less printing around it.
@@ -51,6 +52,7 @@ Registries come next. Item stacks and entity types decode against them, so the s
 ```csharp
 var builder = new UmpkClientBuilder()
     .UseVersion(version)
+    .UseAddressResolver(resolver)
     .UseProfile(profile)
     .UseStaticRegistries(JavaGameData.Registries(version.Version.Protocol));
 ```
@@ -60,7 +62,7 @@ Online mode adds two calls: `UseAuthenticator` with the session service and prof
 Then the sample waits for the spawn, not just play start:
 
 ```csharp
-if (!await client.ConnectAndWaitForSpawnAsync(endpoint, ct))
+if (!await client.ConnectAndWaitForSpawnAsync(requested, ct))
     return 1;
 ```
 

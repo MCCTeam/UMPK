@@ -98,26 +98,23 @@ catch (AuthException ex)
 static async Task<int> RunAsync(
     ServerEndpoint requested, string who, bool online, CancellationToken ct)
 {
-    // Step 1, ping. Vanilla resolves the SRV record only when the player typed no port, so match that. The ping answers two questions at once: what to print, and which protocol to build the client for.
-    ServerEndpoint endpoint = requested.Port == ServerEndpoint.DefaultJavaPort
-        ? await new DnsSrvResolver().ResolveAsync(requested, ct)
-        : requested;
-
+    // Step 1, ping. Vanilla resolves the SRV record only when the player typed no port. The ping and the client both follow that rule when they get this resolver, and both keep the connection properties of a typed user@host?key=value address. The ping answers two questions at once: what to print, and which protocol to build the client for.
+    var resolver = new DnsSrvResolver();
     ServerStatus status = await JavaStatus.QueryAsync(
-        endpoint, TcpConnectionFactory.Shared, new JavaStatusOptions(), ct);
+        requested, new JavaStatusOptions(), ct, resolver, factory: null);
     if (status.Protocol is not int protocol)
     {
-        Console.Error.WriteLine($"{endpoint} answered the ping without a version.protocol field.");
+        Console.Error.WriteLine($"{requested} answered the ping without a version.protocol field.");
         return 1;
     }
 
     if (!JavaVersions.TryGetByProtocol(protocol, out JavaVersion version))
     {
-        Console.Error.WriteLine($"{endpoint} speaks protocol {protocol}, which UMPK has no data for.");
+        Console.Error.WriteLine($"{requested} speaks protocol {protocol}, which UMPK has no data for.");
         return 1;
     }
 
-    Console.WriteLine($"Host:     {endpoint}");
+    Console.WriteLine($"Host:     {requested}");
     Console.WriteLine($"Version:  {status.VersionName ?? "unknown"} (protocol {protocol})");
     Console.WriteLine($"Players:  {(status.OnlinePlayers is int on && status.MaxPlayers is int max ? $"{on}/{max}" : "unknown")}");
     Console.WriteLine($"MOTD:     {status.Description?.ToPlainText() ?? string.Empty}");
@@ -160,6 +157,7 @@ static async Task<int> RunAsync(
         // Step 3, build. Registries let item stacks and entity types decode. Skip them and the first packet with a real item ends the session.
         var builder = new UmpkClientBuilder()
             .UseVersion(version)
+            .UseAddressResolver(resolver)
             .UseProfile(profile)
             .UseStaticRegistries(JavaGameData.Registries(version.Version.Protocol));
 
@@ -196,10 +194,10 @@ static async Task<int> RunAsync(
         });
 
         // Step 4, connect. Wait for the spawn, not just play start. Kicks for a whitelist or a ban land between those two points, so waiting only on connect would treat a session that is already over as a live one.
-        if (!await client.ConnectAndWaitForSpawnAsync(endpoint, ct))
+        if (!await client.ConnectAndWaitForSpawnAsync(requested, ct))
             return 1;
 
-        Console.WriteLine($"Joined {endpoint} on {client.Session!.Version.Version.Name}.");
+        Console.WriteLine($"Joined {requested} on {client.Session!.Version.Version.Name}.");
 
         // Read one value on the loop so the print is consistent with the rest of the state. Reads from our own thread race packet application.
         Vec3d where = await client.InvokeAsync(c => c.State.Self.Position, ct);

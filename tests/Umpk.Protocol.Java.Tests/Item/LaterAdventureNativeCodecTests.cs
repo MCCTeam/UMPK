@@ -216,7 +216,15 @@ public sealed class LaterAdventureNativeCodecTests
         var context = new PacketCodecContext(JavaGameData.Registries(protocol), IConnectionCodecState.Empty);
         BoundPacketCodec codec = BoundCodec.At(protocol, PacketFlow.Clientbound, "minecraft:container_set_slot");
         byte[] payload = buffer.WrittenSpan.ToArray();
-        if (kind == "villager-type" && protocol >= 775)
+        if (kind == "villager-type" && protocol >= 777)
+        {
+            object packet = codec.Decode(payload, context);
+            var written = new ArrayBufferWriter<byte>();
+            var output = new PacketWriter(written);
+            codec.Encode(ref output, packet, context);
+            Assert.Equal(payload, written.WrittenSpan.ToArray());
+        }
+        else if (kind == "villager-type" && protocol >= 775)
         {
             UnmodeledItemComponentException missing = Assert.Throws<UnmodeledItemComponentException>(() => codec.Decode(payload, context));
             Assert.Equal(Identifier.Minecraft("can_break"), missing.ComponentId);

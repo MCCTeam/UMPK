@@ -169,7 +169,7 @@ internal sealed partial class ItemComponentTable
     /// <returns>The table.</returns>
     public static ItemComponentTable V26_2() => BuildModern(ItemComponentLayout.V26_2, bindMeasuredAdventure: true, adventureForm: ItemComponentCodecs.AdventurePredicateForm.Either15);
 
-    /// <summary>Builds the 26.3 (protocol 777) component id table: its own 122-id ordering, the 26.x payload family, and the 26.1 nested-stack template form.</summary>
+    /// <summary>Builds the 26.3 (protocol 777) component id table: its own 122-id ordering, the 26.3 payload family with a codec for every id, and the 26.1 nested-stack template form.</summary>
     /// <returns>The table.</returns>
     public static ItemComponentTable V26_3() => BuildModern(ItemComponentLayout.V26_3, bindMeasuredAdventure: true, adventureForm: ItemComponentCodecs.AdventurePredicateForm.Either15);
 
@@ -206,8 +206,8 @@ internal sealed partial class ItemComponentTable
         }
 
         // Named factories select the measured plain or Either partial-predicate profile; 26.1 also adds the villager predicate registry entry.
-        ItemComponentCodecs.ModernAdventurePredicateCodec? canBreak = bindMeasuredAdventure ? ItemComponentCodecs.MakeAdventureV1_21_5(DataComponents.CanBreak, adventureForm) : null;
-        ItemComponentCodecs.ModernAdventurePredicateCodec? canPlaceOn = bindMeasuredAdventure ? ItemComponentCodecs.MakeAdventureV1_21_5(DataComponents.CanPlaceOn, adventureForm) : null;
+        ItemComponentCodecs.ModernAdventurePredicateCodec? canBreak = bindMeasuredAdventure ? ItemComponentCodecs.MakeAdventureV1_21_5(DataComponents.CanBreak, adventureForm, layout.EveryComponent) : null;
+        ItemComponentCodecs.ModernAdventurePredicateCodec? canPlaceOn = bindMeasuredAdventure ? ItemComponentCodecs.MakeAdventureV1_21_5(DataComponents.CanPlaceOn, adventureForm, layout.EveryComponent) : null;
 
         // The typed component set. Nested-stack codecs are created fresh per table and bound below so their nested decoding uses this era's table.
         NestedStackComponentCodec container = ItemComponentCodecs.MakeContainer(layout.NestedStacks);
@@ -254,10 +254,10 @@ internal sealed partial class ItemComponentTable
             layout.TypedEntityData ? ItemComponentCodecs.ProfileV1_21_9 : ItemComponentCodecs.Profile,
             ItemComponentCodecs.WritableBookContent,
             ItemComponentCodecs.WrittenBookContent,
-            ItemComponentCodecs.Trim,
+            layout.EveryComponent ? ItemComponentCodecs.TrimV26_3 : ItemComponentCodecs.Trim,
             ItemComponentCodecs.Tool,
             ItemComponentCodecs.PiercingWeapon,
-            layout.AttributeDisplay ? ItemComponentCodecs.AttributeModifiersV26_2 : ItemComponentCodecs.AttributeModifiersV1_21_5,
+            layout.EveryComponent ? ItemComponentCodecs.AttributeModifiersV26_3 : layout.AttributeDisplay ? ItemComponentCodecs.AttributeModifiersV26_2 : ItemComponentCodecs.AttributeModifiersV1_21_5,
 
             // Fixed-shape components shared by protocols 770 and 776.
             ItemComponentCodecs.MapId,
@@ -269,9 +269,9 @@ internal sealed partial class ItemComponentTable
             ItemComponentCodecs.ItemModel,
             ItemComponentCodecs.TooltipStyle,
             ItemComponentCodecs.NoteBlockSound,
-            ItemComponentCodecs.PaintingVariant,
+            layout.AttributeDisplay ? ItemComponentCodecs.PaintingVariantV1_21_6 : ItemComponentCodecs.PaintingVariant,
             ItemComponentCodecs.BaseColor,
-            layout.OptionalSounds ? ItemComponentCodecs.TooltipDisplayV26_4 : ItemComponentCodecs.TooltipDisplay,
+            ItemComponentCodecs.MakeTooltipDisplay(hasSplitLines: layout.OptionalSounds),
             ItemComponentCodecs.CustomModelData,
             ItemComponentCodecs.CreativeSlotLock,
             ItemComponentCodecs.Glider,
@@ -303,19 +303,22 @@ internal sealed partial class ItemComponentTable
             layout.TypedEntityData ? ItemComponentCodecs.BeesV1_21_9 : ItemComponentCodecs.Bees,
             ItemComponentCodecs.SuspiciousStewEffects,
             ItemComponentCodecs.LodestoneTracker,
-            layout.OptionalSounds ? ItemComponentCodecs.ConsumableV26_4 : ItemComponentCodecs.Consumable,
-            ItemComponentCodecs.DeathProtection,
+            layout.OptionalSounds ? ItemComponentCodecs.ConsumableV26_4 : layout.EveryComponent ? ItemComponentCodecs.ConsumableV26_3 : ItemComponentCodecs.Consumable,
+            layout.EveryComponent ? ItemComponentCodecs.DeathProtectionV26_3 : ItemComponentCodecs.DeathProtection,
             ItemComponentCodecs.Enchantable,
             ItemComponentCodecs.Repairable,
             ItemComponentCodecs.UseCooldown,
             layout.UnwrappedHolders ? ItemComponentCodecs.DamageResistantV26_1 : ItemComponentCodecs.DamageResistant,
             layout.OptionalSounds ? ItemComponentCodecs.EquippableV26_4 : layout.ShearableEquippable ? ItemComponentCodecs.EquippableV1_21_6 : ItemComponentCodecs.EquippableV1_21_5,
-            layout.UnwrappedHolders ? ItemComponentCodecs.InstrumentV26_1 : ItemComponentCodecs.InstrumentV1_21_5,
+            layout.EveryComponent ? ItemComponentCodecs.InstrumentV26_3 : layout.UnwrappedHolders ? ItemComponentCodecs.InstrumentV26_1 : ItemComponentCodecs.InstrumentV1_21_5,
             layout.UnwrappedHolders ? ItemComponentCodecs.JukeboxPlayableV26_1 : ItemComponentCodecs.JukeboxPlayableV1_21_5,
         ];
 
         if (canBreak is not null && canPlaceOn is not null)
             typed = [.. typed, canBreak, canPlaceOn];
+
+        if (layout.EveryComponent)
+            typed = [.. typed, .. ItemComponentCodecs.MakeComponentsV26_3()];
 
         var codecByWire = new Dictionary<int, ItemComponentCodec>(typed.Length);
         var codecByKey = new Dictionary<DataComponentType, ItemComponentCodec>(typed.Length);
@@ -329,13 +332,8 @@ internal sealed partial class ItemComponentTable
         var table = new ItemComponentTable(idByWire, codecByWire, wireById, codecByKey, layout);
         canBreak?.Bind(table);
         canPlaceOn?.Bind(table);
-        container.Bind(table);
-        bundle.Bind(table);
-        charged.Bind(table);
-        useRemainder.Bind(table);
-        sulfurCube.Bind(table);
-        if (potDecorations is NestedStackComponentCodec nestedPotDecorations)
-            nestedPotDecorations.Bind(table);
+        foreach (ItemComponentCodec codec in typed)
+            (codec as NestedStackComponentCodec)?.Bind(table);
 
         return table;
     }

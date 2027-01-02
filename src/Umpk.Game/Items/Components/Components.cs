@@ -125,10 +125,18 @@ public sealed record PotionContentsComponent(
 public sealed record SuspiciousStewEffectsComponent(IReadOnlyList<MobEffectDetail> Effects);
 
 /// <summary>Armor-trim decoration (<c>minecraft:trim</c>).</summary>
+/// <remarks>Each half is a registry reference or an inline definition. A reference whose registry is not resolved here keeps the network id as <c>umpk:trim_material_&lt;id&gt;</c> or <c>umpk:trim_pattern_&lt;id&gt;</c>. An inline half sets <see cref="InlineMaterial"/> or <see cref="InlinePattern"/>, and the matching identifier is a placeholder.</remarks>
 /// <param name="Material">The trim material id.</param>
 /// <param name="Pattern">The trim pattern id.</param>
 /// <param name="ShowInTooltip">Whether the tooltip shows it (pre-1.21.5 flag; kept for round-trip).</param>
-public sealed record TrimComponent(Identifier Material, Identifier Pattern, bool ShowInTooltip = true);
+public sealed record TrimComponent(Identifier Material, Identifier Pattern, bool ShowInTooltip = true)
+{
+    /// <summary>The inline material, when the trim does not reference the registry.</summary>
+    public TrimMaterialDetails? InlineMaterial { get; init; }
+
+    /// <summary>The inline pattern, when the trim does not reference the registry.</summary>
+    public TrimPatternDetails? InlinePattern { get; init; }
+}
 
 /// <summary>Leather dye color (<c>minecraft:dyed_color</c>).</summary>
 /// <param name="Rgb">The packed RGB color.</param>

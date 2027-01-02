@@ -686,7 +686,8 @@ public sealed class UmpkClient : IAsyncDisposable
             () => ApplyOnLoopAsync(item.Packet, item.Frame.WireId, item.Frame.Payload.Length), ct).ConfigureAwait(false);
     }
 
-    private ValueTask ApplyDecodeLossOnLoopAsync(InboundDecodeLoss loss)
+    /// <summary>Applies the inventory effect of a packet that could not be decoded. Runs on the session loop.</summary>
+    internal ValueTask ApplyDecodeLossOnLoopAsync(InboundDecodeLoss loss)
         => loss.InventoryScope is { } scope
             ? _dispatcher.DispatchAsync(scope, GetApplierContext(), CancellationToken.None)
             : ValueTask.CompletedTask;

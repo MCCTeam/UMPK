@@ -12,6 +12,17 @@ namespace Umpk.Client.Appliers;
 /// <summary>Applies the login/join, keep-alive, difficulty, and server-data packets. JoinGame seeds session state and builds the world; keep-alive is auto-answered.</summary>
 internal sealed class ConnectionApplier : IApplier
 {
+    /// <summary>The server-sent registries whose entries an item component can refer to. A hashed container click spells such an entry by its name.</summary>
+    private static readonly HashSet<Identifier> HashedRegistries =
+    [
+        .. new[]
+        {
+            "banner_pattern", "block_transformer", "cat_sound_variant", "cat_variant", "chicken_sound_variant", "chicken_variant", "cow_sound_variant", "cow_variant",
+            "damage_type", "decorated_pot_pattern", "frog_variant", "instrument", "jukebox_song", "painting_variant", "pig_sound_variant", "pig_variant",
+            "trim_material", "trim_pattern", "wolf_sound_variant", "wolf_variant", "zombie_nautilus_variant",
+        }.Select(Identifier.Minecraft),
+    ];
+
     private ChunkBatchSizeCalculator? _chunkBatches;
 
     public async ValueTask<bool> TryApplyAsync(object packet, ApplierContext context, CancellationToken ct)
@@ -109,6 +120,9 @@ internal sealed class ConnectionApplier : IApplier
 
                 else if (registry.Registry == RegistryIds.Biome)
                     InstallServerRegistry(Biomes.FromPackedEntries(registry.Entries), context);
+
+                else if (HashedRegistries.Contains(registry.Registry))
+                    InstallServerRegistry(EntryNames(registry), context);
 
                 return true;
 
@@ -287,6 +301,21 @@ internal sealed class ConnectionApplier : IApplier
             return;
 
         context.State.Registries = RegistryAccess.FromSnapshot(current.Snapshot.With(decoded));
+    }
+
+    /// <summary>A registry that holds the entry names only. Component hashes spell registry entries by name, and the ids follow the order the server sent.</summary>
+    /// <returns>The registry, or null when the server repeats a name.</returns>
+    private static Registry<object>? EntryNames(ClientboundConfigRegistryDataPacket registry)
+    {
+        if (registry.Entries.Select(static entry => entry.Id).Distinct().Count() != registry.Entries.Count)
+            return null;
+
+        var nameOnly = new object();
+        var builder = new RegistryBuilder<object>(registry.Registry, registry.Entries.Count);
+        for (int i = 0; i < registry.Entries.Count; i++)
+            builder.Add(i, registry.Entries[i].Id, nameOnly);
+
+        return builder.Build();
     }
 
     private static async ValueTask ApplyJoinAsync(ClientboundLoginPacket join, ApplierContext context, CancellationToken ct)

@@ -32,10 +32,13 @@ internal static partial class ItemComponentCodecs
     public static ItemComponentCodec CanPlaceOnV1_20_5 { get; } = new AdventureModePredicateCodecImpl(DataComponents.CanPlaceOn);
 
     /// <summary><c>minecraft:consumable</c> on protocols 768-776: float seconds, animation VarInt, sound holder, particle boolean, then a VarInt-counted list of consume effects.</summary>
-    public static ItemComponentCodec Consumable { get; } = new ConsumableCodecImpl(optionalSound: false);
+    public static ItemComponentCodec Consumable { get; } = new ConsumableCodecImpl(v26_3Effects: false, optionalSound: false);
 
-    /// <summary><c>minecraft:consumable</c> from 778: the 768 form with an optional sound.</summary>
-    public static ItemComponentCodec ConsumableV26_4 { get; } = new ConsumableCodecImpl(optionalSound: true);
+    /// <summary><c>minecraft:consumable</c> on 777: the 768 form with the 26.3 consume effects.</summary>
+    public static ItemComponentCodec ConsumableV26_3 { get; } = new ConsumableCodecImpl(v26_3Effects: true, optionalSound: false);
+
+    /// <summary><c>minecraft:consumable</c> from 778: the 777 form with an optional sound.</summary>
+    public static ItemComponentCodec ConsumableV26_4 { get; } = new ConsumableCodecImpl(v26_3Effects: true, optionalSound: true);
 
     /// <summary><c>minecraft:damage_resistant</c> on 768-774: a bare tag identifier string.</summary>
     public static ItemComponentCodec DamageResistant { get; } = new DamageResistantCodecImpl(holderSetForm: false);
@@ -43,14 +46,14 @@ internal static partial class ItemComponentCodecs
     /// <summary><c>minecraft:damage_resistant</c> on 775/776: a holder set whose marker VarInt precedes either a tag identifier or direct holder ids.</summary>
     public static ItemComponentCodec DamageResistantV26_1 { get; } = new DamageResistantCodecImpl(holderSetForm: true);
 
-    /// <summary><c>minecraft:death_protection</c> from 768: a VarInt-counted list of consume effects, unchanged through protocol 776.</summary>
-    public static ItemComponentCodec DeathProtection { get; } = new DeathProtectionCodecImpl();
+    /// <summary><c>minecraft:death_protection</c> on 768-776: a VarInt-counted list of consume effects.</summary>
+    public static ItemComponentCodec DeathProtection { get; } = new DeathProtectionCodecImpl(v26_3Effects: false);
+
+    /// <summary><c>minecraft:death_protection</c> from 777: the same list with the 26.3 consume effects.</summary>
+    public static ItemComponentCodec DeathProtectionV26_3 { get; } = new DeathProtectionCodecImpl(v26_3Effects: true);
 
     /// <summary><c>minecraft:enchantable</c> from 768: one VarInt, unchanged through protocol 776.</summary>
-    public static ItemComponentCodec Enchantable { get; } = new VarIntCodec(
-        DataComponents.Enchantable,
-        static v => new EnchantableComponent(v),
-        static v => ((EnchantableComponent)v).Value);
+    public static ItemComponentCodec Enchantable { get; } = new EnchantableCodecImpl();
 
     /// <summary><c>minecraft:equippable</c> on 768/769: slot, equip sound, optional asset/model id, optional camera overlay, optional entity-type holder set, then dispensable/swappable/damage_on_hurt. 1.21.4 renamed the third field from <c>model</c> to <c>assetId</c>; it remains the same identifier string on the wire.</summary>
     public static ItemComponentCodec EquippableV1_21_2 { get; } = new EquippableCodecImpl(hasEquipOnInteract: false, hasShearing: false);
@@ -80,8 +83,15 @@ internal static partial class ItemComponentCodecs
     public static ItemComponentCodec InstrumentV26_1 { get; } =
         new InstrumentCodecImpl(v1_21_2Form: true, eitherWrapped: false, ComponentWireEra.Modern);
 
-    /// <summary><c>minecraft:painting/variant</c> from protocol 770: a registry holder whose inline branch is width, height, asset id, optional title, and optional author.</summary>
-    public static ItemComponentCodec PaintingVariant { get; } = new PaintingVariantCodecImpl();
+    /// <summary><c>minecraft:instrument</c> from 777: the direct form carries a VarInt durability cost between the range and the description.</summary>
+    public static ItemComponentCodec InstrumentV26_3 { get; } =
+        new InstrumentCodecImpl(v1_21_2Form: true, eitherWrapped: false, ComponentWireEra.Modern, hasDurabilityDamage: true);
+
+    /// <summary><c>minecraft:painting/variant</c> on protocol 770: a registry holder whose inline branch is width, height, asset id, optional title, and optional author.</summary>
+    public static ItemComponentCodec PaintingVariant { get; } = new PaintingVariantCodecImpl(inlineDataForm: true);
+
+    /// <summary><c>minecraft:painting/variant</c> from protocol 771: the 770 wire form. Only the data form changed: an inline variant no longer has one.</summary>
+    public static ItemComponentCodec PaintingVariantV1_21_6 { get; } = new PaintingVariantCodecImpl(inlineDataForm: false);
 
     /// <summary><c>minecraft:jukebox_playable</c> on 767-769: a leading boolean chooses a holder or bare registry-key identifier, followed by a <c>showInTooltip</c> boolean. The component does not exist on 766.</summary>
     public static ItemComponentCodec JukeboxPlayableV1_21 { get; } =
@@ -101,6 +111,8 @@ internal static partial class ItemComponentCodecs
     /// <summary><c>minecraft:repairable</c> from 768: a holder set, unchanged through protocol 776.</summary>
     public static ItemComponentCodec Repairable { get; } = new HolderSetComponentCodec(
         DataComponents.Repairable,
+        RegistryNames.Item,
+        field: "items",
         static set => new RepairableComponent(set),
         static v => ((RepairableComponent)v).Items);
 
@@ -137,11 +149,6 @@ internal static partial class ItemComponentCodecs
         writer.WriteOptionalStruct(sound.FixedRange, static (ref PacketWriter w, float r) => w.WriteFloat(r));
     }
 
-    private static int HashSoundEvent(in HashOps ops, SoundEventRef sound) =>
-        sound.RegistryId is { } id
-            ? ops.Int(id)
-            : ops.String((sound.SoundId ?? Identifier.Minecraft("empty")).ToString());
-
     /// <summary>A holder set starts with a VarInt marker: 0 means a tag identifier follows, while <c>n</c> means <c>n - 1</c> direct holder ids. The zero value selects the tag branch rather than an empty list.</summary>
     private static HolderSetRef ReadHolderSetRef(ref PacketReader reader)
     {
@@ -175,21 +182,16 @@ internal static partial class ItemComponentCodecs
 
     }
 
-    private static int HashHolderSetRef(in HashOps ops, HolderSetRef set)
+    /// <summary>A holder marker: 0 announces an inline value, and <c>n</c> is the registry entry <c>n - 1</c>.</summary>
+    private static int ReadHolderMarker(ref PacketReader reader)
     {
-        if (set.Tag is { } tag)
-            return ops.String("#" + tag);
-
-        var hashes = new int[set.Ids.Count];
-        for (int i = 0; i < hashes.Length; i++)
-            hashes[i] = ops.Int(set.Ids[i]);
-
-        return ops.List(hashes);
+        int marker = reader.ReadVarInt();
+        return marker >= 0 ? marker : throw new ProtocolViolationException($"Registry holder marker {marker} is negative.");
     }
 
-    /// <summary>One consume effect: a plain VarInt type id followed by the selected payload. The five types and their id order are unchanged on protocols 768-776.</summary>
-    /// <remarks>The <c>apply_effects</c> branch reuses the potion effect reader and writer. That shared model has no field for the optional recursive hidden effect: decoding consumes it, while encoding always emits "absent". An effect carrying a hidden sub-effect therefore does not re-encode byte-for-byte. Consume effects normally omit that branch; supporting it requires widening the shared potion model.</remarks>
-    private static ConsumeEffectEntry ReadConsumeEffect(ref PacketReader reader)
+    /// <summary>One consume effect: a plain VarInt type id followed by the selected payload. The five types and their id order are unchanged from protocol 768. From 777 <c>teleport_randomly</c> carries a directional-particles flag after its diameter.</summary>
+    /// <remarks>The <c>apply_effects</c> branch reuses the potion effect reader and writer. Through 776 those drop an effect's hidden sub-effect, so such an effect does not re-encode byte for byte there.</remarks>
+    private static ConsumeEffectEntry ReadConsumeEffect(ref PacketReader reader, bool v26_3)
     {
         int typeId = reader.ReadVarInt();
         switch (typeId)
@@ -197,7 +199,7 @@ internal static partial class ItemComponentCodecs
             case 0:
                 {
                     // apply_effects: effect list followed by a float probability.
-                    MobEffectDetail[] effects = reader.ReadList(static (ref PacketReader r) => PotionContentsCodecImpl.ReadEffect(ref r));
+                    MobEffectDetail[] effects = reader.ReadList((ref PacketReader r) => PotionContentsCodecImpl.ReadEffect(ref r, keepsHiddenEffect: v26_3));
                     float probability = reader.ReadFloat();
                     return new ConsumeEffectEntry(typeId, effects, probability);
                 }
@@ -210,7 +212,7 @@ internal static partial class ItemComponentCodecs
                 return new ConsumeEffectEntry(typeId);
 
             case 3:
-                return new ConsumeEffectEntry(typeId, TeleportDiameter: reader.ReadFloat());
+                return new ConsumeEffectEntry(typeId, TeleportDiameter: reader.ReadFloat()) { DirectionalParticles = !v26_3 || reader.ReadBool() };
 
             case 4:
                 return new ConsumeEffectEntry(typeId, Sound: ReadSoundEvent(ref reader));
@@ -222,7 +224,7 @@ internal static partial class ItemComponentCodecs
         }
     }
 
-    private static void WriteConsumeEffect(ref PacketWriter writer, ConsumeEffectEntry effect)
+    private static void WriteConsumeEffect(ref PacketWriter writer, ConsumeEffectEntry effect, bool v26_3)
     {
         writer.WriteVarInt(effect.TypeId);
         switch (effect.TypeId)
@@ -230,7 +232,7 @@ internal static partial class ItemComponentCodecs
             case 0:
                 writer.WriteList(
                     effect.ApplyEffects ?? [],
-                    static (ref PacketWriter w, MobEffectDetail e) => PotionContentsCodecImpl.WriteEffect(ref w, e));
+                    (ref PacketWriter w, MobEffectDetail e) => PotionContentsCodecImpl.WriteEffect(ref w, e, keepsHiddenEffect: v26_3));
                 writer.WriteFloat(effect.Probability);
                 break;
 
@@ -243,6 +245,9 @@ internal static partial class ItemComponentCodecs
 
             case 3:
                 writer.WriteFloat(effect.TeleportDiameter);
+                if (v26_3)
+                    writer.WriteBool(effect.DirectionalParticles);
+
                 break;
 
             case 4:
@@ -255,13 +260,41 @@ internal static partial class ItemComponentCodecs
         }
     }
 
-    private static int HashConsumeEffect(in HashOps ops, ConsumeEffectEntry effect) =>
-        ops.Map([(ops.String("type"), ops.Int(effect.TypeId))]);
+    /// <summary>The data form dispatches on the effect type's name.</summary>
+    private static int HashConsumeEffect(in HashOps ops, PacketCodecContext context, ConsumeEffectEntry effect)
+    {
+        var fields = new HashFields(ops);
+        switch (effect.TypeId)
+        {
+            case 0:
+                return fields.String("type", "minecraft:apply_effects")
+                    .Add("effects", ops.List(HashEach(ops, effect.ApplyEffects ?? [], (o, e) => HashEffect(o, context, e))))
+                    .Float("probability", effect.Probability, 1.0f)
+                    .Build();
+            case 1:
+                return fields.String("type", "minecraft:remove_effects")
+                    .Add("effects", HashHolderSet(ops, context, RegistryNames.MobEffect, effect.RemoveEffects ?? new HolderSetRef(null, [])))
+                    .Build();
+            case 2:
+                return fields.String("type", "minecraft:clear_all_effects").Build();
+            case 3:
+                return fields.String("type", "minecraft:teleport_randomly")
+                    .Float("diameter", effect.TeleportDiameter, 16.0f)
+                    .Bool("directional_particles", effect.DirectionalParticles, true)
+                    .Build();
+            case 4:
+                return fields.String("type", "minecraft:play_sound")
+                    .Add("sound", HashSound(ops, context, effect.Sound ?? new SoundEventRef(0)))
+                    .Build();
+            default:
+                throw new ComponentHashUnavailableException($"Consume-effect type id {effect.TypeId} has no data form.");
+        }
+    }
 
     // Concrete codec kinds
 
-    /// <summary>A component whose entire payload is one holder set (<c>minecraft:repairable</c>, and <c>minecraft:damage_resistant</c> from 26.1).</summary>
-    private sealed class HolderSetComponentCodec(DataComponentType type, Func<HolderSetRef, object> wrap, Func<object, HolderSetRef> unwrap)
+    /// <summary>A component whose entire payload is one holder set. Its data form is the set itself, or a map that holds the set under <paramref name="field"/>.</summary>
+    private sealed class HolderSetComponentCodec(DataComponentType type, Identifier registryId, string? field, Func<HolderSetRef, object> wrap, Func<object, HolderSetRef> unwrap)
         : ItemComponentCodec(type)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context) => wrap(ReadHolderSetRef(ref reader));
@@ -269,7 +302,23 @@ internal static partial class ItemComponentCodecs
         public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context) =>
             WriteHolderSetRef(ref writer, unwrap(value));
 
-        public override int Hash(in HashOps ops, object value, PacketCodecContext context) => HashHolderSetRef(ops, unwrap(value));
+        public override int Hash(in HashOps ops, object value, PacketCodecContext context)
+        {
+            int set = HashHolderSet(ops, context, registryId, unwrap(value));
+            return field is null ? set : new HashFields(ops).Add(field, set).Build();
+        }
+    }
+
+    /// <summary><c>minecraft:enchantable</c>: one VarInt, which the data form wraps in a map.</summary>
+    private sealed class EnchantableCodecImpl() : ItemComponentCodec(DataComponents.Enchantable)
+    {
+        public override object Decode(ref PacketReader reader, PacketCodecContext context) => new EnchantableComponent(reader.ReadVarInt());
+
+        public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context) =>
+            writer.WriteVarInt(((EnchantableComponent)value).Value);
+
+        public override int Hash(in HashOps ops, object value, PacketCodecContext context) =>
+            new HashFields(ops).Int("value", ((EnchantableComponent)value).Value).Build();
     }
 
     /// <summary><c>minecraft:banner_patterns</c>: a VarInt-counted list of (pattern holder, dye-color VarInt). The pattern holder's inline branch is an asset identifier followed by a translation key; both values are retained so the inline branch re-encodes exactly.</summary>
@@ -291,19 +340,16 @@ internal static partial class ItemComponentCodecs
         public override int Hash(in HashOps ops, object value, PacketCodecContext context)
         {
             IReadOnlyList<BannerPatternLayer> layers = ((BannerPatternsComponent)value).Layers;
-            var hashes = new int[layers.Count];
-            for (int i = 0; i < hashes.Length; i++)
-            {
-                // Vanilla's data form is {pattern: <id or inline>, color: <name>}; the registry name behind a reference is not available at this layer, so the synthetic id string stands in (the same compromise TrimCodecImpl documents). A hash disagreement costs a slot resync.
-                hashes[i] = ops.Map(
-                [
-                    (ops.String("pattern"), ops.String(layers[i].Pattern.ToString())),
-                    (ops.String("color"), ops.String(layers[i].Color)),
-                ]);
-            }
-
-            return ops.List(hashes);
+            return ops.List(HashEach(ops, layers, (o, layer) => new HashFields(o)
+                .Add("pattern", HashPattern(o, context, layer))
+                .String("color", layer.Color)
+                .Build()));
         }
+
+        private static int HashPattern(HashOps ops, PacketCodecContext context, BannerPatternLayer layer) =>
+            layer.AssetId is { } assetId
+                ? new HashFields(ops).Id("asset_id", assetId).String("translation_key", layer.TranslationKey ?? string.Empty).Build()
+                : HashPlaceholder(ops, context, RegistryNames.BannerPattern, layer.Pattern, ReferencePrefix);
 
         private static BannerPatternLayer ReadLayer(ref PacketReader reader)
         {
@@ -390,7 +436,7 @@ internal static partial class ItemComponentCodecs
             for (int i = 0; i < hashes.Length; i++)
                 hashes[i] = ops.Map(
                 [
-                    (ops.String("entity_data"), ItemCodecPrimitives.HashNbt(ops, occupants[i].EntityData)),
+                    (ops.String("entity_data"), HashTypedNbt(ops, context, RegistryNames.EntityType, occupants[i].EntityTypeId, occupants[i].EntityData)),
                     (ops.String("ticks_in_hive"), ops.Int(occupants[i].TicksInHive)),
                     (ops.String("min_ticks_in_hive"), ops.Int(occupants[i].MinTicksInHive)),
                 ]);
@@ -495,15 +541,20 @@ internal static partial class ItemComponentCodecs
     private static readonly SoundEventRef AbsentSound = new(0);
 
     /// <summary><c>minecraft:consumable</c> from 768.</summary>
-    private sealed class ConsumableCodecImpl(bool optionalSound) : ItemComponentCodec(DataComponents.Consumable)
+    private sealed class ConsumableCodecImpl(bool v26_3Effects, bool optionalSound) : ItemComponentCodec(DataComponents.Consumable)
     {
+        private static readonly string[] Animations =
+            ["none", "eat", "drink", "block", "bow", "trident", "crossbow", "spyglass", "toot_horn", "brush", "bundle", "spear"];
+
+        private const int TridentAnimation = 5;
+
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
             float consumeSeconds = reader.ReadFloat();
             int animation = reader.ReadVarInt();
             SoundEventRef? sound = optionalSound && !reader.ReadBool() ? null : ReadSoundEvent(ref reader);
             bool hasConsumeParticles = reader.ReadBool();
-            ConsumeEffectEntry[] effects = reader.ReadList(static (ref PacketReader r) => ReadConsumeEffect(ref r));
+            ConsumeEffectEntry[] effects = reader.ReadList((ref PacketReader r) => ReadConsumeEffect(ref r, v26_3Effects));
             return new ConsumableComponent(consumeSeconds, animation, sound ?? AbsentSound, hasConsumeParticles, effects) { HasSound = sound is not null };
         }
 
@@ -519,25 +570,34 @@ internal static partial class ItemComponentCodecs
                 WriteSoundEvent(ref writer, consumable.Sound);
 
             writer.WriteBool(consumable.HasConsumeParticles);
-            writer.WriteList(consumable.OnConsumeEffects, static (ref PacketWriter w, ConsumeEffectEntry e) => WriteConsumeEffect(ref w, e));
+            writer.WriteList(consumable.OnConsumeEffects, (ref PacketWriter w, ConsumeEffectEntry e) => WriteConsumeEffect(ref w, e, v26_3Effects));
         }
 
         public override int Hash(in HashOps ops, object value, PacketCodecContext context)
         {
             var consumable = (ConsumableComponent)value;
-            var effectHashes = new int[consumable.OnConsumeEffects.Count];
-            for (int i = 0; i < effectHashes.Length; i++)
-                effectHashes[i] = HashConsumeEffect(ops, consumable.OnConsumeEffects[i]);
+            HashFields fields = new HashFields(ops)
+                .Float("consume_seconds", consumable.ConsumeSeconds, 1.6f)
+                .String("animation", consumable.Animation == 1 ? null : AnimationName(consumable.Animation));
 
-            (int, int)[] sound = consumable.HasSound ? [(ops.String("sound"), HashSoundEvent(ops, consumable.Sound))] : [];
-            return ops.Map(
-            [
-                (ops.String("consume_seconds"), ops.Float(consumable.ConsumeSeconds)),
-                (ops.String("animation"), ops.Int(consumable.Animation)),
-                .. sound,
-                (ops.String("has_consume_particles"), ops.Boolean(consumable.HasConsumeParticles)),
-                (ops.String("on_consume_effects"), ops.List(effectHashes)),
-            ]);
+            // Through 777 the sound is always on the wire and the data form omits the default one; from 778 absence is spelled on the wire.
+            if (optionalSound ? consumable.HasSound : !IsSound(context, consumable.Sound, "entity.generic.eat"))
+                fields.Add("sound", HashSound(ops, context, consumable.Sound));
+
+            fields.Bool("has_consume_particles", consumable.HasConsumeParticles, true);
+            if (consumable.OnConsumeEffects.Count > 0)
+                fields.Add("on_consume_effects", ops.List(HashEach(ops, consumable.OnConsumeEffects, (o, e) => HashConsumeEffect(o, context, e))));
+
+            return fields.Build();
+        }
+
+        private string AnimationName(int id)
+        {
+            // 1.21.11 renamed animation 5 from "spear" to "trident", and this codec also serves the protocols before it.
+            if (id == TridentAnimation && !v26_3Effects)
+                throw new ComponentHashUnavailableException("The trident animation has two names on the protocols that share this codec.");
+
+            return id >= 0 && id < Animations.Length ? Animations[id] : Animations[0];
         }
     }
 
@@ -568,34 +628,36 @@ internal static partial class ItemComponentCodecs
         }
 
         public override int Hash(in HashOps ops, object value, PacketCodecContext context) =>
-            ops.Map([(ops.String("types"), HashHolderSetRef(ops, ((DamageResistantComponent)value).Types))]);
+            ops.Map([(ops.String("types"), HashHolderSet(ops, context, RegistryNames.DamageType, ((DamageResistantComponent)value).Types))]);
     }
 
     /// <summary><c>minecraft:death_protection</c> from 768: a list of consume effects.</summary>
-    private sealed class DeathProtectionCodecImpl() : ItemComponentCodec(DataComponents.DeathProtection)
+    private sealed class DeathProtectionCodecImpl(bool v26_3Effects) : ItemComponentCodec(DataComponents.DeathProtection)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context) =>
-            new DeathProtectionComponent(reader.ReadList(static (ref PacketReader r) => ReadConsumeEffect(ref r)));
+            new DeathProtectionComponent(reader.ReadList((ref PacketReader r) => ReadConsumeEffect(ref r, v26_3Effects)));
 
         public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context) =>
             writer.WriteList(
                 ((DeathProtectionComponent)value).DeathEffects,
-                static (ref PacketWriter w, ConsumeEffectEntry e) => WriteConsumeEffect(ref w, e));
+                (ref PacketWriter w, ConsumeEffectEntry e) => WriteConsumeEffect(ref w, e, v26_3Effects));
 
         public override int Hash(in HashOps ops, object value, PacketCodecContext context)
         {
             IReadOnlyList<ConsumeEffectEntry> effects = ((DeathProtectionComponent)value).DeathEffects;
-            var hashes = new int[effects.Count];
-            for (int i = 0; i < hashes.Length; i++)
-                hashes[i] = HashConsumeEffect(ops, effects[i]);
+            var fields = new HashFields(ops);
+            if (effects.Count > 0)
+                fields.Add("death_effects", ops.List(HashEach(ops, effects, (o, e) => HashConsumeEffect(o, context, e))));
 
-            return ops.Map([(ops.String("death_effects"), ops.List(hashes))]);
+            return fields.Build();
         }
     }
 
     /// <summary><c>minecraft:equippable</c> from 768; four era shapes, see the bound properties.</summary>
     private sealed class EquippableCodecImpl(bool hasEquipOnInteract, bool hasShearing, bool optionalSounds = false) : ItemComponentCodec(DataComponents.Equippable)
     {
+        private static readonly string[] Slots = ["mainhand", "feet", "legs", "chest", "head", "offhand", "body", "saddle"];
+
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
             int slot = reader.ReadVarInt();
@@ -657,20 +719,31 @@ internal static partial class ItemComponentCodecs
         public override int Hash(in HashOps ops, object value, PacketCodecContext context)
         {
             var equippable = (EquippableComponent)value;
-            (int, int)[] equipSound = equippable.HasEquipSound ? [(ops.String("equip_sound"), HashSoundEvent(ops, equippable.EquipSound))] : [];
-            return ops.Map(
-            [
-                (ops.String("slot"), ops.Int(equippable.Slot)),
-                .. equipSound,
-                (ops.String("dispensable"), ops.Boolean(equippable.Dispensable)),
-                (ops.String("swappable"), ops.Boolean(equippable.Swappable)),
-                (ops.String("damage_on_hurt"), ops.Boolean(equippable.DamageOnHurt)),
-            ]);
+            HashFields fields = new HashFields(ops)
+                .String("slot", equippable.Slot >= 0 && equippable.Slot < Slots.Length ? Slots[equippable.Slot] : Slots[0]);
+
+            // Through 777 both sounds are always on the wire and the data form omits the default ones; from 778 absence is spelled on the wire.
+            if (optionalSounds ? equippable.HasEquipSound : !IsSound(context, equippable.EquipSound, "item.armor.equip_generic"))
+                fields.Add("equip_sound", HashSound(ops, context, equippable.EquipSound));
+
+            fields.Id("asset_id", equippable.AssetId).Id("camera_overlay", equippable.CameraOverlay);
+            if (equippable.AllowedEntities is { } allowed)
+                fields.Add("allowed_entities", HashHolderSet(ops, context, RegistryNames.EntityType, allowed));
+
+            fields.Bool("dispensable", equippable.Dispensable, true)
+                .Bool("swappable", equippable.Swappable, true)
+                .Bool("damage_on_hurt", equippable.DamageOnHurt, true)
+                .Bool("equip_on_interact", equippable.EquipOnInteract, false)
+                .Bool("can_be_sheared", equippable.CanBeSheared, false);
+            if (equippable.ShearingSound is { } shearing && (optionalSounds || !IsSound(context, shearing, "item.shears.snip")))
+                fields.Add("shearing_sound", HashSound(ops, context, shearing));
+
+            return fields.Build();
         }
     }
 
-    /// <summary><c>minecraft:instrument</c>; four era shapes, see the bound properties.</summary>
-    private sealed class InstrumentCodecImpl(bool v1_21_2Form, bool eitherWrapped, ComponentWireEra era)
+    /// <summary><c>minecraft:instrument</c>; five era shapes, see the bound properties.</summary>
+    private sealed class InstrumentCodecImpl(bool v1_21_2Form, bool eitherWrapped, ComponentWireEra era, bool hasDurabilityDamage = false)
         : ItemComponentCodec(DataComponents.Instrument)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
@@ -689,9 +762,10 @@ internal static partial class ItemComponentCodecs
             int? useDurationTicks = v1_21_2Form ? null : reader.ReadVarInt();
             float? useDurationSeconds = v1_21_2Form ? reader.ReadFloat() : null;
             float range = reader.ReadFloat();
-            Component? description = v1_21_2Form ? ItemCodecPrimitives.ReadNetworkComponent(ref reader, era) : null;
+            int durabilityDamage = hasDurabilityDamage ? reader.ReadVarInt() : 0;
+            Component? description = v1_21_2Form ? ItemTextCodec.Read(ref reader, era) : null;
             return new InstrumentComponent(
-                null, new InstrumentDetails(sound, useDurationTicks, useDurationSeconds, range, description));
+                null, new InstrumentDetails(sound, useDurationTicks, useDurationSeconds, range, description) { DurabilityDamage = durabilityDamage });
         }
 
         public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context)
@@ -727,8 +801,11 @@ internal static partial class ItemComponentCodecs
                 writer.WriteVarInt(details.UseDurationTicks ?? 0);
 
             writer.WriteFloat(details.Range);
+            if (hasDurabilityDamage)
+                writer.WriteVarInt(details.DurabilityDamage);
+
             if (v1_21_2Form)
-                ItemCodecPrimitives.WriteNetworkComponent(ref writer, details.Description ?? Component.Text(string.Empty), era);
+                ItemTextCodec.Write(ref writer, details.Description ?? Component.Text(string.Empty), era);
 
         }
 
@@ -736,16 +813,26 @@ internal static partial class ItemComponentCodecs
         {
             var instrument = (InstrumentComponent)value;
             if (instrument.HolderId is { } id)
-                return ops.Int(id);
+                return HashHolder(ops, context, RegistryNames.Instrument, id);
 
-            return instrument.ReferenceKey is { } key
-                ? ops.String(key.ToString())
-                : ops.Map([(ops.String("sound_event"), HashSoundEvent(ops, instrument.Direct!.Sound))]);
+            if (instrument.ReferenceKey is { } key)
+                return ops.String(key.ToString());
+
+            if (instrument.Direct is not { UseDurationSeconds: { } useDuration, Description: { } description } details)
+                throw new ComponentHashUnavailableException("The inline instrument lacks a field that its data form requires.");
+
+            return new HashFields(ops)
+                .Add("sound_event", HashSound(ops, context, details.Sound))
+                .Float("use_duration", useDuration)
+                .Float("range", details.Range)
+                .Int("durability_damage", details.DurabilityDamage, 0)
+                .Add("description", ItemTextCodec.Hash(ops, description, era))
+                .Build();
         }
     }
 
-    /// <summary><c>minecraft:painting/variant</c>; stable from protocol 770 onward.</summary>
-    private sealed class PaintingVariantCodecImpl() : ItemComponentCodec(DataComponents.PaintingVariant)
+    /// <summary><c>minecraft:painting/variant</c>; the wire form is stable from protocol 770 onward.</summary>
+    private sealed class PaintingVariantCodecImpl(bool inlineDataForm) : ItemComponentCodec(DataComponents.PaintingVariant)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
@@ -757,9 +844,9 @@ internal static partial class ItemComponentCodecs
             int height = reader.ReadVarInt();
             Identifier assetId = Identifier.Parse(reader.ReadString());
             Component? title = reader.ReadOptional(static (ref PacketReader r) =>
-                ItemCodecPrimitives.ReadNetworkComponent(ref r, ComponentWireEra.Modern));
+                ItemTextCodec.Read(ref r, ComponentWireEra.Modern));
             Component? author = reader.ReadOptional(static (ref PacketReader r) =>
-                ItemCodecPrimitives.ReadNetworkComponent(ref r, ComponentWireEra.Modern));
+                ItemTextCodec.Read(ref r, ComponentWireEra.Modern));
             return new PaintingVariantComponent(
                 null,
                 new PaintingVariantDetails(width, height, assetId, title, author));
@@ -782,31 +869,31 @@ internal static partial class ItemComponentCodecs
             writer.WriteVarInt(direct.Height);
             writer.WriteString(direct.AssetId.ToString());
             writer.WriteOptional(direct.Title, static (ref PacketWriter w, Component component) =>
-                ItemCodecPrimitives.WriteNetworkComponent(ref w, component, ComponentWireEra.Modern));
+                ItemTextCodec.Write(ref w, component, ComponentWireEra.Modern));
             writer.WriteOptional(direct.Author, static (ref PacketWriter w, Component component) =>
-                ItemCodecPrimitives.WriteNetworkComponent(ref w, component, ComponentWireEra.Modern));
+                ItemTextCodec.Write(ref w, component, ComponentWireEra.Modern));
         }
 
         public override int Hash(in HashOps ops, object value, PacketCodecContext context)
         {
             var painting = (PaintingVariantComponent)value;
             if (painting.HolderId is { } id)
-                return ops.Int(id);
+                return HashHolder(ops, context, RegistryNames.PaintingVariant, id);
 
-            PaintingVariantDetails direct = painting.Direct!;
-            var entries = new List<(int, int)>(5)
-            {
-                (ops.String("width"), ops.Int(direct.Width)),
-                (ops.String("height"), ops.Int(direct.Height)),
-                (ops.String("asset_id"), ops.String(direct.AssetId.ToString())),
-            };
+            if (!inlineDataForm || painting.Direct is not { } direct)
+                throw new ComponentHashUnavailableException("An inline painting variant has no data form on this protocol.");
+
+            HashFields fields = new HashFields(ops)
+                .Int("width", direct.Width)
+                .Int("height", direct.Height)
+                .Id("asset_id", direct.AssetId);
             if (direct.Title is { } title)
-                entries.Add((ops.String("title"), ItemCodecPrimitives.HashNbt(ops, ComponentNbt.To(title, ComponentWireEra.Modern))));
+                fields.Add("title", ItemTextCodec.Hash(ops, title, ComponentWireEra.Modern));
 
             if (direct.Author is { } author)
-                entries.Add((ops.String("author"), ItemCodecPrimitives.HashNbt(ops, ComponentNbt.To(author, ComponentWireEra.Modern))));
+                fields.Add("author", ItemTextCodec.Hash(ops, author, ComponentWireEra.Modern));
 
-            return ops.Map(entries);
+            return fields.Build();
         }
     }
 
@@ -832,7 +919,7 @@ internal static partial class ItemComponentCodecs
                 else
                 {
                     SoundEventRef sound = ReadSoundEvent(ref reader);
-                    Component description = ItemCodecPrimitives.ReadNetworkComponent(ref reader, era);
+                    Component description = ItemTextCodec.Read(ref reader, era);
                     float lengthInSeconds = reader.ReadFloat();
                     int comparatorOutput = reader.ReadVarInt();
                     direct = new JukeboxSongDetails(sound, description, lengthInSeconds, comparatorOutput);
@@ -866,7 +953,7 @@ internal static partial class ItemComponentCodecs
 
                     writer.WriteVarInt(0);
                     WriteSoundEvent(ref writer, details.Sound);
-                    ItemCodecPrimitives.WriteNetworkComponent(ref writer, details.Description, era);
+                    ItemTextCodec.Write(ref writer, details.Description, era);
                     writer.WriteFloat(details.LengthInSeconds);
                     writer.WriteVarInt(details.ComparatorOutput);
                 }
@@ -881,11 +968,11 @@ internal static partial class ItemComponentCodecs
         {
             var playable = (JukeboxPlayableComponent)value;
             if (playable.HolderId is { } id)
-                return ops.Int(id);
+                return HashHolder(ops, context, RegistryNames.JukeboxSong, id);
 
             return playable.ReferenceKey is { } key
                 ? ops.String(key.ToString())
-                : ops.Map([(ops.String("sound_event"), HashSoundEvent(ops, playable.Direct!.Sound))]);
+                : throw new ComponentHashUnavailableException("An inline jukebox song has no data form.");
         }
     }
 
@@ -923,15 +1010,14 @@ internal static partial class ItemComponentCodecs
         public override int Hash(in HashOps ops, object value, PacketCodecContext context)
         {
             var tracker = (LodestoneTrackerComponent)value;
-            var entries = new List<(int, int)>();
+            var fields = new HashFields(ops);
             if (tracker.Dimension is { } dimension && tracker.Position is { } position)
-            {
-                entries.Add((ops.String("dimension"), ops.String(dimension.ToString())));
-                entries.Add((ops.String("pos"), ops.IntList([position.X, position.Y, position.Z])));
-            }
+                fields.Add("target", new HashFields(ops)
+                    .Id("dimension", dimension)
+                    .Add("pos", ops.IntList([position.X, position.Y, position.Z]))
+                    .Build());
 
-            entries.Add((ops.String("tracked"), ops.Boolean(tracker.Tracked)));
-            return ops.Map(entries);
+            return fields.Bool("tracked", tracker.Tracked, true).Build();
         }
     }
 
@@ -962,15 +1048,10 @@ internal static partial class ItemComponentCodecs
         public override int Hash(in HashOps ops, object value, PacketCodecContext context)
         {
             IReadOnlyList<MobEffectDetail> effects = ((SuspiciousStewEffectsComponent)value).Effects;
-            var hashes = new int[effects.Count];
-            for (int i = 0; i < hashes.Length; i++)
-                hashes[i] = ops.Map(
-                [
-                    (ops.String("id"), ops.String(effects[i].Effect.ToString())),
-                    (ops.String("duration"), ops.Int(effects[i].Duration)),
-                ]);
-
-            return ops.List(hashes);
+            return ops.List(HashEach(ops, effects, (o, effect) => new HashFields(o)
+                .Add("id", HashEffectId(o, context, effect.Effect))
+                .Int("duration", effect.Duration, 160)
+                .Build()));
         }
 
         private static int ParseEffectId(Identifier id)

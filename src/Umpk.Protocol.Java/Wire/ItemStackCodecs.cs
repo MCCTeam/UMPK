@@ -560,7 +560,7 @@ internal static partial class ItemStackCodecs
 
             string keyId = entry.Type.Id.ToString();
             if (entry.IsRemoval)
-                patch.Add((ops.String("!" + keyId), ops.Empty));
+                patch.Add((ops.String("!" + keyId), ops.EmptyMap));
 
             else if (entry.Value is UnmodeledComponent)
             {

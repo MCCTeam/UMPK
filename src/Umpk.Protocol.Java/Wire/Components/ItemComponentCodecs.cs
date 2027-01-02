@@ -37,12 +37,14 @@ internal static partial class ItemComponentCodecs
     /// <summary><c>minecraft:block_entity_data</c> from 773 (1.21.9): a VarInt block-entity type registry id before the compound. The registry id is a plain VarInt on protocols 773-776.</summary>
     public static ItemComponentCodec BlockEntityDataV1_21_9 { get; } = new TypedNbtCarrierCodec(
         DataComponents.BlockEntityData,
+        RegistryNames.BlockEntityType,
         static (typeId, nbt) => new BlockEntityDataComponent(nbt, typeId),
         static v => (((BlockEntityDataComponent)v).TypeId, ((BlockEntityDataComponent)v).Data));
 
     /// <summary><c>minecraft:entity_data</c> from 773 (1.21.9): a VarInt entity type registry id BEFORE the compound. <c>bucket_entity_data</c> did not move and keeps the bare-compound form through 776.</summary>
     public static ItemComponentCodec EntityDataV1_21_9 { get; } = new TypedNbtCarrierCodec(
         DataComponents.EntityData,
+        RegistryNames.EntityType,
         static (typeId, nbt) => new EntityDataComponent(nbt, typeId),
         static v => (((EntityDataComponent)v).TypeId, ((EntityDataComponent)v).Data));
 
@@ -202,9 +204,6 @@ internal static partial class ItemComponentCodecs
     /// <summary><c>minecraft:written_book_content</c> on 766-769 (legacy interaction dialect).</summary>
     public static ItemComponentCodec WrittenBookContentLegacy { get; } = new WrittenBookCodecImpl(ComponentWireEra.Legacy);
 
-    /// <summary><c>minecraft:trim</c> (material holder, pattern holder on 1.21.5+).</summary>
-    public static ItemComponentCodec Trim { get; } = new TrimCodecImpl();
-
     /// <summary><c>minecraft:tool</c> (rules opaque, mining speed, damage-per-block, creative flag).</summary>
     public static ItemComponentCodec Tool { get; } = new ToolCodecImpl(hasCreativeFlag: true);
 
@@ -216,6 +215,9 @@ internal static partial class ItemComponentCodecs
 
     /// <summary><c>minecraft:attribute_modifiers</c> for the 26.2 shape (trailing display field).</summary>
     public static ItemComponentCodec AttributeModifiersV26_2 { get; } = new AttributeModifiersCodecImpl(hasDisplay: true);
+
+    /// <summary><c>minecraft:attribute_modifiers</c> from 777: the 26.2 wire form, with the display kept so that it re-encodes.</summary>
+    public static ItemComponentCodec AttributeModifiersV26_3 { get; } = new AttributeModifiersCodecImpl(hasDisplay: true, keepsDisplay: true);
 
     // Components the era listed but UMPK did not model
 
@@ -275,10 +277,9 @@ internal static partial class ItemComponentCodecs
         static v => ((BaseColorComponent)v).Color);
 
     /// <summary><c>minecraft:tooltip_display</c> (770/776): a boolean followed by a VarInt-counted list of component wire ids.</summary>
-    public static ItemComponentCodec TooltipDisplay { get; } = new TooltipDisplayCodecImpl(hasSplitLines: false);
-
-    /// <summary><c>minecraft:tooltip_display</c> from 778: the 770 form with a leading split-lines boolean.</summary>
-    public static ItemComponentCodec TooltipDisplayV26_4 { get; } = new TooltipDisplayCodecImpl(hasSplitLines: true);
+    /// <param name="hasSplitLines">778+: a split-lines boolean leads the payload.</param>
+    /// <returns>A codec that must be bound to its era table, whose ids name the hidden components in the data form.</returns>
+    public static NestedStackComponentCodec MakeTooltipDisplay(bool hasSplitLines) => new TooltipDisplayCodecImpl(hasSplitLines);
 
     /// <summary><c>minecraft:custom_model_data</c> on 770/776: four lists (float, bool, string, int). The colors list uses fixed four-byte integers rather than VarInts.</summary>
     public static ItemComponentCodec CustomModelData { get; } = new CustomModelDataCodecImpl();
@@ -287,7 +288,7 @@ internal static partial class ItemComponentCodecs
     public static ItemComponentCodec CustomModelDataV1_20_5 { get; } = new LegacyCustomModelDataCodecImpl();
 
     /// <summary><c>minecraft:creative_slot_lock</c>: zero payload bytes on all four eras.</summary>
-    public static ItemComponentCodec CreativeSlotLock { get; } = new UnitMarkerCodec(DataComponents.CreativeSlotLock);
+    public static ItemComponentCodec CreativeSlotLock { get; } = new UnitMarkerCodec(DataComponents.CreativeSlotLock, hasDataForm: false);
 
     /// <summary><c>minecraft:glider</c> (770/776): zero payload bytes.</summary>
     public static ItemComponentCodec Glider { get; } = new UnitMarkerCodec(DataComponents.Glider);
@@ -352,7 +353,8 @@ internal static partial class ItemComponentCodecs
     public static ItemComponentCodec AdditionalTradeCost { get; } = new VarIntCodec(
         DataComponents.AdditionalTradeCost,
         static i => new AdditionalTradeCostComponent(i),
-        static v => ((AdditionalTradeCostComponent)v).Value);
+        static v => ((AdditionalTradeCostComponent)v).Value,
+        hasDataForm: false);
 
     private static ItemComponentCodec MakeDyeColor(DataComponentType type) => new DyeColorCodec(
         type,
@@ -363,7 +365,7 @@ internal static partial class ItemComponentCodecs
 
     // Concrete codec kinds
 
-    private sealed class VarIntCodec(DataComponentType type, Func<int, object> wrap, Func<object, int> unwrap)
+    private sealed class VarIntCodec(DataComponentType type, Func<int, object> wrap, Func<object, int> unwrap, bool hasDataForm = true)
         : ItemComponentCodec(type)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context) => wrap(reader.ReadVarInt());
@@ -371,7 +373,8 @@ internal static partial class ItemComponentCodecs
         public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context) =>
             writer.WriteVarInt(unwrap(value));
 
-        public override int Hash(in HashOps ops, object value, PacketCodecContext context) => ops.Int(unwrap(value));
+        public override int Hash(in HashOps ops, object value, PacketCodecContext context) =>
+            hasDataForm ? ops.Int(unwrap(value)) : throw new ComponentHashUnavailableException($"Component '{Type.Id}' exists on the wire only and has no data form.");
     }
 
     private sealed class PotDecorationsCodecImpl() : ItemComponentCodec(DataComponents.PotDecorations)
@@ -492,13 +495,13 @@ internal static partial class ItemComponentCodecs
         : ItemComponentCodec(type)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context) =>
-            wrap(ItemCodecPrimitives.ReadNetworkComponent(ref reader, era));
+            wrap(ItemTextCodec.Read(ref reader, era));
 
         public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context) =>
-            ItemCodecPrimitives.WriteNetworkComponent(ref writer, unwrap(value), era);
+            ItemTextCodec.Write(ref writer, unwrap(value), era);
 
         public override int Hash(in HashOps ops, object value, PacketCodecContext context) =>
-            ItemCodecPrimitives.HashNbt(ops, ComponentNbt.To(unwrap(value), era));
+            ItemTextCodec.Hash(ops, unwrap(value), era);
     }
 
     /// <summary>Whether received lore retains every native value kind needed for semantic equality.</summary>
@@ -526,7 +529,7 @@ internal static partial class ItemComponentCodecs
             ItemCodecPrimitives.WriteNetworkComponent(ref writer, line, era);
             bool complete = HasCompleteComponentValue(tag);
             if (!complete || !raw.SequenceEqual(canonical.WrittenSpan))
-                _received.Add(line, new(raw.ToArray(), canonical.WrittenSpan.ToArray(), complete));
+                _received.Add(line, new(raw.ToArray(), canonical.WrittenSpan.ToArray(), complete, tag));
             return line;
         }
 
@@ -535,19 +538,25 @@ internal static partial class ItemComponentCodecs
 
         private void WriteLine(ref PacketWriter writer, Component line)
         {
-            if (!_received.TryGetValue(line, out ReceivedLoreLine? received))
-            {
+            if (TryGetUnchanged(line, out ReceivedLoreLine? received))
+                writer.WriteBytes(received.Raw);
+            else
                 ItemCodecPrimitives.WriteNetworkComponent(ref writer, line, era);
-                return;
-            }
-            // Opaque style NBT can change without replacing its Component. Compare an immutable encoded snapshot before replaying received bytes.
+        }
+
+        private NbtTag ReceivedTag(Component line) =>
+            TryGetUnchanged(line, out ReceivedLoreLine? received) && received.Tag is not NbtList ? received.Tag : ComponentNbt.To(line, era);
+
+        // Opaque style NBT can change without replacing its Component. Compare an immutable encoded snapshot before replaying received bytes.
+        private bool TryGetUnchanged(Component line, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ReceivedLoreLine? received)
+        {
+            if (!_received.TryGetValue(line, out received))
+                return false;
+
             var canonical = new ArrayBufferWriter<byte>(received.Canonical.Length);
             var current = new PacketWriter(canonical);
             ItemCodecPrimitives.WriteNetworkComponent(ref current, line, era);
-            if (canonical.WrittenSpan.SequenceEqual(received.Canonical))
-                writer.WriteBytes(received.Raw);
-            else
-                writer.WriteBytes(canonical.WrittenSpan);
+            return canonical.WrittenSpan.SequenceEqual(received.Canonical);
         }
 
         public bool IsIdentityComplete(LoreComponent lore)
@@ -565,7 +574,7 @@ internal static partial class ItemComponentCodecs
                 throw new ComponentHashUnavailableException("Lore contains a received native value kind that its text model cannot represent.");
             var hashes = new int[lore.Lines.Count];
             for (int i = 0; i < hashes.Length; i++)
-                hashes[i] = ItemCodecPrimitives.HashNbt(ops, ComponentNbt.To(lore.Lines[i], era));
+                hashes[i] = PersistentNbtHash.Hash(ops, ReceivedTag(lore.Lines[i]));
             return ops.List(hashes);
         }
 
@@ -618,8 +627,9 @@ internal static partial class ItemComponentCodecs
             return true;
         }
 
-        private sealed class ReceivedLoreLine(byte[] raw, byte[] canonical, bool complete)
+        private sealed class ReceivedLoreLine(byte[] raw, byte[] canonical, bool complete, NbtTag tag)
         {
+            public NbtTag Tag { get; } = tag;
             public byte[] Raw { get; } = raw;
             public byte[] Canonical { get; } = canonical;
             public bool Complete { get; } = complete;
@@ -961,14 +971,18 @@ internal static partial class ItemComponentCodecs
             var hashes = new List<int>(entries.Count);
             foreach (ContainerSlotEntry entry in entries)
                 if (!entry.Item.IsEmpty)
-                    hashes.Add(form == NestedStackForm.Template
-                        ? ItemStackCodecs.HashTemplateStack(ops, entry.Item, Table, context)
-                        : ItemStackCodecs.HashStack(ops, entry.Item, Table, context));
+                    hashes.Add(new HashFields(ops)
+                        .Int("slot", entry.Slot)
+                        .Add("item", form == NestedStackForm.Template
+                            ? ItemStackCodecs.HashTemplateStack(ops, entry.Item, Table, context)
+                            : ItemStackCodecs.HashStack(ops, entry.Item, Table, context))
+                        .Build());
 
             return ops.List(hashes);
         }
     }
 
+    /// <remarks>Vanilla copies each custom effect before it encodes or hashes it, and the copy has no hidden effect. The codec therefore reads a hidden effect and drops it.</remarks>
     private sealed class PotionContentsCodecImpl() : ItemComponentCodec(DataComponents.PotionContents)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
@@ -978,7 +992,7 @@ internal static partial class ItemComponentCodecs
                 ? new Identifier("umpk", $"potion_{ItemCodecPrimitives.ReadHolderId(ref reader)}")
                 : null;
             int? customColor = reader.ReadBool() ? reader.ReadInt() : null;
-            MobEffectDetail[] effects = reader.ReadList(static (ref PacketReader r) => ReadEffect(ref r));
+            MobEffectDetail[] effects = reader.ReadList(static (ref PacketReader r) => ReadEffect(ref r, keepsHiddenEffect: false));
             string? customName = reader.ReadBool() ? reader.ReadString() : null;
             return new PotionContentsComponent(potionId, customColor, effects, customName);
         }
@@ -995,7 +1009,7 @@ internal static partial class ItemComponentCodecs
                 writer.WriteBool(false);
 
             writer.WriteOptionalStruct(potion.CustomColor, static (ref PacketWriter w, int c) => w.WriteInt(c));
-            writer.WriteList(potion.CustomEffects, static (ref PacketWriter w, MobEffectDetail e) => WriteEffect(ref w, e));
+            writer.WriteList(potion.CustomEffects, static (ref PacketWriter w, MobEffectDetail e) => WriteEffect(ref w, e, keepsHiddenEffect: false));
             writer.WriteOptional(potion.CustomName, static (ref PacketWriter w, string s) => w.WriteString(s));
         }
 
@@ -1004,7 +1018,7 @@ internal static partial class ItemComponentCodecs
             var potion = (PotionContentsComponent)value;
             var entries = new List<(int, int)>();
             if (potion.PotionId is { } id)
-                entries.Add((ops.String("potion"), ops.String(id.ToString())));
+                entries.Add((ops.String("potion"), HashPlaceholder(ops, context, RegistryNames.Potion, id, "potion_")));
 
             if (potion.CustomColor is { } color)
                 entries.Add((ops.String("custom_color"), ops.Int(color)));
@@ -1013,7 +1027,7 @@ internal static partial class ItemComponentCodecs
             {
                 var effectHashes = new int[potion.CustomEffects.Count];
                 for (int i = 0; i < effectHashes.Length; i++)
-                    effectHashes[i] = HashEffect(ops, potion.CustomEffects[i]);
+                    effectHashes[i] = HashEffect(ops, context, potion.CustomEffects[i]);
 
                 entries.Add((ops.String("custom_effects"), ops.List(effectHashes)));
             }
@@ -1024,62 +1038,51 @@ internal static partial class ItemComponentCodecs
             return ops.Map(entries);
         }
 
-        internal static MobEffectDetail ReadEffect(ref PacketReader reader)
+        private const int MaxHiddenEffects = 256;
+
+        internal static MobEffectDetail ReadEffect(ref PacketReader reader, bool keepsHiddenEffect)
         {
-            int effectId = ItemCodecPrimitives.ReadHolderId(ref reader);
-            int amplifier = reader.ReadVarInt();
-            int duration = reader.ReadVarInt();
-            bool ambient = reader.ReadBool();
-            bool showParticles = reader.ReadBool();
-            bool showIcon = reader.ReadBool();
-            if (reader.ReadBool())
+            var effect = new Identifier("umpk", $"effect_{ItemCodecPrimitives.ReadHolderId(ref reader)}");
+
+            // Each effect is followed by an optional weaker one, which shares its id. Collect the chain, then link it from the inside out.
+            var chain = new List<MobEffectDetail>(1);
+            do
             {
-                // Hidden nested effect: consume it to stay frame-exact (not modeled separately).
-                _ = ReadEffectDetailsOnly(ref reader);
+                if (chain.Count > MaxHiddenEffects)
+                    throw new ProtocolViolationException($"A mob effect hides more than {MaxHiddenEffects} effects.");
+
+                chain.Add(new MobEffectDetail(effect, reader.ReadVarInt(), reader.ReadVarInt(), reader.ReadBool(), reader.ReadBool(), reader.ReadBool()));
             }
+            while (reader.ReadBool());
 
-            return new MobEffectDetail(new Identifier("umpk", $"effect_{effectId}"), amplifier, duration, ambient, showParticles, showIcon);
+            if (!keepsHiddenEffect)
+                return chain[0];
+
+            MobEffectDetail linked = chain[^1];
+            for (int i = chain.Count - 2; i >= 0; i--)
+                linked = chain[i] with { HiddenEffect = linked };
+
+            return linked;
         }
 
-        private static bool ReadEffectDetailsOnly(ref PacketReader reader)
-        {
-            _ = reader.ReadVarInt();
-            _ = reader.ReadVarInt();
-            _ = reader.ReadBool();
-            _ = reader.ReadBool();
-            _ = reader.ReadBool();
-            if (reader.ReadBool())
-                _ = ReadEffectDetailsOnly(ref reader);
-
-            return true;
-        }
-
-        internal static void WriteEffect(ref PacketWriter writer, MobEffectDetail effect)
+        internal static void WriteEffect(ref PacketWriter writer, MobEffectDetail effect, bool keepsHiddenEffect)
         {
             // The effect id here is the model's identifier; if it is a synthetic umpk id we cannot recover a holder, so we write 0. Fully typed effect ids round-trip through the mob-effect registry at the call site; potion contents retain the raw id.
             int id = TryParseSynthetic(effect.Effect, out int raw) ? raw : 0;
             ItemCodecPrimitives.WriteHolderId(ref writer, id);
-            writer.WriteVarInt(effect.Amplifier);
-            writer.WriteVarInt(effect.Duration);
-            writer.WriteBool(effect.Ambient);
-            writer.WriteBool(effect.ShowParticles);
-            writer.WriteBool(effect.ShowIcon);
-            writer.WriteBool(false);
-        }
-
-        private static int HashEffect(in HashOps ops, MobEffectDetail effect)
-        {
-            var entries = new List<(int, int)>
+            for (MobEffectDetail? current = effect; current is not null; current = keepsHiddenEffect ? current.HiddenEffect : null)
             {
-                (ops.String("id"), ops.String(effect.Effect.ToString())),
-            };
-            if (effect.Amplifier != 0)
-                entries.Add((ops.String("amplifier"), ops.Int(effect.Amplifier)));
+                if (!ReferenceEquals(current, effect))
+                    writer.WriteBool(true);
 
-            if (effect.Duration != 0)
-                entries.Add((ops.String("duration"), ops.Int(effect.Duration)));
+                writer.WriteVarInt(current.Amplifier);
+                writer.WriteVarInt(current.Duration);
+                writer.WriteBool(current.Ambient);
+                writer.WriteBool(current.ShowParticles);
+                writer.WriteBool(current.ShowIcon);
+            }
 
-            return ops.Map(entries);
+            writer.WriteBool(false);
         }
 
         private static bool TryParseSynthetic(Identifier id, out int raw)
@@ -1145,13 +1148,10 @@ internal static partial class ItemComponentCodecs
             if (profile.Id is { } id)
                 entries.Add((ops.String("id"), HashUuid(ops, id)));
 
-            return ops.Map(entries);
-        }
+            if (profile.Properties.Count > 0)
+                entries.Add((ops.String("properties"), HashProfileProperties(ops, profile.Properties)));
 
-        private static int HashUuid(in HashOps ops, Guid id)
-        {
-            (long most, long least) = UuidCodec.ToMostLeast(id);
-            return ops.IntList([(int)(most >> 32), (int)most, (int)(least >> 32), (int)least]);
+            return ops.Map(entries);
         }
     }
 
@@ -1217,17 +1217,17 @@ internal static partial class ItemComponentCodecs
 
         public override int Hash(in HashOps ops, object value, PacketCodecContext context)
         {
-            // The resolved and partial profile forms merge into one map, so name and id use the same keys either way. Skin patch fields use their map names. Properties are omitted because a disagreement costs a server-driven resync rather than the session.
+            // The resolved and partial profile forms merge into one map with the skin patch, so the keys are the same either way.
             ResolvableProfile profile = ((ProfileComponent)value).Profile;
             var entries = new List<(int, int)>();
             if (profile.Name is { } name)
                 entries.Add((ops.String("name"), ops.String(name)));
 
             if (profile.Id is { } id)
-            {
-                (long most, long least) = UuidCodec.ToMostLeast(id);
-                entries.Add((ops.String("id"), ops.IntList([(int)(most >> 32), (int)most, (int)(least >> 32), (int)least])));
-            }
+                entries.Add((ops.String("id"), HashUuid(ops, id)));
+
+            if (profile.Properties.Count > 0)
+                entries.Add((ops.String("properties"), HashProfileProperties(ops, profile.Properties)));
 
             if (profile.SkinPatch is { } patch)
             {
@@ -1339,12 +1339,16 @@ internal static partial class ItemComponentCodecs
             for (int i = 0; i < hashes.Length; i++)
                 hashes[i] = HashFilterable(ops, content.Pages[i]);
 
-            return ops.Map([(ops.String("pages"), ops.List(hashes))]);
+            return hashes.Length == 0 ? ops.EmptyMap : ops.Map([(ops.String("pages"), ops.List(hashes))]);
         }
 
         private static int HashFilterable(in HashOps ops, BookPage page) =>
-            page.Filtered is null ? ops.String(page.Raw) : ops.Map([(ops.String("raw"), ops.String(page.Raw)), (ops.String("filtered"), ops.String(page.Filtered))]);
+            HashFilterablePair(ops, ops.String(page.Raw), page.Filtered is { } filtered ? ops.String(filtered) : null);
     }
+
+    /// <summary>A text with an optional filtered twin. The data form reads a bare text too, but always writes the map.</summary>
+    private static int HashFilterablePair(in HashOps ops, int raw, int? filtered) =>
+        filtered is { } twin ? ops.Map([(ops.String("raw"), raw), (ops.String("filtered"), twin)]) : ops.Map([(ops.String("raw"), raw)]);
 
     private sealed class WrittenBookCodecImpl(ComponentWireEra era) : ItemComponentCodec(DataComponents.WrittenBookContent)
     {
@@ -1357,8 +1361,8 @@ internal static partial class ItemComponentCodecs
             ComponentWireEra e = era;
             WrittenBookPage[] pages = reader.ReadList((ref PacketReader r) =>
             {
-                Component raw = ItemCodecPrimitives.ReadNetworkComponent(ref r, e);
-                Component? filtered = r.ReadBool() ? ItemCodecPrimitives.ReadNetworkComponent(ref r, e) : null;
+                Component raw = ItemTextCodec.Read(ref r, e);
+                Component? filtered = r.ReadBool() ? ItemTextCodec.Read(ref r, e) : null;
                 return new WrittenBookPage(raw, filtered);
             });
             bool resolved = reader.ReadBool();
@@ -1375,11 +1379,11 @@ internal static partial class ItemComponentCodecs
             ComponentWireEra e = era;
             writer.WriteList(content.Pages, (ref PacketWriter w, WrittenBookPage p) =>
             {
-                ItemCodecPrimitives.WriteNetworkComponent(ref w, p.Raw, e);
+                ItemTextCodec.Write(ref w, p.Raw, e);
                 if (p.Filtered is { } f)
                 {
                     w.WriteBool(true);
-                    ItemCodecPrimitives.WriteNetworkComponent(ref w, f, e);
+                    ItemTextCodec.Write(ref w, f, e);
                 }
                 else
                     w.WriteBool(false);
@@ -1393,11 +1397,18 @@ internal static partial class ItemComponentCodecs
             var content = (WrittenBookContentComponent)value;
             var entries = new List<(int, int)>
             {
-                (ops.String("title"), ops.String(content.Title)),
+                (ops.String("title"), HashFilterablePair(ops, ops.String(content.Title), content.FilteredTitle is { } filtered ? ops.String(filtered) : null)),
                 (ops.String("author"), ops.String(content.Author)),
             };
             if (content.Generation != 0)
                 entries.Add((ops.String("generation"), ops.Int(content.Generation)));
+
+            if (content.Pages.Count > 0)
+                entries.Add((ops.String("pages"), ops.List(HashEach(ops, content.Pages, (o, page) => HashFilterablePair(
+                    o, ItemTextCodec.Hash(o, page.Raw, era), page.Filtered is { } twin ? ItemTextCodec.Hash(o, twin, era) : null)))));
+
+            if (content.Resolved)
+                entries.Add((ops.String("resolved"), ops.Boolean(true)));
 
             return ops.Map(entries);
         }
@@ -1571,35 +1582,6 @@ internal static partial class ItemComponentCodecs
         return 0;
     }
 
-    private sealed class TrimCodecImpl() : ItemComponentCodec(DataComponents.Trim)
-    {
-        public override object Decode(ref PacketReader reader, PacketCodecContext context)
-        {
-            int material = ItemCodecPrimitives.ReadHolderId(ref reader);
-            int pattern = ItemCodecPrimitives.ReadHolderId(ref reader);
-            return new TrimComponent(new Identifier("umpk", $"trim_material_{material}"), new Identifier("umpk", $"trim_pattern_{pattern}"));
-        }
-
-        public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context)
-        {
-            var trim = (TrimComponent)value;
-            ItemCodecPrimitives.WriteHolderId(ref writer, ParseSynthetic(trim.Material, "trim_material_"));
-            ItemCodecPrimitives.WriteHolderId(ref writer, ParseSynthetic(trim.Pattern, "trim_pattern_"));
-        }
-
-        public override int Hash(in HashOps ops, object value, PacketCodecContext context)
-        {
-            var trim = (TrimComponent)value;
-            return ops.Map([(ops.String("material"), ops.String(trim.Material.ToString())), (ops.String("pattern"), ops.String(trim.Pattern.ToString()))]);
-        }
-
-        private static int ParseSynthetic(Identifier id, string prefix) =>
-            string.Equals(id.Namespace, "umpk", StringComparison.Ordinal) && id.Path.StartsWith(prefix, StringComparison.Ordinal)
-                && int.TryParse(id.Path.AsSpan(prefix.Length), out int raw)
-                ? raw
-                : 0;
-    }
-
     private sealed class ToolCodecImpl(bool hasCreativeFlag) : ItemComponentCodec(DataComponents.Tool)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
@@ -1748,7 +1730,7 @@ internal static partial class ItemComponentCodecs
         }
     }
 
-    private sealed class AttributeModifiersCodecImpl(bool hasDisplay) : ItemComponentCodec(DataComponents.AttributeModifiers)
+    private sealed class AttributeModifiersCodecImpl(bool hasDisplay, bool keepsDisplay = false) : ItemComponentCodec(DataComponents.AttributeModifiers)
     {
         private static readonly string[] Operations = ["add_value", "add_multiplied_base", "add_multiplied_total"];
 
@@ -1763,13 +1745,14 @@ internal static partial class ItemComponentCodecs
                 double amount = reader.ReadDouble();
                 int operationId = reader.ReadVarInt();
                 int slotId = reader.ReadVarInt();
-                if (hasDisplay)
-                    ReadDisplay(ref reader);
-
+                AttributeModifierDisplay? display = hasDisplay ? ReadDisplay(ref reader) : null;
                 modifiers.Add(new AttributeModifierEntry(
                     attribute, modifierId, amount,
                     operationId >= 0 && operationId < Operations.Length ? Operations[operationId] : Operations[0],
-                    SlotName(slotId)));
+                    SlotName(slotId))
+                {
+                    Display = keepsDisplay ? display : null,
+                });
             }
 
             return new AttributeModifiersComponent(modifiers);
@@ -1787,9 +1770,7 @@ internal static partial class ItemComponentCodecs
                 writer.WriteVarInt(OperationId(modifier.Operation));
                 writer.WriteVarInt(SlotId(modifier.Slot));
                 if (hasDisplay)
-                {
-                    writer.WriteVarInt(0); // display: DEFAULT
-                }
+                    WriteDisplay(ref writer, keepsDisplay ? modifier.Display : null);
             }
         }
 
@@ -1800,27 +1781,45 @@ internal static partial class ItemComponentCodecs
             for (int i = 0; i < hashes.Length; i++)
             {
                 AttributeModifierEntry modifier = modifiers[i];
-                hashes[i] = ops.Map(
-                [
-                    (ops.String("type"), ops.String(modifier.Attribute.Id.ToString())),
-                    (ops.String("id"), ops.String(modifier.ModifierId)),
-                    (ops.String("amount"), ops.Double(modifier.Amount)),
-                    (ops.String("operation"), ops.String(modifier.Operation)),
-                    (ops.String("slot"), ops.String(modifier.Slot)),
-                ]);
+                if (modifier.Attribute.IsDefault)
+                    throw new ComponentHashUnavailableException("An attribute holder is unavailable in the current registry.");
+
+                HashFields fields = new HashFields(ops)
+                    .Id("type", modifier.Attribute.Id)
+                    .String("id", modifier.ModifierId)
+                    .Add("amount", ops.Double(modifier.Amount))
+                    .String("operation", modifier.Operation)
+                    .String("slot", modifier.Slot == "any" ? null : modifier.Slot);
+                if (modifier.Display is { Kind: not AttributeModifierDisplayKind.Default } display)
+                    fields.Add("display", HashDisplay(ops, display));
+
+                hashes[i] = fields.Build();
             }
 
-            return ops.Map([(ops.String("modifiers"), ops.List(hashes))]);
+            return ops.List(hashes);
         }
 
-        private static void ReadDisplay(ref PacketReader reader)
+        private static int HashDisplay(in HashOps ops, AttributeModifierDisplay display) =>
+            display.Kind == AttributeModifierDisplayKind.Hidden
+                ? new HashFields(ops).String("type", "hidden").Build()
+                : new HashFields(ops)
+                    .String("type", "override")
+                    .Add("value", ItemTextCodec.Hash(ops, display.Text ?? throw new ComponentHashUnavailableException("An override display has no text."), ComponentWireEra.Modern))
+                    .Build();
+
+        // The display field only exists from 1.21.6 (protocol 771), which is already inside the modern interaction dialect, so the era is fixed here. An unknown kind is the default one.
+        private static AttributeModifierDisplay? ReadDisplay(ref PacketReader reader) => reader.ReadVarInt() switch
         {
-            int type = reader.ReadVarInt();
-            if (type == 2)
-            {
-                // OVERRIDE carries a component. The display field only exists from 1.21.6 (protocol 771), which is already inside the modern interaction dialect, so the era is fixed here.
-                _ = ItemCodecPrimitives.ReadNetworkComponent(ref reader, ComponentWireEra.Modern);
-            }
+            1 => new AttributeModifierDisplay(AttributeModifierDisplayKind.Hidden),
+            2 => new AttributeModifierDisplay(AttributeModifierDisplayKind.Override, ItemTextCodec.Read(ref reader, ComponentWireEra.Modern)),
+            _ => null,
+        };
+
+        private static void WriteDisplay(ref PacketWriter writer, AttributeModifierDisplay? display)
+        {
+            writer.WriteVarInt((int)(display?.Kind ?? AttributeModifierDisplayKind.Default));
+            if (display is { Kind: AttributeModifierDisplayKind.Override })
+                ItemTextCodec.Write(ref writer, display.Text ?? throw new ProtocolViolationException("An override attribute display needs its text."), ComponentWireEra.Modern);
         }
 
         private static string SlotName(int id) => id switch
@@ -1905,8 +1904,8 @@ internal static partial class ItemComponentCodecs
             ops.String(unwrap(value).ToString());
     }
 
-    /// <summary>Zero payload bytes; the data form is the empty map.</summary>
-    private sealed class UnitMarkerCodec(DataComponentType type) : ItemComponentCodec(type)
+    /// <summary>Zero payload bytes; the data form, where the component has one, is the empty map.</summary>
+    private sealed class UnitMarkerCodec(DataComponentType type, bool hasDataForm = true) : ItemComponentCodec(type)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context) => UnitMarkerComponent.Instance;
 
@@ -1914,7 +1913,8 @@ internal static partial class ItemComponentCodecs
         {
         }
 
-        public override int Hash(in HashOps ops, object value, PacketCodecContext context) => ops.EmptyMap;
+        public override int Hash(in HashOps ops, object value, PacketCodecContext context) =>
+            hasDataForm ? ops.EmptyMap : throw new ComponentHashUnavailableException($"Component '{Type.Id}' exists on the wire only and has no data form.");
     }
 
     /// <summary>One network NBT tag for a component with no specialized network form. Unlike <see cref="NbtCarrierCodec"/> this keeps the tag as-is rather than coercing it to a compound, because these payloads are not all compounds (<c>recipes</c> is a list).</summary>
@@ -1927,7 +1927,7 @@ internal static partial class ItemComponentCodecs
             writer.WriteNbt(((NbtPayloadComponent)value).Tag, ItemCodecPrimitives.NetworkNbt);
 
         public override int Hash(in HashOps ops, object value, PacketCodecContext context) =>
-            ItemCodecPrimitives.HashNbt(ops, ((NbtPayloadComponent)value).Tag);
+            PersistentNbtHash.Hash(ops, ((NbtPayloadComponent)value).Tag);
     }
 
     /// <summary>A VarInt dye-color id (0 white .. 15 black); the data form is the canonical name string.</summary>
@@ -1978,14 +1978,13 @@ internal static partial class ItemComponentCodecs
         public override void Encode(ref PacketWriter writer, object value, PacketCodecContext context) =>
             writer.WriteVarInt((int)((MapPostProcessingComponent)value).Kind);
 
-        // This value has no persistent form, so there is no canonical data form to mirror;
-        // the numeric id is the only stable structure. It never reaches a click echo, because the server consumes the component when it materializes the map.
+        // The component exists only while a crafted map is materialized and has no data form.
         public override int Hash(in HashOps ops, object value, PacketCodecContext context) =>
-            ops.Int((int)((MapPostProcessingComponent)value).Kind);
+            throw new ComponentHashUnavailableException($"Component '{Type.Id}' exists on the wire only and has no data form.");
     }
 
     /// <summary>BOOL then a VarInt-counted list of component wire ids, after a split-lines BOOL from 778.</summary>
-    private sealed class TooltipDisplayCodecImpl(bool hasSplitLines) : ItemComponentCodec(DataComponents.TooltipDisplay)
+    private sealed class TooltipDisplayCodecImpl(bool hasSplitLines) : NestedStackComponentCodec(DataComponents.TooltipDisplay)
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
@@ -2020,7 +2019,7 @@ internal static partial class ItemComponentCodecs
             {
                 var hashes = new int[display.HiddenComponents.Count];
                 for (int i = 0; i < hashes.Length; i++)
-                    hashes[i] = ops.Int(display.HiddenComponents[i]);
+                    hashes[i] = ops.String(Table.KeyByWireId(display.HiddenComponents[i]).ToString());
 
                 map.Add((ops.String("hidden_components"), ops.List(hashes)));
             }
@@ -2187,6 +2186,7 @@ internal static partial class ItemComponentCodecs
     /// <summary>From protocol 773, the payload is a VarInt registry type id then a network-NBT compound. The compound has no <c>id</c> member because the type is the separate leading field), so the compound this reads never contains it and the re-encode is byte-exact without any tag rewriting here.</summary>
     private sealed class TypedNbtCarrierCodec(
         DataComponentType type,
+        Identifier registryId,
         Func<int, NbtCompound, object> wrap,
         Func<object, (int? TypeId, NbtCompound Data)> unwrap)
         : ItemComponentCodec(type)
@@ -2213,9 +2213,8 @@ internal static partial class ItemComponentCodecs
 
         public override int Hash(in HashOps ops, object value, PacketCodecContext context)
         {
-            // The data form folds the type back into the compound under "id" as a resource string rather than the wire's numeric id. The registry name is not available to this layer, so the type is omitted from the hash: a hash disagreement costs a server-driven slot resync, never the session.
-            (_, NbtCompound data) = unwrap(value);
-            return ItemCodecPrimitives.HashNbt(ops, data);
+            (int? typeId, NbtCompound data) = unwrap(value);
+            return HashTypedNbt(ops, context, registryId, typeId, data);
         }
     }
 }

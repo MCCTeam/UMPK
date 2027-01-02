@@ -14,7 +14,7 @@ namespace Umpk.IntegrationTests;
 [Collection(LiveServerCollection.Name)]
 public sealed class ClientCompletionLiveTests(ITestOutputHelper output)
 {
-    private const int FirstPort = 25700;
+    private const int FirstPort = 25_900;
 
     // The server sends at most this many suggestions from 1.20.5.
     private const int ServerLimit = 1000;

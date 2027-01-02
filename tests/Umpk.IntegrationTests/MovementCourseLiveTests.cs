@@ -22,7 +22,7 @@ namespace Umpk.IntegrationTests;
 public sealed partial class MovementCourseLiveTests(ITestOutputHelper output)
 {
     private const string Username = "UmpkCourseTest";
-    private const int GamePort = 25_610;
+    private const int GamePort = 25_870;
 
     private const string Floor = "fill ~0 99 ~-2 ~24 99 ~2 stone";
 

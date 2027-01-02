@@ -23,7 +23,7 @@ namespace Umpk.IntegrationTests;
 public sealed class ItemComponentLiveTests(ITestOutputHelper output)
 {
     private const string Username = "UmpkItemTest";
-    private const int FirstPort = 25_760;
+    private const int FirstPort = 25_800;
     private const int ChestSlots = 27;
 
     // Every item needs one chest slot to arrive in and one to move to.

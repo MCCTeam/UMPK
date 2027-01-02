@@ -1,7 +1,7 @@
 namespace Umpk.Client.Commands.Suggestions;
 
 /// <summary>The parts of the vanilla client's suggestions that changed between versions and that the argument types of the tree do not show.</summary>
-/// <param name="WordSeparators">The characters after which typed text can match as well as at the start of a suggestion: none before 1.16, the underscore up to 1.21.3, and the dot and the slash too from 1.21.4.</param>
+/// <param name="WordSeparators">The characters after which typed text can match as well as at the start of a suggestion: none before 1.16, the underscore from then on, the dot too from 1.20.5, and the slash too from 1.21.4.</param>
 /// <param name="MatchesEveryPath">Whether text without a colon matches the path of any identifier. Before 1.21.11 only the paths of the <c>minecraft</c> namespace match.</param>
 /// <param name="TagsKeepTheirPrefix">Whether a typed <c>#</c> stays part of the block and item tags (1.19). Earlier clients complete the tag name after it.</param>
 /// <param name="EntitySelectorsNeedPermission">Whether only an operator is offered selectors for an entity, while the parser accepts them from everyone. From 1.21 the parser and the suggestions ask the same question.</param>
@@ -29,7 +29,7 @@ internal sealed record SuggestionRules(
     public static SuggestionRules Newest { get; } = For(int.MaxValue);
 
     public static SuggestionRules For(int protocol) => new(
-        WordSeparators: protocol < 735 ? "" : protocol < 769 ? "_" : "._/",
+        WordSeparators: protocol < 735 ? "" : protocol < 766 ? "_" : protocol < 769 ? "._" : "._/",
         MatchesEveryPath: protocol >= 774,
         TagsKeepTheirPrefix: protocol >= 759,
         EntitySelectorsNeedPermission: protocol < 767,

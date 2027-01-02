@@ -87,6 +87,47 @@ public sealed class ChatLimitAndLegacyCompletionTests
         Assert.Equal(new CompletionSuggestion("/help", 0, 3, null), suggestion);
     }
 
+    /// <summary>The response has no id. The one of a replaced request arrives first and does not belong to the text that is typed now.</summary>
+    [Fact]
+    public async Task ALateLegacyResponse_DoesNotAnswerTheNextRequest()
+    {
+        var harness = new ApplierHarness(Version(340));
+        Task<CompletionResult> replaced = harness.Completions.RequestLegacyAsync("/ga", lookedAtBlock: null, CancellationToken.None);
+        Task<CompletionResult> pending = harness.Completions.RequestLegacyAsync("/give St", lookedAtBlock: null, CancellationToken.None);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => replaced);
+
+        await harness.ApplyAsync(new ClientboundLegacyTabCompletePacket(["/gamemode", "/gamerule"]));
+        Assert.False(pending.IsCompleted);
+        await harness.ApplyAsync(new ClientboundLegacyTabCompletePacket(["Steve"]));
+
+        Assert.Equal(new CompletionSuggestion("Steve", 6, 8, null), Assert.Single((await pending.WaitAsync(TimeSpan.FromSeconds(5))).Suggestions));
+    }
+
+    /// <summary>A proxy can swallow a response. That costs the next request nothing when its own response fits the typed word.</summary>
+    [Fact]
+    public async Task ALostLegacyResponse_DoesNotBlockTheNextRequest()
+    {
+        var harness = new ApplierHarness(Version(47));
+        _ = harness.Completions.RequestLegacyAsync("/x", lookedAtBlock: null, CancellationToken.None);
+        Task<CompletionResult> pending = harness.Completions.RequestLegacyAsync("/he", lookedAtBlock: null, CancellationToken.None);
+
+        await harness.ApplyAsync(new ClientboundLegacyTabCompletePacket(["/help"]));
+
+        Assert.Single((await pending.WaitAsync(TimeSpan.FromSeconds(5))).Suggestions);
+    }
+
+    /// <summary>1.20.4 splits words at the underscore, 1.20.6 at the dot too, and 1.21.4 at the slash too (<c>SharedSuggestionProvider.matchesSubStr</c>).</summary>
+    [Theory]
+    [InlineData(578, "")]
+    [InlineData(735, "_")]
+    [InlineData(765, "_")]
+    [InlineData(766, "._")]
+    [InlineData(768, "._")]
+    [InlineData(769, "._/")]
+    [InlineData(779, "._/")]
+    public void TheWordSeparatorsFollowTheVersion(int protocol, string separators) =>
+        Assert.Equal(separators, Client.Commands.Suggestions.SuggestionRules.For(protocol).WordSeparators);
+
     private static JavaVersion Version(int protocol)
     {
         Assert.True(JavaVersions.TryGetByProtocol(protocol, out JavaVersion version));

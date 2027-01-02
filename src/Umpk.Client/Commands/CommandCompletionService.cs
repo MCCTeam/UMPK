@@ -16,13 +16,17 @@ internal sealed class CommandCompletionService
     private readonly SemaphoreSlim _sendGate = new(1, 1);
     private PendingRequest? _pending;
     private int _nextTransactionId;
+    private int _unansweredLegacy;
 
     public CommandCompletionService(IPacketSink sink) => _sink = sink;
+
+    /// <summary>Forgets the requests of an earlier session, whose responses never arrive.</summary>
+    public void ResetSession() => Interlocked.Exchange(ref _unansweredLegacy, 0);
 
     /// <summary>Sends a server tab-complete request for the input at the cursor and awaits the response. The vanilla client sends the whole command (with the leading slash) as the request text. Returns the server's suggestions mapped to <see cref="CompletionResult"/>.</summary>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled, or a later request replaced this one.</exception>
     public Task<CompletionResult> RequestAsync(string requestText, CancellationToken ct) =>
-        RequestAsync(requestText, id => new ServerboundCommandSuggestionPacket(id, requestText), ct);
+        RequestAsync(requestText, request => new ServerboundCommandSuggestionPacket(request.TransactionId, requestText), ct);
 
     /// <summary>The form of the request before 1.13, where the server completes the last word of any chat text and there is no command tree.</summary>
     /// <param name="requestText">The text before the cursor, with the leading slash of a command.</param>
@@ -30,9 +34,16 @@ internal sealed class CommandCompletionService
     /// <param name="ct">The cancellation token.</param>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled, or a later request replaced this one.</exception>
     public Task<CompletionResult> RequestLegacyAsync(string requestText, BlockPos? lookedAtBlock, CancellationToken ct) =>
-        RequestAsync(requestText, _ => new ServerboundLegacyTabCompletePacket(requestText, lookedAtBlock, AssumeCommand: false), ct);
+        RequestAsync(
+            requestText,
+            request =>
+            {
+                request.OlderReplies = Interlocked.Increment(ref _unansweredLegacy) - 1;
+                return new ServerboundLegacyTabCompletePacket(requestText, lookedAtBlock, AssumeCommand: false);
+            },
+            ct);
 
-    private async Task<CompletionResult> RequestAsync(string requestText, Func<int, object> createPacket, CancellationToken ct)
+    private async Task<CompletionResult> RequestAsync(string requestText, Func<PendingRequest, object> createPacket, CancellationToken ct)
     {
         var request = new PendingRequest(Interlocked.Increment(ref _nextTransactionId) & 0x7FFFFFFF, requestText);
         Interlocked.Exchange(ref _pending, request)?.Result.TrySetCanceled(CancellationToken.None);
@@ -43,7 +54,7 @@ internal sealed class CommandCompletionService
             try
             {
                 if (ReferenceEquals(Volatile.Read(ref _pending), request))
-                    await _sink.SendAsync(createPacket(request.TransactionId), ct).ConfigureAwait(false);
+                    await _sink.SendAsync(createPacket(request), ct).ConfigureAwait(false);
             }
             finally
             {
@@ -77,20 +88,43 @@ internal sealed class CommandCompletionService
     }
 
     /// <summary>Resolves the pending request with a response from before 1.13. Each match replaces the word before the cursor, and a match for the first word of a command has its slash.</summary>
+    /// <remarks>The response has no id, so the answer to a replaced request can arrive first. The server only offers text that starts with the typed word, which tells the two apart. Counting alone would fail after a proxy that swallowed one response.</remarks>
     public void Complete(ClientboundLegacyTabCompletePacket response)
     {
+        if (Interlocked.Decrement(ref _unansweredLegacy) < 0)
+            Interlocked.Exchange(ref _unansweredLegacy, 0);
         if (Volatile.Read(ref _pending) is not { } request)
             return;
 
         int start = request.Text.LastIndexOf(' ') + 1;
         int end = request.Text.Length;
+        IEnumerable<string> matches = response.Matches.Where(static match => match.Length > 0);
+        if (request.OlderReplies > 0)
+        {
+            string[] fitting = [.. matches.Where(match => match.AsSpan().StartsWith(request.Text.AsSpan(start), StringComparison.OrdinalIgnoreCase))];
+            if (fitting.Length == 0)
+            {
+                request.OlderReplies--;
+                return;
+            }
+
+            matches = fitting;
+        }
+
         ImmutableArray<CompletionSuggestion> suggestions =
-            [.. response.Matches.Where(static match => match.Length > 0).Select(match => new CompletionSuggestion(match, start, end, Tooltip: null))];
+            [.. matches.Select(match => new CompletionSuggestion(match, start, end, Tooltip: null))];
         request.Result.TrySetResult(new CompletionResult(start, end, suggestions));
     }
 
-    private sealed record PendingRequest(int TransactionId, string Text)
+    private sealed class PendingRequest(int transactionId, string text)
     {
+        public int TransactionId => transactionId;
+
+        public string Text => text;
+
+        /// <summary>How many responses to earlier requests can still arrive before this one's.</summary>
+        public int OlderReplies { get; set; }
+
         public TaskCompletionSource<CompletionResult> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 }

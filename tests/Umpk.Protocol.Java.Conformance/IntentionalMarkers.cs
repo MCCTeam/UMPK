@@ -133,9 +133,6 @@ internal static class IntentionalMarkers
         new(ProtocolPhase.Play, PacketFlow.Clientbound, "set_titles", MarkerReason.KnownGap, Between(107, 754),
             "The pre-1.17 combined title packet, split at 1.17 into set_title_text, set_subtitle_text and set_titles_animation, all of which are bound. So titles are observed from 755 up and dropped on 107 through 754."),
 
-        new(ProtocolPhase.Play, PacketFlow.Clientbound, "sound", MarkerReason.WrongCodecWouldBeWorse, Between(735, 758),
-            "Declared deliberate in WorldBindings with MarkerFrom(V1_16). 1.16 reshaped the positional sound packet, which gained the random seed, and no codec models that form, so the band relays verbatim. Both neighbouring codecs mis-frame it: this is the only identifier in this list that is bound on BOTH sides of its marker band, which is exactly the shape a real misbinding would also have, so the reason matters more here than anywhere else."),
-
         new(ProtocolPhase.Play, PacketFlow.Clientbound, "statistics", MarkerReason.KnownGap, Only(47),
             "The 1.8 spelling of minecraft:award_stats, which is a marker on all forty-eight later protocols too. Nothing consumes statistics on any version, so this is the oldest name on a hole that spans the catalog."),
 

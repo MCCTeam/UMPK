@@ -15,8 +15,8 @@ public sealed class IntentionalMarkerAllowlistTests
     private static readonly string[] PlaceholderWords =
         ["todo", "tbd", "fixme", "xxx", "placeholder", "unknown", "not sure", "n/a", "see above", "ditto"];
 
-    /// <summary>How many allowances the binding surface declares today. The first pass stopped at twenty: every allowance whose reason is a decision, plus nothing from the backlog yet. Two of them have a codec now, the 1.8 sign update and the numeric recipe placement of 1.12.1.</summary>
-    private const int DeclaredRatchet = 18;
+    /// <summary>How many allowances the binding surface declares today. The first pass stopped at twenty: every allowance whose reason is a decision, plus nothing from the backlog yet. Three of them have a codec now: the 1.8 sign update, the numeric recipe placement of 1.12.1 and the placed sound of 1.16.</summary>
+    private const int DeclaredRatchet = 17;
 
     /// <summary>Every marker in the catalog is declared, and every declaration matches the catalog exactly. One test rather than one per protocol: the failure is a diff of two sets, and splitting it per protocol would report the same missing entry forty-nine times.</summary>
     [Fact]
@@ -177,11 +177,11 @@ public sealed class IntentionalMarkerAllowlistTests
             .GroupBy(a => a.Reason)
             .ToDictionary(g => g.Key, g => g.Count());
 
-        // The enabled-feature codec removes one KnownGap on protocols 761–763; all other marker reasons retain their exact totals. The code-of-conduct pair has codecs on all seven protocols that carry it, which removes two rows. 36 play packets are modeled from 26.3, so 26.3, 26.4 and 26.4.1 each keep three rows. The game rule pair has codecs from 26.1, which removes two rows. The 1.8 sign update and the numeric recipe placement of 1.12.1 and 1.12.2 have codecs, which removes two rows. The correction of a steered vehicle has a codec from 1.9, which removes one.
-        Assert.Equal(59, IntentionalMarkers.All.Count);
-        Assert.Equal(955, IntentionalMarkers.All.Sum(a => a.Protocols.Count));
+        // The enabled-feature codec removes one KnownGap on protocols 761–763; all other marker reasons retain their exact totals. The code-of-conduct pair has codecs on all seven protocols that carry it, which removes two rows. 36 play packets are modeled from 26.3, so 26.3, 26.4 and 26.4.1 each keep three rows. The game rule pair has codecs from 26.1, which removes two rows. The 1.8 sign update and the numeric recipe placement of 1.12.1 and 1.12.2 have codecs, which removes two rows. The correction of a steered vehicle has a codec from 1.9, which removes one. The placed sound of 1.16 to 1.18.2 has the 1.10 form, which removes one.
+        Assert.Equal(58, IntentionalMarkers.All.Count);
+        Assert.Equal(946, IntentionalMarkers.All.Sum(a => a.Protocols.Count));
         Assert.Equal(2, byReason[MarkerReason.HandledElsewhere]);
-        Assert.Equal(2, byReason[MarkerReason.WrongCodecWouldBeWorse]);
+        Assert.Equal(1, byReason[MarkerReason.WrongCodecWouldBeWorse]);
         Assert.Equal(2, byReason[MarkerReason.DatasetArtifact]);
         Assert.Equal(12, byReason[MarkerReason.NoConsumerWorthWriting]);
         Assert.Equal(41, byReason[MarkerReason.KnownGap]);

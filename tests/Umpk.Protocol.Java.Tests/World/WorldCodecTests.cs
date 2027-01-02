@@ -500,7 +500,7 @@ public class WorldCodecTests
     public void Sound_RoundTrips_RegistryHolder()
     {
         var p = new ClientboundSoundPacket(new SoundEventHolder(100, null, null), Source: 3, X: 800, Y: 512, Z: -400, Volume: 1.0f, Pitch: 1.0f, Seed: 42L);
-        var d = CodecRoundTrip.Cycle(WorldEffectCodecs.SoundV1_19, p);
+        var d = CodecRoundTrip.Cycle(WorldEffectCodecs.SoundV1_19_3, p);
         Assert.Equal(p, d);
     }
 
@@ -508,7 +508,7 @@ public class WorldCodecTests
     public void Sound_RoundTrips_InlineHolderWithFixedRange()
     {
         var p = new ClientboundSoundPacket(new SoundEventHolder(-1, "minecraft:custom.sound", 16.0f), 0, 1, 2, 3, 0.5f, 2.0f, 7L);
-        var d = CodecRoundTrip.Cycle(WorldEffectCodecs.SoundV1_19, p);
+        var d = CodecRoundTrip.Cycle(WorldEffectCodecs.SoundV1_19_3, p);
         Assert.Equal(p.Sound, d.Sound);
     }
 
@@ -516,7 +516,7 @@ public class WorldCodecTests
     public void Sound_RoundTrips_InlineHolderNoFixedRange()
     {
         var p = new ClientboundSoundPacket(new SoundEventHolder(-1, "minecraft:custom.sound", null), 0, 1, 2, 3, 0.5f, 2.0f, 7L);
-        var d = CodecRoundTrip.Cycle(WorldEffectCodecs.SoundV1_19, p);
+        var d = CodecRoundTrip.Cycle(WorldEffectCodecs.SoundV1_19_3, p);
         Assert.Null(d.Sound.FixedRange);
     }
 

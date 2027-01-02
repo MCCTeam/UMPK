@@ -17,6 +17,9 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
     [InlineData("1.15", 573)]
     [InlineData("1.17", 755)]
     [InlineData("26.2", 776)]
+    [InlineData("26.3", 777)]
+    [InlineData("26.4", 778)]
+    [InlineData("26.4.1", 779)]
     public async Task ShovelUseMatchesNativePathsCampfiresDurabilityAndSwing(string release, int protocol)
     {
         Assert.True(JavaVersions.TryGetByName(release, out JavaVersion version));
@@ -55,7 +58,17 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 await Use("rooted_dirt", path, Direction.Up, false, true);
             await Use("grass_block", "grass_block", Direction.Down, false, false);
             await Use("grass_block", "grass_block", Direction.Up, true, false);
-            if (protocol >= 573)
+            if (protocol >= 777)
+            {
+                // From 26.3 the campfire block douses itself for a tag of items, so sneaking with a held shovel skips it and the shovel's block transformer has no campfire rule.
+                await client.Actions.Movement.SetSneakingAsync(true, ct);
+                await Use("campfire", "campfire", Direction.Up, true, false, initialLit: true, expectedLit: true);
+                await client.Actions.Movement.SetSneakingAsync(false, ct);
+                await Use("campfire", "campfire", Direction.Up, true, true, initialLit: true, expectedLit: false);
+                await Use("campfire", "campfire", Direction.Up, false, false, initialLit: false, expectedLit: false);
+                await Use("campfire", "campfire", Direction.Down, false, true, initialLit: true, expectedLit: false);
+            }
+            else if (protocol >= 573)
             {
                 await client.Actions.Movement.SetSneakingAsync(true, ct);
                 await Use("campfire", "campfire", Direction.Up, true, true, initialLit: true, expectedLit: false);
@@ -94,7 +107,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 }
                 await Task.Delay(TimeSpan.FromSeconds(2.1), ct);
                 CapturedFrame[] frames = capture.Since(mark).Where(IsUseOrAnimation).ToArray();
-                Assert.Equal(success ? 2 : 1, frames.Length);
+                Assert.Equal(success && protocol < 777 ? 2 : 1, frames.Length);
                 if (protocol == 47)
                 {
                     var use = Assert.IsType<ServerboundLegacyBlockPlacePacket>(frames[0].Packet);
@@ -112,7 +125,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                     Assert.Equal((int)face, use.Face);
                     Assert.Equal(0, use.Hand);
                 }
-                if (success)
+                if (success && protocol < 777)
                     Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(frames[1].Packet).Hand);
             }
 

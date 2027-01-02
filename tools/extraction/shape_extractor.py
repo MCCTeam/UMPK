@@ -294,16 +294,88 @@ def supplement_native_slab_refs(data: Path, official: Path, measurements: Path, 
     print(('Checked' if check else 'Extracted'), len(_NATIVE_SLAB_REFS), 'native slab collision-reference families and', len(_NATIVE_SLAB_REFS) * 6, 'states')
 
 
+def _fold_measured_refs(pool_document: dict, refs_document: dict, blocks_document: dict, native: dict) -> tuple[dict, dict, list[str]]:
+    """Give every block the curated table leaves out the boxes of its measured empty-context collision grids. Existing pool indices and existing references keep their values, and new shapes go to the end of the pool."""
+    from copy import deepcopy
+    from verify_collision_grids import verify
+
+    verify(native)
+    boxes_key = lambda boxes: tuple(tuple(float(value) for value in box) for box in boxes)
+    pool, refs = deepcopy(pool_document), deepcopy(refs_document)
+    index = {boxes_key(boxes): position for position, boxes in enumerate(pool['shapes'])}
+    if len(index) != len(pool['shapes']):
+        raise ValueError('The existing shape pool holds a duplicate shape')
+    definitions = {block['name']: block for block in blocks_document['blocks']}
+    missing = [name for name in definitions if name not in refs['collision']]
+    if sorted(name.removeprefix('minecraft:') for name in missing) != refs['_provenance']['unmatched_blocks']:
+        raise ValueError('The unmatched block list differs from the collision references')
+    for name in missing:
+        block, indices = definitions[name], []
+        for state in range(block['min_state'], block['max_state'] + 1):
+            if str(state) not in native['states']:
+                raise ValueError('The measured state ids are incomplete: ' + name)
+            boxes = native['groups'][native['states'][str(state)]]['boxes']
+            key = boxes_key(boxes)
+            if key not in index:
+                index[key] = len(pool['shapes'])
+                pool['shapes'].append([[float(value) for value in box] for box in boxes])
+            indices.append(index[key])
+        refs['collision'][name] = indices
+    refs['_provenance']['unmatched_blocks'] = []
+    return pool, refs, missing
+
+
+def supplement_measured_refs(data: Path, protocol: int, *, check: bool) -> None:
+    """Fill the collision references the curated table leaves out from the protocol's measured block-collision-grids.json."""
+    root = data / str(protocol)
+    documents = {name: json.loads((root / (name + '.json')).read_text(encoding='utf-8')) for name in ('shapes', 'block-shape-refs', 'blocks', 'block-collision-grids')}
+    pool, refs, grids = documents['shapes'], documents['block-shape-refs'], documents['block-collision-grids']
+    for document in (pool, refs, grids):
+        if document['_provenance'].get('protocol') != protocol:
+            raise ValueError('The collision dataset belongs to another protocol')
+    if check:
+        # Rebuild the supplement from the recorded family list, so the comparison covers the references as well as the appended shapes.
+        recorded = refs['_provenance'].get('measured_grid_refs')
+        if recorded is None:
+            raise ValueError('The protocol has no measured reference supplement')
+        for name in recorded['blocks']:
+            del refs['collision'][name]
+        refs['_provenance']['unmatched_blocks'] = sorted(name.removeprefix('minecraft:') for name in recorded['blocks'])
+        del refs['_provenance']['measured_grid_refs']
+        pool['shapes'] = pool['shapes'][:recorded['first_new_shape']]
+    first_new_shape = len(pool['shapes'])
+    new_pool, new_refs, missing = _fold_measured_refs(pool, refs, documents['blocks'], {key: grids[key] for key in ('schema', 'cell_order', 'states', 'groups')})
+    if not missing:
+        raise ValueError('The curated table already covers every block')
+    new_refs['_provenance']['measured_grid_refs'] = {
+        'tool': 'tools/extraction/shape_extractor.py --measured-refs', 'source': 'block-collision-grids.json', 'measurement_sha256': grids['_provenance']['measurement_sha256'],
+        'first_new_shape': first_new_shape, 'blocks': missing}
+    for name, document in (('shapes', new_pool), ('block-shape-refs', new_refs)):
+        path, contents = root / (name + '.json'), (json.dumps(document, indent=2) + '\n').encode()
+        if not check:
+            path.write_bytes(contents)
+        elif path.read_bytes() != contents:
+            raise ValueError('Generated measured collision references differ: ' + str(path))
+    print('Checked' if check else 'Extracted', protocol, len(missing), 'measured collision-reference families and', len(new_pool['shapes']) - first_new_shape, 'new shapes')
+
+
 def main() -> None:
     import argparse
 
     parser = argparse.ArgumentParser(description='Maintain canonical collision references from retained original native measurements')
-    parser.add_argument('--native-slab-refs', action='store_true', required=True, help='fold the finite 26.3 native slab reference supplement')
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--native-slab-refs', action='store_true', help='fold the finite 26.3 native slab reference supplement')
+    mode.add_argument('--measured-refs', type=int, metavar='PROTOCOL', help='fill the references the curated table leaves out from the measured collision grids of one protocol')
     parser.add_argument('--data', type=Path, required=True)
-    parser.add_argument('--official', type=Path, required=True)
-    parser.add_argument('--measurements', type=Path, required=True)
+    parser.add_argument('--official', type=Path)
+    parser.add_argument('--measurements', type=Path)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
+    if args.measured_refs is not None:
+        supplement_measured_refs(args.data, args.measured_refs, check=args.check)
+        return
+    if args.official is None or args.measurements is None:
+        parser.error('--native-slab-refs needs --official and --measurements')
     supplement_native_slab_refs(args.data, args.official, args.measurements, check=args.check)
 
 

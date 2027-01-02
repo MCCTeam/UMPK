@@ -57,7 +57,7 @@ public sealed class AdditionalMenuActivationSessionRuntimeTests
         });
     }
 
-    public static IEnumerable<object[]> ContextCases() => new[] { 47, 315, 477, 578, 735, 765, 766, 768, 777 }
+    public static IEnumerable<object[]> ContextCases() => new[] { 47, 315, 477, 578, 735, 765, 766, 768, 777, 778, 779 }
         .SelectMany(protocol => Enumerable.Range(0, 13).Where(context => protocol != 47 || context is not (3 or 5 or 11)).Select(context => new object[] { protocol, context }));
 
     [Theory]
@@ -128,7 +128,7 @@ public sealed class AdditionalMenuActivationSessionRuntimeTests
         BlockUsePrediction prediction = await session.Client.InvokeAsync(client => client.Actions.Interaction.PredictBlockUse(Session.Target, Direction.Up, cursor, hand), session.Token);
         Assert.True(prediction.SendPacket);
         Assert.Equal(expected, prediction.Result);
-        BlockUseSwing swing = expected == BlockUseResult.Success ? protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = expected == BlockUseResult.Success ? protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
         Assert.Equal(swing, prediction.Swing);
         List<IPacket> sent = await session.Use(hand);
         Assert.Equal(swing == BlockUseSwing.Packet ? 2 : 1, sent.Count);

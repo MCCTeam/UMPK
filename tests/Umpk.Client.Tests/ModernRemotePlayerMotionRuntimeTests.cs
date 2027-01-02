@@ -23,7 +23,7 @@ namespace Umpk.Client.Tests;
 
 public sealed class ModernRemotePlayerMotionRuntimeTests
 {
-    public static IEnumerable<object[]> Protocols() => Enumerable.Range(769, 9).Select(protocol => new object[] { protocol });
+    public static IEnumerable<object[]> Protocols() => Enumerable.Range(769, 11).Select(protocol => new object[] { protocol });
 
     [Theory]
     [MemberData(nameof(Protocols))]
@@ -33,11 +33,10 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
         await session.SpawnPeer();
         await session.Move();
         Assert.Equal(new Vec3d(.5, 65, .5), await session.Position());
-        int length = protocol == 777 ? 2 : 3;
-        for (int tick = 1; tick <= length; tick++)
+        foreach (double step in UnitSteps(protocol))
         {
             await session.Tick();
-            double expected = .5 + (double)tick / length;
+            double expected = .5 + step;
             Assert.Equal(new Vec3d(expected, 65, .5), await session.Position());
             Aabb bounds = await session.Bounds();
             Assert.Equal(expected - (double)(.6f / 2f), bounds.MinX);
@@ -56,7 +55,7 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
         await session.SpawnPeer(z: 1.5);
         await session.Move();
         Assert.Equal(new Vec3d(.5, 65, 1.5), await session.Position());
-        Assert.Equal(protocol == 777 ? 1 : 2, (await session.Use()).Count);
+        Assert.Equal(protocol >= 777 ? 1 : 2, (await session.Use()).Count);
         await session.Tick();
         Assert.Single(await session.Use());
         Assert.True((await session.Bounds()).Intersects(Aabb.BlockAt(1, 65, 1)));
@@ -64,7 +63,7 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
 
     public static IEnumerable<object[]> CrouchCollisionCases()
     {
-        foreach (int protocol in Enumerable.Range(769, 9))
+        foreach (int protocol in Enumerable.Range(769, 11))
             foreach (bool crouching in new[] { false, true })
                 yield return [protocol, crouching];
     }
@@ -84,8 +83,8 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
         await session.Sync(new Vec3d(100.5, 65, .5));
         Assert.Equal(new Vec3d(100.5, 65, .5), await session.Position());
         double[] expected = crouching && protocol >= 770
-            ? protocol == 777 ? [101, 101.5, 101.5] : [100.83333333333333, 101.16666666666666, 101.5]
-            : protocol == 777 ? [1, 1.5, 1.5] : [67.5, 34.5, 1.5];
+            ? protocol == 777 ? [101, 101.5, 101.5] : protocol >= 778 ? WeightedSteps(100.5) : [100.83333333333333, 101.16666666666666, 101.5]
+            : protocol == 777 ? [1, 1.5, 1.5] : protocol >= 778 ? WeightedSteps(.5) : [67.5, 34.5, 1.5];
         float height = crouching ? 1.5f : 1.8f;
         foreach (double x in expected)
         {
@@ -106,12 +105,12 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
         await session.SpawnPeer();
         await session.Move();
         await session.Tick();
-        int length = protocol == 777 ? 2 : 3;
-        Assert.Equal(new Vec3d(.5 + 1d / length, 65, .5), await session.Position());
+        double[] steps = UnitSteps(protocol);
+        Assert.Equal(new Vec3d(.5 + steps[0], 65, .5), await session.Position());
         await session.Pose(EntityPose.Crouching);
         Assert.Equal(66.5, (await session.Bounds()).MaxY);
         await session.Tick();
-        Assert.Equal(new Vec3d(.5 + 2d / length, 65, .5), await session.Position());
+        Assert.Equal(new Vec3d(.5 + steps[1], 65, .5), await session.Position());
         Assert.True(await session.GeometryKnown());
         Assert.Equal(66.5, (await session.Bounds()).MaxY);
         Assert.Equal(new Vec3d(1.5, 65, .5), await session.PacketBase());
@@ -125,10 +124,10 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
         await session.SpawnPeer(z: 1.5);
         await session.Pose(EntityPose.Crouching);
         await session.Move();
-        Assert.Equal(protocol == 777 ? 1 : 2, (await session.Use()).Count);
+        Assert.Equal(protocol >= 777 ? 1 : 2, (await session.Use()).Count);
         await session.Tick();
-        int length = protocol == 777 ? 2 : 3;
-        Assert.Equal(new Vec3d(.5 + 1d / length, 65, 1.5), await session.Position());
+        double[] steps = UnitSteps(protocol);
+        Assert.Equal(new Vec3d(.5 + steps[0], 65, 1.5), await session.Position());
         Assert.True(await session.GeometryKnown());
         Aabb box = await session.Bounds();
         Assert.Equal(66.5, box.MaxY);
@@ -138,7 +137,7 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
 
     public static IEnumerable<object[]> CollisionCases()
     {
-        foreach (int protocol in Enumerable.Range(770, 8))
+        foreach (int protocol in Enumerable.Range(770, 10))
             foreach (string scenario in new[] { "empty", "stone", "cow", "shulker", "border" })
                 yield return [protocol, scenario];
     }
@@ -163,8 +162,8 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
         Assert.Equal(new Vec3d(100.5, 65, .5), await session.Position());
         Assert.Equal(new Vec3d(100.5, 65, .5), await session.PacketBase());
         double[] expected = scenario is "empty" or "cow"
-            ? protocol == 777 ? [101, 101.5, 101.5] : [100.83333333333333, 101.16666666666666, 101.5]
-            : protocol == 777 ? [1, 1.5, 1.5] : [67.5, 34.5, 1.5];
+            ? protocol == 777 ? [101, 101.5, 101.5] : protocol >= 778 ? WeightedSteps(100.5) : [100.83333333333333, 101.16666666666666, 101.5]
+            : protocol == 777 ? [1, 1.5, 1.5] : protocol >= 778 ? WeightedSteps(.5) : [67.5, 34.5, 1.5];
         foreach (double x in expected)
         {
             await session.Tick();
@@ -194,7 +193,7 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
             for (int tick = 0; tick < 4; tick++)
                 await session.Tick();
             Assert.False(await session.GeometryKnown());
-            Assert.Equal(protocol == 777 ? 1 : 2, (await session.Use()).Count);
+            Assert.Equal(protocol >= 777 ? 1 : 2, (await session.Use()).Count);
             await session.Send(new ClientboundRemoveEntitiesPacket([42]));
             await session.SpawnPeer();
             Assert.True(await session.GeometryKnown());
@@ -204,6 +203,8 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
     [Theory]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ShulkerDeathStatePrecedesItsPublishedEvent(int protocol)
     {
         await using var session = await Session.Create(protocol);
@@ -224,16 +225,22 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task EverySteppedKnotAndTickOffsetReachesTheSessionCaller(bool absolute)
+    [InlineData(777, false)]
+    [InlineData(777, true)]
+    [InlineData(778, false)]
+    [InlineData(778, true)]
+    [InlineData(779, false)]
+    [InlineData(779, true)]
+    public async Task EverySteppedKnotAndTickOffsetReachesTheSessionCaller(int protocol, bool absolute)
     {
-        await using var session = await Session.Create(777);
+        await using var session = await Session.Create(protocol);
         await session.SpawnPeer();
         await session.Path(absolute);
         Assert.Equal(new Vec3d(.5, 65, .5), await session.Position());
         Assert.Equal(new Vec3d(1.5, 65, .5), await session.PacketBase());
-        Vec3d[] expected = [new(.5003662109375, 64.9993896484375, .5008544921875), new(.75, 65, .5), new(1.25, 65, .5), new(1.5, 65, .5)];
+        Vec3d[] expected = protocol >= 778
+            ? [new(.5, 65, .5), new(1, 65, .5), new(1.5, 65, .5), new(1.5, 65, .5)]
+            : [new(.5003662109375, 64.9993896484375, .5008544921875), new(.75, 65, .5), new(1.25, 65, .5), new(1.5, 65, .5)];
         foreach (Vec3d point in expected)
         {
             await session.Tick();
@@ -244,7 +251,7 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
 
     public static IEnumerable<object[]> ClockCases()
     {
-        foreach (int protocol in new[] { 769, 770, 776, 777 })
+        foreach (int protocol in new[] { 769, 770, 776, 777, 778, 779 })
             foreach (float rate in new[] { 5f, 20f, 40f })
                 foreach (bool frozen in new[] { false, true })
                     yield return [protocol, rate, frozen];
@@ -257,11 +264,14 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
         await using var session = await Session.Create(protocol);
         await session.SpawnPeer();
         await session.Send(new ClientboundTickingStatePacket(rate, frozen));
-        if (protocol == 777)
+        if (protocol >= 777)
             await session.Path(absolute: true);
         else
             await session.Move();
-        Vec3d[] expected = protocol == 777
+        // 26.4 spreads the path weights (0, 2, 4) evenly over three ticks.
+        Vec3d[] expected = protocol >= 778
+            ? rate > 20 ? [new(1, 65, .5), new(1.5, 65, .5), new(1.5, 65, .5)] : [new(.5, 65, .5), new(1, 65, .5), new(1.5, 65, .5)]
+            : protocol == 777
             ? rate > 20 ? [new(.5003662109375, 64.9993896484375, .5008544921875), new(1.25, 65, .5), new(1.5, 65, .5)]
                 : [new(.5003662109375, 64.9993896484375, .5008544921875), new(.75, 65, .5), new(1.25, 65, .5)]
             : [new(.8333333333333333, 65, .5), new(1.1666666666666665, 65, .5), new(1.5, 65, .5)];
@@ -278,10 +288,16 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
     [Theory]
     [InlineData(770, "pose")]
     [InlineData(777, "pose")]
+    [InlineData(778, "pose")]
+    [InlineData(779, "pose")]
     [InlineData(770, "scale")]
     [InlineData(777, "scale")]
+    [InlineData(778, "scale")]
+    [InlineData(779, "scale")]
     [InlineData(770, "mount")]
     [InlineData(777, "mount")]
+    [InlineData(778, "mount")]
+    [InlineData(779, "mount")]
     public async Task ScaleIsOwnedWhileUnownedPoseAndRiderContextStayUnknown(int protocol, string scenario)
     {
         await using var session = await Session.Create(protocol);
@@ -303,7 +319,7 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
         if (scenario == "scale")
         {
             Assert.True(await session.GeometryKnown());
-            double x = protocol == 777 ? 1 : .5 + 1d / 3;
+            double x = .5 + UnitSteps(protocol)[0];
             Assert.Equal(new Vec3d(x, 65, .5), await session.Position());
             Assert.Equal(new Aabb(x - (double)(1.2f / 2f), 65, .5 - (double)(1.2f / 2f), x + (double)(1.2f / 2f), 65 + (double)3.6f, .5 + (double)(1.2f / 2f)), await session.Bounds());
         }
@@ -313,7 +329,7 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
 
     public static IEnumerable<object[]> TerrainCases()
     {
-        foreach (int protocol in new[] { 770, 777 })
+        foreach (int protocol in new[] { 770, 777, 778, 779 })
             foreach (string scenario in new[] { "unloaded", "synthetic", "full", "unload", "reload", "no-storage" })
                 yield return [protocol, scenario];
     }
@@ -343,13 +359,15 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
             return;
         }
         bool blocked = scenario is "full" or "reload";
-        Assert.Equal(new Vec3d(blocked ? protocol == 777 ? 1 : 67.5 : protocol == 777 ? 101 : 100.83333333333333, 65, .5), await session.Position());
+        Assert.Equal(new Vec3d(blocked ? protocol <= 776 ? 67.5 : .5 + UnitSteps(protocol)[0] : protocol <= 776 ? 100.83333333333333 : 100.5 + UnitSteps(protocol)[0], 65, .5), await session.Position());
         Assert.True(await session.GeometryKnown());
     }
 
     [Theory]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ProvenBlockCollisionShortCircuitsAnUnownedHardPeer(int protocol)
     {
         await using var session = await Session.Create(protocol);
@@ -361,15 +379,19 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
         await session.Move();
         await session.Sync(new Vec3d(100.5, 65, .5));
         await session.Tick();
-        Assert.Equal(new Vec3d(protocol == 777 ? 1 : 67.5, 65, .5), await session.Position());
+        Assert.Equal(new Vec3d(protocol <= 776 ? 67.5 : .5 + UnitSteps(protocol)[0], 65, .5), await session.Position());
         Assert.True(await session.GeometryKnown());
     }
 
     [Theory]
     [InlineData(770, false)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(770, true)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public async Task ShulkerHealthAndDeathAreSeparateFromPlacementObstruction(int protocol, bool deathEvent)
     {
         await using var session = await Session.Create(protocol);
@@ -383,13 +405,15 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
         await session.Move();
         await session.Sync(new Vec3d(100.5, 65, .5));
         await session.Tick();
-        Assert.Equal(new Vec3d(protocol == 777 ? 101 : 100.83333333333333, 65, .5), await session.Position());
+        Assert.Equal(new Vec3d(protocol <= 776 ? 100.83333333333333 : 100.5 + UnitSteps(protocol)[0], 65, .5), await session.Position());
         Assert.True(await session.Client.InvokeAsync(client => client.State.EntityGeometry.TryGet(client.State.Entities.Get(43)!, JavaGameData.EntityGeometryData(protocol), out _, out bool obstructs, protocol) && obstructs, session.Token));
     }
 
     [Theory]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ReplacementIdDiscardsItsPreviousPendingMotion(int protocol)
     {
         await using var session = await Session.Create(protocol);
@@ -423,6 +447,21 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
             Assert.Equal(45f, client.State.Entities.Get(42)!.Pitch);
             return true;
         }, session.Token);
+    }
+
+    /// <summary>How far a one-block move has progressed after each tick.</summary>
+    private static double[] UnitSteps(int protocol) => protocol switch
+    {
+        <= 776 => [1d / 3, 2d / 3, 1],
+        777 => [.5, 1],
+        _ => [.. WeightedSteps(0)],
+    };
+
+    // The native 26.4 trace: a third of the way in single precision, half of the remainder, then the target.
+    private static double[] WeightedSteps(double start)
+    {
+        double first = start + (double)(1f / 3f);
+        return [first, first + .5 * (start + 1 - first), start + 1];
     }
 
     private sealed class Session : IAsyncDisposable
@@ -526,14 +565,14 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
             return Send(new ClientboundAddEntityPacket(id, Guid.Empty, type.NetworkId, position.X, position.Y, position.Z, 0, 0, 0, 0, 0, 0, 0, null));
         }
         public Task Move() => Send(new ClientboundMoveEntityPosPacket(42, 4096, 0, 0, false));
-        public Task Sync(Vec3d position) => Send(new ClientboundEntityPositionSyncPacket(42, new PositionMoveRotation(position, Vec3d.Zero, 0, 0), false) { Path = _protocol == 777 ? new EntityPositionPath.Linear(position) : null });
+        public Task Sync(Vec3d position) => Send(new ClientboundEntityPositionSyncPacket(42, new PositionMoveRotation(position, Vec3d.Zero, 0, 0), false) { Path = _protocol >= 777 ? new EntityPositionPath.Linear(position) { HeadYRot = _protocol >= 778 ? 0 : null } : null });
         public Task Path(bool absolute)
         {
             if (!absolute)
                 return Send(new ClientboundMoveEntityPosPacket(42, 3, -5, 7, false) { Steps = [new(0, 3, -5, 7), new(2, -3, 5, -7), new(4, 4096, 0, 0)] });
             return Send(new ClientboundEntityPositionSyncPacket(42, new PositionMoveRotation(new Vec3d(1.5, 65, .5), Vec3d.Zero, 0, 0), false)
             {
-                Path = new EntityPositionPath.Stepped([new(new Vec3d(.500732421875, 64.998779296875, .501708984375), 0), new(new Vec3d(.5, 65, .5), 2), new(new Vec3d(1.5, 65, .5), 4)]),
+                Path = new EntityPositionPath.Stepped([new(new Vec3d(.500732421875, 64.998779296875, .501708984375), 0), new(new Vec3d(.5, 65, .5), 2), new(new Vec3d(1.5, 65, .5), 4)]) { HeadYRot = _protocol >= 778 ? 0 : null },
             });
         }
         public Task Block(BlockPos cell, string name) => Send(new ClientboundBlockUpdatePacket(cell, Client.State.Registries!.Blocks[Identifier.Minecraft(name)].Value.DefaultStateId));
@@ -592,7 +631,7 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
                 Assert.False(observed.OnGround);
                 Assert.Equal(move.Steps, observed.Steps);
                 if (move.Steps.Count != 0)
-                    Assert.Equal("2a06000003fffb000702fffd0005fff904100000000000", Convert.ToHexString(bytes.WrittenSpan).ToLowerInvariant());
+                    Assert.Equal((_protocol >= 778 ? "2a0600" : "2a06") + "000003fffb000702fffd0005fff904100000000000", Convert.ToHexString(bytes.WrittenSpan).ToLowerInvariant());
             }
             if (packet is ClientboundMoveEntityRotPacket rotation)
                 Assert.Equal(rotation, Assert.IsType<ClientboundMoveEntityRotPacket>(decoded));
@@ -603,7 +642,9 @@ public sealed class ModernRemotePlayerMotionRuntimeTests
                 if (sync.Path is EntityPositionPath.Stepped path)
                 {
                     Assert.Equal(path.Steps, Assert.IsType<EntityPositionPath.Stepped>(observed.Path).Steps);
-                    Assert.Equal("2a01033fe006000000000040503fec000000003fe00e0000000000003fe000000000000040504000000000003fe0000000000000023ff800000000000040504000000000003fe000000000000004000000000000000000", Convert.ToHexString(bytes.WrittenSpan).ToLowerInvariant());
+                    // 26.4 closes the path with the start-immediately bool and adds the head yaw after the pitch.
+                    string tail = _protocol >= 778 ? "0000000000000000000000000000" : "000000000000000000";
+                    Assert.Equal("2a01033fe006000000000040503fec000000003fe00e0000000000003fe000000000000040504000000000003fe0000000000000023ff800000000000040504000000000003fe000000000000004" + tail, Convert.ToHexString(bytes.WrittenSpan).ToLowerInvariant());
                 }
                 else
                     Assert.Equal(sync.Path, observed.Path);

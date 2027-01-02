@@ -125,10 +125,18 @@ public sealed record PotionContentsComponent(
 public sealed record SuspiciousStewEffectsComponent(IReadOnlyList<MobEffectDetail> Effects);
 
 /// <summary>Armor-trim decoration (<c>minecraft:trim</c>).</summary>
+/// <remarks>Each half is a registry reference or an inline definition. A reference whose registry is not resolved here keeps the network id as <c>umpk:trim_material_&lt;id&gt;</c> or <c>umpk:trim_pattern_&lt;id&gt;</c>. An inline half sets <see cref="InlineMaterial"/> or <see cref="InlinePattern"/>, and the matching identifier is a placeholder.</remarks>
 /// <param name="Material">The trim material id.</param>
 /// <param name="Pattern">The trim pattern id.</param>
 /// <param name="ShowInTooltip">Whether the tooltip shows it (pre-1.21.5 flag; kept for round-trip).</param>
-public sealed record TrimComponent(Identifier Material, Identifier Pattern, bool ShowInTooltip = true);
+public sealed record TrimComponent(Identifier Material, Identifier Pattern, bool ShowInTooltip = true)
+{
+    /// <summary>The inline material, when the trim does not reference the registry.</summary>
+    public TrimMaterialDetails? InlineMaterial { get; init; }
+
+    /// <summary>The inline pattern, when the trim does not reference the registry.</summary>
+    public TrimPatternDetails? InlinePattern { get; init; }
+}
 
 /// <summary>Leather dye color (<c>minecraft:dyed_color</c>).</summary>
 /// <param name="Rgb">The packed RGB color.</param>
@@ -280,7 +288,11 @@ public sealed record NoteBlockSoundComponent(Identifier Sound);
 /// <summary>Which tooltip sections are hidden (<c>minecraft:tooltip_display</c>, 1.21.5+). Replaces the pre-1.21.5 per-component <c>showInTooltip</c> booleans and the <c>hide_tooltip</c> / <c>hide_additional_tooltip</c> markers.</summary>
 /// <param name="HideTooltip">True to hide the whole tooltip.</param>
 /// <param name="HiddenComponents">The components whose tooltip lines are hidden, as this era's component wire ids. Raw ids keep the record era-independent and make the round trip exact even for a component UMPK does not model.</param>
-public sealed record TooltipDisplayComponent(bool HideTooltip, IReadOnlyList<int> HiddenComponents);
+public sealed record TooltipDisplayComponent(bool HideTooltip, IReadOnlyList<int> HiddenComponents)
+{
+    /// <summary>Whether tooltip lines may be split (26.4+). True, the vanilla default, on earlier eras, which do not send it.</summary>
+    public bool SplitLines { get; init; } = true;
+}
 
 /// <summary>A component whose whole payload is a single network NBT tag. Carrying the tag verbatim is byte-exact in both directions.</summary>
 /// <param name="Tag">The payload tag, in wire order.</param>
@@ -339,7 +351,11 @@ public sealed record ConsumableComponent(
     int Animation,
     SoundEventRef Sound,
     bool HasConsumeParticles,
-    IReadOnlyList<ConsumeEffectEntry> OnConsumeEffects);
+    IReadOnlyList<ConsumeEffectEntry> OnConsumeEffects)
+{
+    /// <summary>Whether the component names a sound. From 26.4 the sound is optional; when this is false, <see cref="Sound"/> is a placeholder and nothing plays. Always true on earlier eras.</summary>
+    public bool HasSound { get; init; } = true;
+}
 
 /// <summary>The damage types an item protects its holder from (<c>minecraft:damage_resistant</c>, 1.21.2+).</summary>
 /// <param name="Types">The damage-type set. Through protocol 774 the wire carries a bare tag identifier, which lands in <see cref="HolderSetRef.Tag"/>; 26.1 widened it to a full holder set.</param>
@@ -364,7 +380,7 @@ public sealed record EnchantableComponent(int Value);
 /// <param name="DamageOnHurt">Whether it takes durability damage when its wearer is hurt.</param>
 /// <param name="EquipOnInteract">Whether interacting with an entity equips it (1.21.5+).</param>
 /// <param name="CanBeSheared">Whether shears can remove it (1.21.6+).</param>
-/// <param name="ShearingSound">The sound played when it is sheared off (1.21.6+).</param>
+/// <param name="ShearingSound">The sound played when it is sheared off (1.21.6+). From 26.4 null means no sound.</param>
 public sealed record EquippableComponent(
     int Slot,
     SoundEventRef EquipSound,
@@ -376,7 +392,11 @@ public sealed record EquippableComponent(
     bool DamageOnHurt,
     bool EquipOnInteract = false,
     bool CanBeSheared = false,
-    SoundEventRef? ShearingSound = null);
+    SoundEventRef? ShearingSound = null)
+{
+    /// <summary>Whether the component names an equip sound. From 26.4 the sound is optional; when this is false, <see cref="EquipSound"/> is a placeholder and nothing plays. Always true on earlier eras.</summary>
+    public bool HasEquipSound { get; init; } = true;
+}
 
 /// <summary>The goat-horn instrument an item plays (<c>minecraft:instrument</c>).</summary>
 /// <remarks>Three branches across the eras, and the decode records which one it took so the re-encode is exact: a registry REFERENCE (<paramref name="HolderId"/>), an INLINE instrument (<paramref name="Direct"/>), or - only on 770-774, where the payload is an <c>EitherHolder</c> - a bare registry KEY identifier (<paramref name="ReferenceKey"/>).</remarks>

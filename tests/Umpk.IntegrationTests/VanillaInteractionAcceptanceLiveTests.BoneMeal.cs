@@ -35,6 +35,12 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
     [NightlyFact]
     public Task BoneMealWheatMatchesNativeHandsModesAgesAndServerOwnedGrowth777() => RunBoneMealWheatMatchesNativeHandsModesAgesAndServerOwnedGrowth("26.3", 777);
 
+    [NightlyFact]
+    public Task BoneMealWheatMatchesNativeHandsModesAgesAndServerOwnedGrowth778() => RunBoneMealWheatMatchesNativeHandsModesAgesAndServerOwnedGrowth("26.4", 778);
+
+    [NightlyFact]
+    public Task BoneMealWheatMatchesNativeHandsModesAgesAndServerOwnedGrowth779() => RunBoneMealWheatMatchesNativeHandsModesAgesAndServerOwnedGrowth("26.4.1", 779);
+
     private async Task RunBoneMealWheatMatchesNativeHandsModesAgesAndServerOwnedGrowth(string release, int protocol)
     {
         Assert.True(JavaVersions.TryGetByName(release, out JavaVersion version));
@@ -81,12 +87,12 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             {
                 string rule = protocol >= 774 ? newName : oldName;
                 await server.ConsoleAsync($"gamerule {rule} false", ct);
-                string expected = protocol == 777 ? $"Game rule {rule} is currently set to false" : $"Gamerule {rule} is currently set to: false";
+                string expected = protocol >= 777 ? $"Game rule {rule} is currently set to false" : $"Gamerule {rule} is currently set to: false";
                 Assert.Equal(expected, await server.CommandAsync($"gamerule {rule}", ct));
             }
             string randomTicks = protocol >= 774 ? "random_tick_speed" : "randomTickSpeed";
             await server.ConsoleAsync($"gamerule {randomTicks} 0", ct);
-            string randomTicksExpected = protocol == 777 ? $"Game rule {randomTicks} is currently set to 0" : $"Gamerule {randomTicks} is currently set to: 0";
+            string randomTicksExpected = protocol >= 777 ? $"Game rule {randomTicks} is currently set to 0" : $"Gamerule {randomTicks} is currently set to: 0";
             Assert.Equal(randomTicksExpected, await server.CommandAsync($"gamerule {randomTicks}", ct));
             await server.ConsoleAsync(FormattableString.Invariant($"tp {Username} {self.X:R} {self.Y:R} {self.Z:R} 0 0"), ct);
             await client.Actions.Inventory.SelectHeldSlotAsync(0, ct);
@@ -171,7 +177,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 Assert.Equal((scene.Age, 32, 0), (inputs.before.Age, inputs.before.Count, inputs.before.OtherCount));
                 Assert.True(inputs.before.CanonicalItem && inputs.before.CanonicalWheat && inputs.before.NoPatch && inputs.before.NoCanPlaceOn && inputs.before.EmptyCollision);
                 bool clientSuccess = scene.Age == 0 && protocol != 775;
-                bool packetSwing = clientSuccess && protocol != 777;
+                bool packetSwing = clientSuccess && protocol < 777;
                 string expectedResult = clientSuccess ? "Success" : "Pass";
                 string expectedSwing = packetSwing ? "Packet" : clientSuccess ? "Local" : "None";
                 Assert.True(inputs.prediction.SendPacket);

@@ -9,9 +9,12 @@ using Umpk.Client.Navigation;
 using Umpk.Client.Plugins;
 using Umpk.Client.Snapshots;
 using Umpk.Commands;
+using Umpk.Data.Java;
 using Umpk.Geometry;
 using Umpk.Hosting;
+using Umpk.Nbt;
 using Umpk.Protocol.Java;
+using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Packets;
 using Umpk.Protocol.Java.Signing;
 using Umpk.Protocol.Java.Transport;
@@ -79,6 +82,9 @@ public sealed class UmpkClient : IAsyncDisposable
     private Func<Guid, SignedChatVerifier?>? _chatVerifiers;
     private MessageSignatureCache? _chatSignatureCache;
     private CancellationTokenSource? _sessionCts;
+
+    // Ends with the connection, while the tick loop goes on until the teardown. An action that waits for a tick or a packet waits on this one.
+    private CancellationTokenSource? _actionCts;
     private Task? _receiveTask;
     private Task? _tickTask;
     private DisconnectInfo? _disconnect;
@@ -127,12 +133,13 @@ public sealed class UmpkClient : IAsyncDisposable
             Logger = _logger,
             Scheduler = _scheduler,
             CurrentPhase = () => _connection?.Phase ?? ProtocolPhase.Play,
-            CurrentSessionCancellation = () => _sessionCts?.Token,
+            CurrentSessionCancellation = () => _actionCts?.Token,
             PrepareInteractionPacketSink = PrepareInteractionPacketSinkOnLoopAsync,
             ReadPhysicsState = () => State.EntityMotion.HasUnknownShulkerSelfDisplacement ? null : _physics?.EngineState,
             ReadBlockHit = distance => ClientSnapshots.CastView(this, distance, includeFluids: false, nativeCurrent: true),
             Events = _eventBus,
         };
+        State.ServerCommands.Profile = CommandClientProfile.For(settings.Version, State, () => _services.ReadInteractionPick(double.PositiveInfinity));
 
         var deferredSink = new DeferredSink(() => _sink
             ?? throw new InvalidOperationException("The client is not connected."));
@@ -152,6 +159,8 @@ public sealed class UmpkClient : IAsyncDisposable
         State.EntityGeometry.PlacementEnvelopeWorldContext = () => _physics?.HasCompletePistonContext is true
             && LegacyWolfPlacementEnvelope.WorldContextIsKnown(State.WorldOrNull);
         _movementReporter = new MovementReporter(_services);
+        if (_physics is not null)
+            State.EntityMotion.CanSteer = _movementReporter.Rider.CanSteer;
         _navigator = _physics is not null
             ? new Navigator(_services, _physics, _leases, _logger, () => Actions?.Interaction)
             : null;
@@ -356,7 +365,7 @@ public sealed class UmpkClient : IAsyncDisposable
                 OperationCanceledException => CloseReason.Cancelled,
                 _ => CloseReason.Local,
             };
-            RecordDisconnect(new DisconnectInfo { Reason = reason, Fault = ex });
+            RecordDisconnect(new DisconnectInfo { Reason = reason, Message = (ex as ConnectionClosedException)?.Disconnect, Fault = ex });
             await TeardownSessionAsync().ConfigureAwait(false);
             throw;
         }
@@ -367,10 +376,12 @@ public sealed class UmpkClient : IAsyncDisposable
 
         SetStatus(ClientStatus.Connecting);
         _disconnect = null;
+        _commandCompletions.ResetSession();
         _movementReporter.Reset();
-        _movementReadiness.Reset();
+        ResetReadiness();
         _navigator?.ResetSession();
         _sessionCts = new CancellationTokenSource();
+        _actionCts = CancellationTokenSource.CreateLinkedTokenSource(_sessionCts.Token);
 
         // Re-armed here, synchronously, after the status guard above and before this method's first await: a connect the guard rejects can never disturb a live session's signal, and everything from here on races against the fresh task only, never a fresh task racing this method's own suspension. See the Spawned property doc for the failure this closes.
         ArmSpawnedSignal();
@@ -447,6 +458,7 @@ public sealed class UmpkClient : IAsyncDisposable
             Username = _settings.Profile.Name,
             ServerHost = target.Host,
             ServerPort = target.Port,
+            ServerProperties = endpoint.ResolvedTo(target).Properties,
             ProfileId = _settings.Profile.Id,
             Authenticator = _settings.Authenticator,
             Credentials = _settings.Credentials,
@@ -462,6 +474,14 @@ public sealed class UmpkClient : IAsyncDisposable
             // Whatever a host claimed while this client was Created. An empty collection preserves the driver's default "not understood" response.
             LoginQueries = LoginQueries,
             Cookies = Cookies,
+            // A person can need longer to read the text than a connect may take, so the decision stops the connect clock.
+            AcceptCodeOfConduct = async (text, token) =>
+            {
+                connectTimeout.CancelAfter(Timeout.InfiniteTimeSpan);
+                bool accepted = await _settings.Policies.CodeOfConduct.Decide(text, token).ConfigureAwait(false);
+                connectTimeout.CancelAfter(_settings.Options.ConnectTimeout);
+                return accepted;
+            },
             TransferIntent = transferIntent,
             BeforePlay = CommitConfigurationRegistriesAsync,
             // Only reaches the wire on a version that HAS a configuration phase. The pre-1.20.2 eras announce the brand in play instead, which is done below once play is live.
@@ -521,7 +541,7 @@ public sealed class UmpkClient : IAsyncDisposable
         // The scheduler drains itself (default) or is pumped by the host. Attach plugins first (marshalled onto the session loop, so IClientPlugin.Attach genuinely runs there), then start the inbound pump and the tick driver.
         await Plugins.BeginSessionAsync(linked.Token).ConfigureAwait(false);
         CancellationTokenSource sessionCts = _sessionCts;
-        _receiveTask = ReceiveLoopAsync(connection, sessionCts.Token, sessionCts);
+        _receiveTask = ReceiveLoopAsync(connection, sessionCts.Token, sessionCts, _actionCts!);
         _tickTask = TickLoopAsync(connection, sessionCts);
 
         await _eventBus.PublishAsync(new PhaseChanged(ProtocolPhase.Play)).ConfigureAwait(false);
@@ -606,7 +626,7 @@ public sealed class UmpkClient : IAsyncDisposable
 
     }
 
-    private async Task ReceiveLoopAsync(JavaConnection connection, CancellationToken ct, CancellationTokenSource sessionCts)
+    private async Task ReceiveLoopAsync(JavaConnection connection, CancellationToken ct, CancellationTokenSource sessionCts, CancellationTokenSource actionCts)
     {
         try
         {
@@ -650,6 +670,16 @@ public sealed class UmpkClient : IAsyncDisposable
         }
         finally
         {
+            // No action that still waits can finish any more.
+            try
+            {
+                await actionCts.CancelAsync().ConfigureAwait(false);
+            }
+            catch (AggregateException callbackError)
+            {
+                _logger.LogDebug(callbackError, "A cancellation callback of the ended session failed.");
+            }
+
             // The session is over whether or not the teleport ever arrived; TrySetResult is a no-op if Spawned already completed true, and false if the server never placed the player at all.
             _spawned.TrySetResult(false);
             await _eventBus.PublishAsync(new Events.Disconnected(_disconnect ?? new DisconnectInfo { Reason = CloseReason.Local }))
@@ -677,13 +707,52 @@ public sealed class UmpkClient : IAsyncDisposable
 
         // A frame-only item is an unmapped wire id or a registered marker under UnknownPacketPolicy.Preserve. Its readable content already reached PacketObserved synchronously on the connection read loop.
         if (item.Packet is null)
+        {
+            if (ReadPayloadOffers(item.Frame) is { } offers)
+                await _scheduler.InvokeAsync(
+                    () => State.InventoryOrNull?.OpenWindowId == offers.ContainerId
+                        ? ApplyOnLoopAsync(offers, item.Frame.WireId, item.Frame.Payload.Length)
+                        : ValueTask.CompletedTask,
+                    ct).ConfigureAwait(false);
+
             return;
+        }
 
         await _scheduler.InvokeAsync(
             () => ApplyOnLoopAsync(item.Packet, item.Frame.WireId, item.Frame.Payload.Length), ct).ConfigureAwait(false);
     }
 
-    private ValueTask ApplyDecodeLossOnLoopAsync(InboundDecodeLoss loss)
+    /// <summary>Reads the merchant offers that travel as a plugin message before 1.14. Like vanilla, a malformed list is logged and the session goes on.</summary>
+    private ClientboundMerchantOffersPacket? ReadPayloadOffers(InboundFrame frame)
+    {
+        if (_customPayloadWireId < 0 || frame.WireId != _customPayloadWireId)
+            return null;
+
+        int protocol = _settings.Version.Version.Protocol;
+        LegacyMenuPayloads.OffersForm? form = protocol switch
+        {
+            < JavaProtocols.V1_13 => LegacyMenuPayloads.OffersV1_8,
+            < JavaProtocols.V1_13_2 => LegacyMenuPayloads.OffersV1_13,
+            < JavaProtocols.V1_14 => LegacyMenuPayloads.OffersV1_13_2,
+            _ => null,
+        };
+        if (form is null)
+            return null;
+
+        try
+        {
+            return LegacyMenuPayloads.ReadOffers(
+                frame.Payload, form, new PacketCodecContext(State.Registries ?? JavaGameData.Registries(protocol), IConnectionCodecState.Empty));
+        }
+        catch (Exception ex) when (ex is ProtocolViolationException or NbtFormatException or ArgumentOutOfRangeException or IndexOutOfRangeException)
+        {
+            _logger.LogWarning(ex, "The merchant offers could not be read.");
+            return null;
+        }
+    }
+
+    /// <summary>Applies the inventory effect of a packet that could not be decoded. Runs on the session loop.</summary>
+    internal ValueTask ApplyDecodeLossOnLoopAsync(InboundDecodeLoss loss)
         => loss.InventoryScope is { } scope
             ? _dispatcher.DispatchAsync(scope, GetApplierContext(), CancellationToken.None)
             : ValueTask.CompletedTask;
@@ -803,6 +872,7 @@ public sealed class UmpkClient : IAsyncDisposable
             PhysicsConditionsDirty = _pushPhysicsConditions,
             PhysicsPositionDirty = _resyncPhysicsPosition,
             PhysicsVelocityDirty = _applyPhysicsVelocity,
+            SelfEyeHeight = () => _services.EyeHeight,
             StopBlockDestruction = Actions.Interaction.StopDestroyBlockOnLoopAsync,
             CommandCompletions = _commandCompletions,
             Sequences = _sequences,
@@ -860,6 +930,7 @@ public sealed class UmpkClient : IAsyncDisposable
                 AnnounceClientInformation = null,
                 PlayRegistries = _settings.StaticRegistries,
                 Cookies = Cookies,
+                AcceptCodeOfConduct = _settings.Policies.CodeOfConduct.Decide,
                 BeforePlay = CommitConfigurationRegistriesAsync,
             },
             ct).ConfigureAwait(false);
@@ -875,13 +946,19 @@ public sealed class UmpkClient : IAsyncDisposable
         await _eventBus.PublishAsync(new PhaseChanged(ProtocolPhase.Play)).ConfigureAwait(false);
     }
 
+    private void ResetReadiness()
+    {
+        _movementReadiness.Reset();
+        State.Self.IsLoaded = false;
+    }
+
     /// <summary>Creates and installs the world only after the current dimension can be resolved from the finalized session registries. Callers compute this before mutating prior join/respawn state, so a required modern dimension failure cannot leave a partially replaced world behind.</summary>
     private void SetupWorld(CommonWorldSetup setup)
     {
         if (WorldFactory.InstallWorld(State, setup, _settings.Version.Version.Protocol))
             _sequences.ResetLifetime();
         // A retained level still receives a new local player, including sessions without terrain storage.
-        _movementReadiness.Reset();
+        ResetReadiness();
         if (!_settings.Features.Terrain)
             return;
 
@@ -978,14 +1055,19 @@ public sealed class UmpkClient : IAsyncDisposable
                     "player_loaded")
                 .ConfigureAwait(false);
 
+        State.Self.IsLoaded = readiness.MovementEligible;
+
         bool controlsSelf = State.Self.CameraEntityId is null;
         if (_settings.Features.Physics && readiness.MovementEligible)
         {
             // Breath runs before the movement step and regardless of the lease, so it reads the water state the previous tick's movement left behind; and it ticks on every tick the player is alive, not only the ones where nothing else is steering. The server's own value overwrites this one whenever a set_entity_data for the local player arrives, on this same loop.
             _physics?.TickAirSupply();
+            _physics?.TickItemUse();
 
             bool movementFree = _leases.CurrentOwner is null;
-            if (controlsSelf && _physics is { } physics)
+            if (_physics is not null && State.Self.Vehicle is not null)
+                _navigator?.RefuseWhileRiding();
+            else if (controlsSelf && _physics is { } physics)
             {
                 long beforeStep = physics.StepSequence;
                 bool navigationActive = _navigator?.HasActiveOperation == true;
@@ -1014,6 +1096,15 @@ public sealed class UmpkClient : IAsyncDisposable
             if (State.WorldTicks.RunsNormally)
                 State.EntityGeometry.TickLivingDimensions(State.EntitiesOrNull, State.WorldOrNull, includeShulkers: false);
             State.EntityGeometry.RefreshFixedPositions(State.EntitiesOrNull);
+
+            // A passenger ticks right after its vehicle.
+            if (_physics is { } seated)
+            {
+                if (readiness.MovementEligible && _movementReporter.Rider.Drive(seated) is { } driven)
+                    _interpolatedEntityMoves.Add(driven.Id);
+                _movementReporter.Rider.TakeSeat(seated);
+            }
+
             if (changedVehicles is not null)
                 foreach (int vehicleId in changedVehicles)
                     await _eventBus.PublishAsync(new EntityPassengersChanged(vehicleId)).ConfigureAwait(false);
@@ -1028,7 +1119,12 @@ public sealed class UmpkClient : IAsyncDisposable
             if (reportsAfterBlockEntities)
                 _physics?.TickPistons();
 
-            if (controlsSelf && _sink is not null && _physics?.EngineState is { } engineState)
+            if (_physics is not null && State.Self.Vehicle is not null)
+            {
+                if (_sink is not null)
+                    await _movementReporter.ReportRidingAsync(_settings.Options.AutoSendPosition, SendMovementTickPacketAsync).ConfigureAwait(false);
+            }
+            else if (controlsSelf && _sink is not null && _physics?.EngineState is { } engineState)
             {
                 // SelfState is the integration boundary: explicit rotation and a lease owner's raw position updates intentionally do not mutate the physics engine. Collision and actual sprint remain engine-owned; the server-visible pose comes from tracked self state.
                 engineState = engineState with
@@ -1050,6 +1146,8 @@ public sealed class UmpkClient : IAsyncDisposable
                 _physics?.TickPistons();
 
         }
+
+        _movementReporter.Rider.EndTick();
 
         // ClientLevel.tick follows entities and block entities. Border animation is world state, so it respects freeze/step and does not publish a packet-change event.
         if (State.WorldDimension is not null)
@@ -1280,16 +1378,18 @@ public sealed class UmpkClient : IAsyncDisposable
         _spawned.TrySetResult(false);
 
         CancellationTokenSource? cts = Interlocked.Exchange(ref _sessionCts, null);
+        CancellationTokenSource? actionCts = Interlocked.Exchange(ref _actionCts, null);
         if (cts is not null)
-        {
             await cts.CancelAsync().ConfigureAwait(false);
-            cts.Dispose();
-        }
 
         Plugins.EndSession();
 
         await SafeAwait(_receiveTask).ConfigureAwait(false);
         await SafeAwait(_tickTask).ConfigureAwait(false);
+
+        // The loops cancel these sources too. Disposing one while that runs drops the callbacks that are left, and whoever waits on its token would never end.
+        actionCts?.Dispose();
+        cts?.Dispose();
 
         if (_connection is not null)
         {
@@ -1314,7 +1414,7 @@ public sealed class UmpkClient : IAsyncDisposable
         _receiveTask = null;
         _tickTask = null;
         _movementReporter.Reset();
-        _movementReadiness.Reset();
+        ResetReadiness();
         _navigator?.ResetSession();
 
         // A dialog belongs to the connection that showed it: drop it so a reconnect does not resume with a stale one still reported as open.

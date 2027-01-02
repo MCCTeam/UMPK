@@ -90,7 +90,7 @@ Play Clientbound 0x2D minecraft:merchant_offers MerchantCodecs.MerchantOffersV1_
 Play Clientbound 0x2E minecraft:move_entity_pos EntityMoveCodecs.MoveEntityPosV1_9 read:8 shape:opaque
 Play Clientbound 0x2F minecraft:move_entity_pos_rot EntityMoveCodecs.MoveEntityPosRotV1_9 read:10 shape:opaque
 Play Clientbound 0x30 minecraft:move_entity_rot EntityMoveCodecs.MoveEntityRot read:4 shape:opaque
-Play Clientbound 0x31 minecraft:move_vehicle marker n/a shape:opaque
+Play Clientbound 0x31 minecraft:move_vehicle EntityMoveCodecs.MoveVehicle read:32 shape:3*double,2*float
 Play Clientbound 0x32 minecraft:open_book UiMiscCodecs.OpenBookV1_14 read:1 shape:opaque
 Play Clientbound 0x33 minecraft:open_screen ContainerCodecs.OpenScreenV1_20_3 fault:ComponentFormatException shape:opaque
 Play Clientbound 0x34 minecraft:open_sign_editor UiMiscCodecs.OpenSignEditorV1_20 read:9 shape:opaque
@@ -129,10 +129,10 @@ Play Clientbound 0x54 minecraft:set_chunk_cache_center WorldStateCodecs.SetChunk
 Play Clientbound 0x55 minecraft:set_chunk_cache_radius WorldStateCodecs.SetChunkCacheRadiusV1_14 read:1 shape:opaque
 Play Clientbound 0x56 minecraft:set_default_spawn_position WorldStateCodecs.SetDefaultSpawnV1_17 read:12 shape:opaque
 Play Clientbound 0x57 minecraft:set_display_objective ScoreboardCodecs.SetDisplayObjectiveV1_20_2 read:2 shape:opaque
-Play Clientbound 0x58 minecraft:set_entity_data EntityDataCodecs.SetEntityDataV1_20_5 fault:ProtocolViolationException shape:varint,metadata|metadata/f48badbf,Legacy,countfirst/components/24a5b96e,particles=none,poses/168de248
+Play Clientbound 0x58 minecraft:set_entity_data EntityDataCodecs.SetEntityDataV1_21 fault:ProtocolViolationException shape:varint,metadata|metadata/f48badbf,Legacy,countfirst/components/0779a7fd,particles=none,poses/168de248,painting=26,untitled,wolf=23,profile
 Play Clientbound 0x59 minecraft:set_entity_link EntityStateCodecs.SetEntityLinkV1_9 read:8 shape:opaque
 Play Clientbound 0x5A minecraft:set_entity_motion EntityMoveCodecs.SetEntityMotion read:7 shape:opaque
-Play Clientbound 0x5B minecraft:set_equipment EntityEquipmentCodecs.SetEquipmentV1_16 read:256 shape:opaque
+Play Clientbound 0x5B minecraft:set_equipment EntityEquipmentCodecs.SetEquipment(StackWire.Components(Table767), Umpk.Game.Entities.EquipmentSlot.Body) read:3 shape:varint,slot_list*(byte,stack)|countfirst/components/0779a7fd,slots=7
 Play Clientbound 0x5C minecraft:set_experience EntityStateCodecs.SetExperience read:6 shape:opaque
 Play Clientbound 0x5D minecraft:set_health EntityStateCodecs.SetHealth read:9 shape:opaque
 Play Clientbound 0x5E minecraft:set_objective ScoreboardCodecs.SetObjectiveV1_20_3 fault:ComponentFormatException shape:opaque
@@ -144,8 +144,8 @@ Play Clientbound 0x63 minecraft:set_subtitle_text TitleCodecs.SetSubtitleTextV1_
 Play Clientbound 0x64 minecraft:set_time WorldStateCodecs.SetTimeV1_8 read:16 shape:opaque
 Play Clientbound 0x65 minecraft:set_title_text TitleCodecs.SetTitleTextV1_20_3 fault:ComponentFormatException shape:opaque
 Play Clientbound 0x66 minecraft:set_titles_animation TitleCodecs.SetTitlesAnimationV1_17 read:12 shape:opaque
-Play Clientbound 0x67 minecraft:sound_entity WorldEffectCodecs.SoundEntityV1_14 read:21 shape:opaque
-Play Clientbound 0x68 minecraft:sound WorldEffectCodecs.SoundV1_19 read:32 shape:opaque
+Play Clientbound 0x67 minecraft:sound_entity WorldEffectCodecs.SoundEntityV1_19_3 read:21 shape:opaque
+Play Clientbound 0x68 minecraft:sound WorldEffectCodecs.SoundV1_19_3 read:32 shape:opaque
 Play Clientbound 0x69 minecraft:start_configuration ConfigurationCodecs.StartConfiguration read:0 shape:opaque
 Play Clientbound 0x6A minecraft:stop_sound WorldEffectCodecs.StopSoundV1_13 read:1 shape:opaque
 Play Clientbound 0x6B minecraft:store_cookie PlayCommonCodecs.StoreCookie fault:FormatException shape:identifier,bytes

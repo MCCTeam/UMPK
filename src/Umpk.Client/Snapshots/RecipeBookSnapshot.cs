@@ -15,7 +15,7 @@ public sealed record RecipeBookRecipe(int DisplayId, Identifier Result, int Resu
 
 /// <summary>An immutable snapshot of the session's recipe book: the unlocked recipes named both ways the wire can name them, the four per-book open/filtering flags, and the count of additions this build keeps opaque.</summary>
 /// <param name="Recipes">The unlocked recipes named by resource location: sent that way on 1.13 through 1.21.1, and resolved from the decoded display tree on 1.21.2+. Empty on 1.12-1.12.2, which names recipes by number only.</param>
-/// <param name="RecipeIds">The unlocked recipes the wire named by number: crafting-manager ids on 1.12-1.12.2.</param>
+/// <param name="RecipeIds">The unlocked recipes the wire named by number: crafting-manager ids on 1.12-1.12.2 and recipe-display ids on 1.21.2+.</param>
 /// <param name="Books">The four recipe books' open/filtering flags, in crafting/furnace/blast-furnace/smoker order.</param>
 /// <param name="OpaqueAdditions">How many recipe-book additions arrived that could NOT be decoded. Normally zero: the 1.21.2+ display tree is decoded now. A non-zero value means the lists here are INCOMPLETE rather than genuinely empty, so a caller must not read an empty list as "nothing is unlocked" without also checking this field.</param>
 /// <param name="Revision">The number of unlock changes applied so far.</param>

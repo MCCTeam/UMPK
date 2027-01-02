@@ -24,4 +24,7 @@ public sealed record ClientboundLoginFinishedPacket(
 
     /// <summary>The deprecated strict-error-handling boolean carried only by the 1.20.5-1.21.1 wire (protocols 764-767, protocols 766/767; introduced in 1.20.5, removed in 1.21.2). Always false on other eras.</summary>
     public bool StrictErrorHandling { get; init; }
+
+    /// <summary>The connection options this packet switches on (26.4+). Clientbound bytes after this packet and serverbound bytes after the login acknowledgement use them. Always <see cref="LoginConnectionOptions.None"/> on other eras.</summary>
+    public LoginConnectionOptions Options { get; init; }
 }

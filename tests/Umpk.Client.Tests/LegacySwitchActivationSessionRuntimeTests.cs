@@ -35,7 +35,7 @@ public sealed class LegacySwitchActivationSessionRuntimeTests
         }
     }
 
-    public static IEnumerable<object[]> ModernCases() => new[] { 498, 573, 766, 777 }
+    public static IEnumerable<object[]> ModernCases() => new[] { 498, 573, 766, 777, 778, 779 }
         .SelectMany(protocol => new[] { "lever", "stone_button" }.SelectMany(name => new[] { false, true }
             .SelectMany(powered => new[] { Hand.Main, Hand.Off }.Select(hand => new object[] { protocol, name, powered, hand }))));
 
@@ -78,7 +78,7 @@ public sealed class LegacySwitchActivationSessionRuntimeTests
         await AssertUse(session, protocol, Hand.Main, context == 2 ? BlockUseResult.Pass : BlockUseResult.Success);
     }
 
-    public static IEnumerable<object[]> TerrainCases() => new[] { 47, 107, 393, 490, 498, 573, 766, 777 }
+    public static IEnumerable<object[]> TerrainCases() => new[] { 47, 107, 393, 490, 498, 573, 766, 777, 778, 779 }
         .SelectMany(protocol => new[] { "lever", "stone_button" }.Select(name => new object[] { protocol, name }));
 
     [Theory]
@@ -143,7 +143,7 @@ public sealed class LegacySwitchActivationSessionRuntimeTests
         int state = session.Client.State.World.GetBlock(Session.Target).StateId;
         BlockUsePrediction prediction = await session.Client.InvokeAsync(client => client.Actions.Interaction.PredictBlockUse(Session.Target, Direction.Up, new Vec3d(.5, 1, .5), hand), session.Token);
         List<IPacket> sent = await session.Use(hand);
-        BlockUseSwing swing = expected == BlockUseResult.Success ? protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = expected == BlockUseResult.Success ? protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
         Assert.Equal(swing == BlockUseSwing.Packet ? 2 : 1, sent.Count);
         if (protocol == 47)
         {

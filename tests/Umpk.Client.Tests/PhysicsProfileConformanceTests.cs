@@ -126,6 +126,8 @@ public sealed class PhysicsProfileConformanceTests
         { 775, "sprintAware" },   // 26.1
         { 776, "sprintAware" },   // 26.2
         { 777, "sprintAware" },   // 26.3
+        { 778, "sprintAware" },   // 26.4
+        { 779, "sprintAware" },   // 26.4.1
     };
 
     [Theory]
@@ -207,6 +209,8 @@ public sealed class PhysicsProfileConformanceTests
         { 775, true },    // 26.1
         { 776, true },    // 26.2
         { 777, true },    // 26.3
+        { 778, true },    // 26.4
+        { 779, true },    // 26.4.1
     };
 
     [Theory]

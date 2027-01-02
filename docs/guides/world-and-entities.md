@@ -80,9 +80,11 @@ ChunkColumn? column = client.State.World.GetColumn(new ChunkPos(0, 0));
 RegistryEntry<BiomeDefinition> biome = client.State.World.GetBiome(pos);
 ```
 
+`GetBlockEntity` gives the type and the data of a block entity from 1.21.5. `GetBlockEntityNbt` gives the data alone and works on every version: the wire names no type before 1.18, and from 1.18 to 1.21.4 UMPK has no names for the type ids. Both are empty again when the block is replaced.
+
 `GetBiome` works on every supported protocol. `biome.Id` is the name the server uses, such as `minecraft:plains` or a datapack's own biome. From 1.16.2 the names come from the server. Before that the ids are fixed, so the names come from `JavaGameData.Registries`, which the client needs through `UseStaticRegistries`. Check `biome.IsDefault` first: it is true outside loaded chunks and when the id has no known name. The value carries the name only, not temperature or colors.
 
-From 1.15 the server stores one biome per 4x4x4 cell, and `GetBiome` returns the cell that holds the block. Vanilla also blurs the borders between cells when it picks a biome for a single block, so a block next to a border can differ from the F3 screen.
+From 1.15 through 26.3 the server stores one biome per 4x4x4 cell, and `GetBiome` returns the cell that holds the block. Vanilla also blurs the borders between cells when it picks a biome for a single block, so a block next to a border can differ from the F3 screen. From 26.4 the server sends one biome per block, and `GetBiome` returns exactly that.
 
 Also on `World`: `LoadedColumns`, `Border`, `Dimension`, `TimeOfDay`, `WorldAge`, and `CopyRegion(min, max, includeBiomes)`, which takes a `RegionSnapshot` for planning or analysis without holding a reference to live chunks.
 
@@ -95,6 +97,8 @@ public bool IsLocalChunkLoaded { get; }
 ```
 
 False both before the first column of a freshly installed world arrives (a join, a respawn, or a dimension change) and whenever the player is outside every loaded column. UMPK combines that terrain signal with the first server placement in one session-owned readiness decision. Through protocol 768, and on protocol 769, movement follows current-column availability. Protocol 770 has vanilla's bounded 60-tick fallback and suppresses a late duplicate `player_loaded`; protocol 771+ becomes ready after the first usable terrain and stays ready across later unloads. Each supported modern session sends at most one `player_loaded` announcement.
+
+`State.Self.IsLoaded` is that decision, once its announcement has left. Wait for it before the first action in a world: from 1.21.4 the server ignores block, item and entity actions, without an answer, until it has the announcement.
 
 Skip the check and the client integrates gravity against a world with no terrain in it, so every dimension change opens with a free fall from the arrival position that the server then teleports back, and those falling positions go out on the wire as real movement.
 
@@ -116,7 +120,11 @@ IEnumerable<Entity> close = entities.Nearby(client.State.Self.Position, range: 1
 
 Also `All`, `Count`, `TryGet`, plus `Add`, `Remove`, `SetVehicle` and `SetPassengers`, which the applier uses.
 
-An `Entity` carries `Id`, `Uuid`, `Type` (a `RegistryEntry<EntityTypeDefinition>`), `Position`, `Velocity`, `Yaw`, `Pitch`, `HeadYaw`, `OnGround`, `Pose`, `CustomName`, `Metadata`, `Attributes`, `Effects`, `Equipment`, `Passengers`, `Vehicle`, `LeashHolder`, and `PlayerProfile` for players.
+An `Entity` carries `Id`, `Uuid`, `Type` (a `RegistryEntry<EntityTypeDefinition>`), `Position`, `Velocity`, `Yaw`, `Pitch`, `HeadYaw`, `OnGround`, `Pose`, `CustomName`, `Metadata`, `Attributes`, `Effects`, `Equipment`, `Passengers`, `Vehicle`, `LeashHolder`, `LeashHolderId`, and `PlayerProfile` for players.
+
+`LeashHolder` is the tracked entity that holds the leash. The local player is not a tracked entity, so a leash in its hand gives a null `LeashHolder` and a `LeashHolderId` equal to `Self.EntityId`. From 1.14 on, a holder that has not spawned yet also has only the id, and `LeashHolder` follows when it spawns.
+
+Item frames, paintings and leash knots report the position that the vanilla client computes: the centre of the entity, close to the wall it hangs on, and not the block position that the server sends. A painting moves when its variant arrives in the metadata, and `EntityMoved` reports that.
 
 `VillagerData` holds the raw type, profession and level of a villager or zombie villager from 1.14 on. `EntitySnapshot.Villager` has the same data with names instead of ids:
 
@@ -152,9 +160,13 @@ That is the pattern for the whole entity event family. The event tells you what 
 
 ## The local player
 
-`Self` is not an `Entity`. It is a separate `SelfState` with its own shape, because the local player has state no other entity has: `Health`, `Food`, `Saturation`, `ExperienceLevel`, `GameMode`, `MayFly`, `Flying`, `InstantBuild`, `Invulnerable`, `WalkingSpeed`, `FlyingSpeed`, `HeldSlot`, `ViewDistance`, `SimulationDistance`, `LastDeathLocation`, `EnforcesSecureChat`, `CameraEntityId`, `ActiveEffects` and `ItemCooldowns`, alongside the usual `Position`, `Velocity`, `Yaw`, `Pitch`, `OnGround`, `Sneaking` and `Sprinting`.
+`Self` is not an `Entity`. It is a separate `SelfState` with its own shape, because the local player has state no other entity has: `Health`, `Food`, `Saturation`, `ExperienceLevel`, `GameMode`, `MayFly`, `Flying`, `InstantBuild`, `Invulnerable`, `WalkingSpeed`, `FlyingSpeed`, `HeldSlot`, `ViewDistance`, `SimulationDistance`, `LastDeathLocation`, `EnforcesSecureChat`, `CameraEntityId`, `Vehicle`, `PermissionLevel`, `ActiveEffects` and `ItemCooldowns`, alongside the usual `Position`, `Velocity`, `Yaw`, `Pitch`, `OnGround`, `Sneaking` and `Sprinting`.
+
+`Vehicle` is the tracked entity that the local player rides, or null. `EntityPassengersChanged` reports a change, with the id of the vehicle. The vehicle's `Passengers` does not list the local player. With the physics feature on, `Position` follows the vehicle; see [Riding](movement-and-pathfinding.md#riding). `LastDeathLocation` comes from the last join or respawn packet (1.19+), so it changes after the respawn and not at the moment of death.
 
 Its events are `HealthChanged`, `ExperienceChanged`, `GameModeChanged`, `AbilitiesChanged`, `HeldSlotChanged`, `PositionCorrected`, `PredictionCorrected`, `Died`, `Respawned` and `ItemCooldownChanged`.
+
+After `Died`, the respawn is your decision: call `Actions.Session.RespawnAsync`. The one exception is a server that turned the death screen off with its immediate-respawn game rule (1.15+). `Self.ImmediateRespawn` is then true, and the client asks for the respawn itself as soon as the player dies, as the vanilla client does. Wait for `Respawned` in both cases.
 
 ## What survives a phase change
 

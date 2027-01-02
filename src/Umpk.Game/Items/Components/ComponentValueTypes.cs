@@ -19,7 +19,11 @@ public sealed record MobEffectDetail(
     int Duration = 0,
     bool Ambient = false,
     bool ShowParticles = true,
-    bool ShowIcon = true);
+    bool ShowIcon = true)
+{
+    /// <summary>The weaker, longer effect that continues when this one ends. Kept in consume effects from 26.3. The custom effects of a potion never have one, and earlier protocols drop it on decode. Its <see cref="Effect"/> is the outer effect.</summary>
+    public MobEffectDetail? HiddenEffect { get; init; }
+}
 
 /// <summary>One firework explosion layer (also usable as a standalone firework_explosion component).</summary>
 /// <param name="Shape">The explosion shape name (small_ball, large_ball, star, creeper, burst).</param>
@@ -106,7 +110,11 @@ public sealed record AttributeModifierEntry(
     string ModifierId,
     double Amount,
     string Operation,
-    string Slot);
+    string Slot)
+{
+    /// <summary>The tooltip display, kept from 26.3. Null is the default display; earlier protocols drop any other display on decode.</summary>
+    public AttributeModifierDisplay? Display { get; init; }
+}
 
 /// <summary>A localized or literal display value that may be a raw string or a resolved component.</summary>
 /// <param name="Text">The text component form.</param>
@@ -149,7 +157,11 @@ public sealed record ConsumeEffectEntry(
     float Probability = 1.0f,
     HolderSetRef? RemoveEffects = null,
     float TeleportDiameter = 0.0f,
-    SoundEventRef? Sound = null);
+    SoundEventRef? Sound = null)
+{
+    /// <summary>Whether teleporting (type 3) draws particles along the way. The wire carries this flag from 26.3.</summary>
+    public bool DirectionalParticles { get; init; } = true;
+}
 
 /// <summary>One state-property matcher inside a block predicate (<c>StatePropertiesPredicate.PropertyMatcher</c>). The wire is a property name then an either: the left branch is an EXACT value string, the right is a RANGE of two optional strings.</summary>
 /// <param name="Name">The block-state property name.</param>
@@ -204,7 +216,11 @@ public sealed record InstrumentDetails(
     int? UseDurationTicks,
     float? UseDurationSeconds,
     float Range,
-    Component? Description);
+    Component? Description)
+{
+    /// <summary>The durability lost per use. The wire carries this value from 26.3.</summary>
+    public int DurabilityDamage { get; init; }
+}
 
 /// <summary>The inline form of a painting variant (<c>PaintingVariant.DIRECT_STREAM_CODEC</c>).</summary>
 /// <param name="Width">The painting width in blocks.</param>
@@ -218,6 +234,17 @@ public sealed record PaintingVariantDetails(
     Identifier AssetId,
     Component? Title,
     Component? Author);
+
+/// <summary>The inline form of a wolf variant from 1.21 to 1.21.4 (<c>WolfVariant.DIRECT_STREAM_CODEC</c>).</summary>
+/// <param name="WildTexture">The texture of an untamed wolf.</param>
+/// <param name="TameTexture">The texture of a tamed wolf.</param>
+/// <param name="AngryTexture">The texture of an angry wolf.</param>
+/// <param name="Biomes">The biomes in which the variant spawns.</param>
+public sealed record WolfVariantDetails(
+    Identifier WildTexture,
+    Identifier TameTexture,
+    Identifier AngryTexture,
+    HolderSetRef Biomes);
 
 /// <summary>The inline (direct-holder) form of a jukebox song (<c>JukeboxSong.DIRECT_STREAM_CODEC</c>).</summary>
 /// <param name="Sound">The song's sound event.</param>

@@ -52,6 +52,8 @@ var options = new JavaStatusOptions { Timeout = TimeSpan.FromSeconds(10) };
 
 `JavaStatusOptions` has exactly two settable properties, `Timeout` and `Logger`, both init-only. The timeout is not a socket timeout: `JavaStatus.QueryAsync` links your cancellation token with an internal source and calls `CancelAfter(options.Timeout)`, so the whole exchange is bounded and a timeout surfaces as `OperationCanceledException`.
 
+A 26.4 server can refuse to answer a ping that does not carry an allowed connection id. Parse an address such as `user@host`, or set `ServerEndpoint.Properties`, and pass that endpoint to `JavaStatus.QueryAsync(endpoint, options, ct, resolver: null, factory: null)`, which also does the SRV lookup. An address without properties is sent as typed, so servers of every version can read it.
+
 ## SRV resolution, and when to skip it
 
 ```csharp
@@ -105,6 +107,7 @@ public sealed class ServerStatus
     public Component? Description { get; init; }
     public ReadOnlyMemory<byte> Favicon { get; init; }
     public bool EnforcesSecureChat { get; init; }
+    public string? Contact { get; init; }
 }
 ```
 

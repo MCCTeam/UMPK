@@ -8,7 +8,7 @@ namespace Umpk.Protocol.Java.Codecs;
 
 internal static partial class EntityStateCodecs
 {
-    /// <summary>26.3 swing animation: VarInt entity id, VarInt hand, VarInt animation type, VarInt duration.</summary>
+    /// <summary>26.3 swing animation: VarInt entity id, VarInt hand, VarInt animation type, VarInt duration. Vanilla reads an unknown hand as the main hand and an unknown animation type as no animation.</summary>
     public static readonly PacketCodec<ClientboundSwingAnimationPacket> SwingAnimationV26_3 =
         PacketCodec<ClientboundSwingAnimationPacket>.Of(
             static (ref PacketWriter w, ClientboundSwingAnimationPacket p, PacketCodecContext _) =>
@@ -19,7 +19,7 @@ internal static partial class EntityStateCodecs
                 w.WriteVarInt(p.Duration);
             },
             static (ref PacketReader r, PacketCodecContext _) =>
-                new ClientboundSwingAnimationPacket(r.ReadVarInt(), r.ReadVarInt(), r.ReadVarInt(), r.ReadVarInt()),
+                new ClientboundSwingAnimationPacket(r.ReadVarInt(), r.ReadIdOrFirst(2), r.ReadIdOrFirst(3), r.ReadVarInt()),
             WireShape.Of("varint,varint,varint,varint"));
 
     /// <summary>Adds this packet's timelines to the binding table.</summary>

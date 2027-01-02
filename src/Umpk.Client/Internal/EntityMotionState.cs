@@ -68,9 +68,47 @@ internal sealed partial class EntityMotionState
 
     private bool _localMountUnresolved;
     private Entity? _localMountVehicle;
+    private int[] _localMountBefore = [];
 
     /// <summary>The bounded interaction picker cannot reconstruct the local rider's native position or shared-root filtering.</summary>
     public bool IsLocalMountUnresolved => _localMountUnresolved;
+
+    /// <summary>The entity that the local player rides, when it is tracked.</summary>
+    public Entity? LocalMount => _localMountVehicle;
+
+    /// <summary>Which vehicles this client moves itself when the local player has the front seat. Unset when it moves none.</summary>
+    public Func<Entity, bool>? CanSteer { get; set; }
+
+    /// <summary>The vehicle that the local player steers, whose movement this client owns. The server's movement packets for it have no effect.</summary>
+    public Entity? SteeredVehicle => _localMountVehicle is { Vehicle: null } vehicle && _localMountBefore.Length == 0 && CanSteer is { } canSteer && canSteer(vehicle) ? vehicle : null;
+
+    /// <summary>Records the place that a steered vehicle reached in its tick.</summary>
+    public void PlaceSteeredVehicle(Entity vehicle, EntityGeometryState geometry)
+    {
+        if (_boats.TryGetValue(vehicle, out BoatMotion? boat))
+        {
+            boat.Position.Cancel();
+            PullPosition(vehicle, boat.Position);
+        }
+
+        geometry.ObservePosition(vehicle, independent: true);
+    }
+
+    /// <summary>The local player's place among the tracked riders of its vehicle, and their number.</summary>
+    public (int Index, int Riders) LocalSeat
+    {
+        get
+        {
+            if (_localMountVehicle is not { } vehicle)
+                return (0, 0);
+
+            int before = 0;
+            foreach (Entity rider in vehicle.Passengers)
+                if (_localMountBefore.Contains(rider.Id))
+                    before++;
+            return (before, vehicle.Passengers.Count + 1);
+        }
+    }
 
     public void ObserveLocalPassengers(int selfId, int vehicleId, IReadOnlyList<int> passengerIds, Entity? vehicle = null)
     {
@@ -78,6 +116,7 @@ internal sealed partial class EntityMotionState
         {
             _localMountUnresolved = true;
             _localMountVehicle = vehicle;
+            _localMountBefore = [.. passengerIds.TakeWhile(id => id != selfId)];
         }
         else if (vehicle is not null && vehicle.Id == vehicleId && ReferenceEquals(vehicle, _localMountVehicle))
         {
@@ -86,31 +125,37 @@ internal sealed partial class EntityMotionState
         }
     }
 
-    public void ObserveLocalLegacyMount(int selfId, int sourceId, int destinationId, bool? legacyLeash)
+    public void ObserveLocalLegacyMount(int selfId, int sourceId, int destinationId, bool? legacyLeash, Entity? vehicle)
     {
         if (sourceId != selfId || legacyLeash != false)
             return;
         _localMountUnresolved = destinationId != -1;
-        _localMountVehicle = null;
+        _localMountVehicle = vehicle;
+        _localMountBefore = [];
     }
 
     public static bool UsesLegacyMountTraversal(int protocol) => RemotePlayerProfile.ForProtocol(protocol).LegacyMounts;
 
-    /// <summary>Routes the measured legacy remote graph and the separate Pig/Horse leash state. Unsupported or contradictory edges do not weaken EntityStore invariants.</summary>
+    /// <summary>Leashes the source of a link packet, or unleashes it. A link that mounts an entity (1.8) and a source that can hold no leash have no effect.</summary>
+    public void ObserveLeash(EntityStore entities, int protocol, int selfId, ClientboundSetEntityLinkPacket link)
+    {
+        if (link.LegacyLeash == false || !entities.TryGet(link.SourceId, out Entity? source) || IsTrackedPlayer(source) || !LeashProfile.CanBeLeashed(source, protocol))
+            return;
+
+        entities.SetLeashHolder(source, LeashProfile.ForProtocol(protocol).WaitsForHolder
+            ? link.DestId == 0 ? null : link.DestId
+            : link.DestId == selfId || entities.TryGet(link.DestId, out _) ? link.DestId : null);
+    }
+
+    /// <summary>Routes the measured legacy remote mount graph. Unsupported or contradictory edges do not weaken EntityStore invariants.</summary>
     public void ObserveLegacyLink(EntityStore entities, EntityGeometryState geometry, int protocol, int selfId, ClientboundSetEntityLinkPacket link)
     {
-        // A modern delayed leash receiver is not modeled by LeashHolder. Exclude this context until original replacement.
+        // The motion of a leashed boat is not measured. Exclude this context until original replacement.
         if (BoatMotionProfile.Supports(protocol) && entities.TryGet(link.SourceId, out Entity? boatSource))
             _ = InvalidateBoatContext(boatSource);
         if (!UsesLegacyMountTraversal(protocol) || link.SourceId == selfId || !entities.TryGet(link.SourceId, out Entity? source))
             return;
         entities.TryGet(link.DestId, out Entity? destination);
-        if (link.LegacyLeash == true)
-        {
-            if (link.DestId != selfId && source.Type.Id.IsMinecraft && source.Type.Id.Path is "pig" or "horse")
-                source.LeashHolder = destination;
-            return;
-        }
         if (link.LegacyLeash != false)
             return;
         bool unsupported = link.DestId == selfId || destination is not null && destination.Passengers.Count != 0
@@ -225,12 +270,12 @@ internal sealed partial class EntityMotionState
         return true;
     }
 
-    public bool TryObservePath(Entity entity, ReadOnlySpan<VanillaPositionStep> path, float? yaw, float? pitch)
+    public bool TryObservePath(Entity entity, ReadOnlySpan<VanillaPositionStep> path, float? yaw, float? pitch, bool startImmediately = false)
     {
-        if (!_remotePlayers.TryGetValue(entity, out RemotePlayerMotion? motion) || motion.Protocol != 777 || motion.Position is not { } position || path.IsEmpty)
+        if (!_remotePlayers.TryGetValue(entity, out RemotePlayerMotion? motion) || motion.Protocol < 777 || motion.Position is not { } position || path.IsEmpty)
             return false;
         PullPosition(entity, position);
-        position.SetPath(path, yaw, pitch);
+        position.SetPath(path, yaw, pitch, startImmediately);
         return true;
     }
 
@@ -281,7 +326,7 @@ internal sealed partial class EntityMotionState
         return true;
     }
 
-    public bool TryObservePositionSync(Entity entity, PositionMoveRotation values, ReadOnlySpan<VanillaPositionStep> path = default)
+    public bool TryObservePositionSync(Entity entity, PositionMoveRotation values, ReadOnlySpan<VanillaPositionStep> path = default, bool startImmediately = false)
     {
         if (TryObserveBoatSync(entity, values))
             return true;
@@ -297,8 +342,8 @@ internal sealed partial class EntityMotionState
             position.SetCurrentRotation(values.YRot, values.XRot);
             PushPosition(entity, position);
         }
-        else if (!path.IsEmpty && motion.Protocol == 777)
-            position.SetPath(path, values.YRot, values.XRot);
+        else if (!path.IsEmpty && motion.Protocol >= 777)
+            position.SetPath(path, values.YRot, values.XRot, startImmediately);
         else
             position.SetTarget(values.Position, values.YRot, values.XRot);
         return true;
@@ -451,6 +496,13 @@ internal sealed partial class EntityMotionState
         _immovable.Remove(entity);
         _fallingBlocks.Remove(entity);
         _legacyAmbient.Remove(entity);
+
+        // A vehicle that leaves the world drops its riders, and the server sends no passenger list for it.
+        if (ReferenceEquals(entity, _localMountVehicle))
+        {
+            _localMountUnresolved = false;
+            _localMountVehicle = null;
+        }
     }
 
     public void Clear()
@@ -505,7 +557,7 @@ internal sealed partial class EntityMotionState
 
     private readonly record struct RemotePlayerProfile(int VelocitySteps, bool AppliesSpawnVelocity, bool UsesPendingComponents, bool SuppressesNearTeleportPosition, bool CancelsNearTeleport, bool CachesPlayerInfo, bool UsesWorldCollision, bool LegacyMounts)
     {
-        // Actual RemotePlayer traces cover all 75 releases; generic spawn starts carrying players in 1.20.2, before Entity.recreateFromPacket applies their velocity in 1.21.5.
+        // Actual RemotePlayer traces cover all 77 releases; generic spawn starts carrying players in 1.20.2, before Entity.recreateFromPacket applies their velocity in 1.21.5.
         public static RemotePlayerProfile ForProtocol(int protocol)
             => new(protocol >= 762 ? 3 : 0, protocol >= 770, protocol is >= 764 and <= 769 or >= 773, protocol < 751, protocol is >= 107 and <= 498, protocol >= 761, ModernHardCollisionProfile.Supports(protocol), protocol == 47);
     }

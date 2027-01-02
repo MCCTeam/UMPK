@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Umpk.Client.Commands;
 using Umpk.Client.Internal;
 using Umpk.Commands;
+using Umpk.Geometry;
 using Umpk.Protocol.Java.Packets;
 using Umpk.Protocol.Java.Signing;
 
@@ -18,8 +19,6 @@ internal delegate ValueTask ChatSigningScope(
 /// <summary>Chat and command sending plus command completion. Applies the instance chat cooldown, splits long messages, selects the legacy or signed send path by version, and offers a merged completion entry point (<see cref="CompleteAsync"/>) that unions host-command suggestions, the local server-command-tree walk, and the server tab-complete round trip. Signed chat uses the empty-signature/last-seen shape the offline path supports; full signing lives in the signing session. Commands are a separate wire from chat on 1.19+ and take the <c>chat_command</c> family (see <see cref="SendCommandAsync"/>); only below 1.19 is a slashed chat frame a command.</summary>
 public sealed class ChatActions
 {
-    private const int MaxChatLength = 256;
-
     /// <summary>1.19 (protocol 759): the first version with a serverbound <c>minecraft:chat_command</c>.</summary>
     private const int FirstChatCommandProtocol = 759;
 
@@ -64,11 +63,11 @@ public sealed class ChatActions
         return message.StartsWith('/') ? SendCommandAsync(message, ct) : SendChatAsync(message, ct);
     }
 
-    /// <summary>Sends a chat message, honoring cooldown and splitting past the length limit.</summary>
+    /// <summary>Sends a chat message, honoring the cooldown and splitting a message that is longer than the version allows (100 characters before 1.11, 256 from then on).</summary>
     public async Task SendChatAsync(string message, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(message);
-        foreach (string chunk in Split(message))
+        foreach (string chunk in Split(message, _services.Wire.MaxChatLength))
         {
             await ThrottleAsync(ct).ConfigureAwait(false);
             await SendMessageAsync(chunk, ct).ConfigureAwait(false);
@@ -264,50 +263,62 @@ public sealed class ChatActions
 
     private static LastSeenMessagesUpdate EmptyAck() => new(0, new byte[AckBitsetBytes], 0);
 
-    /// <summary>Merged command completion at the cursor: unions host-command suggestions (<see cref="CommandService{TSource}"/>), the local server-command-tree walk (literals and locally resolvable arguments), and, when the tree marks the token as server-driven, the server tab-complete round trip. The input includes the leading slash for a command; a non-command input yields no suggestions from the trees.</summary>
+    /// <summary>Completes the text at the cursor the way the vanilla client does. The result joins the host commands (<see cref="CommandService{TSource}"/>), what the client can work out from the server command tree and the session state, and an answer of the server where the tree asks for one or the client lacks the data. The input includes the leading slash of a command; other text gets no suggestions from the tree.</summary>
+    /// <remarks>
+    /// <para>Servers before 1.13 send no command tree. There the server completes the last word of any text, which includes the player names in a chat message.</para>
+    /// <para>An event handler holds up the packets of the session, so a call that is awaited there gets only what the client knows by itself. The same holds when the session ends before the server answers.</para>
+    /// </remarks>
     public async Task<CompletionResult> CompleteAsync(string input, int cursor, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(input);
         if (cursor < 0 || cursor > input.Length)
             throw new ArgumentOutOfRangeException(nameof(cursor));
 
-        var merged = ImmutableArray.CreateBuilder<CompletionSuggestion>();
-        int rangeStart = cursor;
-        int rangeEnd = cursor;
-        bool any = false;
-
-        // Host commands (registered against the client's CommandService).
         CompletionResult host = await _commands.CompleteAsync(input, cursor, _sourceFactory(), ct).ConfigureAwait(false);
-        any = Absorb(host, merged, ref rangeStart, ref rangeEnd, any);
-
-        // Server command tree: local literals plus, if needed, the server round trip. The tree is walked on the command body (without the leading slash).
-        ServerCommandTree? tree = _services.State.ServerCommands.Tree;
-        if (tree is not null && input.StartsWith('/'))
+        CompletionResult local = CompletionResult.Empty;
+        CompletionResult server = CompletionResult.Empty;
+        string typed = input[..cursor];
+        if (_services.Wire.CanSendPlay(UiPackets.Serverbound.LegacyTabComplete))
         {
-            string body = input[1..];
-            int bodyCursor = Math.Max(0, cursor - 1);
-
-            CompletionResult local = tree.CompleteLocally(body, bodyCursor);
-            any = Absorb(Shift(local, 1), merged, ref rangeStart, ref rangeEnd, any);
-
-            if (tree.NeedsServerCompletion(body, bodyCursor))
-                try
+            if (cursor > 0)
+                server = await AskServerAsync(async session =>
                 {
-                    CompletionResult server = await _completion.RequestAsync(input[..cursor], ct).ConfigureAwait(false);
-                    any = Absorb(server, merged, ref rangeStart, ref rangeEnd, any);
-                }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    _services.Logger.LogDebug(ex, "Server command suggestion round trip failed; using local completions only.");
-                }
-
+                    BlockPos? lookedAt = await ReadOnLoopAsync(
+                        () => _services.ReadInteractionPick(double.PositiveInfinity) is { Kind: InteractionPickKind.Block, BlockHit: { Hit: true } hit } ? hit.BlockPos : (BlockPos?)null, session).ConfigureAwait(false);
+                    return await _completion.RequestLegacyAsync(typed, lookedAt, session).ConfigureAwait(false);
+                }, ct).ConfigureAwait(false);
+        }
+        else if (input.StartsWith('/') && _services.State.ServerCommands.Tree is { } tree)
+        {
+            // The tree is walked on the command without its slash. The walk reads the tab list, the teams and the registries, which change on the session loop.
+            (local, bool needsServer) = await ReadOnLoopAsync(() => tree.Complete(input[1..], Math.Max(0, cursor - 1)), ct).ConfigureAwait(false);
+            local = Shift(local, 1);
+            if (needsServer)
+                server = await AskServerAsync(session => _completion.RequestAsync(typed, session), ct).ConfigureAwait(false);
         }
 
-        return any ? new CompletionResult(rangeStart, rangeEnd, merged.ToImmutable()) : CompletionResult.Empty;
+        return CompletionMerge.Merge(input, host, local, server);
+    }
+
+    // An event handler already runs on the loop and would wait for itself.
+    private Task<T> ReadOnLoopAsync<T>(Func<T> read, CancellationToken ct) =>
+        _services.Scheduler.IsCurrent ? Task.FromResult(read()) : _services.InvokeOnLoopResult(read, ct);
+
+    private async Task<CompletionResult> AskServerAsync(Func<CancellationToken, Task<CompletionResult>> request, CancellationToken ct)
+    {
+        if (_services.Scheduler.IsCurrent || _services.CurrentSessionCancellation() is not { } session)
+            return CompletionResult.Empty;
+
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct, session);
+        try
+        {
+            return await request(lifetime.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _services.Logger.LogDebug(ex, "Server command suggestion round trip failed; using local completions only.");
+            return CompletionResult.Empty;
+        }
     }
 
     /// <summary>The signed argument spans of a command body (without the leading slash), per the reconstructed server command tree. Empty when no server tree is known or nothing is signable.</summary>
@@ -316,33 +327,6 @@ public sealed class ChatActions
         ArgumentNullException.ThrowIfNull(commandBody);
         ServerCommandTree? tree = _services.State.ServerCommands.Tree;
         return tree is null ? [] : tree.GetSignedArguments(commandBody);
-    }
-
-    private static bool Absorb(
-        CompletionResult result,
-        ImmutableArray<CompletionSuggestion>.Builder into,
-        ref int rangeStart,
-        ref int rangeEnd,
-        bool any)
-    {
-        if (result.Suggestions.IsDefaultOrEmpty)
-            return any;
-
-        if (!any)
-        {
-            rangeStart = result.RangeStart;
-            rangeEnd = result.RangeEnd;
-        }
-        else
-        {
-            rangeStart = Math.Min(rangeStart, result.RangeStart);
-            rangeEnd = Math.Max(rangeEnd, result.RangeEnd);
-        }
-
-        foreach (CompletionSuggestion s in result.Suggestions)
-            into.Add(s);
-
-        return true;
     }
 
     private static CompletionResult Shift(CompletionResult result, int offset)
@@ -388,16 +372,16 @@ public sealed class ChatActions
         _nextSendAt = DateTimeOffset.UtcNow + cooldown;
     }
 
-    private static IEnumerable<string> Split(string message)
+    private static IEnumerable<string> Split(string message, int maxLength)
     {
-        if (message.Length <= MaxChatLength)
+        if (message.Length <= maxLength)
         {
             yield return message;
             yield break;
         }
 
-        for (int i = 0; i < message.Length; i += MaxChatLength)
-            yield return message.Substring(i, Math.Min(MaxChatLength, message.Length - i));
+        for (int i = 0; i < message.Length; i += maxLength)
+            yield return message.Substring(i, Math.Min(maxLength, message.Length - i));
 
     }
 }

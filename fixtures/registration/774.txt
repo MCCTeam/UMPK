@@ -35,7 +35,7 @@ Configuration Clientbound 0x0F minecraft:custom_report_details codec
 Configuration Clientbound 0x10 minecraft:server_links codec
 Configuration Clientbound 0x11 minecraft:clear_dialog codec
 Configuration Clientbound 0x12 minecraft:show_dialog codec
-Configuration Clientbound 0x13 minecraft:code_of_conduct marker
+Configuration Clientbound 0x13 minecraft:code_of_conduct codec
 Configuration Serverbound 0x00 minecraft:client_information codec
 Configuration Serverbound 0x01 minecraft:cookie_response codec
 Configuration Serverbound 0x02 minecraft:custom_payload codec
@@ -45,7 +45,7 @@ Configuration Serverbound 0x05 minecraft:pong codec
 Configuration Serverbound 0x06 minecraft:resource_pack codec
 Configuration Serverbound 0x07 minecraft:select_known_packs codec
 Configuration Serverbound 0x08 minecraft:custom_click_action codec
-Configuration Serverbound 0x09 minecraft:accept_code_of_conduct marker
+Configuration Serverbound 0x09 minecraft:accept_code_of_conduct codec
 Play Clientbound 0x00 minecraft:bundle_delimiter codec
 Play Clientbound 0x01 minecraft:add_entity codec
 Play Clientbound 0x02 minecraft:animate codec
@@ -101,7 +101,7 @@ Play Clientbound 0x33 minecraft:move_entity_pos codec
 Play Clientbound 0x34 minecraft:move_entity_pos_rot codec
 Play Clientbound 0x35 minecraft:move_minecart_along_track marker
 Play Clientbound 0x36 minecraft:move_entity_rot codec
-Play Clientbound 0x37 minecraft:move_vehicle marker
+Play Clientbound 0x37 minecraft:move_vehicle codec
 Play Clientbound 0x38 minecraft:open_book codec
 Play Clientbound 0x39 minecraft:open_screen codec
 Play Clientbound 0x3A minecraft:open_sign_editor codec

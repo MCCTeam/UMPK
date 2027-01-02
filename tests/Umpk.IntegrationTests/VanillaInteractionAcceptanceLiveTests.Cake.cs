@@ -23,12 +23,12 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 {
     public static IEnumerable<object[]> CakeUseReleases()
     {
-        string[] names = (Environment.GetEnvironmentVariable("UMPK_CAKE_USE_RELEASES") ?? "1.8.9,1.11,1.15,1.20.4,1.20.5,26.3").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        string[] names = (Environment.GetEnvironmentVariable("UMPK_CAKE_USE_RELEASES") ?? "1.8.9,1.11,1.15,1.20.4,1.20.5,26.3,26.4,26.4.1").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         Assert.NotEmpty(names);
         Assert.Equal(names.Length, names.Distinct(StringComparer.Ordinal).Count());
         foreach (string name in names)
         {
-            Assert.Contains(name, new[] { "1.8.9", "1.11", "1.15", "1.20.4", "1.20.5", "26.3" });
+            Assert.Contains(name, new[] { "1.8.9", "1.11", "1.15", "1.20.4", "1.20.5", "1.21.11", "26.3", "26.4", "26.4.1" });
             Assert.True(JavaVersions.TryGetByName(name, out JavaVersion version));
             yield return [name, version.Version.Protocol];
         }
@@ -215,7 +215,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 var login = await client.InvokeAsync(c => (c.State.Self.Uuid, c.State.Self.Username), ct);
                 Assert.NotEqual(Guid.Empty, login.Uuid);
                 Assert.Equal(Username, login.Username);
-                string path = protocol == 777
+                string path = protocol >= 777
                     ? Path.Combine(server.DirectoryPath, "world", "players", "data", login.Uuid.ToString("D") + ".dat")
                     : Path.Combine(server.DirectoryPath, "world", "playerdata", login.Uuid.ToString("D") + ".dat");
                 Assert.False(File.Exists(path + ".tmp"));

@@ -15,7 +15,7 @@ public sealed class BlockTargetingTableTests
     public void EveryGeneratedTargetingStateMatchesItsArtifactDerivedDataset()
     {
         string[] files = Directory.GetFiles(Path.Combine(FixturePaths.RepoRoot(), "data", "java"), "block-targeting.json", SearchOption.AllDirectories);
-        Assert.Equal(50, files.Length);
+        Assert.Equal(51, files.Length);
         foreach (string file in files)
         {
             int protocol = int.Parse(Directory.GetParent(file)!.Name, System.Globalization.CultureInfo.InvariantCulture);
@@ -180,6 +180,8 @@ public sealed class BlockTargetingTableTests
     [InlineData(498, Direction.North)]
     [InlineData(770, Direction.North)]
     [InlineData(777, Direction.North)]
+    [InlineData(778, Direction.North)]
+    [InlineData(779, Direction.North)]
     public void OriginInsideUsesTheNativeProbePointAndEraDirection(int protocol, Direction face)
     {
         var (world, shapes, position) = Create(protocol, "stone");
@@ -240,8 +242,14 @@ public sealed class BlockTargetingTableTests
     [InlineData(498, 17, 63, -31, 0.0833333432674408, -0.14999999850988388)]
     [InlineData(498, -30000000, -64, 29999999, -0.25, 0.15000000596046448)]
     [InlineData(777, 0, 0, 0, -0.25, -0.25)]
+    [InlineData(778, 0, 0, 0, -0.25, -0.25)]
+    [InlineData(779, 0, 0, 0, -0.25, -0.25)]
     [InlineData(777, 17, 63, -31, 0.0833333432674408, -0.14999999850988388)]
+    [InlineData(778, 17, 63, -31, 0.0833333432674408, -0.14999999850988388)]
+    [InlineData(779, 17, 63, -31, 0.0833333432674408, -0.14999999850988388)]
     [InlineData(777, -30000000, -64, 29999999, -0.25, 0.15000000596046448)]
+    [InlineData(778, -30000000, -64, 29999999, -0.25, 0.15000000596046448)]
+    [InlineData(779, -30000000, -64, 29999999, -0.25, 0.15000000596046448)]
     public void FlowerOffsetsMatchNativeCoordinateWitnesses(int protocol, int x, int y, int z, double dx, double dz)
     {
         var (world, shapes, original) = Create(protocol, "poppy");
@@ -257,6 +265,8 @@ public sealed class BlockTargetingTableTests
     [Theory]
     [InlineData(498, "grass")]
     [InlineData(777, "short_grass")]
+    [InlineData(778, "short_grass")]
+    [InlineData(779, "short_grass")]
     public void TallGrassOutlineIgnoresItsNativeRenderingOffset(int protocol, string name)
     {
         var (world, shapes, position) = Create(protocol, name);
@@ -290,6 +300,8 @@ public sealed class BlockTargetingTableTests
     [InlineData(766)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void TorchOutlineIsTargetableWithoutInventingCollision(int protocol)
     {
         var (world, shapes, position) = Create(protocol, "torch");

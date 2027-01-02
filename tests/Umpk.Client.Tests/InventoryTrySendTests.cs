@@ -27,19 +27,6 @@ public sealed class InventoryTrySendTests
         Assert.True(sink.Packets.Count > 0 || sink.Frames.Count > 0);
     }
 
-    [Theory]
-    [InlineData(393)] // 1.13: registers edit_book, but as the legacy item-stack record TryEditBookAsync never builds.
-    [InlineData(753)] // 1.16.3: same band.
-    public async Task TryEditBook_ReturnsFalse_WhereTheIdentifierExistsButTheSendDoesNot(int protocol)
-    {
-        (InventoryActions actions, RecordingSink sink) = Build(VersionFor(protocol));
-
-        bool sent = await actions.TryEditBookAsync(0, ["page one"], "T4BOOK");
-
-        Assert.False(sent);
-        Assert.Empty(sink.Packets);
-    }
-
     [Fact]
     public async Task TryEditBook_ReturnsTrue_From1_17()
     {
@@ -92,8 +79,6 @@ public sealed class InventoryTrySendTests
     private static JavaVersion VersionFor(int protocol) => protocol switch
     {
         47 => JavaVersions.V1_8_9,
-        393 => JavaVersions.V1_13,
-        753 => JavaVersions.V1_16_3,
         776 => JavaVersions.V26_2,
         _ => throw new ArgumentOutOfRangeException(nameof(protocol)),
     };

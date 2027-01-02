@@ -47,6 +47,10 @@ internal sealed class AuthHttpClient : IDisposable
         return await SendAsync(request, ct).ConfigureAwait(false);
     }
 
+    /// <summary>The header in which a 26.4 or later client names its version to the Minecraft services, or null when there is no version to name.</summary>
+    public static IReadOnlyDictionary<string, string>? ClientVersionHeader(string? version) =>
+        version is null ? null : new Dictionary<string, string> { ["X-Client-Version"] = version };
+
     private async Task<AuthHttpResponse> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
         using HttpResponseMessage response = await _http.SendAsync(request, ct).ConfigureAwait(false);

@@ -29,7 +29,7 @@ The analyzer still makes every public change visible as a diff on a checked-in t
 
 ## Data coverage
 
-Recorded packet captures cover 49 of the 50 protocols; protocol 777 does not yet have a committed corpus directory. A capture can still omit the packet or behavior that failed, so codec work also relies on the dataset and on hand-authored frames.
+Recorded packet captures cover all 52 protocols. A capture can still omit the packet or behavior that failed, so codec work also relies on the dataset and on hand-authored frames.
 
 Piston push data exists for 31 protocols. A protocol without it gets an empty table, which the client reads as "the blocks a piston pushes are not modeled here". That is deliberately not the same statement as "every block behaves normally", and nothing in the pipeline is allowed to collapse the two.
 
@@ -39,7 +39,7 @@ Per-state physics fields (friction, speed factor, jump factor, fluid state) are 
 
 ## Documentation and tooling gaps
 
-Continuous integration publishes the `MinimalBot` sample with `PublishAot`, enforces a 24 MiB binary budget, and runs the published binary against committed corpus frames and an in-memory server. CI does not run the live-server matrix because it does not provision vanilla server jars.
+Continuous integration publishes the `MinimalBot` sample with `PublishAot`, enforces a 28 MiB binary budget, and runs the published binary against committed corpus frames and an in-memory server. CI does not run the live-server matrix because it does not provision vanilla server jars.
 
 XML documentation warnings are suppressed repository-wide (`CS1591`), so a missing doc comment on a public member does not fail the build the way other warnings do.
 
@@ -87,17 +87,7 @@ The host is the literal string `unknown` and the port is 0. An event consumer th
 
 ### There is no "spawned and ready" event
 
-`JoinedGame` fires when the play phase begins and the login packet has been applied. That is earlier than the moment you usually care about, which is when the server has actually placed your player in the world. Nothing in `Umpk.Client.Events` signals that: there is `JoinedGame`, `Respawned`, `Died`, `PositionCorrected`, and no distinct readiness event.
-
-A consumer can work around it by treating the first position correction as the spawn signal:
-
-```csharp
-IDisposable subscription = client.Events.Subscribe<PositionCorrected>(_ => MarkSpawned());
-```
-
-with a comment noting that the subscription has to be armed before connecting, because `ConnectAsync` returns as soon as the login phase finishes while the join packet and the initial teleport are still in flight. Subscribe after starting and you can miss the teleport and wait forever.
-
-This remains a workaround. If you need a ready signal, arm the subscription before you connect.
+`JoinedGame` fires when the login packet of the play phase has been applied. That is earlier than the moment you usually care about, and no event in `Umpk.Client.Events` marks that later moment. Two members do. `UmpkClient.Spawned` completes when the server has placed the player for the first time in a session. `State.Self.IsLoaded` is true when the terrain has arrived too and the server accepts actions; it starts over after a respawn and a dimension change, and you have to poll it.
 
 ### Logging out leaves a second copy of the token
 
@@ -142,9 +132,32 @@ The default client policy declines resource packs. The opt-in built-in policy ca
 
 Submerged air budgeting is optimistic for short diagonal segments with startup, turn and settle cost. The controlled `pausebell` course measured 46–47 execution ticks for diagonals that the search and post-plan validator price at roughly 10–14 ticks. The life-safety supervisor correctly interrupts such a route before drowning, but that means a path which appears to schedule reachable breathing stops can still require recovery and replanning. Fixing this requires one conservative, move-type-aware timing model shared by search, validation and continuation pricing; increasing recovery budgets or suppressing the safety check would only hide the mismatch.
 
+### Brittle ice is planned as a permanent floor
+
+Brittle ice (26.4+) breaks after a body has stood on it for a while. The physics engine follows the block updates that the server sends, but the route planner treats the block as a normal floor. A route over brittle ice can therefore lose its floor and need a replan.
+
+### Some vanilla state is not modelled
+
+These parts of the vanilla client have no equivalent here. The client keeps the raw packet where one exists, and it never answers with a guess.
+
+- Title packets of 1.9 to 1.16.5 are recognized but not decoded, because several actions share one packet there.
+- Number formats of scoreboard objectives are decoded but not applied to a score.
+- The seat of a rider ignores the size of a phantom and a vehicle that itself rides another. The bobbing of a strider starts with the ride.
+- The client steers boats from 1.9, and from 1.16 every saddled animal that the original client moves. The animals of 1.9 to 1.15.2 and the camel of the 1.19.3 experiment do not move under a player that steers them.
+- A player on foot does not stand on a happy ghast, and a player that rides through shallow water keeps its sprint.
+- A route planned over a gap does not know that a jump boost raises the player, and a diagonal step down from a standing start can report a failure after the player has landed.
+- The position of a remote entity is the one that the server reported last. Vanilla draws it there over several ticks.
+- The particles of an entity on 1.20.5 to 1.21.1 stay raw bytes, together with every metadata value behind them in the same packet.
+- `GetBlockEntity` returns null below 1.21.5. `GetBlockEntityNbt` works on every version.
+- Equipment on 1.8 to 1.15.2 arrives as the legacy item type.
+- Completions for particles, loot tables and dialogs are requested from the server on every version, where vanilla 26.x answers some of them itself.
+- A command from a dialog runs at once. Vanilla asks the player first when the command needs a permission.
+- An accepted code of conduct is not stored for the next connection to the same server.
+- On 1.19.1 and 1.19.2, `player_chat_header` is not decoded. After a private message between two other players, the later messages of its sender are marked `ChatVerification.Failed`. They are still delivered.
+
 ### Smaller sharp edges
 
-`RealmServerAddress.Port` is an `int` while `ServerEndpoint.Port` is a `ushort`, so joining a Realm requires a cast. `Umpk.Protocol.Java.ProtocolViolationException` collides by simple name with `System.Net.ProtocolViolationException`. Three unrelated `ProfileProperty` types exist in different namespaces. `JavaVersions` accepts 75 named versions but `All` has 50 entries, and the aliases return the same object, so a lookup by protocol 47 always reports its representative name as `1.8.9` whichever 1.8.x release the server runs.
+`RealmServerAddress.Port` is an `int` while `ServerEndpoint.Port` is a `ushort`, so joining a Realm requires a cast. `Umpk.Protocol.Java.ProtocolViolationException` collides by simple name with `System.Net.ProtocolViolationException`. Three unrelated `ProfileProperty` types exist in different namespaces. `JavaVersions` accepts 77 named versions but `All` has 52 entries, and the aliases return the same object, so a lookup by protocol 47 always reports its representative name as `1.8.9` whichever 1.8.x release the server runs.
 
 ## What is not on this list
 

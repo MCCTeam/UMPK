@@ -17,12 +17,12 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 {
     public static IEnumerable<object[]> EndCrystalReleases()
     {
-        string[] names = (Environment.GetEnvironmentVariable("UMPK_CRYSTAL_RELEASES") ?? "1.21.4,26.3").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        string[] names = (Environment.GetEnvironmentVariable("UMPK_CRYSTAL_RELEASES") ?? "1.21.4,26.3,26.4,26.4.1").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         Assert.NotEmpty(names);
         Assert.Equal(names.Length, names.Distinct(StringComparer.Ordinal).Count());
         foreach (string name in names)
         {
-            Assert.Contains(name, new[] { "1.21.4", "26.3" });
+            Assert.Contains(name, new[] { "1.21.4", "26.3", "26.4", "26.4.1" });
             Assert.True(JavaVersions.TryGetByName(name, out JavaVersion version));
             yield return [name, version.Version.Protocol];
         }
@@ -320,10 +320,10 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 await AssertCountAsync(server, protocol, near ? 32 : 31, ct);
                 CapturedFrame[] uses = capture.Since(mark).Where(IsUseOrAnimation).ToArray();
                 AssertUsePacket(Assert.Single(uses, frame => frame.Packet is ServerboundUseItemOnPacket), protocol, support);
-                Assert.Equal(near || protocol == 777 ? 1 : 2, uses.Length);
-                if (!near && protocol != 777)
+                Assert.Equal(near || protocol >= 777 ? 1 : 2, uses.Length);
+                if (!near && protocol < 777)
                     AssertCrystalSwing(uses[1].Packet, protocol);
-                scenarios.Add(new { label = near ? "near-placement-compatibility" : "far-placement-compatibility", destination, crystalPosition, nativeBlockAfter = near ? "air" : "stone", nativeCountAfter = near ? 32 : 31, packetSwingObservable = protocol != 777, usePackets = 1, animations = uses.Count(frame => frame.Packet is ServerboundSwingPacket or ServerboundPunchPacket) });
+                scenarios.Add(new { label = near ? "near-placement-compatibility" : "far-placement-compatibility", destination, crystalPosition, nativeBlockAfter = near ? "air" : "stone", nativeCountAfter = near ? 32 : 31, packetSwingObservable = protocol < 777, usePackets = 1, animations = uses.Count(frame => frame.Packet is ServerboundSwingPacket or ServerboundPunchPacket) });
             }
         }
         finally
@@ -343,8 +343,8 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 
     private static void AssertCrystalOneEntityResponse(string response, int protocol)
     {
-        Assert.Contains(protocol, new[] { 769, 777 });
-        Assert.Equal(protocol == 777 ? "Test passed. Count: 1" : "Test passed, count: 1", response);
+        Assert.Contains(protocol, new[] { 769, 777, 778, 779 });
+        Assert.Equal(protocol >= 777 ? "Test passed. Count: 1" : "Test passed, count: 1", response);
     }
 
     private static string CrystalNativeCommandPosition(Vec3d position) => $"{CrystalNativeCommandCoordinate(position.X, horizontal: true)} {CrystalNativeCommandCoordinate(position.Y, horizontal: false)} {CrystalNativeCommandCoordinate(position.Z, horizontal: true)}";
@@ -359,9 +359,9 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
         return horizontal && !token.Contains('.') ? token + ".0" : token;
     }
 
-    private static int CrystalAbortAction(int protocol) => protocol == 777 ? 2 : 1;
+    private static int CrystalAbortAction(int protocol) => protocol >= 777 ? 2 : 1;
 
-    private static int CrystalStopAction(int protocol) => protocol == 777 ? 3 : 2;
+    private static int CrystalStopAction(int protocol) => protocol >= 777 ? 3 : 2;
 
     private static void AssertCrystalCompletedActionFields(CapturedFrame[] actions, int protocol, BlockPos target, Direction face, int retainedDestroyDelay)
     {
@@ -390,7 +390,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 
     private static void AssertCrystalSwing(object? packet, int protocol)
     {
-        if (protocol == 777)
+        if (protocol >= 777)
             Assert.IsType<ServerboundPunchPacket>(packet);
         else
             Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(packet).Hand);

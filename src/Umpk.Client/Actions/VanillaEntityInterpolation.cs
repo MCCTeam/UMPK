@@ -13,6 +13,8 @@ internal enum VanillaInterpolationProfile
     Handler,
     DeduplicatingHandler,
     Stepped,
+    /// <summary>26.4: a fixed number of ticks covers every pending step, and each step weighs as many ticks as the server took for it.</summary>
+    WeightedSteps,
 }
 
 internal readonly record struct VanillaPositionStep(Vec3d Position, int TickOffset);
@@ -22,6 +24,7 @@ internal sealed class VanillaEntityInterpolation
 {
     private readonly VanillaInterpolationProfile _profile;
     private readonly int _length;
+    private readonly int _updateInterval;
     private readonly List<Step> _steps = [];
     private VanillaEntityBounds _bounds;
     private Pose _target;
@@ -33,11 +36,13 @@ internal sealed class VanillaEntityInterpolation
     private float _currentStepTicks;
     private float _remainingTicks;
     private float _speed = 1.0F;
+    private float _totalWeight;
 
-    public VanillaEntityInterpolation(VanillaInterpolationProfile profile, Vec3d position, float yaw, float pitch, float width, float height, int length)
+    public VanillaEntityInterpolation(VanillaInterpolationProfile profile, Vec3d position, float yaw, float pitch, float width, float height, int length, int? updateInterval = null)
     {
         _profile = profile;
         _length = length;
+        _updateInterval = updateInterval ?? length;
         _bounds = VanillaEntityBounds.Create(position, width, height);
         SetRotation(yaw, pitch);
     }
@@ -46,7 +51,12 @@ internal sealed class VanillaEntityInterpolation
     public float Yaw { get; private set; }
     public float Pitch { get; private set; }
     public Aabb Bounds => _bounds.Box;
-    public bool HasActiveInterpolation => _profile == VanillaInterpolationProfile.Stepped ? _head < _steps.Count : _remaining > 0;
+    public bool HasActiveInterpolation => _profile switch
+    {
+        VanillaInterpolationProfile.Stepped => _head < _steps.Count,
+        VanillaInterpolationProfile.WeightedSteps => _remainingTicks > 0.0F,
+        _ => _remaining > 0,
+    };
     public Vec3d TargetPosition => HasActiveInterpolation ? _target.Position : Position;
     public float TargetYaw => HasActiveInterpolation ? _target.Yaw : Yaw;
     public float TargetPitch => HasActiveInterpolation ? _target.Pitch : Pitch;
@@ -54,6 +64,7 @@ internal sealed class VanillaEntityInterpolation
 
     private Pose Current => new(Position, Yaw, Pitch);
     private bool UsesHandler => _profile >= VanillaInterpolationProfile.HandlerOffsetBox;
+    private bool UsesSteps => _profile >= VanillaInterpolationProfile.Stepped;
 
     private bool ClampsPitch => _profile >= VanillaInterpolationProfile.ClampedLinearStep;
 
@@ -68,9 +79,11 @@ internal sealed class VanillaEntityInterpolation
             770 => VanillaInterpolationProfile.HandlerOffsetBox,
             <= 772 => VanillaInterpolationProfile.Handler,
             <= 776 => VanillaInterpolationProfile.DeduplicatingHandler,
-            _ => VanillaInterpolationProfile.Stepped,
+            777 => VanillaInterpolationProfile.Stepped,
+            _ => VanillaInterpolationProfile.WeightedSteps,
         };
-        var controller = new VanillaEntityInterpolation(profile, position, 0, 0, width, height, protocol >= 777 ? 2 : 3);
+        // 26.3 interpolates a player for its update interval of two ticks. 26.4 returns to three ticks and keeps the interval as the weight of a single step.
+        var controller = new VanillaEntityInterpolation(profile, position, 0, 0, width, height, protocol == 777 ? 2 : 3, updateInterval: 2);
         controller.SetCurrentRotation(yaw, pitch);
         return controller;
     }
@@ -101,14 +114,14 @@ internal sealed class VanillaEntityInterpolation
         AcceptTarget(target, []);
     }
 
-    public void SetPath(ReadOnlySpan<VanillaPositionStep> steps, float? yaw, float? pitch)
+    public void SetPath(ReadOnlySpan<VanillaPositionStep> steps, float? yaw, float? pitch, bool startImmediately = false)
     {
-        if (_profile != VanillaInterpolationProfile.Stepped || steps.IsEmpty)
+        if (!UsesSteps || steps.IsEmpty)
             throw new InvalidOperationException("A nonempty stepped position path requires the stepped interpolation profile.");
-        AcceptTarget(new Pose(steps[^1].Position, yaw ?? TargetYaw, pitch ?? TargetPitch), steps);
+        AcceptTarget(new Pose(steps[^1].Position, yaw ?? TargetYaw, pitch ?? TargetPitch), steps, startImmediately);
     }
 
-    private void AcceptTarget(Pose target, ReadOnlySpan<VanillaPositionStep> path)
+    private void AcceptTarget(Pose target, ReadOnlySpan<VanillaPositionStep> path, bool startImmediately = false)
     {
         if (!UsesHandler)
         {
@@ -126,17 +139,21 @@ internal sealed class VanillaEntityInterpolation
         }
         if (HasActiveInterpolation && IsDuplicate(target))
             return;
-        if (_profile == VanillaInterpolationProfile.Stepped)
+        if (UsesSteps)
         {
+            if (startImmediately)
+                Cancel();
             if (!HasActiveInterpolation)
             {
                 _lastStep = Current;
                 _currentStepTicks = 1.0F;
             }
             if (path.IsEmpty || PositionEquals(target.Position, _target.Position))
-                AddStep(target, _length);
+                AddStep(target, _updateInterval);
             else
                 AddPath(path, target);
+            if (_profile == VanillaInterpolationProfile.WeightedSteps)
+                _remainingTicks = _length;
         }
         else
             _remaining = _length;
@@ -152,7 +169,7 @@ internal sealed class VanillaEntityInterpolation
         return _profile switch
         {
             VanillaInterpolationProfile.DeduplicatingHandler => FloatEquals(target.Yaw, _target.Yaw) && FloatEquals(target.Pitch, _target.Pitch),
-            VanillaInterpolationProfile.Stepped => target.Yaw == _target.Yaw && target.Pitch == _target.Pitch,
+            VanillaInterpolationProfile.Stepped or VanillaInterpolationProfile.WeightedSteps => target.Yaw == _target.Yaw && target.Pitch == _target.Pitch,
             _ => false,
         };
     }
@@ -164,13 +181,14 @@ internal sealed class VanillaEntityInterpolation
         _head = 0;
         _remainingTicks = 0.0F;
         _speed = 1.0F;
-        if (_profile != VanillaInterpolationProfile.Stepped)
+        _totalWeight = 0.0F;
+        if (!UsesSteps)
             _hasPrevious = false;
     }
 
     public void ApplyPredictedMovement(Vec3d delta, Func<Aabb, bool> isCollisionFree)
     {
-        if (_profile != VanillaInterpolationProfile.Stepped)
+        if (!UsesSteps)
             throw new InvalidOperationException("Predicted movement requires the stepped interpolation profile.");
         AdjustPosition(delta, isCollisionFree);
         _previous = _previous with { Position = _previous.Position.Add(delta) };
@@ -192,7 +210,7 @@ internal sealed class VanillaEntityInterpolation
         if (_hasPrevious)
         {
             Vec3d delta = Position.Subtract(_previous.Position);
-            if (_profile != VanillaInterpolationProfile.Stepped || delta.LengthSqr() > 1.0E-5F)
+            if (!UsesSteps || delta.LengthSqr() > 1.0E-5F)
                 AdjustPosition(delta, isCollisionFree);
             AddRotation(Yaw - _previous.Yaw, Pitch - _previous.Pitch);
         }
@@ -202,6 +220,13 @@ internal sealed class VanillaEntityInterpolation
             SetPosition(next.Position);
             SetRotation(next.Yaw, next.Pitch);
             AdvancePath(relativeTickSpeed);
+            CompactSteps();
+        }
+        else if (_profile == VanillaInterpolationProfile.WeightedSteps)
+        {
+            AdvanceWeight(relativeTickSpeed);
+            SetPosition(_lastStep.Position);
+            SetRotation(_lastStep.Yaw, _lastStep.Pitch);
             CompactSteps();
         }
         else
@@ -256,7 +281,7 @@ internal sealed class VanillaEntityInterpolation
         if (!isCollisionFree(query))
             return;
         _target = _target with { Position = adjusted };
-        if (_profile != VanillaInterpolationProfile.Stepped)
+        if (!UsesSteps)
             return;
         _lastStep = _lastStep with { Position = _lastStep.Position.Add(delta) };
         for (int i = _head; i < _steps.Count; i++)
@@ -266,7 +291,7 @@ internal sealed class VanillaEntityInterpolation
     private void AddRotation(float yaw, float pitch)
     {
         _target = _target with { Yaw = _target.Yaw + yaw, Pitch = _target.Pitch + pitch };
-        if (_profile != VanillaInterpolationProfile.Stepped)
+        if (!UsesSteps)
             return;
         _lastStep = _lastStep with { Yaw = _lastStep.Yaw + yaw, Pitch = _lastStep.Pitch + pitch };
         for (int i = _head; i < _steps.Count; i++)
@@ -276,7 +301,10 @@ internal sealed class VanillaEntityInterpolation
     private void AddStep(Pose target, int ticks)
     {
         _steps.Add(new(target, ticks));
-        _remainingTicks += ticks;
+        if (_profile == VanillaInterpolationProfile.WeightedSteps)
+            _totalWeight += ticks;
+        else
+            _remainingTicks += ticks;
     }
 
     private void AddPath(ReadOnlySpan<VanillaPositionStep> path, Pose target)
@@ -328,6 +356,30 @@ internal sealed class VanillaEntityInterpolation
         _remainingTicks -= ticks;
     }
 
+    // SteppedInterpolationHandler.InterpolationData.advance: _lastStep is the current pose here, and a partly consumed step keeps only its unused weight.
+    private void AdvanceWeight(float ticks)
+    {
+        float weight = ticks * _totalWeight / _remainingTicks;
+        _totalWeight -= weight;
+        _remainingTicks -= ticks;
+        while (_head < _steps.Count)
+        {
+            Step step = _steps[_head];
+            if (weight < step.Ticks)
+            {
+                float alpha = weight / step.Ticks;
+                if (alpha > 0.0F)
+                    _lastStep = new(Lerp(alpha, _lastStep.Position, step.Value.Position), _lastStep.Yaw + alpha * Wrap(step.Value.Yaw - _lastStep.Yaw), _lastStep.Pitch + alpha * (step.Value.Pitch - _lastStep.Pitch));
+                _steps[_head] = step with { Ticks = step.Ticks - weight };
+                return;
+            }
+            weight -= step.Ticks;
+            _lastStep = step.Value;
+            _head++;
+        }
+        Cancel();
+    }
+
     private void CompactSteps()
     {
         if (_head == _steps.Count)
@@ -371,5 +423,5 @@ internal sealed class VanillaEntityInterpolation
         => DoubleEquals(left.X, right.X) && DoubleEquals(left.Y, right.Y) && DoubleEquals(left.Z, right.Z);
 
     private readonly record struct Pose(Vec3d Position, float Yaw, float Pitch);
-    private readonly record struct Step(Pose Value, int Ticks);
+    private readonly record struct Step(Pose Value, float Ticks);
 }

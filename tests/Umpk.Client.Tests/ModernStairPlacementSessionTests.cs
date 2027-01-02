@@ -16,8 +16,8 @@ using Session = Support.BlockUseSession;
 
 public sealed class ModernStairPlacementSessionTests
 {
-    private static readonly int[] Protocols = [393, 401, 404, 477, 480, 485, 490, 498, 573, 575, 578, 735, 736, 751, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777];
-    private static readonly int[] Boundaries = [393, 477, 777];
+    private static readonly int[] Protocols = [393, 401, 404, 477, 480, 485, 490, 498, 573, 575, 578, 735, 736, 751, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779];
+    private static readonly int[] Boundaries = [393, 477, 777, 778, 779];
 
     public static IEnumerable<object[]> ProtocolCases() => Protocols.Select(p => new object[] { p });
 
@@ -33,7 +33,7 @@ public sealed class ModernStairPlacementSessionTests
     }
 
     public static IEnumerable<object[]> GeometryCases()
-        => new[] { 393, 777 }.SelectMany(p => new[] { 0F, 90F, 180F, 270F }.SelectMany(yaw => new[] { false, true }.SelectMany(top => new[] { "straight", "outer_left", "outer_right", "inner_left", "inner_right" }.Select(shape => new object[] { p, yaw, top, shape }))));
+        => new[] { 393, 777, 778, 779 }.SelectMany(p => new[] { 0F, 90F, 180F, 270F }.SelectMany(yaw => new[] { false, true }.SelectMany(top => new[] { "straight", "outer_left", "outer_right", "inner_left", "inner_right" }.Select(shape => new object[] { p, yaw, top, shape }))));
 
     [Theory]
     [MemberData(nameof(GeometryCases))]
@@ -91,7 +91,7 @@ public sealed class ModernStairPlacementSessionTests
             (-8388609, Direction.East, Direction.South),
             (2139095039, Direction.East, Direction.East),
         ];
-        return new[] { 393, 774, 775, 777 }.SelectMany(p => cases.Select(c => new object[] { p, c.Bits, p < 775 ? c.Old : c.Modern }));
+        return new[] { 393, 774, 775, 777, 778, 779 }.SelectMany(p => cases.Select(c => new object[] { p, c.Bits, p < 775 ? c.Old : c.Modern }));
     }
 
     [Theory]
@@ -287,7 +287,7 @@ public sealed class ModernStairPlacementSessionTests
         BlockUsePrediction prediction = await session.Client.InvokeAsync(c => c.Actions.Interaction.PredictBlockUse(clicked, face, cursor, hand), session.Token);
         Assert.True(prediction.SendPacket);
         Assert.Equal(expected, prediction.Result);
-        BlockUseSwing swing = expected == BlockUseResult.Success ? session.Protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = expected == BlockUseResult.Success ? session.Protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
         Assert.Equal(swing, prediction.Swing);
         Task action = session.Client.Actions.Interaction.PlaceBlockAsync(clicked, face, cursor, hand, ct: session.Token);
         await session.Client.InvokeAsync(_ => true, session.Token);

@@ -18,7 +18,7 @@
 #
 # A witness describes a BAND, so every protocol in one renders the same three columns. Payloads
 # are authored (WitnessCatalog); this file is rendered. Regenerate with UMPK_UPDATE_WITNESS_PINS=1.
-# witnessed 17 of 142 implemented bindings (corpus 7, synth 10)
+# witnessed 17 of 144 implemented bindings (corpus 6, synth 11)
 witnesses:
 Handshake Serverbound 0x00 minecraft:intention HandshakeCodecs.Intention src:none
 Status Clientbound 0x00 minecraft:status_response StatusCodecs.Response src:none
@@ -27,7 +27,7 @@ Status Serverbound 0x00 minecraft:status_request StatusCodecs.Request src:none
 Status Serverbound 0x01 minecraft:ping_request StatusCodecs.Ping src:none
 Login Clientbound 0x00 minecraft:login_disconnect LoginCodecs.DisconnectV1_8 src:none
 Login Clientbound 0x01 minecraft:hello LoginCodecs.ServerHelloV1_8 src:none
-Login Clientbound 0x02 minecraft:login_finished LoginCodecs.FinishedV1_16 src:corpus@735 w:29 ok LoginFinished{Properties=[0:],SessionId=null,StrictErrorHandling=false,Username='UmpkRecorder',U h=735E89DE
+Login Clientbound 0x02 minecraft:login_finished LoginCodecs.FinishedV1_16 src:corpus@735 w:29 ok LoginFinished{Options=None,Properties=[0:],SessionId=null,StrictErrorHandling=false,Username='Um h=6BA10980
     reject:P47(ProtocolViolationException) reject:P759(ProtocolViolationException)
 Login Clientbound 0x03 minecraft:login_compression LoginCodecs.Compression src:none
 Login Clientbound 0x04 minecraft:custom_query LoginChannelCodecs.CustomQuery src:none
@@ -52,13 +52,13 @@ Play Clientbound 0x0E minecraft:change_difficulty WorldStateCodecs.ChangeDifficu
 Play Clientbound 0x0F minecraft:chat ChatCodecs.ClientLegacyV1_16 src:none
 Play Clientbound 0x10 minecraft:clear_titles TitleCodecs.ClearTitlesV1_17 src:none
 Play Clientbound 0x11 minecraft:command_suggestions CommandSuggestionCodecs.CommandSuggestionsV1_13 src:none
-Play Clientbound 0x12 minecraft:commands CommandTreeCodecs.V1_13 src:corpus@393 w:280 ok Commands{Tree=CommandTreeData{Nodes=[17:CommandNodeData{Argument=null,Children=F4D3C6B4,Flags=0, h=5054B334
+Play Clientbound 0x12 minecraft:commands CommandTreeCodecs.V1_13 src:corpus@393 w:280 ok Commands{Tree=CommandTreeData{Nodes=[17:CommandNodeData{Argument=null,Children=F4D3C6B4,Flags=0, h=84DA7195
     reject:P759(ProtocolViolationException)
 Play Clientbound 0x13 minecraft:container_close ContainerCodecs.ContainerCloseClientV1_8 src:none
-Play Clientbound 0x14 minecraft:container_set_content ContainerCodecs.ContainerSetContentV1_17_1 src:synth w:17 ok ContainerSetContent{CarriedItem=ItemStack{Book=null,Components=[0:],Count=3,CustomName=null,Dama h=82CDE2DE
+Play Clientbound 0x14 minecraft:container_set_content ContainerCodecs.ContainerSetContentV1_17_1 src:synth w:17 ok ContainerSetContent{CarriedItem=ItemStack{Book=null,Components=[0:],Count=3,CustomName=null,Dama h=B479A5DB
     reject:P477(ProtocolViolationException) reject:P764(Id=AAF89CB0)
 Play Clientbound 0x15 minecraft:container_set_data ContainerCodecs.ContainerSetDataV1_8 src:none
-Play Clientbound 0x16 minecraft:container_set_slot ContainerCodecs.ContainerSetSlotV1_17_1 src:synth w:9 ok ContainerSetSlot{ContainerId=15,IsLegacy=false,Item=ItemStack{Book=null,Components=[0:],Count=1, h=D088FE82
+Play Clientbound 0x16 minecraft:container_set_slot ContainerCodecs.ContainerSetSlotV1_17_1 src:synth w:9 ok ContainerSetSlot{ContainerId=15,IsLegacy=false,Item=ItemStack{Book=null,Components=[0:],Count=1, h=7D44717A
     reject:P477(NbtFormatException) reject:P764(Path='mangrove_fence_gate')
 Play Clientbound 0x17 minecraft:cooldown UiMiscCodecs.CooldownV1_9 src:none
 Play Clientbound 0x19 minecraft:custom_sound WorldEffectCodecs.CustomSoundV1_10 src:none
@@ -81,6 +81,7 @@ Play Clientbound 0x28 minecraft:merchant_offers MerchantCodecs.MerchantOffersV1_
 Play Clientbound 0x29 minecraft:move_entity_pos EntityMoveCodecs.MoveEntityPosV1_9 src:none
 Play Clientbound 0x2A minecraft:move_entity_pos_rot EntityMoveCodecs.MoveEntityPosRotV1_9 src:none
 Play Clientbound 0x2B minecraft:move_entity_rot EntityMoveCodecs.MoveEntityRot src:none
+Play Clientbound 0x2C minecraft:move_vehicle EntityMoveCodecs.MoveVehicle src:none
 Play Clientbound 0x2D minecraft:open_book UiMiscCodecs.OpenBookV1_14 src:none
 Play Clientbound 0x2E minecraft:open_screen ContainerCodecs.OpenScreenV1_14 src:none
 Play Clientbound 0x2F minecraft:open_sign_editor UiMiscCodecs.OpenSignEditorV1_14 src:none
@@ -88,7 +89,7 @@ Play Clientbound 0x30 minecraft:ping UiMiscCodecs.PingV1_17 src:none
 Play Clientbound 0x31 minecraft:place_ghost_recipe RecipeCodecs.PlaceGhostRecipeModern src:none
 Play Clientbound 0x32 minecraft:player_abilities UiMiscCodecs.PlayerAbilitiesV1_8 src:none
 Play Clientbound 0x36 minecraft:player_info PlayerListCodecs.LegacyPlayerListItemV1_8 src:none
-Play Clientbound 0x38 minecraft:player_position EntityMoveCodecs.PlayerPositionV1_17 src:corpus@755 w:35 ok PlayerPosition{ModernValues=null,Pitch=0,RelativeFlags=0,TeleportId=1,X=-152.5,Y=4,Yaw=0,Z=132.5 h=783718B0
+Play Clientbound 0x38 minecraft:player_position EntityMoveCodecs.PlayerPositionV1_17 src:corpus@755 w:35 ok PlayerPosition{DismountVehicle=false,ModernValues=null,Pitch=0,RelativeFlags=0,TeleportId=1,X=-1 h=1874F31F
     reject:P107(read:34) reject:P762(read:34)
 Play Clientbound 0x39 minecraft:recipe RecipeCodecs.RecipeV1_16_2 src:none
 Play Clientbound 0x3A minecraft:remove_entities EntitySpawnCodecs.RemoveEntities src:none
@@ -112,17 +113,17 @@ Play Clientbound 0x4A minecraft:set_chunk_cache_radius WorldStateCodecs.SetChunk
 Play Clientbound 0x4B minecraft:set_default_spawn_position WorldStateCodecs.SetDefaultSpawnV1_17 src:corpus@755 w:12 ok SetDefaultSpawnPosition{Angle=0,Dimension=null,Pitch=0,Position=BlockPos{BottomCenter='(-159.500 h=61D7B6B7
     reject:P735(read:8) reject:P773(ProtocolViolationException)
 Play Clientbound 0x4C minecraft:set_display_objective ScoreboardCodecs.SetDisplayObjectiveV1_18 src:none
-Play Clientbound 0x4D minecraft:set_entity_data EntityDataCodecs.SetEntityDataV1_17 src:synth w:183 ok SetEntityData{EntityId=17185,Metadata=EntityMetadataList{Entries=[6:EntityDataEntry{Index=0,Valu h=366BDF61
+Play Clientbound 0x4D minecraft:set_entity_data EntityDataCodecs.SetEntityDataV1_17 src:synth w:183 ok SetEntityData{EntityId=17185,Metadata=EntityMetadataList{Entries=[6:EntityDataEntry{Index=0,Valu h=F314F08F
     reject:P477(Slot:38601092) reject:P759(Slot:00E6679E)
 Play Clientbound 0x4E minecraft:set_entity_link EntityStateCodecs.SetEntityLinkV1_9 src:none
 Play Clientbound 0x4F minecraft:set_entity_motion EntityMoveCodecs.SetEntityMotion src:none
-Play Clientbound 0x50 minecraft:set_equipment EntityEquipmentCodecs.SetEquipmentV1_16 src:corpus@768 w:7 ok SetEquipment{EntityId=90,LegacyItem=null,LegacySlot=MainHand,ModernRaw=b[6:E20473DE]}
-    reject:P404(LegacyItem=EntityItemSlot{Count=0)
+Play Clientbound 0x50 minecraft:set_equipment EntityEquipmentCodecs.SetEquipment(StackWire.PresentId, Umpk.Game.Entities.EquipmentSlot.Head) src:synth w:13 ok SetEquipment{EntityId=4660,LegacyItem=null,LegacySlot=MainHand,ModernRaw=b[11:A1FCBBA1],Slots=[2 h=D31BC908
+    reject:P404(read:8) reject:P764(Item=A4F7AAAA)
 Play Clientbound 0x51 minecraft:set_experience EntityStateCodecs.SetExperience src:none
 Play Clientbound 0x52 minecraft:set_health EntityStateCodecs.SetHealth src:none
 Play Clientbound 0x53 minecraft:set_objective ScoreboardCodecs.SetObjectiveV1_18 src:none
 Play Clientbound 0x54 minecraft:set_passengers EntityStateCodecs.SetPassengers src:none
-Play Clientbound 0x55 minecraft:set_player_team ScoreboardCodecs.SetPlayerTeamV1_14 src:synth w:228 ok SetPlayerTeam{Method=Add,Name='witnesses',Parameters=TeamParameters{CollisionRule=PushOwnTeam,Co h=0D356D0B
+Play Clientbound 0x55 minecraft:set_player_team ScoreboardCodecs.SetPlayerTeamV1_14 src:synth w:228 ok SetPlayerTeam{Method=Add,Name='witnesses',Parameters=TeamParameters{CollisionRule=PushOwnTeam,Co h=30F1E3BB
     twin:P393 reject:P765(NbtFormatException)
 Play Clientbound 0x56 minecraft:set_score ScoreboardCodecs.LegacySetScoreV1_8 src:none
 Play Clientbound 0x57 minecraft:set_simulation_distance WorldStateCodecs.SetSimulationDistanceV1_18 src:none
@@ -131,18 +132,19 @@ Play Clientbound 0x59 minecraft:set_time WorldStateCodecs.SetTimeV1_8 src:none
 Play Clientbound 0x5A minecraft:set_title_text TitleCodecs.SetTitleTextV1_17 src:none
 Play Clientbound 0x5B minecraft:set_titles_animation TitleCodecs.SetTitlesAnimationV1_17 src:none
 Play Clientbound 0x5C minecraft:sound_entity WorldEffectCodecs.SoundEntityV1_14 src:none
+Play Clientbound 0x5D minecraft:sound WorldEffectCodecs.SoundV1_10 src:none
 Play Clientbound 0x5E minecraft:stop_sound WorldEffectCodecs.StopSoundV1_13 src:none
 Play Clientbound 0x5F minecraft:tab_list PlayerListCodecs.TabListV1_9 src:none
 Play Clientbound 0x61 minecraft:take_item_entity EntityStateCodecs.TakeItemEntityV1_11 src:none
 Play Clientbound 0x62 minecraft:teleport_entity EntityMoveCodecs.TeleportEntityV1_9 src:none
-Play Clientbound 0x63 minecraft:update_advancements AdvancementCodecs.UpdateAdvancementsV1_13_2 src:synth w:368 ok UpdateAdvancements{Added=[1:AdvancementEntry{Id=Identifier{IsMinecraft=true,Namespace='minecraft h=6D3907CB
+Play Clientbound 0x63 minecraft:update_advancements AdvancementCodecs.UpdateAdvancementsV1_13_2 src:synth w:368 ok UpdateAdvancements{Added=[1:AdvancementEntry{Id=Identifier{IsMinecraft=true,Namespace='minecraft h=C67894B2
     reject:P393(NbtFormatException) reject:P763(ProtocolViolationException)
 Play Clientbound 0x64 minecraft:update_attributes EntityEquipmentCodecs.UpdateAttributesV1_17 src:none
 Play Clientbound 0x65 minecraft:update_mob_effect EntityEffectCodecs.UpdateMobEffectV1_18 src:none
 Play Clientbound 0x66 minecraft:update_recipes RecipeCodecs.UpdateRecipesModern src:none
 Play Clientbound 0x67 minecraft:update_tags WorldTagCodecs.TagsV1_17 src:none
 Play Serverbound 0x00 minecraft:accept_teleportation EntityServerboundCodecs.AcceptTeleportation src:none
-Play Serverbound 0x03 minecraft:chat ChatCodecs.ServerLegacyV1_8 src:none
+Play Serverbound 0x03 minecraft:chat ChatCodecs.ServerLegacyV1_11 src:none
 Play Serverbound 0x04 minecraft:client_command PlayCommonCodecs.ClientCommand src:none
 Play Serverbound 0x05 minecraft:client_information PlayClientInformationCodecs.V1_18 src:none
 Play Serverbound 0x06 minecraft:command_suggestion CommandSuggestionCodecs.ServerCommandSuggestionV1_13 src:none
@@ -172,7 +174,7 @@ Play Serverbound 0x22 minecraft:seen_advancements AdvancementCodecs.SeenAdvancem
 Play Serverbound 0x23 minecraft:select_trade MerchantCodecs.SelectTradeModern src:none
 Play Serverbound 0x25 minecraft:set_carried_item EntityServerboundCodecs.SetCarriedItem src:none
 Play Serverbound 0x26 minecraft:set_command_block WorldBlockCodecs.SetCommandBlockV1_14 src:none
-Play Serverbound 0x28 minecraft:set_creative_mode_slot ContainerCodecs.CreativeSlotV1_14 src:synth w:7 ok SetCreativeModeSlot{IsLegacy=false,Item=ItemStack{Book=null,Components=[0:],Count=2,CustomName=n h=C2F0363D
+Play Serverbound 0x28 minecraft:set_creative_mode_slot ContainerCodecs.CreativeSlotV1_14 src:synth w:7 ok SetCreativeModeSlot{IsLegacy=false,Item=ItemStack{Book=null,Components=[0:],Count=2,CustomName=n h=8E9C42EB
     reject:P404(Path='sign') reject:P764(Path='light_gray_concrete')
 Play Serverbound 0x2B minecraft:sign_update UiMiscCodecs.SignUpdateV1_14 src:none
 Play Serverbound 0x2C minecraft:swing EntityServerboundCodecs.SwingV1_9 src:none

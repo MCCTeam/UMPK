@@ -100,10 +100,10 @@ public static class PhysicsConstants
     public const double LegacyWaterSink = 0.02;
 
     /// <summary>Upward impulse when jumping in a fluid.</summary>
-    public const double FluidJumpImpulse = 0.04;
+    public const double FluidJumpImpulse = 0.04F;
 
     /// <summary>Downward impulse when descending in water (goDownInWater).</summary>
-    public const double WaterDescendImpulse = 0.04;
+    public const double WaterDescendImpulse = 0.04F;
 
     /// <summary>The fluid depth at or below which a jump is a full ground jump instead of the liquid impulse (0.4 when the eye height is at least 0.4, otherwise 0).</summary>
     public const double FluidJumpThreshold = 0.4;
@@ -140,6 +140,12 @@ public static class PhysicsConstants
     /// <summary>The magnitude the scaled push is raised to when the entity is essentially stationary and the push would otherwise be smaller (vanilla literal 0.0045000000000000005).</summary>
     public const double FluidPushMinimum = 0.0045000000000000005;
 
+    /// <summary>The squared horizontal speed, current included, below which the 26.4 minimum push applies.</summary>
+    public const double CombinedPushSpeedThresholdSqr = 9.0E-6;
+
+    /// <summary>The floor of an accumulated current (squared length, from 26.1) and of a summed impulse (length, from 26.4).</summary>
+    public const double CombinedPushEpsilon = 1.0E-5F;
+
     /// <summary>The vertical component added to a FALLING fluid's flow when it runs against a solid face before the final normalization.</summary>
     public const double FluidFallingFlowDownward = -6.0;
 
@@ -158,7 +164,7 @@ public static class PhysicsConstants
     public const double LavaShallowDamping = 0.5;
 
     /// <summary>Lava vertical damping in shallow lava.</summary>
-    public const double LavaShallowVerticalDamping = 0.8;
+    public const double LavaShallowVerticalDamping = 0.8F;
 
     /// <summary>Lava scale in deep lava.</summary>
     public const double LavaDeepScale = 0.5;
@@ -199,7 +205,7 @@ public static class PhysicsConstants
     public const double CollisionEpsilon = 1.0E-7;
 
     /// <summary>Blocked-axis comparison epsilon.</summary>
-    public const double BlockedAxisEpsilon = 1.0E-5;
+    public const double BlockedAxisEpsilon = 1.0E-5F;
 
     // Blocks containing the body
 
@@ -218,6 +224,24 @@ public static class PhysicsConstants
     /// <inheritdoc cref="BubbleColumnAboveUp"/>
     public const double BubbleColumnAboveMaxUp = 1.8;
 
+    /// <summary>The downward bubble-column impulse per tick, in the column and at its mouth.</summary>
+    public const double BubbleColumnDown = 0.03;
+
+    /// <summary>The fastest descent a downward bubble column gives a body inside it.</summary>
+    public const double BubbleColumnInsideMaxDown = -0.3;
+
+    /// <summary>The fastest descent a downward bubble column gives a body at its mouth.</summary>
+    public const double BubbleColumnAboveMaxDown = -0.9;
+
+    /// <summary>The cobweb multiplier for a body with the weaving effect.</summary>
+    public static readonly Geometry.Vec3d WeavingStuckSpeedMultiplier = new(0.5, 0.25, 0.5);
+
+    /// <summary>The sweet berry bush multiplier, whose horizontal factors are widened from float.</summary>
+    public static readonly Geometry.Vec3d SweetBerryStuckSpeedMultiplier = new(0.8F, 0.75, 0.8F);
+
+    /// <summary>The powder snow multiplier.</summary>
+    public static readonly Geometry.Vec3d PowderSnowStuckSpeedMultiplier = new(0.9F, 1.5, 0.9F);
+
     // Below-feet sampling offset
 
     /// <summary>Vertical offset used to sample the block affecting movement below the feet.</summary>
@@ -226,10 +250,10 @@ public static class PhysicsConstants
     // Elytra
 
     /// <summary>Elytra horizontal drag per tick.</summary>
-    public const double ElytraHorizontalDrag = 0.99;
+    public const double ElytraHorizontalDrag = 0.99F;
 
     /// <summary>Elytra vertical drag per tick.</summary>
-    public const double ElytraVerticalDrag = 0.98;
+    public const double ElytraVerticalDrag = 0.98F;
 
     // Sneak edge back-off
 

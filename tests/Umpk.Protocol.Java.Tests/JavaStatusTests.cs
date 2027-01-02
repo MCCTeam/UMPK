@@ -1,4 +1,5 @@
 using Umpk.Protocol.Java;
+using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Transport;
 using Umpk.TestKit.Server;
 using Xunit;
@@ -98,6 +99,52 @@ public class JavaStatusTests
         Assert.Equal(1, resolver.InvocationCount);
         Assert.Equal(new ServerEndpoint("unused.invalid", ServerEndpoint.DefaultJavaPort), resolver.LastRequested);
         Assert.Equal(json, status.Json);
+    }
+
+    [Fact]
+    public async Task QueryAsync_WithoutProperties_PresentsTheAddressTheUserTyped()
+    {
+        using var server = new ScriptedStatusServer("{}");
+
+        await JavaStatus.QueryAsync(
+            "play.example.test", ServerEndpoint.DefaultJavaPort, Options, Ct(),
+            resolver: new RecordingResolver(new ServerEndpoint("127.0.0.1", server.Port)), factory: TcpConnectionFactory.Shared);
+
+        Assert.Equal(("play.example.test", ServerEndpoint.DefaultJavaPort), Address(server));
+    }
+
+    [Fact]
+    public async Task QueryAsync_OfAnEndpoint_PresentsItsProperties()
+    {
+        using var server = new ScriptedStatusServer("{}");
+        var endpoint = new ServerEndpoint("127.0.0.1", server.Port) { Properties = new Dictionary<string, string> { ["_id"] = "a b" } };
+
+        await JavaStatus.QueryAsync(endpoint, TcpConnectionFactory.Shared, Options, Ct());
+
+        Assert.Equal(("127.0.0.1?_id=a+b", server.Port), Address(server));
+    }
+
+    [Fact]
+    public async Task QueryAsync_WithProperties_NamesTheTypedAddressAfterARedirect()
+    {
+        using var server = new ScriptedStatusServer("{}");
+        var endpoint = new ServerEndpoint("play.example.test") { Properties = new Dictionary<string, string> { ["_id"] = "alice" } };
+
+        await JavaStatus.QueryAsync(
+            endpoint, Options, Ct(),
+            resolver: new RecordingResolver(new ServerEndpoint("127.0.0.1", server.Port)), factory: TcpConnectionFactory.Shared);
+
+        Assert.Equal(("127.0.0.1?_id=alice&_o=play.example.test%3A25565", server.Port), Address(server));
+    }
+
+    private static readonly JavaStatusOptions Options = new() { Timeout = TimeSpan.FromSeconds(10) };
+
+    private static (string Host, ushort Port) Address(ScriptedStatusServer server)
+    {
+        var reader = new PacketReader(server.Handshake.AsSpan(1));
+        _ = reader.ReadVarInt();
+        string host = reader.ReadString();
+        return (host, reader.ReadUShort());
     }
 
     private static CancellationToken Ct() => new CancellationTokenSource(TimeSpan.FromSeconds(20)).Token;

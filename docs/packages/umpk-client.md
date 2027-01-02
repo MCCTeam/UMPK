@@ -7,7 +7,7 @@ sidebar:
 
 `Umpk.Client` is the part you actually hold. It connects, logs in, runs the configuration phase, enters play, and from then on applies every decoded packet into a state model, raises a typed event, and lets you send actions back. It is the only package here with a session loop and a lifecycle.
 
-If you are writing a bot, this is your API. Almost everything else in the repository exists to make this package correct across 50 protocols.
+If you are writing a bot, this is your API. Almost everything else in the repository exists to make this package correct across 52 protocols.
 
 ## Its place in the stack
 
@@ -23,13 +23,13 @@ Nothing depends on `Umpk.Client` except the `Umpk` meta package.
 
 `Umpk.Client.Supervision.UmpkClientSupervisor` owns a session across many connections instead of one. `StartAsync` runs the first attempt inline and arms a background reconnect watch; `ReconnectAsync` tears the current session down and dials a fresh one, optionally on a new endpoint; `StopAsync` ends it for good. It takes an `IClientSessionFactory` rather than a client, because a `UmpkClient` resolves its version, wire index and identity at construction, so a reconnect that switches account or lands on a server with a different version has to build a new one. `IReconnectPolicyProvider` is consulted after every unexpected disconnect (and again after every failed retry), and `ConnectFailedException` / `LoginRejectedException` (both a `SessionStartException`, alongside `VersionResolutionException`) are what a caller catches instead of pattern-matching `ConnectionClosedException.Reason` by hand. See [a minimal bot](../getting-started/minimal-bot.md) for why the sample there does not use it.
 
-Server-directed transfers are surfaced by every client but are followed only when `ClientSupervisorOptions.FollowServerTransfers` is enabled. A followed hop creates a fresh client with the same profile, copies owned cookie bytes into the destination session, uses the transfer handshake intent, and is bounded by `MaxTransferHops`. This is independent of ordinary reconnect policy.
+Server-directed transfers are surfaced by every client but are followed only when `ClientSupervisorOptions.FollowServerTransfers` is enabled. A followed hop creates a fresh client with the same profile, copies owned cookie bytes into the destination session, uses the transfer handshake intent, and is bounded by `MaxTransferHops`. This is independent of ordinary reconnect policy. A 26.4 transfer can also carry connection properties. `ServerTransferRequested.Properties` reports them, and a followed hop passes them on through `ServerEndpoint.Properties`. `ServerEndpoint.Parse` also reads them from an address such as `user@host:port?key=value`.
 
 `UmpkClient.State` is the read model. `Self` (position, health, food, game mode, abilities, effects), `World`, `Entities`, `Inventory`, `Server` (brand, latency, keep-alive timing, ticks per second), `Chat`, `Dialogs`, `TabList`, `Scoreboard`, `BossBars`, `Maps`, `Advancements`, `Recipes`, `ServerCommands` and `Registries`.
 
 `UmpkClient.Events` is the typed bus. `Subscribe<TEvent>` takes a synchronous or a `ValueTask` handler and returns an `IDisposable`. `Stream<TEvent>` gives you an `IAsyncEnumerable`. There are over seventy event types in `Umpk.Client.Events`, from `JoinedGame` and `ChatMessageReceived` down to `ParticleSpawned` and `LevelEventOccurred`, all of them implementing `IClientEvent`.
 
-`UmpkClient.Actions` is the write side, grouped: `Chat` (send chat, send a command, complete), `Movement` (move, look, sneak, sprint, navigate), `Interaction` (dig, place, use, attack, sign and command block edits), `Inventory` (click, quick move, close, creative set slot, trades), `Session` (respawn, client settings, flying) and `Dialog`.
+`UmpkClient.Actions` is the write side, grouped: `Chat` (send chat, send a command, complete), `Movement` (move, look, sneak, sprint, navigate), `Interaction` (dig, place, use, attack, sign and command block edits), `Inventory` (click, quick move, close, creative set slot, trades), `Session` (respawn, client settings, statistics, game rules, flying) and `Dialog`.
 
 `UmpkClient.Navigation` is a `Navigator` with `MoveToAsync` and `NavigateAsync(IGoal)`. `UmpkClient.Commands` is a `CommandService<ClientCommandSource>` for host-side commands. `UmpkClient.Cookies` is the 1.20.5+ cookie store.
 
@@ -105,6 +105,8 @@ Disabled features throw rather than returning empty. `ClientState.World` raises 
 
 `ClientState.Registries` is nullable and is null before the configuration phase has delivered them. `ClientState.HasWorld` and `IsLocalChunkLoaded` are the guards for the world being usable at all.
 
+`Actions.Dialog.ClickAsync` and `SubmitAsync` take the input values as text and send them as the vanilla client does: a byte for a boolean, a float for a number range, and a string for the rest. A value that the input cannot hold throws `ArgumentException` and leaves the dialog open. Without a value an input keeps its initial one. A `run_command` button runs its command, and a `dynamic/run_command` button first puts the values into the template. `CancelAsync` closes the dialog and runs the action that Escape runs in the vanilla client: the button of a notice, the second button of a confirmation, or the exit action of the other types.
+
 Not every action exists on every protocol. Sending one that does not raises `ActionNotSupportedException`, which carries the action name, the packet identifier and the protocol number. Check `client.Capabilities` first: `CanPlaceBlock`, `CanUpdateSign`, `CanEditBook`, `CanRenameItem`, `CanSpectatorTeleport`, `CanSubmitDialog` and the rest are per-version booleans. See [era gating](../concepts/era-gating.md).
 
 `ConnectAsync` makes no reconnect decision at all; that is `UmpkClientSupervisor`'s job. `ReconnectPolicy` has `MaxAttempts`, `InitialDelay`, `MaxDelay`, `BackoffFactor` and a `ShouldRetry` predicate over the `DisconnectInfo`; `ReconnectPolicy.IsRetryable` is the pure decision the supervisor applies, and it is public so a host can reuse it.
@@ -123,6 +125,15 @@ The default resource pack policy is `ResourcePackPolicy.Decline`: accepting netw
 ```
 
 The built-in downloader accepts only HTTP(S), reports `Accepted` before the fetch, enforces the body limit even when no content length is supplied, verifies a supplied SHA-1, and publishes a verified cache entry with an atomic rename. It reports `Downloaded`, never `SuccessfullyLoaded`, because this headless client does not apply visual assets. Set `Download = false` for acceptance without a fetch; set `Accept = false` to decline. `ResourcePackPolicy.Accept` remains as the older explicit shortcut that claims `SuccessfullyLoaded` without downloading, and should be used only when the host itself owns that claim.
+
+The default code of conduct policy is `CodeOfConductPolicy.Decline`. A 1.21.9 or later server that has a code of conduct does not let a player join before the player accepts it, so `ConnectAsync` then throws a `ConnectionClosedException` whose `CodeOfConduct` property holds the text. Under a supervisor this is a `LoginRejectedException`, and it stops reconnect attempts. To accept, show the text to the person who decides and return their answer:
+
+```csharp
+.ConfigurePolicies(p => p.CodeOfConduct = new CodeOfConductPolicy(
+    async (text, ct) => await AskTheUserAsync(text, ct)))
+```
+
+The client keeps the connection alive while the callback waits, and `ClientOptions.ConnectTimeout` does not run.
 
 `Stream<TEvent>` without an explicit capacity uses `ClientOptions.DefaultStreamCapacity` and `StreamFullPolicy.DropOldest`. A slow consumer silently loses the oldest events, and a `StreamLagged` event tells you it happened. Pass `StreamFullPolicy.Throw` if losing events is worse than failing.
 

@@ -147,12 +147,12 @@ jobs:
       - name: Publish MinimalBot with PublishAot
         run: dotnet publish samples/MinimalBot/MinimalBot.csproj -c Release -r linux-x64 -o publish/minimalbot
       # The budget catches the trimmer being switched off or a whole package being rooted by accident,
-      # not small drift: the binary measured 12.4 MB when this job was written.
+      # not the data tables that every new protocol adds: with 52 protocols the binary measures about 26 MB.
       - name: Size budget
         run: |
           size=$(stat -c%s publish/minimalbot/MinimalBot)
           echo "MinimalBot: $size bytes"
-          test "$size" -lt 25165824
+          test "$size" -lt 29360128
       # The assertion is not "it started": the published binary decodes a committed corpus frame under
       # the oldest and the newest supported protocol, then logs in and chats against the in-memory
       # FakeJavaServer over a loopback socket. A trimmed-away registration table fails here.

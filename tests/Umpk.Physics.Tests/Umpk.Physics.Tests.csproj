@@ -16,5 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Fixtures/LocalScalePhase.native.json.gz" />
+    <EmbeddedResource Include="Fixtures/Vehicle/*.tsv.gz" LogicalName="Umpk.Physics.Tests.Fixtures.Vehicle.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Fixtures/Movement/*.movement.tsv.gz" LogicalName="Umpk.Physics.Tests.Fixtures.Movement.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

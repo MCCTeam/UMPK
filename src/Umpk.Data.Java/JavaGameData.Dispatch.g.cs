@@ -62,6 +62,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.ItemNames,
         776 => global::Umpk.Data.Java.V776.Descriptor.ItemNames,
         777 => global::Umpk.Data.Java.V777.Descriptor.ItemNames,
+        778 => global::Umpk.Data.Java.V778.Descriptor.ItemNames,
+        779 => global::Umpk.Data.Java.V779.Descriptor.ItemNames,
         _ => throw Unsupported(protocol, "item-name"),
     };
 
@@ -118,6 +120,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.SoundNames,
         776 => global::Umpk.Data.Java.V776.Descriptor.SoundNames,
         777 => global::Umpk.Data.Java.V777.Descriptor.SoundNames,
+        778 => global::Umpk.Data.Java.V778.Descriptor.SoundNames,
+        779 => global::Umpk.Data.Java.V779.Descriptor.SoundNames,
         _ => throw Unsupported(protocol, "sound-event name"),
     };
 
@@ -174,6 +178,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.BlockDefs,
         776 => global::Umpk.Data.Java.V776.Descriptor.BlockDefs,
         777 => global::Umpk.Data.Java.V777.Descriptor.BlockDefs,
+        778 => global::Umpk.Data.Java.V778.Descriptor.BlockDefs,
+        779 => global::Umpk.Data.Java.V779.Descriptor.BlockDefs,
         _ => throw Unsupported(protocol, "block-definition"),
     };
 
@@ -230,6 +236,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.BlockAttrs,
         776 => global::Umpk.Data.Java.V776.Descriptor.BlockAttrs,
         777 => global::Umpk.Data.Java.V777.Descriptor.BlockAttrs,
+        778 => global::Umpk.Data.Java.V778.Descriptor.BlockAttrs,
+        779 => global::Umpk.Data.Java.V779.Descriptor.BlockAttrs,
         _ => throw Unsupported(protocol, "block-attribute"),
     };
 
@@ -286,6 +294,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.EntityNames,
         776 => global::Umpk.Data.Java.V776.Descriptor.EntityNames,
         777 => global::Umpk.Data.Java.V777.Descriptor.EntityNames,
+        778 => global::Umpk.Data.Java.V778.Descriptor.EntityNames,
+        779 => global::Umpk.Data.Java.V779.Descriptor.EntityNames,
         _ => throw Unsupported(protocol, "entity-name"),
     };
 
@@ -342,6 +352,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.LegacyObjectEntityNames,
         776 => global::Umpk.Data.Java.V776.Descriptor.LegacyObjectEntityNames,
         777 => global::Umpk.Data.Java.V777.Descriptor.LegacyObjectEntityNames,
+        778 => global::Umpk.Data.Java.V778.Descriptor.LegacyObjectEntityNames,
+        779 => global::Umpk.Data.Java.V779.Descriptor.LegacyObjectEntityNames,
         _ => throw Unsupported(protocol, "legacy object-entity name"),
     };
 
@@ -398,6 +410,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.MenuDefs,
         776 => global::Umpk.Data.Java.V776.Descriptor.MenuDefs,
         777 => global::Umpk.Data.Java.V777.Descriptor.MenuDefs,
+        778 => global::Umpk.Data.Java.V778.Descriptor.MenuDefs,
+        779 => global::Umpk.Data.Java.V779.Descriptor.MenuDefs,
         _ => throw Unsupported(protocol, "menu-definition"),
     };
 
@@ -454,6 +468,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.CollisionShapes,
         776 => global::Umpk.Data.Java.V776.Descriptor.CollisionShapes,
         777 => global::Umpk.Data.Java.V777.Descriptor.CollisionShapes,
+        778 => global::Umpk.Data.Java.V778.Descriptor.CollisionShapes,
+        779 => global::Umpk.Data.Java.V779.Descriptor.CollisionShapes,
         _ => throw Unsupported(protocol, "collision-shape"),
     };
 
@@ -510,6 +526,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.BlockShapeRefs,
         776 => global::Umpk.Data.Java.V776.Descriptor.BlockShapeRefs,
         777 => global::Umpk.Data.Java.V777.Descriptor.BlockShapeRefs,
+        778 => global::Umpk.Data.Java.V778.Descriptor.BlockShapeRefs,
+        779 => global::Umpk.Data.Java.V779.Descriptor.BlockShapeRefs,
         _ => throw Unsupported(protocol, "block shape-reference"),
     };
 
@@ -566,6 +584,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.BlockPush,
         776 => global::Umpk.Data.Java.V776.Descriptor.BlockPush,
         777 => global::Umpk.Data.Java.V777.Descriptor.BlockPush,
+        778 => global::Umpk.Data.Java.V778.Descriptor.BlockPush,
+        779 => global::Umpk.Data.Java.V779.Descriptor.BlockPush,
         _ => throw Unsupported(protocol, "block-push"),
     };
 
@@ -622,6 +642,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.BlockMining,
         776 => global::Umpk.Data.Java.V776.Descriptor.BlockMining,
         777 => global::Umpk.Data.Java.V777.Descriptor.BlockMining,
+        778 => global::Umpk.Data.Java.V778.Descriptor.BlockMining,
+        779 => global::Umpk.Data.Java.V779.Descriptor.BlockMining,
         _ => throw Unsupported(protocol, "block-mining"),
     };
 
@@ -678,6 +700,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.BlockInteractions,
         776 => global::Umpk.Data.Java.V776.Descriptor.BlockInteractions,
         777 => global::Umpk.Data.Java.V777.Descriptor.BlockInteractions,
+        778 => global::Umpk.Data.Java.V778.Descriptor.BlockInteractions,
+        779 => global::Umpk.Data.Java.V779.Descriptor.BlockInteractions,
         _ => throw Unsupported(protocol, "block-interactions"),
     };
 
@@ -734,6 +758,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.EntityGeometry,
         776 => global::Umpk.Data.Java.V776.Descriptor.EntityGeometry,
         777 => global::Umpk.Data.Java.V777.Descriptor.EntityGeometry,
+        778 => global::Umpk.Data.Java.V778.Descriptor.EntityGeometry,
+        779 => global::Umpk.Data.Java.V779.Descriptor.EntityGeometry,
         _ => throw Unsupported(protocol, "entity-geometry"),
     };
 
@@ -790,6 +816,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.BlockTargeting,
         776 => global::Umpk.Data.Java.V776.Descriptor.BlockTargeting,
         777 => global::Umpk.Data.Java.V777.Descriptor.BlockTargeting,
+        778 => global::Umpk.Data.Java.V778.Descriptor.BlockTargeting,
+        779 => global::Umpk.Data.Java.V779.Descriptor.BlockTargeting,
         _ => throw Unsupported(protocol, "block-targeting"),
     };
 
@@ -846,6 +874,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.EnchantmentDefs,
         776 => global::Umpk.Data.Java.V776.Descriptor.EnchantmentDefs,
         777 => global::Umpk.Data.Java.V777.Descriptor.EnchantmentDefs,
+        778 => global::Umpk.Data.Java.V778.Descriptor.EnchantmentDefs,
+        779 => global::Umpk.Data.Java.V779.Descriptor.EnchantmentDefs,
         _ => throw Unsupported(protocol, "enchantment-definition"),
     };
 
@@ -902,6 +932,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.MobEffectDefs,
         776 => global::Umpk.Data.Java.V776.Descriptor.MobEffectDefs,
         777 => global::Umpk.Data.Java.V777.Descriptor.MobEffectDefs,
+        778 => global::Umpk.Data.Java.V778.Descriptor.MobEffectDefs,
+        779 => global::Umpk.Data.Java.V779.Descriptor.MobEffectDefs,
         _ => throw Unsupported(protocol, "mob-effect definition"),
     };
 
@@ -958,6 +990,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.AttributeDefs,
         776 => global::Umpk.Data.Java.V776.Descriptor.AttributeDefs,
         777 => global::Umpk.Data.Java.V777.Descriptor.AttributeDefs,
+        778 => global::Umpk.Data.Java.V778.Descriptor.AttributeDefs,
+        779 => global::Umpk.Data.Java.V779.Descriptor.AttributeDefs,
         _ => throw Unsupported(protocol, "attribute-definition"),
     };
     /// <summary>Measured bed-facing and exit-cell facts without other interaction contracts. Missing measurements use the existing schema-zero unknown source.</summary>
@@ -1022,6 +1056,8 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.BlockCollisionGrids,
         776 => global::Umpk.Data.Java.V776.Descriptor.BlockCollisionGrids,
         777 => global::Umpk.Data.Java.V777.Descriptor.BlockCollisionGrids,
+        778 => global::Umpk.Data.Java.V778.Descriptor.BlockCollisionGrids,
+        779 => global::Umpk.Data.Java.V779.Descriptor.BlockCollisionGrids,
         _ => default,
     };
 
@@ -1050,6 +1086,79 @@ public static partial class JavaGameData
         775 => global::Umpk.Data.Java.V775.Descriptor.ItemAttackDefaults,
         776 => global::Umpk.Data.Java.V776.Descriptor.ItemAttackDefaults,
         777 => global::Umpk.Data.Java.V777.Descriptor.ItemAttackDefaults,
+        778 => global::Umpk.Data.Java.V778.Descriptor.ItemAttackDefaults,
+        779 => global::Umpk.Data.Java.V779.Descriptor.ItemAttackDefaults,
+        _ => default,
+    };
+
+    /// <summary>The packed default stack sizes for a flattened protocol, or an empty span for the pre-flattening protocols, which have no measurement.</summary>
+    private static ReadOnlySpan<byte> ItemStackSizes(int protocol) => protocol switch
+    {
+        393 => global::Umpk.Data.Java.V393.Descriptor.ItemStackSizes,
+        401 => global::Umpk.Data.Java.V401.Descriptor.ItemStackSizes,
+        404 => global::Umpk.Data.Java.V404.Descriptor.ItemStackSizes,
+        477 => global::Umpk.Data.Java.V477.Descriptor.ItemStackSizes,
+        480 => global::Umpk.Data.Java.V480.Descriptor.ItemStackSizes,
+        485 => global::Umpk.Data.Java.V485.Descriptor.ItemStackSizes,
+        490 => global::Umpk.Data.Java.V490.Descriptor.ItemStackSizes,
+        498 => global::Umpk.Data.Java.V498.Descriptor.ItemStackSizes,
+        573 => global::Umpk.Data.Java.V573.Descriptor.ItemStackSizes,
+        575 => global::Umpk.Data.Java.V575.Descriptor.ItemStackSizes,
+        578 => global::Umpk.Data.Java.V578.Descriptor.ItemStackSizes,
+        735 => global::Umpk.Data.Java.V735.Descriptor.ItemStackSizes,
+        736 => global::Umpk.Data.Java.V736.Descriptor.ItemStackSizes,
+        751 => global::Umpk.Data.Java.V751.Descriptor.ItemStackSizes,
+        753 => global::Umpk.Data.Java.V753.Descriptor.ItemStackSizes,
+        754 => global::Umpk.Data.Java.V754.Descriptor.ItemStackSizes,
+        755 => global::Umpk.Data.Java.V755.Descriptor.ItemStackSizes,
+        756 => global::Umpk.Data.Java.V756.Descriptor.ItemStackSizes,
+        757 => global::Umpk.Data.Java.V757.Descriptor.ItemStackSizes,
+        758 => global::Umpk.Data.Java.V758.Descriptor.ItemStackSizes,
+        759 => global::Umpk.Data.Java.V759.Descriptor.ItemStackSizes,
+        760 => global::Umpk.Data.Java.V760.Descriptor.ItemStackSizes,
+        761 => global::Umpk.Data.Java.V761.Descriptor.ItemStackSizes,
+        762 => global::Umpk.Data.Java.V762.Descriptor.ItemStackSizes,
+        763 => global::Umpk.Data.Java.V763.Descriptor.ItemStackSizes,
+        764 => global::Umpk.Data.Java.V764.Descriptor.ItemStackSizes,
+        765 => global::Umpk.Data.Java.V765.Descriptor.ItemStackSizes,
+        766 => global::Umpk.Data.Java.V766.Descriptor.ItemStackSizes,
+        767 => global::Umpk.Data.Java.V767.Descriptor.ItemStackSizes,
+        768 => global::Umpk.Data.Java.V768.Descriptor.ItemStackSizes,
+        769 => global::Umpk.Data.Java.V769.Descriptor.ItemStackSizes,
+        770 => global::Umpk.Data.Java.V770.Descriptor.ItemStackSizes,
+        771 => global::Umpk.Data.Java.V771.Descriptor.ItemStackSizes,
+        772 => global::Umpk.Data.Java.V772.Descriptor.ItemStackSizes,
+        773 => global::Umpk.Data.Java.V773.Descriptor.ItemStackSizes,
+        774 => global::Umpk.Data.Java.V774.Descriptor.ItemStackSizes,
+        775 => global::Umpk.Data.Java.V775.Descriptor.ItemStackSizes,
+        776 => global::Umpk.Data.Java.V776.Descriptor.ItemStackSizes,
+        777 => global::Umpk.Data.Java.V777.Descriptor.ItemStackSizes,
+        778 => global::Umpk.Data.Java.V778.Descriptor.ItemStackSizes,
+        779 => global::Umpk.Data.Java.V779.Descriptor.ItemStackSizes,
+        _ => default,
+    };
+
+    private static ReadOnlySpan<byte> GameRuleDefs(int protocol) => protocol switch
+    {
+        777 => global::Umpk.Data.Java.V777.Descriptor.GameRuleDefs,
+        778 => global::Umpk.Data.Java.V778.Descriptor.GameRuleDefs,
+        779 => global::Umpk.Data.Java.V779.Descriptor.GameRuleDefs,
+        _ => default,
+    };
+
+    /// <summary>The packed names of the built-in registries that item-component hashes need, or an empty span for the protocols whose clicks carry no hashes.</summary>
+    private static ReadOnlySpan<byte> ComponentRegistryNames(int protocol) => protocol switch
+    {
+        770 => global::Umpk.Data.Java.V770.Descriptor.ComponentRegistryNames,
+        771 => global::Umpk.Data.Java.V771.Descriptor.ComponentRegistryNames,
+        772 => global::Umpk.Data.Java.V772.Descriptor.ComponentRegistryNames,
+        773 => global::Umpk.Data.Java.V773.Descriptor.ComponentRegistryNames,
+        774 => global::Umpk.Data.Java.V774.Descriptor.ComponentRegistryNames,
+        775 => global::Umpk.Data.Java.V775.Descriptor.ComponentRegistryNames,
+        776 => global::Umpk.Data.Java.V776.Descriptor.ComponentRegistryNames,
+        777 => global::Umpk.Data.Java.V777.Descriptor.ComponentRegistryNames,
+        778 => global::Umpk.Data.Java.V778.Descriptor.ComponentRegistryNames,
+        779 => global::Umpk.Data.Java.V779.Descriptor.ComponentRegistryNames,
         _ => default,
     };
 }

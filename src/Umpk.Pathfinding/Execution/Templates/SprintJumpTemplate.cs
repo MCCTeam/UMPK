@@ -162,7 +162,7 @@ public sealed class SprintJumpTemplate : IActionTemplate
         if (_leftGround && pos.Y < _segment.End.Y - 2.0 && !physics.OnGround)
             return TemplateState.Failed;
 
-        if (_tickCount > _budget)
+        if (_ctx.Budget.IsSpent(_tickCount, _budget))
             return TemplateState.Failed;
 
         return TemplateState.InProgress;
@@ -188,12 +188,12 @@ public sealed class SprintJumpTemplate : IActionTemplate
 
         MovementInput best = candidates[0];
         LandingPrediction bestLanding = PhysicsSimulator.PredictLanding(
-            start, _ctx.Conditions, _ctx.World, _ctx.Profile, candidates[0], budget);
+            start, _ctx.LandingConditions, _ctx.World, _ctx.Profile, candidates[0], budget);
 
         for (int i = 1; i < candidates.Length; i++)
         {
             LandingPrediction prediction = PhysicsSimulator.PredictLanding(
-                start, _ctx.Conditions, _ctx.World, _ctx.Profile, candidates[i], budget);
+                start, _ctx.LandingConditions, _ctx.World, _ctx.Profile, candidates[i], budget);
             if (AscendTemplate.IsBetterLanding(prediction, bestLanding, ExpectedEnd, _segment.EndElevationSlack))
             {
                 bestLanding = prediction;

@@ -329,6 +329,7 @@ Umpk.Pathfinding.Execution.PathExecutor.NotifyInteractionSatisfied(Umpk.Pathfind
 Umpk.Pathfinding.Execution.PathExecutor.PathExecutor(Umpk.Pathfinding.Execution.PathExecutionContext! ctx, System.Collections.Generic.IReadOnlyList<Umpk.Pathfinding.Execution.PathSegment!>! segments, Umpk.Pathfinding.Execution.Telemetry.IPathExecutionObserver? observer = null, double deviationThreshold = 1.5) -> void
 Umpk.Pathfinding.Execution.PathExecutor.Segments.get -> System.Collections.Generic.IReadOnlyList<Umpk.Pathfinding.Execution.PathSegment!>!
 Umpk.Pathfinding.Execution.PathExecutor.Tick(in Umpk.Physics.PhysicsState physics) -> Umpk.Pathfinding.Execution.PathExecutorTick
+Umpk.Pathfinding.Execution.PathExecutor.Tick(in Umpk.Physics.PhysicsState physics, float inputFactor) -> Umpk.Pathfinding.Execution.PathExecutorTick
 Umpk.Pathfinding.Execution.PathExecutor.TotalSegments.get -> int
 Umpk.Pathfinding.Execution.PathExecutor.TotalTicks.get -> int
 Umpk.Pathfinding.Execution.PathExecutorState
@@ -1020,3 +1021,11 @@ Umpk.Pathfinding.Core.PathDiagnostics.FloatingTakeoffsRefused.init -> void
 Umpk.Pathfinding.PlanningWorldView.CollisionQueryEra.get -> Umpk.Physics.BlockCollisionQueryEra
 Umpk.Pathfinding.PlanningWorldView.GetCollisionGrid(Umpk.Game.Blocks.BlockState state) -> Umpk.Game.Blocks.BlockCollisionGrid?
 Umpk.Pathfinding.PlanningWorldView.WithCollisionQueryEra(Umpk.Physics.BlockCollisionQueryEra collisionEra) -> Umpk.Pathfinding.PlanningWorldView!
+Umpk.Pathfinding.PlanningWorldView.Border.get -> Umpk.Game.World.WorldBorderState?
+Umpk.Pathfinding.Core.PathfinderCapabilities.JumpHeight.get -> double
+Umpk.Pathfinding.Core.PathfinderCapabilities.JumpHeight.init -> void
+Umpk.Pathfinding.Core.PathfinderCapabilities.Gravity.get -> double
+Umpk.Pathfinding.Core.PathfinderCapabilities.Gravity.init -> void
+Umpk.Pathfinding.Core.PathfinderCapabilities.StepHeight.get -> double
+Umpk.Pathfinding.Core.PathfinderCapabilities.StepHeight.init -> void
+const Umpk.Pathfinding.Core.PathfinderCapabilities.VanillaJumpHeight = 1.2522 -> double

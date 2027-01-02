@@ -25,7 +25,7 @@ public sealed class CandleAttachmentSessionRuntimeTests
 
     public static IEnumerable<object[]> NativeHandRows()
     {
-        foreach (int protocol in new[] { 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777 })
+        foreach (int protocol in new[] { 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779 })
             foreach (Hand hand in new[] { Hand.Main, Hand.Off })
                 if (protocol != 755 || hand != Hand.Main)
                     yield return [protocol, hand];
@@ -55,7 +55,7 @@ public sealed class CandleAttachmentSessionRuntimeTests
 
     public static IEnumerable<object[]> ColorRows()
     {
-        foreach (int protocol in new[] { 755, 777 })
+        foreach (int protocol in new[] { 755, 777, 778, 779 })
             foreach (string candle in CandleNames)
                 yield return [protocol, candle];
     }
@@ -79,7 +79,11 @@ public sealed class CandleAttachmentSessionRuntimeTests
     [InlineData(767, true, false, true, 2)]
     [InlineData(767, false, true, false, 3)]
     [InlineData(777, true, false, true, 2)]
+    [InlineData(778, true, false, true, 2)]
+    [InlineData(779, true, false, true, 2)]
     [InlineData(777, false, true, false, 3)]
+    [InlineData(778, false, true, false, 3)]
+    [InlineData(779, false, true, false, 3)]
     public async Task CountUsesOwnPlayerInfoThenInstantBuildRatherThanControllerMode(int protocol, bool ownCreative, bool instantBuild, bool controllerCreative, int count)
     {
         await using Session session = await Ready(protocol, Hand.Main);
@@ -349,6 +353,8 @@ public sealed class CandleAttachmentSessionRuntimeTests
     [InlineData(755)]
     [InlineData(759)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task CancellationBeforeCommitDoesNotConsumeOrProject(int protocol)
     {
         await using Session session = await Ready(protocol, Hand.Main);
@@ -364,6 +370,8 @@ public sealed class CandleAttachmentSessionRuntimeTests
     [Theory]
     [InlineData(759)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task CallerCancellationAtTheFirstPipeAdvanceFinishesTheCommittedGroupExactlyOnce(int protocol)
     {
         await using Session session = await Ready(protocol, Hand.Main);
@@ -380,6 +388,8 @@ public sealed class CandleAttachmentSessionRuntimeTests
     [Theory]
     [InlineData(755)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ActualOwnedPipeFaultKeepsCountAndBlockMutationBeforeTheFailureWithoutRetry(int protocol)
     {
         await using Session session = await Ready(protocol, Hand.Main);
@@ -395,6 +405,8 @@ public sealed class CandleAttachmentSessionRuntimeTests
     [Theory]
     [InlineData(759)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task BlockAckAndAuthoritativeSlotCorrectionHaveIndependentOwners(int protocol)
     {
         await using Session session = await Ready(protocol, Hand.Main);
@@ -413,6 +425,8 @@ public sealed class CandleAttachmentSessionRuntimeTests
     [Theory]
     [InlineData(767)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ReplacementPlayerDoesNotReusePriorInstantBuildObservation(int protocol)
     {
         await using Session session = await Ready(protocol, Hand.Main);
@@ -430,6 +444,8 @@ public sealed class CandleAttachmentSessionRuntimeTests
     [Theory]
     [InlineData(766)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ReconfigurationEndsTheOldBlockWaitWithoutSharingItWithTheNewWorld(int protocol)
     {
         await using Session session = await Ready(protocol, Hand.Main);
@@ -654,11 +670,11 @@ public sealed class CandleAttachmentSessionRuntimeTests
         {
             session.BeforeClientWrite = null;
         }
-        bool packetSwing = expected == BlockUseResult.Success && session.Protocol != 777;
+        bool packetSwing = expected == BlockUseResult.Success && session.Protocol < 777;
         Assert.Equal(send ? packetSwing ? 2 : 1 : 0, packets.Count);
         Assert.Equal(send, preview.SendPacket);
         Assert.Equal(expected, preview.Result);
-        Assert.Equal(expected == BlockUseResult.Success ? session.Protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None, preview.Swing);
+        Assert.Equal(expected == BlockUseResult.Success ? session.Protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None, preview.Swing);
         int? sequence = null;
         if (send)
         {

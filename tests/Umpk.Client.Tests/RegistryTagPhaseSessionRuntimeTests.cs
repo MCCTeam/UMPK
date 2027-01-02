@@ -20,7 +20,7 @@ public sealed class RegistryTagPhaseSessionRuntimeTests
 {
     private static readonly Identifier BookTag = Identifier.Minecraft("lectern_books");
     private static readonly Identifier BlockTag = Identifier.Parse("umpk_test:phase_block");
-    public static IEnumerable<object[]> Boundaries() => new[] { 766, 767, 768, 770, 777 }.Select(protocol => new object[] { protocol });
+    public static IEnumerable<object[]> Boundaries() => new[] { 766, 767, 768, 770, 777, 778, 779 }.Select(protocol => new object[] { protocol });
 
     [Theory]
     [MemberData(nameof(Boundaries))]
@@ -223,7 +223,7 @@ public sealed class RegistryTagPhaseSessionRuntimeTests
         ItemStack stack = session.Client.State.Inventory.GetSlot(36);
         int state = session.Client.State.World.GetBlock(Session.Target).StateId;
         BlockUseResult result = membership is true ? BlockUseResult.Success : membership is false ? BlockUseResult.Consume : BlockUseResult.Unknown;
-        BlockUseSwing swing = result == BlockUseResult.Success ? session.Protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = result == BlockUseResult.Success ? session.Protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
         BlockUsePrediction prediction = await session.Client.InvokeAsync(client => client.Actions.Interaction.PredictBlockUse(Session.Target, Direction.Up, new Vec3d(.5, 1, .5), Hand.Main), session.Token);
         List<IPacket> packets = await session.Use(Hand.Main);
         Assert.Equal(swing == BlockUseSwing.Packet ? 2 : 1, packets.Count);

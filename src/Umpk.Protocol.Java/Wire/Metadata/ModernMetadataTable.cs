@@ -33,7 +33,7 @@ internal enum ModernMetadataSerializer
     /// <summary>A list of particles: raw-tailed on the live metadata path; see <see cref="MetadataExtraCodecs"/>.</summary>
     Particles,
 
-    /// <summary>A resolvable player profile: raw-tailed on the live metadata path; see <see cref="MetadataExtraCodecs"/>.</summary>
+    /// <summary>A resolvable player profile (1.21.9+); see <see cref="MetadataExtraCodecs"/>.</summary>
     ResolvableProfile,
     VillagerData,
     OptionalUnsignedInt,
@@ -76,7 +76,7 @@ internal sealed partial class ModernMetadataTable
     }
 
     /// <summary>Whether the resolved serializer is raw-tailed on the live entity-metadata path.</summary>
-    /// <remarks>A raw tail is expensive: it stops the decode dead and swallows the whole REST of the list, so one unmodeled field costs every field behind it as well. Particles are no longer among them wherever the era supplies a particle option-shape table (<paramref name="particlesDecodable"/>), which is 1.21.2 upward, the same span in which the particle-list serializer exists. Below that there is no shape table to decode against and they stay captured. The item-codec seam Item stacks are decoded by an era-specific strategy supplied by the binding. Resolvable profiles and unknown ids remain raw-tailed, which preserves unmodeled serializers frame-exactly.</remarks>
+    /// <remarks>A raw tail is expensive: it stops the decode dead and swallows the whole REST of the list, so one unmodeled field costs every field behind it as well. Particles are no longer among them wherever the era supplies a particle option-shape table (<paramref name="particlesDecodable"/>), which is 1.21.2 upward, the same span in which the particle-list serializer exists. Below that there is no shape table to decode against and they stay captured. The item-codec seam Item stacks are decoded by an era-specific strategy supplied by the binding. Unknown ids remain raw-tailed, which preserves unmodeled serializers frame-exactly.</remarks>
     /// <param name="serializer">The resolved serializer kind.</param>
     /// <param name="particlesDecodable">Whether this decode was given the era's particle option shapes.</param>
     /// <returns>True when the value must be captured verbatim.</returns>

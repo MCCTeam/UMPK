@@ -172,6 +172,10 @@ public sealed class CorpusConformanceTests
         [774] = 48,
         [775] = 48,
         [776] = 42,
+        // 777-779 (26.3-26.4.1), pinned from login-config, chunk-join and play-idle recorded with the 776 settings.
+        [777] = 51,
+        [778] = 51,
+        [779] = 51,
     };
 
     [Fact]

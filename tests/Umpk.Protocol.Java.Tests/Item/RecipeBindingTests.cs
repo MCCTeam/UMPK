@@ -45,11 +45,6 @@ public class RecipeBindingTests
     }
 
     [Theory]
-    [InlineData(338)]
-    [InlineData(340)]
-    public void PlaceRecipe_NumericIdentifierRemainsUnimplemented(int protocol) => Assert.False(
-        BoundCodec.IsImplementedAt(protocol, ProtocolPhase.Play, PacketFlow.Serverbound, "minecraft:place_recipe"));
-    [Theory]
     [InlineData(393)]
     [InlineData(404)]
     [InlineData(477)]

@@ -13,7 +13,7 @@ internal static class VanillaCreakingHeartPlacement
 
     public static bool Supports(int protocol, Identifier item, ItemUseOnInfo use, IBlockDataSource blocks, IBlockShapeSource shapes)
     {
-        if (protocol is < 768 or > 777 || !IsFamily(item) || use.Kind != ItemUseOnKind.Unknown || use.PlacedBlock != item
+        if (protocol is < 768 or > 779 || !IsFamily(item) || use.Kind != ItemUseOnKind.Unknown || use.PlacedBlock != item
             || !blocks.Blocks.TryGet(item, out RegistryEntry<BlockDefinition> entry) || shapes is not IBlockCollisionGridSource grids)
             return false;
         BlockDefinition block = entry.Value;
@@ -28,8 +28,7 @@ internal static class VanillaCreakingHeartPlacement
         if (!schema)
             return false;
         BlockPropertyDefinition heartAxis = block.Properties[protocol == 769 ? 1 : 0];
-        // Protocol 768's unresolved creaking domain leaves all packed domains unavailable. The source-bound family/schema and every native grid suffice for this result-only path.
-        if (protocol != 768 && (heartAxis.Values.Count != 3 || heartAxis.Values[0] != "x" || heartAxis.Values[1] != "y" || heartAxis.Values[2] != "z"))
+        if (heartAxis.Values.Count != 3 || heartAxis.Values[0] != "x" || heartAxis.Values[1] != "y" || heartAxis.Values[2] != "z")
             return false;
         for (int state = block.MinStateId; state <= block.MaxStateId; state++)
             if (grids.GetCollisionGrid(new BlockState(blocks, state)) is not { CanonicalFullBlock: true })

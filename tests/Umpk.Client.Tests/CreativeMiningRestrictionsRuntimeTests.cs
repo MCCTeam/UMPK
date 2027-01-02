@@ -83,7 +83,7 @@ public sealed class CreativeMiningRestrictionsRuntimeTests
 
     public static IEnumerable<object[]> ToolPatches()
     {
-        foreach (int protocol in new[] { 766, 769, 770, 777 })
+        foreach (int protocol in new[] { 766, 769, 770, 777, 778, 779 })
             foreach (string name in new[] { "stone", "diamond_sword", "debug_stick" })
                 foreach (int patch in new[] { -1, 0, 1 })
                     foreach (bool creative in new[] { false, true })
@@ -166,6 +166,8 @@ public sealed class CreativeMiningRestrictionsRuntimeTests
     [InlineData(769)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task FailedLocalRemovalRetainsFourDelayTicksForTheNextExplicitRequest(int protocol)
     {
         await using var fixture = new Fixture(protocol);
@@ -185,9 +187,9 @@ public sealed class CreativeMiningRestrictionsRuntimeTests
         {
             for (int tick = 1; tick < 10; tick++)
                 await fixture.TickAsync();
-            Assert.DoesNotContain(fixture.Sent.OfType<ServerboundPlayerActionPacket>(), action => action.Action == (protocol == 777 ? 3 : 2));
+            Assert.DoesNotContain(fixture.Sent.OfType<ServerboundPlayerActionPacket>(), action => action.Action == (protocol >= 777 ? 3 : 2));
             await fixture.TickAsync();
-            Assert.Equal(new[] { 0, 0, protocol == 777 ? 3 : 2 }, fixture.Sent.OfType<ServerboundPlayerActionPacket>().Select(action => action.Action));
+            Assert.Equal(new[] { 0, 0, protocol >= 777 ? 3 : 2 }, fixture.Sent.OfType<ServerboundPlayerActionPacket>().Select(action => action.Action));
             await next.WaitAsync(TimeSpan.FromSeconds(5));
         }
         finally
@@ -290,6 +292,8 @@ public sealed class CreativeMiningRestrictionsRuntimeTests
     [InlineData(766)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task CallerCancellationAfterStartFinishesTheCapturedNativePacketGroup(int protocol)
     {
         await using var fixture = new Fixture(protocol);
@@ -316,6 +320,8 @@ public sealed class CreativeMiningRestrictionsRuntimeTests
     [InlineData(766)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task SessionReplacementAfterStartDoesNotWriteOldAnimationsToTheNewSession(int protocol)
     {
         await using var fixture = new Fixture(protocol);
@@ -353,6 +359,8 @@ public sealed class CreativeMiningRestrictionsRuntimeTests
     [InlineData(766)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task CompletedRestrictedPacketGroupDoesNotClaimTheServerBrokeTheBlock(int protocol)
     {
         await using var fixture = new Fixture(protocol);
@@ -420,7 +428,7 @@ public sealed class CreativeMiningRestrictionsRuntimeTests
                 Assert.Equal(start.Direction, action.Direction);
                 Assert.Equal(start.Sequence, action.Sequence);
             }
-            else if (protocol == 777)
+            else if (protocol >= 777)
                 Assert.IsType<ServerboundPunchPacket>(decoded);
             else
                 Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(decoded).Hand);

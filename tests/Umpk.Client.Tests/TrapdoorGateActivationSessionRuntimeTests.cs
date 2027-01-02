@@ -42,7 +42,7 @@ public sealed class TrapdoorGateActivationSessionRuntimeTests
                 await SetState(session, protocol, state);
                 int before = session.Client.State.World.GetBlock(Session.Target).StateId;
                 bool handles = (name != "iron_trapdoor" || protocol <= 210) && (hand == Hand.Main || protocol < 766);
-                AssertUse(await session.Use(hand), protocol, hand, handles && protocol != 777, ItemStack.Empty);
+                AssertUse(await session.Use(hand), protocol, hand, handles && protocol < 777, ItemStack.Empty);
                 Assert.Equal(before, session.Client.State.World.GetBlock(Session.Target).StateId);
                 Assert.True(session.Client.State.World.GetBlock(Session.Target.Below()).IsAir);
                 Assert.True(session.Client.State.Inventory.GetSlot(36).IsEmpty);
@@ -57,7 +57,7 @@ public sealed class TrapdoorGateActivationSessionRuntimeTests
 
     public static IEnumerable<object[]> ContextCases()
     {
-        foreach (int protocol in new[] { 47, 107, 210, 315, 340, 393, 498, 573, 761, 765, 766, 768, 776, 777 })
+        foreach (int protocol in new[] { 47, 107, 210, 315, 340, 393, 498, 573, 761, 765, 766, 768, 776, 777, 778, 779 })
             foreach (bool gate in new[] { false, true })
                 foreach (int scenario in Enumerable.Range(0, 10))
                     if (protocol != 47 || scenario is not (3 or 5 or 6 or 9))
@@ -102,10 +102,10 @@ public sealed class TrapdoorGateActivationSessionRuntimeTests
         bool handles = scenario is not (1 or 3 or 8) && (scenario != 6 || protocol < 766);
         if (scenario == 7)
             handles = protocol < 768;
-        AssertUse(await session.Use(hand), protocol, hand, handles && protocol != 777, session.Client.State.Inventory.GetSlot(hand == Hand.Main ? 36 : 45));
+        AssertUse(await session.Use(hand), protocol, hand, handles && protocol < 777, session.Client.State.Inventory.GetSlot(hand == Hand.Main ? 36 : 45));
     }
 
-    public static IEnumerable<object[]> AvailabilityCases() => new[] { 47, 315, 340, 393, 498, 765, 766, 777 }.SelectMany(protocol => new[] { Wood(protocol, false), "iron_trapdoor", Wood(protocol, true) }.Select(name => new object[] { protocol, name }));
+    public static IEnumerable<object[]> AvailabilityCases() => new[] { 47, 315, 340, 393, 498, 765, 766, 777, 778, 779 }.SelectMany(protocol => new[] { Wood(protocol, false), "iron_trapdoor", Wood(protocol, true) }.Select(name => new object[] { protocol, name }));
 
     [Theory]
     [MemberData(nameof(AvailabilityCases))]
@@ -114,7 +114,7 @@ public sealed class TrapdoorGateActivationSessionRuntimeTests
         await using Session session = await Session.Create(protocol, name, terrain: false);
         Assert.False(session.Client.State.EntityMembership.HasColumn(Session.Target));
         AssertUse(await session.Use(Hand.Main), protocol, Hand.Main, false, ItemStack.Empty);
-        bool swing = (name != "iron_trapdoor" || protocol <= 210) && protocol != 777;
+        bool swing = (name != "iron_trapdoor" || protocol <= 210) && protocol < 777;
         await session.Terrain();
         await session.Block(Session.Target, name);
         Assert.Empty(await session.Barrier());
@@ -167,16 +167,18 @@ public sealed class TrapdoorGateActivationSessionRuntimeTests
     [InlineData(766)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task IronPassContinuesIntoOrdinaryBlockItemUse(int protocol)
     {
         await using Session session = await Session.Create(protocol, "iron_trapdoor", physics: true);
         await session.Hold("stone");
-        AssertUse(await session.Use(Hand.Main), protocol, Hand.Main, protocol != 777, session.Client.State.Inventory.GetSlot(36));
+        AssertUse(await session.Use(Hand.Main), protocol, Hand.Main, protocol < 777, session.Client.State.Inventory.GetSlot(36));
         Assert.True(session.Client.State.World.GetBlock(Session.Target.Above()).IsAir);
         Assert.Equal(1, session.Client.State.Inventory.GetSlot(36).Count);
     }
 
-    public static IEnumerable<object[]> ItemPhaseHands() => new[] { 766, 768, 776, 777 }.SelectMany(protocol => new[] { false, true }.Select(gate => new object[] { protocol, gate }));
+    public static IEnumerable<object[]> ItemPhaseHands() => new[] { 766, 768, 776, 777, 778, 779 }.SelectMany(protocol => new[] { false, true }.Select(gate => new object[] { protocol, gate }));
 
     [Theory]
     [MemberData(nameof(ItemPhaseHands))]
@@ -184,12 +186,12 @@ public sealed class TrapdoorGateActivationSessionRuntimeTests
     {
         await using Session session = await Session.Create(protocol, Wood(protocol, gate), physics: true);
         await session.Offhand("stone");
-        AssertUse(await session.Use(Hand.Off), protocol, Hand.Off, protocol != 777, session.Client.State.Inventory.GetSlot(45));
+        AssertUse(await session.Use(Hand.Off), protocol, Hand.Off, protocol < 777, session.Client.State.Inventory.GetSlot(45));
         Assert.True(session.Client.State.World.GetBlock(Session.Target.Above()).IsAir);
         Assert.Equal(1, session.Client.State.Inventory.GetSlot(45).Count);
     }
 
-    public static IEnumerable<object[]> SecondaryItemCases() => new[] { 47, 107, 340, 393, 766, 777 }.SelectMany(protocol => new[] { false, true }.Select(gate => new object[] { protocol, gate }));
+    public static IEnumerable<object[]> SecondaryItemCases() => new[] { 47, 107, 340, 393, 766, 777, 778, 779 }.SelectMany(protocol => new[] { false, true }.Select(gate => new object[] { protocol, gate }));
 
     [Theory]
     [MemberData(nameof(SecondaryItemCases))]
@@ -200,7 +202,7 @@ public sealed class TrapdoorGateActivationSessionRuntimeTests
         await session.Client.Actions.Movement.SetSneakingAsync(true, session.Token);
         Assert.True(session.Client.State.Self.Sneaking);
         Assert.Empty(await session.Barrier());
-        AssertUse(await session.Use(Hand.Main), protocol, Hand.Main, protocol != 777, session.Client.State.Inventory.GetSlot(36));
+        AssertUse(await session.Use(Hand.Main), protocol, Hand.Main, protocol < 777, session.Client.State.Inventory.GetSlot(36));
     }
 
     [Theory]
@@ -225,9 +227,17 @@ public sealed class TrapdoorGateActivationSessionRuntimeTests
     [InlineData(766, false, false)]
     [InlineData(766, true, false)]
     [InlineData(777, false, true)]
+    [InlineData(778, false, true)]
+    [InlineData(779, false, true)]
     [InlineData(777, true, true)]
+    [InlineData(778, true, true)]
+    [InlineData(779, true, true)]
     [InlineData(777, false, false)]
+    [InlineData(778, false, false)]
+    [InlineData(779, false, false)]
     [InlineData(777, true, false)]
+    [InlineData(778, true, false)]
+    [InlineData(779, true, false)]
     public async Task MissingNativeTerrainCannotBecomeClearDuringItemContinuation(int protocol, bool gate, bool offhandOrIron)
     {
         bool offhand = offhandOrIron && protocol >= 766;

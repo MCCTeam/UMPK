@@ -56,7 +56,7 @@ Play Clientbound 0x27 minecraft:move_entity marker
 Play Clientbound 0x28 minecraft:move_entity_pos codec
 Play Clientbound 0x29 minecraft:move_entity_pos_rot codec
 Play Clientbound 0x2A minecraft:move_entity_rot codec
-Play Clientbound 0x2B minecraft:move_vehicle marker
+Play Clientbound 0x2B minecraft:move_vehicle codec
 Play Clientbound 0x2C minecraft:open_sign_editor codec
 Play Clientbound 0x2D minecraft:place_ghost_recipe codec
 Play Clientbound 0x2E minecraft:player_abilities codec

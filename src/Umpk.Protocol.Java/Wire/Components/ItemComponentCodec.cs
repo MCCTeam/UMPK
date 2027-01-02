@@ -31,7 +31,7 @@ internal enum NestedStackForm
     Template,
 }
 
-/// <summary>A component codec whose payload contains nested item stacks (bundle, container, charged projectiles). Those nested stacks carry their own component patches, which must decode under the same component era table. The table is bound once when the owning <see cref="ItemComponentTable"/> is constructed (instance state with a table-scoped lifetime, not a mutable static).</summary>
+/// <summary>A component codec that needs its own era table: a payload with nested item stacks (bundle, container, charged projectiles) carries component patches that must decode under the same table, and <c>tooltip_display</c> names components by their ids in it. The table is bound once when the owning <see cref="ItemComponentTable"/> is constructed (instance state with a table-scoped lifetime, not a mutable static).</summary>
 internal abstract class NestedStackComponentCodec(DataComponentType type) : ItemComponentCodec(type)
 {
     private ItemComponentTable? _table;

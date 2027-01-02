@@ -106,7 +106,7 @@ public static partial class ChatCommandCodecs
 
     private static SignedCommandArgument[] ReadVariableWidthArguments(ref PacketReader r)
     {
-        int count = r.ReadVarInt();
+        int count = r.ReadCount(2, MaxSignedArguments);
         var arguments = new SignedCommandArgument[count];
         for (int i = 0; i < count; i++)
         {

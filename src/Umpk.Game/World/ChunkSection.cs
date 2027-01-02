@@ -3,7 +3,7 @@ using System.Threading;
 namespace Umpk.Game.World;
 
 /// <summary>
-/// The 16x16x16 storage unit: a paletted block-state container, a 4x4x4 paletted biome container, and optional sky/block light arrays. Local coordinates are 0-15 on each axis; the linear order is YZX (<c>(y*16 + z)*16 + x</c>), matching the wire layout. Biomes index at 4x4x4 resolution with the same YZX order.
+/// The 16x16x16 storage unit: a paletted block-state container, a paletted biome container (one biome per 4x4x4 cell, or one per block from 26.4), and optional sky/block light arrays. Local coordinates are 0-15 on each axis; the linear order is YZX (<c>(y*16 + z)*16 + x</c>), matching the wire layout. Biomes index at 4x4x4 resolution with the same YZX order.
 ///
 /// <para>Get/set take and return raw state ids (int). The mutation contract is inherited from <see cref="PalettedContainer"/>: writes are session-loop-only in-place atomic long updates; off-loop readers get per-read atomicity; consistent multi-cell views come from <see cref="Capture"/>.</para>
 /// </summary>
@@ -32,8 +32,13 @@ public sealed class ChunkSection
     // Biomes have a small id space; 16 bits covers any realistic biome registry.
     private const int BiomeDirectBits = 16;
 
+    // The 26.4 per-block biome palette selection: 1-8 bit indirect palettes, then the global palette.
+    private const int BlockBiomeMaxIndirectBits = 8;
+
     private readonly PalettedContainer _blocks;
-    private readonly PalettedContainer _biomes;
+
+    // Either BiomeCells or BlockCells cells. A per-block store replaces the cell store by reference, so a reader takes one volatile read.
+    private PalettedContainer _biomes;
 
     // Light arrays are swapped by reference when the server sends new light; readers take one volatile read.
     private NibbleArray? _skyLight;
@@ -76,11 +81,38 @@ public sealed class ChunkSection
     /// <summary>Writes the raw block-state id at local coordinates from 0 to 15. Session-loop only.</summary>
     public void SetBlockStateId(int x, int y, int z, int stateId) => _blocks.Set(BlockIndex(x, y, z), stateId);
 
-    /// <summary>Reads the raw biome id at local biome coordinates from 0 to 3.</summary>
-    public int GetBiomeId(int x, int y, int z) => _biomes.Get(BiomeIndex(x, y, z));
+    /// <summary>Whether this section holds one biome per block, as 26.4 and later send it, rather than one per 4x4x4 cell.</summary>
+    public bool HasBlockBiomes => Volatile.Read(ref _biomes).CellCount == BlockCells;
 
-    /// <summary>Writes the raw biome id at local biome coordinates from 0 to 3. Session-loop only.</summary>
-    public void SetBiomeId(int x, int y, int z, int biomeId) => _biomes.Set(BiomeIndex(x, y, z), biomeId);
+    /// <summary>Reads the raw biome id at local biome coordinates from 0 to 3. In a section with per-block biomes this is the biome of the cell's lowest corner; use <see cref="GetBiomeIdAtBlock"/> for the exact block.</summary>
+    public int GetBiomeId(int x, int y, int z) => GetBiomeIdAtBlock(x * BiomeSize, y * BiomeSize, z * BiomeSize);
+
+    /// <summary>Reads the raw biome id at local block coordinates from 0 to 15.</summary>
+    public int GetBiomeIdAtBlock(int x, int y, int z)
+    {
+        PalettedContainer biomes = Volatile.Read(ref _biomes);
+        return biomes.Get(BiomeCellForBlock(biomes.CellCount, x, y, z));
+    }
+
+    // The biome cell that covers a block, for either store size.
+    internal static int BiomeCellForBlock(int cellCount, int x, int y, int z) =>
+        cellCount == BlockCells ? BlockIndex(x, y, z) : BiomeIndex(x / BiomeSize, y / BiomeSize, z / BiomeSize);
+
+    /// <summary>Writes the raw biome id at local biome coordinates from 0 to 3, which sets all 64 blocks of the cell. Session-loop only.</summary>
+    public void SetBiomeId(int x, int y, int z, int biomeId)
+    {
+        if (!HasBlockBiomes)
+        {
+            _biomes.Set(BiomeIndex(x, y, z), biomeId);
+            return;
+        }
+
+        for (int by = 0; by < BiomeSize; by++)
+            for (int bz = 0; bz < BiomeSize; bz++)
+                for (int bx = 0; bx < BiomeSize; bx++)
+                    _biomes.Set(BlockIndex((x * BiomeSize) + bx, (y * BiomeSize) + by, (z * BiomeSize) + bz), biomeId);
+
+    }
 
     /// <summary>The sky-light array, or null when the section has no sky light.</summary>
     public NibbleArray? SkyLight => Volatile.Read(ref _skyLight);
@@ -124,9 +156,24 @@ public sealed class ChunkSection
     /// <summary>Installs a decoded single-value biome container. Session-loop only.</summary>
     public void SetSingleValueBiomes(int biomeId)
     {
-        for (int i = 0; i < BiomeCells; i++)
+        for (int i = 0; i < _biomes.CellCount; i++)
             _biomes.Set(i, biomeId);
 
+    }
+
+    /// <summary>Installs decoded per-block biomes (palette + packed indices in block order), the 26.4+ form. Session-loop only.</summary>
+    public void SetIndirectBlockBiomes(int[] palette, int bitsPerEntry, long[] packedData)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        ArgumentNullException.ThrowIfNull(packedData);
+        Volatile.Write(ref _biomes, PalettedContainer.Indirect(BlockCells, BiomeDirectBits, BiomeMinIndirectBits, BlockBiomeMaxIndirectBits, palette, bitsPerEntry, packedData));
+    }
+
+    /// <summary>Installs decoded per-block biomes stored as raw ids in block order, the form 26.4+ uses for more than 256 biomes in one section. Session-loop only.</summary>
+    public void SetDirectBlockBiomes(int bitsPerEntry, long[] packedData)
+    {
+        ArgumentNullException.ThrowIfNull(packedData);
+        Volatile.Write(ref _biomes, PalettedContainer.Direct(BlockCells, bitsPerEntry, BiomeMinIndirectBits, BlockBiomeMaxIndirectBits, packedData));
     }
 
     /// <summary>Installs decoded indirect biomes (palette + packed indices). Session-loop only.</summary>
@@ -135,6 +182,7 @@ public sealed class ChunkSection
         ArgumentNullException.ThrowIfNull(palette);
         ArgumentNullException.ThrowIfNull(packedData);
         var decoded = PalettedContainer.Indirect(BiomeCells, BiomeDirectBits, BiomeMinIndirectBits, BiomeMaxIndirectBits, palette, bitsPerEntry, packedData);
+        EnsureCellBiomes();
         for (int i = 0; i < BiomeCells; i++)
             _biomes.Set(i, decoded.Get(i));
 
@@ -145,8 +193,16 @@ public sealed class ChunkSection
     {
         ArgumentNullException.ThrowIfNull(packedData);
         var decoded = new BitStorage(bitsPerEntry, BiomeCells, packedData);
+        EnsureCellBiomes();
         for (int i = 0; i < BiomeCells; i++)
             _biomes.Set(i, decoded.Get(i));
+
+    }
+
+    private void EnsureCellBiomes()
+    {
+        if (HasBlockBiomes)
+            Volatile.Write(ref _biomes, PalettedContainer.SingleValue(BiomeCells, BiomeDirectBits, BiomeMinIndirectBits, BiomeMaxIndirectBits, 0));
 
     }
 

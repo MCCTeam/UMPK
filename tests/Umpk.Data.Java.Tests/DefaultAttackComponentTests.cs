@@ -14,9 +14,11 @@ public sealed class DefaultAttackComponentTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void EveryItemRetainsItsNativeAttackDefaults(int protocol)
     {
-        using JsonDocument measured = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(FixturePaths.RepoRoot(), "data", "java", protocol.ToString(System.Globalization.CultureInfo.InvariantCulture), "item-attack.json")));
+        using JsonDocument measured = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(FixturePaths.RepoRoot(), "data", "java", (protocol == 779 ? 778 : protocol).ToString(System.Globalization.CultureInfo.InvariantCulture), "item-attack.json")));
         RegistryAccess registries = JavaGameData.Registries(protocol);
         Assert.True(registries.TryGetRegistry(Identifier.Minecraft("sound_event"), out IRegistry sounds));
         foreach (JsonProperty entry in measured.RootElement.GetProperty("items").EnumerateObject())

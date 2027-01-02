@@ -14,7 +14,7 @@ using Session = Support.BlockUseSession;
 
 public sealed class HoneycombUsePredictionRuntimeTests
 {
-    private static readonly int[] BoundaryProtocols = [755, 765, 766, 768, 776];
+    private static readonly int[] BoundaryProtocols = [755, 765, 766, 768, 776, 777, 778, 779];
     private static readonly string[] OriginalTargets =
     [
         "copper_block", "exposed_copper", "weathered_copper", "oxidized_copper",
@@ -23,7 +23,7 @@ public sealed class HoneycombUsePredictionRuntimeTests
         "cut_copper_stairs", "exposed_cut_copper_stairs", "weathered_cut_copper_stairs", "oxidized_cut_copper_stairs",
     ];
 
-    public static IEnumerable<object[]> CatalogCases() => JavaVersions.All.Select(version => version.Version.Protocol).Distinct().Where(protocol => protocol is >= 755 and <= 776).SelectMany(protocol => new[] { Hand.Main, Hand.Off }.SelectMany(hand => new[] { false, true }.Select(waxed => new object[] { protocol, hand, waxed })));
+    public static IEnumerable<object[]> CatalogCases() => JavaVersions.All.Select(version => version.Version.Protocol).Distinct().Where(protocol => protocol >= 755).SelectMany(protocol => new[] { Hand.Main, Hand.Off }.SelectMany(hand => new[] { false, true }.Select(waxed => new object[] { protocol, hand, waxed })));
 
     [Theory]
     [MemberData(nameof(CatalogCases))]
@@ -68,7 +68,7 @@ public sealed class HoneycombUsePredictionRuntimeTests
         }
         if (context == "unclassified-target")
         {
-            await session.Block(Session.Target, protocol >= 765 ? "chiseled_copper" : "stone");
+            await session.Block(Session.Target, protocol is >= 765 and <= 776 ? "chiseled_copper" : "stone");
             Assert.Empty(await session.Barrier());
         }
         if (context == "unload")
@@ -90,20 +90,45 @@ public sealed class HoneycombUsePredictionRuntimeTests
             await session.Mode(GameMode.Adventure, instantBuild: false);
         if (context is "cooldown" or "cooldown-adventure")
             await session.Cooldown();
-        BlockUseResult expected = context == "standing" ? BlockUseResult.Success : context is "cooldown" or "cooldown-adventure" ? BlockUseResult.Pass : BlockUseResult.Unknown;
+        BlockUseResult expected = context == "standing" ? BlockUseResult.Success : context is "cooldown" or "cooldown-adventure" || context == "unclassified-target" && protocol >= 777 ? BlockUseResult.Pass : BlockUseResult.Unknown;
         await AssertUse(session, protocol, Hand.Main, expected);
     }
 
     [Theory]
     [InlineData(578, (int)BlockUseResult.Pass)]
     [InlineData(754, (int)BlockUseResult.Pass)]
-    [InlineData(777, (int)BlockUseResult.Unknown)]
-    public async Task EarlierDefaultPassAndLaterTransformerOwnershipRemainSeparate(int protocol, int expected)
+    [InlineData(777, (int)BlockUseResult.Pass)]
+    [InlineData(778, (int)BlockUseResult.Pass)]
+    [InlineData(779, (int)BlockUseResult.Pass)]
+    public async Task HoneycombOnAnotherBlockPassesWhereTheWholeCopperSetIsKnown(int protocol, int expected)
     {
         await using Session session = await Session.Create(protocol, "stone");
         await session.Client.Actions.Movement.SetSneakingAsync(true, session.Token);
         await session.Hold("honeycomb");
         await AssertUse(session, protocol, Hand.Main, (BlockUseResult)expected);
+    }
+
+    [Theory]
+    [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
+    public async Task EveryCopperBlockWithAWaxedCounterpartAcceptsHoneycomb(int protocol)
+    {
+        await using Session session = await Session.Create(protocol, "copper_block");
+        await session.Client.Actions.Movement.SetSneakingAsync(true, session.Token);
+        await session.Hold("honeycomb");
+        // Registration order pairs each waxed block with its unwaxed block by name, which is the same pairing that WAXABLES builds.
+        string[] names = [.. session.Client.State.Registries!.Blocks.Select(block => block.Id.Path)];
+        string[] waxed = [.. names.Where(name => name.StartsWith("waxed_", StringComparison.Ordinal))];
+        Assert.NotEmpty(waxed);
+        foreach (string name in waxed.SelectMany(name => new[] { name, name[6..] }))
+        {
+            Assert.Contains(name, names);
+            await session.Block(Session.Target, name);
+            Assert.Empty(await session.Barrier());
+            BlockUsePrediction prediction = await session.Client.InvokeAsync(client => client.Actions.Interaction.PredictBlockUse(Session.Target, Direction.Up, new Vec3d(.5, 1, .5), Hand.Main), session.Token);
+            Assert.Equal((name, name.StartsWith("waxed_", StringComparison.Ordinal) ? BlockUseResult.Pass : BlockUseResult.Success), (name, prediction.Result));
+        }
     }
 
     private static async Task AssertUse(Session session, int protocol, Hand hand, BlockUseResult expected, Direction face = Direction.Up)
@@ -115,7 +140,7 @@ public sealed class HoneycombUsePredictionRuntimeTests
         BlockUsePrediction prediction = await session.Client.InvokeAsync(client => client.Actions.Interaction.PredictBlockUse(Session.Target, face, cursor, hand), session.Token);
         Assert.True(prediction.SendPacket);
         Assert.Equal(expected, prediction.Result);
-        BlockUseSwing swing = expected == BlockUseResult.Success ? BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = expected != BlockUseResult.Success ? BlockUseSwing.None : protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet;
         Assert.Equal(swing, prediction.Swing);
         Task action = session.Client.Actions.Interaction.PlaceBlockAsync(Session.Target, face, cursor, hand, insideBlock: true, ct: session.Token);
         await session.Client.InvokeAsync(_ => true, session.Token);

@@ -10,19 +10,19 @@ public static partial class ItemPackets
 {
     public static partial class Serverbound
     {
-        /// <summary>Place a recipe into a container (<c>minecraft:place_recipe</c>, 1.21.2+ network-id form).</summary>
+        /// <summary>Place a recipe into a container (<c>minecraft:place_recipe</c>, the numeric form of 1.12.1-1.12.2 and 1.21.2+).</summary>
         public static readonly PacketType<ServerboundPlaceRecipePacket> PlaceRecipe =
             new(ProtocolPhase.Play, PacketFlow.Serverbound, Identifier.Minecraft("place_recipe"));
 
-        /// <summary>Place a recipe by resource-location identifier (<c>minecraft:place_recipe</c>, pre-1.21.2 form).</summary>
+        /// <summary>Place a recipe by resource-location identifier (<c>minecraft:place_recipe</c>, 1.13-1.21.1 form).</summary>
         public static readonly PacketType<ServerboundPlaceRecipeByNamePacket> PlaceRecipeByName =
             new(ProtocolPhase.Play, PacketFlow.Serverbound, Identifier.Minecraft("place_recipe"));
     }
 }
 
-/// <summary>Place a recipe into a container (1.21.2+: the recipe is a network recipe-display id).</summary>
+/// <summary>Place a recipe into a container by number: a network recipe-display id on 1.21.2+, the crafting-manager recipe id on 1.12.1 and 1.12.2.</summary>
 /// <param name="ContainerId">The window id.</param>
-/// <param name="RecipeId">The recipe display id.</param>
+/// <param name="RecipeId">The recipe display id, or the crafting-manager id on 1.12.1 and 1.12.2.</param>
 /// <param name="UseMaxItems">Whether to place the maximum stack.</param>
 public sealed record ServerboundPlaceRecipePacket(int ContainerId, int RecipeId, bool UseMaxItems) : IPacket
 {

@@ -205,6 +205,8 @@ public sealed class CakeActivationSessionRuntimeTests
     [InlineData(766)]
     [InlineData(767)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task RepeatedUseRemovesBiteSixAndKeepsBlockAckSeparateFromNutritionCorrection(int protocol)
     {
         await using Session session = await Session.Create(protocol, "cake");
@@ -229,6 +231,8 @@ public sealed class CakeActivationSessionRuntimeTests
     [Theory]
     [InlineData(765)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task RespawnRequiresCurrentPlayerHealthAndAbilitiesInEitherArrivalOrder(int protocol)
     {
         await using Session session = await Session.Create(protocol, "cake");
@@ -257,6 +261,8 @@ public sealed class CakeActivationSessionRuntimeTests
     [InlineData(47)]
     [InlineData(315)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task CanceledInputDoesNotMutateAndReconnectDoesNotReuseOldPacketObservations(int protocol)
     {
         await using Session session = await Session.Create(protocol, "cake");
@@ -277,6 +283,8 @@ public sealed class CakeActivationSessionRuntimeTests
     [Theory]
     [InlineData(759)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task CancellationAfterTheCommittedUseDoesNotRepeatNutrition(int protocol)
     {
         await using Session session = await Session.Create(protocol, "cake");
@@ -293,6 +301,8 @@ public sealed class CakeActivationSessionRuntimeTests
     [Theory]
     [InlineData(47)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task NativeMutationPrecedesTheActualOwnedPipeWriteFaultAndIsNotRetried(int protocol)
     {
         await using Session session = await Session.Create(protocol, "cake");
@@ -396,7 +406,7 @@ public sealed class CakeActivationSessionRuntimeTests
             packets = await session.Barrier();
         }
         finally { session.Client.PacketFrameObserved -= Observe; }
-        bool packetSwing = expected == BlockUseResult.Success && session.Protocol != 777;
+        bool packetSwing = expected == BlockUseResult.Success && session.Protocol < 777;
         Assert.Equal(packetSwing ? 2 : 1, packets.Count);
         int? sequence = null;
         if (session.Protocol == 47)
@@ -420,7 +430,7 @@ public sealed class CakeActivationSessionRuntimeTests
         Assert.DoesNotContain(packets, p => p is ServerboundPunchPacket or ServerboundPlayerActionPacket);
         Assert.True(preview.SendPacket);
         Assert.Equal(expected, preview.Result);
-        Assert.Equal(expected == BlockUseResult.Success ? session.Protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None, preview.Swing);
+        Assert.Equal(expected == BlockUseResult.Success ? session.Protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None, preview.Swing);
         Assert.Equal((food, saturation, state ?? -1), Assert.Single(atUse));
         Assert.Equal((food, saturation), (session.Client.State.Self.Food, session.Client.State.Self.Saturation));
         Assert.Equal(observed, session.Client.State.World.GetBlock(Session.Target).StateId);

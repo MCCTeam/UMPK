@@ -16,14 +16,14 @@ Nothing else is required to build. The library's runtime dependencies are delibe
 Install the `Umpk` meta package when you want the complete client stack:
 
 ```bash
-dotnet add package Umpk --version 0.10.0-beta.2
+dotnet add package Umpk --version 0.12.0-beta
 ```
 
 Install a focused package when you only need one layer. For example, a status tool can start with the Java protocol package, while an NBT utility needs only the NBT package:
 
 ```bash
-dotnet add package Umpk.Protocol.Java --version 0.10.0-beta.2
-dotnet add package Umpk.Nbt --version 0.10.0-beta.2
+dotnet add package Umpk.Protocol.Java --version 0.12.0-beta
+dotnet add package Umpk.Nbt --version 0.12.0-beta
 ```
 
 All packages in one release use the same version. The project is pre-1.0, so pin that version rather than using a floating range.

@@ -29,6 +29,8 @@ public sealed class PlanningCollisionNativeTests
     [InlineData(735, BlockCollisionQueryEra.BlockFirst)]
     [InlineData(755, BlockCollisionQueryEra.Modern)]
     [InlineData(777, BlockCollisionQueryEra.Modern)]
+    [InlineData(778, BlockCollisionQueryEra.Modern)]
+    [InlineData(779, BlockCollisionQueryEra.Modern)]
     public void PlanCapturesUseTheSessionsCollisionEra(int protocol, BlockCollisionQueryEra expected)
     {
         (PhysicsEngineHolder holder, ClientState state) = CreateHolder(protocol);
@@ -81,6 +83,8 @@ public sealed class PlanningCollisionNativeTests
     [Theory]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void PlanningOffsetInventoryIncludesNativeSulfurSpikes(int protocol)
     {
         (PhysicsEngineHolder holder, ClientState state) = CreateHolder(protocol);

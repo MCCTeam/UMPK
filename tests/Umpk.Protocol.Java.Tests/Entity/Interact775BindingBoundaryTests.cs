@@ -14,7 +14,11 @@ public sealed class Interact775BindingBoundaryTests
     [InlineData(776, false)]
     [InlineData(776, true)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public void MandatoryLocationReplacesTheLegacyActionField(int protocol, bool nonzero)
     {
         Vec3d location = nonzero ? new(0, 1, 0) : Vec3d.Zero;

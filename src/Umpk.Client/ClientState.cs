@@ -25,6 +25,7 @@ public sealed class ClientState
     internal ClientState(ClientFeatures features)
     {
         _features = features;
+        Self = new SelfState { EntityMotion = EntityMotion };
         JukeboxPrediction = new Internal.JukeboxPredictionState(EntityMembership);
         if (features.Entities)
             _entities = new EntityStore();
@@ -35,7 +36,7 @@ public sealed class ClientState
     }
 
     /// <summary>The local player's tracked state. Always present.</summary>
-    public SelfState Self { get; } = new();
+    public SelfState Self { get; }
 
     /// <summary>What the session knows about the server: its brand, its measured tick rate, and the keep-alive exchange. Always present.</summary>
     public ServerState Server { get; } = new();
@@ -47,6 +48,9 @@ public sealed class ClientState
 
     /// <summary>The network-synced registries. Populated during configuration.</summary>
     public RegistryAccess? Registries { get; internal set; }
+
+    /// <summary>The dimensions that the join packet named, which is how a 1.16 or later client knows them.</summary>
+    internal IReadOnlyList<Identifier>? Levels { get; set; }
 
     /// <summary>Tag membership belongs to the connection, including configuration-to-play and data-pack reloads.</summary>
     internal Internal.ClientRegistryTags RegistryTags { get; } = new();
@@ -123,9 +127,11 @@ public sealed class ClientState
 
     internal Internal.EntityTrail EntityTrail { get; } = new();
 
+    internal Internal.HangingEntityState HangingEntities { get; } = new();
+
     /// <summary>Whether an entity without a measured box can overlap the area. Only then does it make a prediction uncertain.</summary>
     internal bool CanUnresolvedEntityReach(Entity entity, in Aabb area)
-        => EntityTrail.CanReach(entity, PacketBases.Get(entity), area, SessionTick, EntityGeometry.UnresolvedResizeOffset(entity));
+        => EntityTrail.CanReach(entity, HangingEntities.Preview(entity, PacketBases.Get(entity)), area, SessionTick, EntityGeometry.UnresolvedResizeOffset(entity));
 
     internal Internal.EntityMotionState EntityMotion { get; } = new();
 
@@ -195,6 +201,9 @@ public sealed class ClientState
 
     internal Internal.WorldTickState WorldTicks { get; } = new();
 
+    /// <summary>The world clocks that give the day time from 26.1.</summary>
+    internal Internal.WorldClockState WorldClocks { get; } = new();
+
     internal Identifier? WorldDimension => _worldDimension;
 
     internal long PlayerLifetime { get; private set; }
@@ -209,7 +218,7 @@ public sealed class ClientState
             : null;
 
 
-    /// <summary>Initializes inventory and selection when the native client constructs a local player; a repeated join can reuse the existing player.</summary>
+    /// <summary>Initializes inventory, selection and permissions when the native client constructs a local player; a repeated join can reuse the existing player.</summary>
     internal void InitializePlayerInventory(bool replacesExistingPlayer)
     {
         if (_nativePlayerPresent && !replacesExistingPlayer)
@@ -217,6 +226,7 @@ public sealed class ClientState
 
         _inventory?.Clear();
         Self.HeldSlot = 0;
+        Self.PermissionLevel = 0;
         _nativePlayerPresent = true;
     }
 
@@ -225,6 +235,7 @@ public sealed class ClientState
         PlayerLifetime++;
         LegacySelfGeometry = null;
         Self.ClearItemCooldowns();
+        Self.ItemUse.Reset();
         SelfScaleDirty = false;
         EntityMotion.ResetLocalMount();
     }
@@ -245,6 +256,7 @@ public sealed class ClientState
         _worldDimension = dimension;
         _entities?.Clear();
         PacketBases.Clear();
+        HangingEntities.Clear();
         EntityMotion.Clear();
         EntityGeometry.Clear();
         EntityMembership.Clear();
@@ -257,7 +269,7 @@ public sealed class ClientState
     /// Tears down everything the play phase built, for a play-to-configuration re-entry (<c>minecraft:start_configuration</c>, 1.20.2+). The protocol's re-entry behavior determines what survives:
     /// <list type="bullet">
     /// <item>
-    /// The client discards the level and play state, including the player, tab list, and boss bars. Everything held on the play listener or on the level therefore dies here: the player info map, the command dispatcher, the recipe container, the advancements, the scoreboard, the map data and every entity.
+    /// The client discards the level and play state, including the player, tab list, and boss bars. Everything held on the play listener or on the level therefore dies here: the player info map, the command dispatcher (through 26.3), the recipe container, the advancements, the scoreboard, the map data and every entity.
     /// </item>
     /// <item>
     /// Session metadata survives both hops and is not resent. Re-entry sends only <c>finish_configuration</c>; no registry data, tags, known-pack negotiation, or brand follows. Clearing the registries here would leave the client with nothing to resolve dimension types against for the rest of the session.
@@ -265,7 +277,8 @@ public sealed class ClientState
     /// </list>
     /// Surviving, deliberately: <see cref="Registries"/>, <see cref="Server"/> (its brand above all), the cookie store held by the client, and the local player's identity on <see cref="Self"/>.
     /// </summary>
-    internal void ResetForConfigurationReentry()
+    /// <param name="keepsCommands">Whether the command tree belongs to the connection (26.4+) instead of the play listener.</param>
+    internal void ResetForConfigurationReentry(bool keepsCommands = false)
     {
         _nativePlayerPresent = false;
         JukeboxPrediction.Clear();
@@ -275,10 +288,12 @@ public sealed class ClientState
         AdvancePlayerLifetime();
         _entities?.Clear();
         PacketBases.Clear();
+        HangingEntities.Clear();
         EntityMotion.Clear();
         EntityGeometry.Clear();
         EntityMembership.Clear();
         WorldTicks.Reset();
+        WorldClocks.ResetClocks();
         Scoreboard.Clear();
         Maps.Clear();
 
@@ -288,12 +303,14 @@ public sealed class ClientState
         TabList.Footer = null;
         BossBars.Clear();
         Advancements.Clear();
-        ServerCommands.Tree = null;
+        if (!keepsCommands)
+            ServerCommands.Tree = null;
         Recipes.Clear();
         _inventory?.Clear();
 
         // player behavior becomes null, so nothing may be sent that presumes a spawned player; the join packet that ends the re-entry sets this true again.
         Self.HasSpawned = false;
+        Self.IsLoaded = false;
 
         // The screen is replaced by ServerReconfigScreen, which closes any dialog the play phase showed.
         Dialogs.Clear();
@@ -309,15 +326,20 @@ public sealed class ClientState
         LegacySelfGeometry = null;
         Dialogs.Clear();
         Self.ClearItemCooldowns();
+        Self.ItemUse.Reset();
         Server.ResetForSessionEnd();
         RegistryTags.Clear();
         ToolTransformers.Clear();
         EnabledFeatures.Reset();
         PacketBases.Clear();
+        HangingEntities.Clear();
         EntityMotion.Clear();
         EntityGeometry.Clear();
         EntityMembership.Clear();
         WorldTicks.Reset();
+        WorldClocks.Clear();
+        HangingEntities.ClearVariants();
+        Self.DeathMessage = null;
 
         // The chat-signing counters describe ONE connection's profile key: the coordinator that owns them is built per connect and per negotiated version. Leaving them behind lets a 1.19.3 session that rotated once reconnect to a 1.19.2 server and report ProfileKeyRotationSupported == false beside ProfileKeyRotations == 1, plus a refresh instant belonging to a key this session never held.
         Chat.ResetProfileKeyState();

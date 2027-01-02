@@ -124,6 +124,8 @@ public sealed class BlockUsePredictionRuntimeTests
     [InlineData(107)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task UndefinedAirUseHandCannotReachTheWire(int protocol)
     {
         await using var harness = new Harness(protocol);
@@ -137,6 +139,8 @@ public sealed class BlockUsePredictionRuntimeTests
     [InlineData(107)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task AvailableOffhandInAirPreservesPacketHand(int protocol)
     {
         await using var harness = new Harness(protocol);
@@ -154,6 +158,8 @@ public sealed class BlockUsePredictionRuntimeTests
     [InlineData(107)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task UndefinedHandCannotReachTheWire(int protocol)
     {
         await using var harness = new Harness(protocol);
@@ -167,6 +173,8 @@ public sealed class BlockUsePredictionRuntimeTests
     [InlineData(107)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task AvailableOffhandKeepsItsOwnStackAndPacketHand(int protocol)
     {
         await using var harness = new Harness(protocol);
@@ -177,8 +185,8 @@ public sealed class BlockUsePredictionRuntimeTests
         await harness.Use(Hand.Off);
 
         Assert.Equal(1, Assert.IsType<ServerboundUseItemOnPacket>(harness.Sink.Packets[0]).Hand);
-        Assert.Equal(protocol == 777 ? 1 : 2, harness.Sink.Packets.Count);
-        if (protocol != 777)
+        Assert.Equal(protocol >= 777 ? 1 : 2, harness.Sink.Packets.Count);
+        if (protocol < 777)
             Assert.Equal(1, Assert.IsType<ServerboundSwingPacket>(harness.Sink.Packets[1]).Hand);
         Assert.Equal(32, harness.State.Inventory.GetSlot(45).Count);
         Assert.True(harness.State.World.GetBlock(harness.Target.Above()).IsAir);

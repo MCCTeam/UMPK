@@ -80,6 +80,8 @@ public sealed class MiningEnchantmentEraRuntimeTests
     [InlineData(767, false, 29)]
     [InlineData(768, false, 29)]
     [InlineData(777, false, 29)]
+    [InlineData(778, false, 29)]
+    [InlineData(779, false, 29)]
     public async Task ComponentsAndServerAttributeBoundaryDoNotReinterpretCustomData(int protocol, bool enchanted, int ticks)
     {
         await using var fixture = new Fixture(protocol);
@@ -102,6 +104,8 @@ public sealed class MiningEnchantmentEraRuntimeTests
     [InlineData(767)]
     [InlineData(768)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ModernSubmergedAttributePacketOwnsTheMiningModifier(int protocol)
     {
         await using var fixture = new Fixture(protocol);
@@ -234,7 +238,7 @@ public sealed class MiningEnchantmentEraRuntimeTests
     private static async Task AssertFinishesAsync(Fixture fixture, int protocol, int ticks)
     {
         using var caller = new CancellationTokenSource();
-        int stop = protocol == 777 ? 3 : 2;
+        int stop = protocol >= 777 ? 3 : 2;
         Task action = fixture.Actions.DigBlockAsync(Fixture.Target, Direction.North, caller.Token);
         try
         {

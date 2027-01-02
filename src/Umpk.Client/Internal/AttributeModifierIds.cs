@@ -38,6 +38,9 @@ internal static class AttributeModifierIds
     /// <summary>The powder-snow slowdown's canonical id.</summary>
     public static readonly Identifier PowderSnow = Identifier.Minecraft("powder_snow");
 
+    /// <summary>The slowdown of a strider out of lava. The client works it out itself for the strider that it steers.</summary>
+    public static readonly Identifier Suffocating = Identifier.Minecraft("suffocating");
+
     /// <summary>The namespace unknown legacy modifier UUIDs are synthesised under. Deliberately not <c>minecraft</c>: an id UMPK invented must never be mistakable for one vanilla declares.</summary>
     private const string SynthesisedNamespace = "umpk";
 
@@ -46,6 +49,7 @@ internal static class AttributeModifierIds
         [Guid.Parse("662A6B8D-DA3E-4C1C-8813-96EA6097278D")] = Sprinting,
         [Guid.Parse("87f46a96-686f-4796-b035-22e16ee9e038")] = SoulSpeed,
         [Guid.Parse("1eaf83ff-7207-4596-b37a-d7a07b3ec4ce")] = PowderSnow,
+        [Guid.Parse("9e362924-01de-4ddd-a2b2-d0f7a405a174")] = Suffocating,
     };
 
     /// <summary>The canonical identifier for a wire modifier entry: the namespaced id when the protocol carries one (1.21+), the bridged identity when the UUID is one vanilla declares, and a synthesised <c>umpk:modifier/&lt;guid&gt;</c> otherwise.</summary>

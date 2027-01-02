@@ -43,14 +43,14 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests(ITestOutputHel
 
     public static IEnumerable<object[]> Releases()
     {
-        string requested = Environment.GetEnvironmentVariable("UMPK_INTERACTION_RELEASES") ?? "1.8.9,26.3";
+        string requested = Environment.GetEnvironmentVariable("UMPK_INTERACTION_RELEASES") ?? "1.8.9,26.3,26.4,26.4.1";
         string[] releases;
         if (requested == "all")
         {
             using JsonDocument catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(FixturePaths.RepoRoot(), "data", "java", "versions.json")));
             releases = catalog.RootElement.GetProperty("versions").EnumerateArray().Select(row => row.GetProperty("name").GetString()!).ToArray();
-            Assert.Equal(75, releases.Distinct(StringComparer.Ordinal).Count());
-            Assert.Equal(75, releases.Length);
+            Assert.Equal(77, releases.Distinct(StringComparer.Ordinal).Count());
+            Assert.Equal(77, releases.Length);
         }
         else
             releases = requested.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
@@ -175,7 +175,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests(ITestOutputHel
             Assert.Equal(2, destruction.Length);
             Assert.Equal(0, Assert.IsType<ServerboundPlayerActionPacket>(destruction[0].Packet).Action);
             var abort = Assert.IsType<ServerboundPlayerActionPacket>(unbreakable[^1].Packet);
-            Assert.Equal(protocol == 777 ? 2 : 1, abort.Action);
+            Assert.Equal(protocol >= 777 ? 2 : 1, abort.Action);
             Assert.Equal(target, abort.Position);
             await AssertBlockAsync(server, protocol, target, "bedrock", ct);
             int replayed = capture.AssertRoundTrips(client.State.Registries ?? JavaGameData.Registries(protocol));
@@ -207,6 +207,9 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests(ITestOutputHel
     [InlineData("1.14.4", 498)]
     [InlineData("1.17", 755)]
     [InlineData("26.2", 776)]
+    [InlineData("26.3", 777)]
+    [InlineData("26.4", 778)]
+    [InlineData("26.4.1", 779)]
     public async Task HoeUseMatchesNativeTerrainDurabilityAndSwing(string release, int protocol)
     {
         Assert.True(JavaVersions.TryGetByName(release, out JavaVersion version));
@@ -217,6 +220,13 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests(ITestOutputHel
         await using UmpkClient client = new UmpkClientBuilder().UseVersion(version).UseProfile(new GameProfile(Guid.NewGuid(), Username)).UseStaticRegistries(JavaGameData.Registries(protocol)).Build();
         var capture = new Capture(version);
         client.PacketFrameObserved += capture.Observe;
+        var atUseWrite = new List<(Identifier Block, int Damage)>();
+        BlockPos hoeTarget = default;
+        client.PacketFrameObserved += observation =>
+        {
+            if (observation.Phase == ProtocolPhase.Play && observation.Flow == PacketFlow.Serverbound && observation.DecodedPacket is ServerboundUseItemOnPacket)
+                atUseWrite.Add((ReadPredictedBlock(client, hoeTarget), client.State.Inventory.GetSlot(36).Damage));
+        };
         bool passed = false;
         try
         {
@@ -227,6 +237,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests(ITestOutputHel
             Vec3d spawn = await client.InvokeAsync(c => c.State.Self.Position, ct);
             int x = (int)Math.Floor(spawn.X), z = (int)Math.Floor(spawn.Z);
             var target = new BlockPos(x + 2, 100, z);
+            hoeTarget = target;
             await server.ConsoleAsync("difficulty peaceful", ct);
             await server.ConsoleAsync($"fill {x - 4} 99 {z - 4} {x + 4} 99 {z + 4} minecraft:stone", ct);
             await server.ConsoleAsync($"fill {x - 4} 100 {z - 4} {x + 4} 140 {z + 4} minecraft:air", ct);
@@ -258,7 +269,11 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests(ITestOutputHel
                 await server.ConsoleAsync($"setblock {target.X} {target.Y} {target.Z} minecraft:{nativeTarget}", ct);
                 await WaitAsync(client, c => HasBlock(c, before) && c.State.World.GetBlock(target.Above()).Block.Id == Identifier.Minecraft(blockedAbove ? "stone" : "air"), "hoe precondition updates", ct);
                 int mark = capture.Mark();
+                int writes = atUseWrite.Count;
                 await client.Actions.Interaction.PlaceBlockAsync(target, face, new Vec3d(.5, 1, .5), ct: ct);
+                // 26.3 BlockTransformer.transformBlock writes the block on both sides before USE is sent; from 26.4 only the server writes it. Neither client damages the tool. UMPK keeps the vanilla client's local writes in its prediction view, not in the public received world.
+                if (protocol >= 777)
+                    Assert.Equal((Identifier.Minecraft(protocol == 777 ? after : before), success ? damage - 1 : damage), Assert.Single(atUseWrite.Skip(writes)));
                 await WaitAsync(client, c => HasBlock(c, after) && Damage(c.State.Inventory.GetSlot(36)) == damage, "hoe result and native durability", ct);
                 await AssertBlockAsync(server, protocol, target, NativeBlockName(after), ct, protocol < 393 && after == "dirt" ? 0 : null);
                 if (protocol < 393)
@@ -277,7 +292,9 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests(ITestOutputHel
                 }
                 await Task.Delay(TimeSpan.FromSeconds(2.1), ct);
                 CapturedFrame[] frames = capture.Since(mark).Where(IsUseOrAnimation).ToArray();
-                Assert.Equal(success ? 2 : 1, frames.Length);
+                // From 26.3 a predicted use swings locally, without a swing packet.
+                bool packetSwing = success && protocol < 777;
+                Assert.Equal(packetSwing ? 2 : 1, frames.Length);
                 if (protocol == 47)
                 {
                     var use = Assert.IsType<ServerboundLegacyBlockPlacePacket>(frames[0].Packet);
@@ -295,7 +312,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests(ITestOutputHel
                     Assert.Equal((int)face, use.Face);
                     Assert.Equal(0, use.Hand);
                 }
-                if (success)
+                if (packetSwing)
                     Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(frames[1].Packet).Hand);
             }
 
@@ -326,6 +343,14 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests(ITestOutputHel
                 await client.DisconnectAsync(disconnectDeadline.Token);
             }
         }
+    }
+
+    private static Identifier ReadPredictedBlock(UmpkClient client, BlockPos position)
+    {
+        const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        object prediction = typeof(ClientState).GetProperty("JukeboxPrediction", fields)!.GetValue(client.State)!;
+        var state = (Umpk.Game.Blocks.BlockState)prediction.GetType().GetMethod("GetBlock", fields)!.Invoke(prediction, [client.State.World, position])!;
+        return state.Block.Id;
     }
 
     private static async Task AssertBlockAsync(VanillaInteractionAcceptanceHarness server, int protocol, BlockPos position, string block, CancellationToken ct, int? legacyData = null)
@@ -361,12 +386,12 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests(ITestOutputHel
         Assert.Equal(target, start.Position);
         Assert.Equal((byte)Direction.West, start.Direction);
         var finish = Assert.IsType<ServerboundPlayerActionPacket>(actions[^2].Packet);
-        Assert.Equal(protocol == 777 ? 3 : 2, finish.Action);
+        Assert.Equal(protocol >= 777 ? 3 : 2, finish.Action);
         Assert.Equal(target, finish.Position);
         Assert.Equal((byte)Direction.West, finish.Direction);
         foreach (CapturedFrame animation in actions.Where(frame => frame.Packet is ServerboundSwingPacket or ServerboundPunchPacket))
         {
-            if (protocol == 777)
+            if (protocol >= 777)
                 Assert.IsType<ServerboundPunchPacket>(animation.Packet);
             else
                 Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(animation.Packet).Hand);
@@ -379,9 +404,9 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests(ITestOutputHel
     private static void AssertPlacement(CapturedFrame[] frames, int protocol, BlockPos support)
     {
         CapturedFrame[] actions = frames.Where(IsUseOrAnimation).ToArray();
-        Assert.Equal(protocol == 777 ? 1 : 2, actions.Length);
+        Assert.Equal(protocol >= 777 ? 1 : 2, actions.Length);
         AssertUsePacket(actions[0], protocol, support);
-        if (protocol != 777)
+        if (protocol < 777)
             Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(actions[1].Packet).Hand);
         Assert.True(frames[^1].Milliseconds - actions[0].Milliseconds >= 900, "The capture must continue after the use packet.");
     }

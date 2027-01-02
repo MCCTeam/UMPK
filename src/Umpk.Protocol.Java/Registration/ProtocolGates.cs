@@ -21,7 +21,8 @@ internal static class ProtocolGates
         if (CompressionEnablePoints.Contains(key))
             builder.MarkCompressionEnablePoint(phase, flow, wireId);
 
-        if (EncryptionEnablePoints.Contains(key))
+        // 26.4 re-typed the serverbound key packet and moved the cipher switch off it, so the identifier alone no longer decides.
+        if (EncryptionEnablePoints.Contains(key) && !ReferenceEquals(builder.LastRegistered?.Type, LoginPackets.Serverbound.KeyExchange))
             builder.MarkEncryptionEnablePoint(phase, flow, wireId);
 
     }
@@ -53,5 +54,9 @@ internal static class ProtocolGates
         // Encryption-request boundary. Client role: the clientbound login hello (encryption request) is the frame after which the client sends its key response and enables encryption. Server role: the serverbound key response is the frame after which the server enables encryption. In both cases the read loop must park here until the consumer calls EnableEncryption, so the peer's subsequent encrypted bytes are not appended to the read buffer undecrypted. The server also enables encryption immediately after validating the key and before reading another frame.
         (ProtocolPhase.Login, PacketFlow.Clientbound, LoginPackets.Clientbound.Hello.Id),
         (ProtocolPhase.Login, PacketFlow.Serverbound, LoginPackets.Serverbound.Key.Id),
+
+        // 26.4 negotiates the keys first and switches the cipher on at a separate round trip: the client parks at apply_options and the server parks at the client's options_applied. The consumer must release the gate even when the options do not include encryption.
+        (ProtocolPhase.Login, PacketFlow.Clientbound, LoginPackets.Clientbound.ApplyOptions.Id),
+        (ProtocolPhase.Login, PacketFlow.Serverbound, LoginPackets.Serverbound.OptionsApplied.Id),
     ];
 }

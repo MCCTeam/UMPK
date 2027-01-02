@@ -15,9 +15,12 @@ public sealed class InventoryState
     private const int StateIdMask = 0x7FFF;
     private const int StateIdHalfRange = 0x4000;
 
+    private static readonly Identifier CrafterMenuId = Identifier.Minecraft("crafter_3x3");
+
     private ItemStack[] _playerSlots = CreateEmpty(46);
     private ItemStack[]? _containerSlots;
     private PendingClickPrediction? _pending;
+    private PendingResync? _resync;
     private readonly Dictionary<int, int> _properties = [];
     private HashSet<int>? _unavailablePlayerSlots;
     private HashSet<int>? _unavailableContainerSlots;
@@ -36,6 +39,9 @@ public sealed class InventoryState
 
     /// <summary>The open container's resolved <c>minecraft:menu</c> entry, or null when no container is open or the kind could not be named. This is the semantic container type: its <see cref="Umpk.Game.Registries.RegistryEntry{T}.Id"/> is a stable identifier (<c>minecraft:furnace</c>, <c>minecraft:generic_9x3</c>, ...) meaning the same thing on every supported version, so a consumer can switch on the kind instead of inferring it from the slot count and the presence of properties. Resolved from the numeric menu id on 1.14+ and from the window-type string before that.</summary>
     public RegistryEntry<MenuTypeDefinition>? OpenContainerMenuType { get; internal set; }
+
+    /// <summary>Whether the open container is the inventory of a mount, which no menu type names.</summary>
+    internal bool IsMountOpen { get; private set; }
 
     /// <summary>The open container's title component, or null when no non-player container is open.</summary>
     public Component? OpenContainerTitle { get; internal set; }
@@ -245,15 +251,42 @@ public sealed class InventoryState
     /// <summary>Records or updates a container property. Properties reset when a window opens/closes.</summary>
     internal void SetProperty(int propertyId, int value) => _properties[propertyId] = value;
 
+    /// <summary>The end of the exchange that a click with an incomplete prediction started, or a completed task. Through 1.16.5 the server ignores clicks, buttons and recipe placements from its rejection of a click until the acknowledgement, so the next one has to wait for this.</summary>
+    internal Task Resync => _resync?.Done.Task ?? Task.CompletedTask;
+
+    /// <summary>Notes a click that the server will reject and answer with the whole window.</summary>
+    internal void ExpectResync(int windowId, short actionNumber)
+    {
+        EndResync();
+        _resync = new PendingResync(windowId, actionNumber);
+    }
+
+    /// <summary>Notes the server's rejection of a click. The window follows, and then the cursor, which ends the exchange.</summary>
+    internal void ObserveRejection(int windowId, short actionNumber)
+    {
+        if (_resync is { } resync && resync.WindowId == windowId && resync.ActionNumber == actionNumber)
+            resync.Rejected = true;
+    }
+
+    internal void EndResync()
+    {
+        PendingResync? resync = _resync;
+        _resync = null;
+        resync?.Done.TrySetResult();
+    }
+
     internal void OpenContainer(
         int windowId,
         int slotCount,
         int menuTypeId = -1,
         Component? title = null,
         string? legacyWindowType = null,
-        RegistryEntry<MenuTypeDefinition>? menuType = null)
+        RegistryEntry<MenuTypeDefinition>? menuType = null,
+        bool isMount = false)
     {
+        EndResync();
         OpenWindowId = windowId;
+        IsMountOpen = isMount;
         OpenContainerMenuTypeId = menuTypeId;
         OpenContainerLegacyWindowType = legacyWindowType;
         OpenContainerMenuType = menuType;
@@ -280,7 +313,9 @@ public sealed class InventoryState
 
     internal void CloseContainer()
     {
+        EndResync();
         OpenWindowId = PlayerWindowId;
+        IsMountOpen = false;
         OpenContainerMenuTypeId = -1;
         OpenContainerLegacyWindowType = null;
         OpenContainerMenuType = null;
@@ -456,16 +491,30 @@ public sealed class InventoryState
         return contradiction;
     }
 
-    /// <summary>Applies an unversioned cursor update. While a modern state-bearing click is pending, an update that merely repeats the pre-click cursor can have been queued before that click; preserve the predicted cursor until a causally newer container revision settles the operation.</summary>
+    /// <summary>Applies a cursor update. It has no revision of its own, and the server sends none for a click that the client predicted correctly, so like vanilla the client always takes the value, also into a pending prediction.</summary>
     internal void ApplyAuthoritativeCursor(ItemStack item)
     {
-        if (_pending is { UsesStateIds: true } pending &&
-            !pending.Before.Cursor.Equals(pending.Predicted.Cursor) &&
-            item.Equals(pending.Before.Cursor))
-            return;
-
         Cursor = item;
         _unavailableCursor = false;
+        if (_pending is { } pending)
+            _pending = pending with
+            {
+                Before = SnapshotWithCursor(pending.Before, item),
+                Predicted = SnapshotWithCursor(pending.Predicted, item),
+            };
+        if (_resync is { Rejected: true })
+            EndResync();
+    }
+
+    private sealed class PendingResync(int windowId, short actionNumber)
+    {
+        public int WindowId { get; } = windowId;
+
+        public short ActionNumber { get; } = actionNumber;
+
+        public bool Rejected { get; set; }
+
+        public TaskCompletionSource Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     private static bool SnapshotMatches(
@@ -548,6 +597,9 @@ public sealed class InventoryState
         return items;
     }
 
+    private static ContainerSnapshot SnapshotWithCursor(ContainerSnapshot source, ItemStack cursor) =>
+        new(CopySlots(source), cursor, source.StateId);
+
     private static ContainerSnapshot SnapshotWithSlot(ContainerSnapshot source, int slotIndex, ItemStack item)
     {
         var slots = new ItemStack[source.SlotCount];
@@ -562,13 +614,17 @@ public sealed class InventoryState
         return distance is > 0 and < StateIdHalfRange;
     }
 
-    /// <summary>Mirrors the 36 player-inventory slots at the end of a generic open-container snapshot into the player window. The server sends those slots in the container's content and slot updates while a chest is open; without this mirror, consumers observe a stale player inventory until the container closes and can incorrectly treat a successful quick-move as a rejected one.</summary>
+    /// <summary>The first of the 36 player slots. They end every menu except the crafter's, which adds its result slot behind them.</summary>
+    private int PlayerStart(ItemStack[] container) =>
+        container.Length - 36 - (container.Length > 36 && OpenContainerMenuType?.Id == CrafterMenuId ? 1 : 0);
+
+    /// <summary>Mirrors the 36 player-inventory slots of an open-container snapshot into the player window. The server sends those slots in the container's content and slot updates while a chest is open; without this mirror, consumers observe a stale player inventory until the container closes and can incorrectly treat a successful quick-move as a rejected one.</summary>
     private void SyncPlayerSlotsFromOpenContainer(int? updatedSlot = null)
     {
         if (!HasOpenContainer || _containerSlots is not { Length: >= 36 } container)
             return;
 
-        int playerStart = container.Length - 36;
+        int playerStart = PlayerStart(container);
         int first = updatedSlot is int slot ? slot - playerStart : 0;
         if ((uint)first >= 36)
             return;
@@ -583,7 +639,7 @@ public sealed class InventoryState
         containerSlot = 0;
         if (!HasOpenContainer || _containerSlots is not { Length: >= 36 } container || playerSlot is < 9 or > 44)
             return false;
-        containerSlot = container.Length - 36 + playerSlot - 9;
+        containerSlot = PlayerStart(container) + playerSlot - 9;
         return true;
     }
 
@@ -592,7 +648,7 @@ public sealed class InventoryState
         playerSlot = 0;
         if (!HasOpenContainer || _containerSlots is not { Length: >= 36 } container)
             return false;
-        int offset = containerSlot - (container.Length - 36);
+        int offset = containerSlot - PlayerStart(container);
         if ((uint)offset >= 36)
             return false;
         playerSlot = 9 + offset;
@@ -608,7 +664,7 @@ public sealed class InventoryState
             return;
         int end = updatedSlot.HasValue ? first + 1 : 36;
         for (int offset = first; offset < end && 9 + offset < _playerSlots.Length; offset++)
-            container[container.Length - 36 + offset] = _playerSlots[9 + offset];
+            container[PlayerStart(container) + offset] = _playerSlots[9 + offset];
     }
 
     private static ItemStack[] CreateEmpty(int count)

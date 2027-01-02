@@ -118,7 +118,7 @@ public sealed class AscendTemplate : IActionTemplate
         _stuckTicks = movedSq < _ctx.Budget.StuckMovedSquared(physics.InWater) && movedY < 0.001 ? _stuckTicks + 1 : 0;
         _lastPos = pos;
 
-        if (_stuckTicks > _stuckLimit || _tickCount > _budget)
+        if (_stuckTicks > _stuckLimit || _ctx.Budget.IsSpent(_tickCount, _budget))
             return TemplateState.Failed;
 
         return TemplateState.InProgress;
@@ -166,12 +166,12 @@ public sealed class AscendTemplate : IActionTemplate
 
         MovementInput best = candidates[0];
         LandingPrediction bestLanding = PhysicsSimulator.PredictLanding(
-            start, _ctx.Conditions, _ctx.World, _ctx.Profile, candidates[0], LandingPredictionTicks);
+            start, _ctx.LandingConditions, _ctx.World, _ctx.Profile, candidates[0], LandingPredictionTicks);
 
         for (int i = 1; i < candidates.Length; i++)
         {
             LandingPrediction prediction = PhysicsSimulator.PredictLanding(
-                start, _ctx.Conditions, _ctx.World, _ctx.Profile, candidates[i], LandingPredictionTicks);
+                start, _ctx.LandingConditions, _ctx.World, _ctx.Profile, candidates[i], LandingPredictionTicks);
             if (IsBetterLanding(prediction, bestLanding, ExpectedEnd, _segment.EndElevationSlack))
             {
                 bestLanding = prediction;

@@ -36,7 +36,7 @@ public sealed class SignedChatFramingTests
     private static readonly int[] V3NoChecksum = [761, 762, 763, 764, 765, 766, 767, 768, 769];
 
     /// <summary>Every protocol carrying the v3 body WITH the acknowledgement checksum byte.</summary>
-    private static readonly int[] V3Checksum = [770, 771, 772, 773, 774, 775, 776, 777];
+    private static readonly int[] V3Checksum = [770, 771, 772, 773, 774, 775, 776, 777, 778, 779];
 
     private static readonly Guid Alex = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
 

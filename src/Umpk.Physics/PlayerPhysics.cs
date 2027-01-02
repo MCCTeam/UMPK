@@ -10,7 +10,7 @@ namespace Umpk.Physics;
 ///
 /// <para>The engine uses a snapshot-and-step shape. It covers elytra, attribute-driven speed, sprint-swim, jump boost, block jump and speed factors, and entity colliders.</para>
 /// </summary>
-public sealed class PlayerPhysics : IPistonPushTarget
+public sealed partial class PlayerPhysics : IPistonPushTarget
 {
     private readonly IPhysicsWorldView _world;
     private PhysicsProfile _profile;
@@ -40,11 +40,23 @@ public sealed class PlayerPhysics : IPistonPushTarget
     // Environment flags refreshed each tick.
     private bool _inWater;
     private bool _isUnderWater;
+    private bool _swimming;
     private bool _inLava;
     private bool _onClimbable;
 
     /// <summary>Whether this tick's feet cell is scaffolding. Refreshed by <see cref="UpdateEnvironment"/>, which is the first thing <see cref="Step"/> does, so it is never read stale.</summary>
     private bool _inScaffolding;
+
+    // Contact state carried between moves and ticks.
+    private BlockPos? _supportingBlock;
+    private bool _groundWithoutBlock;
+    private bool _inPowderSnow;
+    private bool _wasInPowderSnow;
+    private bool _touchedWater;
+    private double _fallMultiplier = 1.0;
+    private double _movedY;
+    private Vec3d _moveStart;
+    private Vec3d _lastMove;
 
     // Mapped input for the current tick.
     private float _xxa;
@@ -106,6 +118,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
             _conditions = _conditions with { RefreshScaleDimensions = true };
         _inWater = false;
         _isUnderWater = false;
+        _swimming = false;
         _inLava = false;
         _waterHeight = 0;
         _lavaHeight = 0;
@@ -120,8 +133,25 @@ public sealed class PlayerPhysics : IPistonPushTarget
         _sneaking = false;
         _noJumpDelay = 0;
         _wasGliding = false;
+        _outsideBorder = false;
+        _grazedWall = false;
         _bouncedThisTick = false;
         _lastLandingFallDistance = 0;
+        ResetContacts();
+    }
+
+    private void ResetContacts()
+    {
+        _supportingBlock = null;
+        _groundWithoutBlock = false;
+        _inPowderSnow = false;
+        _wasInPowderSnow = false;
+        _touchedWater = false;
+        _movedY = 0;
+        _lastMove = Vec3d.Zero;
+        if (_onGround)
+            UpdateSupportingBlock(Vec3d.Zero);
+
     }
 
     /// <summary>Applies a server-resolved position, rotation, and velocity while preserving the existing player's pose, fall, contact, environment, and input state.</summary>
@@ -133,6 +163,10 @@ public sealed class PlayerPhysics : IPistonPushTarget
         _velocity = velocity;
         if (_bodyDimensions is { } body)
             _bodyBounds = Aabb.OfSize(position.X, position.Y, position.Z, body.Width, body.Height);
+
+        _movedY = 0;
+        _lastMove = Vec3d.Zero;
+        UpdateSupportingBlock(Vec3d.Zero);
     }
 
     /// <summary>Installs the host's exact cached body and float dimensions without changing observed position, velocity, pose or contact state. Null dimensions restore the existing pose-derived body.</summary>
@@ -174,6 +208,8 @@ public sealed class PlayerPhysics : IPistonPushTarget
         _dimensionsScale = state.DimensionsScale ?? (_conditions.Scale is not null ? 1F : null);
         _inWater = state.InWater;
         _isUnderWater = state.IsUnderWater;
+        _swimming = state.IsSwimming;
+        _sprinting = state.IsSprinting;
         _inLava = state.InLava;
         _waterHeight = state.InWater ? 1.0 : 0.0; // refreshed by the next Step's environment pass
         _lavaHeight = state.InLava ? 1.0 : 0.0;
@@ -184,7 +220,10 @@ public sealed class PlayerPhysics : IPistonPushTarget
         _noJumpDelay = 0;
         _bouncedThisTick = false;
         _lastLandingFallDistance = 0;
+        _outsideBorder = false;
+        _grazedWall = false;
         _wasGliding = state.IsGliding;
+        ResetContacts();
     }
 
     /// <summary>Overwrites the current facing (host rotation input, independent of movement input).</summary>
@@ -256,14 +295,23 @@ public sealed class PlayerPhysics : IPistonPushTarget
     }
 
     /// <summary>Runs one 20-TPS physics tick in compatibility order: environment sensing, pose update, tiny velocity zeroing, input mapping, jump handling, travel, and collision.</summary>
-    public StepResult Step(in MovementInput input)
+    public StepResult Step(in MovementInput input) => Advance(input, decidesSprint: false, maySprint: true);
+
+    /// <summary>Advances one tick for a player who holds these keys. <see cref="MovementInput.Sprint"/> is the sprint key here, and the release's own rule decides whether the body sprints; <see cref="PhysicsState.IsSprinting"/> reports it. <paramref name="maySprint"/> is the part that the engine cannot see: enough food, or the ability to fly.</summary>
+    internal StepResult StepKeys(in MovementInput keys, bool maySprint) => Advance(keys, decidesSprint: true, maySprint);
+
+    private StepResult Advance(MovementInput input, bool decidesSprint, bool maySprint)
     {
         EntityPose poseBefore = _pose;
         bool onGroundBefore = _onGround;
         bool glidingBefore = _wasGliding;
         bool glidingNow = _conditions.ElytraFlying && _profile.ElytraAvailable;
 
+        _lastLandingFallDistance = 0;
         UpdateEnvironment();
+        if (decidesSprint)
+            input = input with { Sprint = input.Sprint && maySprint && DecidesToSprint(input) };
+
         MapInput(input);
         if (_bodyDimensions is not null)
             // Input still owns the public pose report; the host's exact body remains authoritative and needs no modern prospective-fit query.
@@ -276,9 +324,22 @@ public sealed class PlayerPhysics : IPistonPushTarget
         HandleJumping();
 
         var travelInput = new Vec3d(_xxa, _yya, _zza);
+        if (glidingNow && _profile.Movement.GlideFall == GlideFallRule.CapsBeforeTravel)
+            LimitGlideFall();
+
+        if (_conditions.HasSlowFalling || _conditions.HasLevitation || _conditions.CreativeFlying)
+            _fallDistance = 0.0;
+
         Travel(travelInput);
 
-        ApplyEffectsFromBlocks();
+        if (!_profile.Movement.BlockEffectsDuringMove)
+            ApplyEffectsFromBlocks();
+
+        if (_profile.Movement.FallDistance == FallDistanceRule.EndOfTick)
+            SettleFallDistance();
+
+        _movedY = 0.0;
+        _lastMove = Vec3d.Zero;
 
         if (_bodyDimensions is null && _conditions.Scale is { } scale)
         {
@@ -293,10 +354,8 @@ public sealed class PlayerPhysics : IPistonPushTarget
             _noJumpDelay--;
 
         bool landed = _onGround && !onGroundBefore;
-        double landingFall = landed ? _fallDistance : 0;
-        // Fall distance is zeroed inside Move when landing, so capture before that is not possible here; recompute the landing distance from the collision below is not needed because Move records it. We surface the pre-zero value tracked by _lastLandingFallDistance.
-        if (landed)
-            landingFall = _lastLandingFallDistance;
+        // Landing clears the fall distance, so the event reports the value recorded just before.
+        double landingFall = landed ? _lastLandingFallDistance : 0;
 
         var events = new StepEvents
         {
@@ -324,6 +383,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
     private double _waterHeight;
     private double _lavaHeight;
     private bool _eyeInWater;
+    private bool _eyesWereInWater;
 
     // Accumulated fluid current for this tick: one running sum and cell count per fluid. It is summed during the same cell scan that measures the heights, then applied by ApplyFluidPushing.
     private Vec3d _waterFlow;
@@ -333,13 +393,32 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
     private void UpdateEnvironment()
     {
+        MovementRules rules = _profile.Movement;
+        bool eyesWereInWater = _eyeInWater;
+        _eyesWereInWater = eyesWereInWater;
         SenseFluids();
         _inWater = _waterHeight > 0.0;
         _isUnderWater = _eyeInWater && _inWater;
         _inLava = _lavaHeight > 0.0;
+        _touchedWater = false;
+        _wasInPowderSnow = _inPowderSnow;
+        _inPowderSnow = false;
         ApplyFluidPushing();
 
+        if (rules.FallDistance == FallDistanceRule.EndOfTick)
+            _fallMultiplier = _inWater ? 0.0 : _inLava ? 0.5 : 1.0;
+
+        else if (_inWater)
+            _fallDistance = 0.0;
+
+        else if (_inLava)
+            _fallDistance *= 0.5;
+
         BlockState feet = _world.GetBlock(BlockPos.Containing(_position.X, _position.Y, _position.Z));
+        // A swim starts with the eyes under water and then lasts while the sprinting body touches water. The sprint flag is still the previous tick's here.
+        bool startsSwim = (rules.SwimStartsFromPreviousEyes ? eyesWereInWater : _eyeInWater)
+            && (!rules.SwimStartNeedsFeetInWater || IsWater(feet));
+        _swimming = _profile.SwimPoseAvailable && _sprinting && _inWater && !_conditions.CreativeFlying && (_swimming || startsSwim);
         _onClimbable = !feet.IsDefault && feet.IsClimbable;
 
         // Compute scaffolding contact here rather than in HandleOnClimbable because this is where the feet cell is already in hand: zero extra world reads, and BlockState.IsScaffolding short-circuits on the climbable flag before it ever compares a name.
@@ -350,7 +429,16 @@ public sealed class PlayerPhysics : IPistonPushTarget
     /// <remarks>This runs from <see cref="UpdateEnvironment"/>, which is the first thing <see cref="Step"/> does, before tiny velocities are zeroed and before travel. The order is load-bearing: the minimum-push floor reads the pre-zeroing velocity, and the resulting 0.0045 impulse is above the 0.003 zeroing threshold, so a stationary player in a current starts moving instead of being zeroed back to rest every tick.</remarks>
     private void ApplyFluidPushing()
     {
+        if (_profile.FluidInteraction == FluidInteractionEra.Combined)
+        {
+            ApplyCombinedCurrents();
+            return;
+        }
+
         ApplyCurrent(_waterFlow, _waterFlowCells, PhysicsConstants.WaterPushScale);
+        if (_vehicle is { LavaCurrentsPush: false })
+            return;
+
         ApplyCurrent(
             _lavaFlow,
             _lavaFlowCells,
@@ -359,14 +447,41 @@ public sealed class PlayerPhysics : IPistonPushTarget
                 : PhysicsConstants.LavaPushScale);
     }
 
+    /// <summary>Sums the impulse of every fluid and applies it once. The minimum push tests the speed that would result, not the speed before the push.</summary>
+    private void ApplyCombinedCurrents()
+    {
+        Vec3d impulse = AveragedImpulse(_waterFlow, _waterFlowCells, PhysicsConstants.WaterPushScale)
+            .Add(AveragedImpulse(
+                _lavaFlow,
+                _lavaFlowCells,
+                _conditions.UltraWarmDimension
+                    ? PhysicsConstants.LavaPushScaleUltraWarm
+                    : PhysicsConstants.LavaPushScale));
+        double x = _velocity.X + impulse.X;
+        double z = _velocity.Z + impulse.Z;
+        double length = impulse.Length();
+        if (x * x + z * z < PhysicsConstants.CombinedPushSpeedThresholdSqr
+            && length > PhysicsConstants.CombinedPushEpsilon
+            && length < PhysicsConstants.FluidPushMinimum)
+            impulse = impulse.Normalize().Scale(PhysicsConstants.FluidPushMinimum);
+
+        _velocity = _velocity.Add(impulse);
+    }
+
+    private Vec3d AveragedImpulse(Vec3d accumulated, int cells, double scale) =>
+        cells == 0 || accumulated.LengthSqr() < PhysicsConstants.CombinedPushEpsilon
+            ? Vec3d.Zero
+            : MeanCurrent(accumulated, cells).Scale(scale);
+
     private void ApplyCurrent(Vec3d accumulated, int cells, double scale)
     {
-        // Vanilla 1.21.8 gates on `flow.length() > 0`; 26.x tightened it to `lengthSqr() >= 1.0E-5`. The two only differ for a flow that is nonzero but under 0.00316 long, which needs the per-cell unit vectors to cancel almost exactly; still water yields an exact zero on both.
-        if (cells <= 0 || accumulated.LengthSqr() <= 0.0)
+        // A current is faint when the body barely dips into the fluid, because its strength follows the depth.
+        double strength = accumulated.LengthSqr();
+        if (cells <= 0 || strength <= 0.0 || _profile.Movement.IgnoresFaintCurrents && strength < PhysicsConstants.CombinedPushEpsilon)
             return;
 
         // The local player is a Player, so the accumulated flow is AVERAGED over the cells; only non-player entities normalize it instead.
-        Vec3d impulse = accumulated.Scale(1.0 / cells).Scale(scale);
+        Vec3d impulse = MeanCurrent(accumulated, cells).Scale(scale);
         if (Math.Abs(_velocity.X) < PhysicsConstants.AxisVelocityThreshold
             && Math.Abs(_velocity.Z) < PhysicsConstants.AxisVelocityThreshold
             && impulse.Length() < PhysicsConstants.FluidPushMinimum)
@@ -386,7 +501,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         _lavaFlowCells = 0;
 
         // A flying player is not pushed by a current.
-        bool pushedByFluid = !_conditions.CreativeFlying;
+        bool pushedByFluid = !_conditions.CreativeFlying && _vehicle is not { IgnoresCurrents: true };
 
         // The fluid interaction box is the bounding box deflated by 0.001.
         Aabb box = BoundingBox.Deflate(
@@ -408,7 +523,10 @@ public sealed class PlayerPhysics : IPistonPushTarget
         double entityY = _position.Y; // bounding box min Y (heights are measured from the feet)
         int eyeBlockX = (int)Math.Floor(_position.X);
         int eyeBlockZ = (int)Math.Floor(_position.Z);
+        MovementRules rules = _profile.Movement;
         double eyeY = _position.Y + EyeHeight;
+        double eyeCellY = rules.EyeSampleDropMovesCell ? eyeY - rules.EyeSampleDrop : eyeY;
+        eyeY -= rules.EyeSampleDrop;
 
         for (int x = x0; x <= x1; x++)
         {
@@ -429,7 +547,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
                         fluidTop = y + 1.0;
 
                     else
-                        fluidTop = y + FluidOwnHeight(state);
+                        fluidTop = y + FluidOwnHeight(state, rules.FluidHeightIsFloat);
 
                     if (fluidTop < box.MinY)
                         continue;
@@ -438,7 +556,8 @@ public sealed class PlayerPhysics : IPistonPushTarget
                     if (water)
                     {
                         _waterHeight = Math.Max(_waterHeight, height);
-                        if (x == eyeBlockX && z == eyeBlockZ && eyeY >= y && eyeY <= fluidTop)
+                        if (x == eyeBlockX && z == eyeBlockZ && eyeCellY >= y && eyeCellY <= y + 1.0
+                            && (eyeY <= fluidTop || rules.CeilingRaisesEyeSurface && IsSource(state) && HasFullUnderside(above)))
                             _eyeInWater = true;
 
                         if (pushedByFluid)
@@ -462,7 +581,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
     }
 
     // Fluid own-height is amount / 9. The block "level" property maps to fluid amount as follows: level 0 is a source with amount 8; levels 1-7 are flowing (amount 8 - level), levels 8+ = falling (amount 8). Waterlogged states carry a full water source. States without a parsable level default to a source.
-    private static double FluidOwnHeight(BlockState state)
+    private static double FluidOwnHeight(BlockState state, bool single = true)
     {
         int amount = 8;
         if (state.IsFluid && state.TryGetProperty("level", out string level)
@@ -474,7 +593,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
                 _ => 8,
             };
 
-        return amount * PhysicsConstants.FluidHeightPerAmount;
+        return single ? amount / 9F : amount * PhysicsConstants.FluidHeightPerAmount;
     }
 
     private static bool IsWater(BlockState state)
@@ -486,7 +605,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         return (state.IsFluid && !IsLava(state)) || state.IsWaterlogged;
     }
 
-    private static bool IsLava(BlockState state)
+    internal static bool IsLava(BlockState state)
     {
         if (state.IsDefault || !state.IsFluid)
             return false;
@@ -502,13 +621,13 @@ public sealed class PlayerPhysics : IPistonPushTarget
     /// <summary>One cell's contribution to the accumulated current: the cell's flow vector, scaled by the running fluid depth while that depth is under 0.4.</summary>
     private Vec3d ScaledFlow(int x, int y, int z, BlockState state, bool water, double runningHeight)
     {
-        Vec3d flow = GetFlow(_world, x, y, z, state, water);
+        Vec3d flow = GetFlow(_world, x, y, z, state, water, _profile.Movement);
         return runningHeight < PhysicsConstants.FluidPushDepthScaleThreshold ? flow.Scale(runningHeight) : flow;
     }
 
     /// <summary>The water depth a body standing with its feet plane at <paramref name="feetPlaneY"/> in column <c>(x, z)</c> would sense for that stance, and zero where the stance touches no water at all.</summary>
     /// <remarks>
-    /// <para>Exposed for the same reason <see cref="GetWaterFlow"/> is: the PLANNER has to know whether a takeoff leaves the body a ground jump. A sensed height no deeper than <see cref="PhysicsConstants.FluidJumpThreshold"/> permits a 0.42 ground jump; deeper fluid permits only the 0.04 liquid impulse. A planner that re-derived the depth itself would be a second model of the same thing, which is the exact split that let the cost table and the executor disagree about every other medium.</para>
+    /// <para>Exposed for the same reason <see cref="GetWaterFlow(IPhysicsWorldView, BlockPos)"/> is: the PLANNER has to know whether a takeoff leaves the body a ground jump. A sensed height no deeper than <see cref="PhysicsConstants.FluidJumpThreshold"/> permits a 0.42 ground jump; deeper fluid permits only the 0.04 liquid impulse. A planner that re-derived the depth itself would be a second model of the same thing, which is the exact split that let the cost table and the executor disagree about every other medium.</para>
     /// <para>It is <see cref="SenseFluids"/>'s own scan restricted to ONE column, and that restriction is exact for the stance the planner asks about: the fluid box is deflated by <see cref="PhysicsConstants.FluidInteractionBoxDeflate"/> and a player is 0.6 wide, so a body centred in a cell overlaps no other column. A body pushed off centre can straddle two and would sense the deeper of them; the planner has no off-centre stance to ask about, and erring shallow here can only ever OFFER a jump, never refuse one, which is the direction a takeoff gate must not err in - so callers pass the stance they mean.</para>
     /// <para>A fluid column has height 1.0 when the cell above holds the same fluid. Otherwise its height is <c>amount / 9</c>, with the block <c>level</c> property mapped to that amount. A cell whose surface is below the feet plane contributes nothing.</para>
     /// </remarks>
@@ -551,18 +670,24 @@ public sealed class PlayerPhysics : IPistonPushTarget
     /// <para>The push a body actually receives is this vector scaled by <see cref="PhysicsConstants.WaterPushScale"/> and AVERAGED over every water cell the body overlaps (players average, other entities normalize), so a single cell's flow is the direction and the upper bound of the magnitude, not the impulse.</para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="world"/> is null.</exception>
-    public static Vec3d GetWaterFlow(IPhysicsWorldView world, BlockPos pos)
+    public static Vec3d GetWaterFlow(IPhysicsWorldView world, BlockPos pos) => GetWaterFlow(world, pos, PhysicsProfile.Modern);
+
+    /// <summary>The direction water in one cell flows under a session's rules. Water that falls beside a wall is pulled down only where the block holds it, and which blocks do depends on the version.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="world"/> or <paramref name="profile"/> is null.</exception>
+    public static Vec3d GetWaterFlow(IPhysicsWorldView world, BlockPos pos, PhysicsProfile profile)
     {
         ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(profile);
         BlockState state = world.GetBlock(pos);
-        return IsWater(state) ? GetFlow(world, pos.X, pos.Y, pos.Z, state, water: true) : Vec3d.Zero;
+        return IsWater(state) ? GetFlow(world, pos.X, pos.Y, pos.Z, state, water: true, profile.Movement) : Vec3d.Zero;
     }
 
     /// <summary>Computes the horizontal gradient of this fluid's own height against its four horizontal neighbours, plus a strong downward term for a FALLING fluid running against a solid face, normalized.</summary>
-    /// <remarks>UMPK has no separate full-face support-shape model. This is approximated by "a collision box that covers the whole 1x1 cross-section of that face", which is exactly right for full cubes (true) and for slabs, stairs, fences, panes, carpets and ladders (false), and is only consulted for a falling fluid.</remarks>
-    private static Vec3d GetFlow(IPhysicsWorldView world, int x, int y, int z, BlockState state, bool water)
+    /// <remarks>See <see cref="BlockFaceSupport"/> for what counts as a solid face. Only a falling fluid asks.</remarks>
+    private static Vec3d GetFlow(IPhysicsWorldView world, int x, int y, int z, BlockState state, bool water, MovementRules rules)
     {
-        double ownHeight = FluidOwnHeight(state);
+        bool single = rules.FluidHeightIsFloat;
+        double ownHeight = FluidOwnHeight(state, single);
         double dx = 0.0;
         double dz = 0.0;
 
@@ -573,7 +698,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
             if (!AffectsFlow(neighbour, water))
                 continue;
 
-            double neighbourHeight = IsSameFluid(neighbour, water) ? FluidOwnHeight(neighbour) : 0.0;
+            double neighbourHeight = IsSameFluid(neighbour, water) ? FluidOwnHeight(neighbour, single) : 0.0;
             double delta = 0.0;
             if (neighbourHeight == 0.0)
             {
@@ -582,15 +707,15 @@ public sealed class PlayerPhysics : IPistonPushTarget
                     BlockState below = world.GetBlock(new BlockPos(neighbourPos.X, neighbourPos.Y - 1, neighbourPos.Z));
                     if (AffectsFlow(below, water) && IsSameFluid(below, water))
                     {
-                        double belowHeight = FluidOwnHeight(below);
+                        double belowHeight = FluidOwnHeight(below, single);
                         if (belowHeight > 0.0)
-                            delta = ownHeight - (belowHeight - PhysicsConstants.FluidBelowNeighbourOffset);
+                            delta = Rounded(ownHeight - Rounded(belowHeight - PhysicsConstants.FluidBelowNeighbourOffset));
 
                     }
                 }
             }
             else
-                delta = ownHeight - neighbourHeight;
+                delta = Rounded(ownHeight - neighbourHeight);
 
             if (delta != 0.0)
             {
@@ -604,8 +729,8 @@ public sealed class PlayerPhysics : IPistonPushTarget
             foreach ((int stepX, int stepZ) in HorizontalSteps)
             {
                 var side = new BlockPos(x + stepX, y, z + stepZ);
-                if (IsSolidFace(world, side, stepX, stepZ, water)
-                    || IsSolidFace(world, new BlockPos(side.X, side.Y + 1, side.Z), stepX, stepZ, water))
+                if (IsSolidFace(world, side, stepX, stepZ, water, rules.FaceSupport)
+                    || IsSolidFace(world, new BlockPos(side.X, side.Y + 1, side.Z), stepX, stepZ, water, rules.FaceSupport))
                 {
                     flow = flow.Normalize().Add(0.0, PhysicsConstants.FluidFallingFlowDownward, 0.0);
                     break;
@@ -613,6 +738,8 @@ public sealed class PlayerPhysics : IPistonPushTarget
             }
 
         return flow.Normalize();
+
+        double Rounded(double height) => single ? (float)height : height;
     }
 
     /// <summary>A neighbour affects flow when it holds no fluid at all or the SAME fluid. A water cell beside lava is not part of the water's gradient.</summary>
@@ -631,54 +758,27 @@ public sealed class PlayerPhysics : IPistonPushTarget
             && parsed >= PhysicsConstants.FluidFallingLevel;
     }
 
-    private static bool IsSolidFace(IPhysicsWorldView world, BlockPos pos, int stepX, int stepZ, bool water)
+    private static bool IsSolidFace(IPhysicsWorldView world, BlockPos pos, int stepX, int stepZ, bool water, FaceSupportRule support)
     {
         BlockState state = world.GetBlock(pos);
-        if (IsSameFluid(state, water))
-            return false;
-
-        // Ice is explicitly excluded as a solid flow face, so a waterfall does not get pinned against an ice wall.
-        if (IsIce(state))
-            return false;
-
-        return HasFullFace(world, state, stepX, stepZ);
+        // Ice that can melt never holds a waterfall. Packed and blue ice are ordinary blocks here.
+        return !IsSameFluid(state, water) && !IsMeltingIce(state) && BlockFaceSupport.IsFull(world, state, stepX, stepZ, support);
     }
 
-    private static bool IsIce(BlockState state)
-    {
-        if (state.IsDefault)
-            return false;
+    private static bool IsMeltingIce(BlockState state) =>
+        !state.IsDefault && state.Block.Id.Path is "ice" or "frosted_ice" or "brittle_ice";
 
-        string path = state.Block.Id.Path;
-        return path.Equals("ice", StringComparison.Ordinal) || path.EndsWith("_ice", StringComparison.Ordinal);
-    }
+    internal static bool IsSource(BlockState state) =>
+        state.IsWaterlogged || !state.TryGetProperty("level", out string level) || level == "0";
 
-    private static bool HasFullFace(IPhysicsWorldView world, BlockState state, int stepX, int stepZ)
+    private bool HasFullUnderside(BlockState state)
     {
         if (!state.BlocksMotion)
             return false;
 
-        foreach (Aabb box in world.GetCollisionShapes(state))
-        {
-            bool spansY = box.MinY <= 0.0 && box.MaxY >= 1.0;
-            if (!spansY)
-                continue;
-
-            if (stepX != 0)
-            {
-                bool touches = stepX > 0 ? box.MaxX >= 1.0 : box.MinX <= 0.0;
-                if (touches && box.MinZ <= 0.0 && box.MaxZ >= 1.0)
-                    return true;
-
-            }
-            else
-            {
-                bool touches = stepZ > 0 ? box.MaxZ >= 1.0 : box.MinZ <= 0.0;
-                if (touches && box.MinX <= 0.0 && box.MaxX >= 1.0)
-                    return true;
-
-            }
-        }
+        foreach (Aabb box in _world.GetCollisionShapes(state))
+            if (box.MinY <= 0.0 && box.MinX <= 0.0 && box.MaxX >= 1.0 && box.MinZ <= 0.0 && box.MaxZ >= 1.0)
+                return true;
 
         return false;
     }
@@ -712,7 +812,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         if (_conditions.ElytraFlying && _profile.ElytraAvailable)
             return EntityPose.FallFlying;
 
-        if (IsSwimmingState() && _profile.SwimPoseAvailable)
+        if (_swimming)
             return EntityPose.Swimming;
 
         if (_sneaking && !_conditions.CreativeFlying)
@@ -720,9 +820,6 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
         return EntityPose.Standing;
     }
-
-    // A player swims while sprinting underwater and not flying.
-    private bool IsSwimmingState() => !_conditions.CreativeFlying && _sprinting && _isUnderWater;
 
     private bool CanFitWithPose(EntityPose pose)
     {
@@ -735,7 +832,18 @@ public sealed class PlayerPhysics : IPistonPushTarget
     /// <summary>The entity half of vanilla's <c>collision-context construction</c>, rebuilt per query because every field of it changes within a tick: the sneak flag is written by the travel input, the fall distance by the previous move's resolution.</summary>
     /// <remarks><c>PowderSnowWalkable</c> comes off the pushed conditions rather than being derived here, because "leather boots in the feet slot" is an inventory read and the engine reads no game state of its own. See <see cref="PhysicsConditions.PowderSnowWalkable"/>.</remarks>
     private BodyCollisionContext Body =>
-        new(_sneaking, _fallDistance, _conditions.PowderSnowWalkable, _position);
+        new(_sneaking, _fallDistance, _conditions.PowderSnowWalkable, _position, new BorderBody(_profile.Movement.Border, BoundingBox, ReadOutsideBorder()), _vehicle is { StandsOnLava: true });
+
+    /// <summary>The state from <see cref="BorderCollision.CountsAsOutside"/>. Each collision query renews it from the position, and a second query at the same position gives the same answer.</summary>
+    private bool ReadOutsideBorder()
+    {
+        if (_profile.Movement.Border == BorderRule.StoneCells)
+            _outsideBorder = _world.Border is { } border && BorderCollision.CountsAsOutside(border, _position, _outsideBorder);
+
+        return _outsideBorder;
+    }
+
+    private bool _outsideBorder;
 
     private double HeightForPose(EntityPose pose) => pose switch
     {
@@ -765,7 +873,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         }
         : EyeHeightForPose(_pose);
 
-    private Aabb BoundingBox => _bodyDimensions is not null ? _bodyBounds : Aabb.OfSize(_position.X, _position.Y, _position.Z, ScaledWidth(_pose, _dimensionsScale), Height);
+    private Aabb BoundingBox => _vehicle is { } vehicle ? vehicle.BoxAt(_position) : _bodyDimensions is not null ? _bodyBounds : Aabb.OfSize(_position.X, _position.Y, _position.Z, ScaledWidth(_pose, _dimensionsScale), Height);
 
     // Velocity zeroing
 
@@ -791,12 +899,17 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
     private void MapInput(in MovementInput input)
     {
-        (float rawXxa, float rawZza) = input.GetMoveVector();
+        // Two keys stay at full size here. GetInputVector cuts a length above 1, so a slowed body loses less on a diagonal.
+        float rawXxa = ((input.Left ? 1F : 0F) - (input.Right ? 1F : 0F)) * PhysicsConstants.InputFriction;
+        float rawZza = ((input.Forward ? 1F : 0F) - (input.Back ? 1F : 0F)) * PhysicsConstants.InputFriction;
 
-        rawXxa *= PhysicsConstants.InputFriction;
-        rawZza *= PhysicsConstants.InputFriction;
+        if (_conditions.ItemUseSpeedFactor is { } itemFactor)
+        {
+            rawXxa *= itemFactor;
+            rawZza *= itemFactor;
+        }
 
-        if (input.Sneak)
+        if (SlowsInput(input.Sneak))
         {
             // Vanilla's tick behavior scales both impulses by the crouch factor, which is 0.3 for a player with nothing equipped and clamp(0.3 + 0.15*L, 0, 1) with swift sneak L. It is a REPLACEMENT of the 0.3, never a second multiplier. See PhysicsConditions.SneakingSpeedFactor.
             rawXxa *= _conditions.SneakingSpeedFactor;
@@ -817,13 +930,86 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
         if (_conditions.CreativeFlying)
         {
-            if (input.Jump)
-                _yya += _conditions.FlyingSpeed * 3.0f;
-
-            if (input.Sneak)
-                _yya -= _conditions.FlyingSpeed * 3.0f;
-
+            double lift = _conditions.FlyingSpeed * 3.0f;
+            _velocity = _velocity.Add(0, (input.Jump ? lift : 0.0) - (input.Sneak ? lift : 0.0), 0);
         }
+        else if (input.Sneak && _inWater && _profile.SwimPoseAvailable)
+            _velocity = _velocity.Add(0, -PhysicsConstants.WaterDescendImpulse, 0);
+
+    }
+
+    /// <summary>Whether a player who holds the sprint key sprints this tick. The swim state is already this tick's; the wall and the ground are the last tick's.</summary>
+    private bool DecidesToSprint(in MovementInput keys)
+    {
+        MovementRules rules = _profile.Movement;
+        SprintRule rule = rules.Sprint;
+        bool forward = keys.Forward && !keys.Back;
+        bool slowed = SlowsInput(keys.Sneak);
+        bool underWater = rules.SprintReadsPreviousEyes ? _eyesWereInWater : _eyeInWater;
+        bool usesItem = _conditions.ItemUseSpeedFactor is not null;
+        bool itemPreventsStart = usesItem && !(rules.ItemDecidesSprintStart && _conditions.ItemUseAllowsSprint);
+        float input = (slowed ? _conditions.SneakingSpeedFactor : 1F) * (_conditions.ItemUseSpeedFactor ?? 1F);
+        bool fullInput = forward && input >= FullSprintInput;
+        bool inShallowWater = rule != SprintRule.OnFoot && _inWater && !underWater
+            && (rule != SprintRule.ForwardKeyOrFlight || !_conditions.CreativeFlying);
+
+        if (!_sprinting)
+        {
+            bool enoughInput = rule >= SprintRule.ForwardKey || rule >= SprintRule.FullInputToStart && underWater ? forward : fullInput;
+            bool exempt = rules.SprintExemptionReadsCurrentEyes ? _eyeInWater : underWater;
+            bool hampered = slowed && rule >= SprintRule.NotWhileSlowed && !exempt;
+            bool glides = _conditions.ElytraFlying && rules.GlidePreventsSprintStart && (rule < SprintRule.ForwardKey || !exempt);
+            if (!enoughInput || hampered || glides || inShallowWater || itemPreventsStart || _conditions.HasBlindness)
+                return false;
+        }
+
+        if (rule >= SprintRule.NotWhileSlowed && _conditions.HasBlindness)
+            return false;
+
+        if (rule == SprintRule.NotWhileSlowed && (slowed || _conditions.ElytraFlying || usesItem && !underWater))
+            return false;
+
+        bool keepsInput = rule >= SprintRule.FullInputToStart ? forward : fullInput;
+        if (_swimming)
+            return _inWater && (keepsInput || _onGround || keys.Sneak);
+
+        return keepsInput && !inShallowWater && (!_horizontalCollision || _grazedWall);
+    }
+
+    /// <summary>The forward input that counts as walking at full speed.</summary>
+    private const float FullSprintInput = 0.8F;
+
+    /// <summary>Whether the last move ran into a wall at less than eight degrees.</summary>
+    private bool _grazedWall;
+
+    private bool GrazesWall(Vec3d resolved)
+    {
+        (double sin, double cos) = SinCos(_yaw);
+        double wantedX = _xxa * cos - _zza * sin;
+        double wantedZ = _zza * cos + _xxa * sin;
+        double wantedSqr = wantedX * wantedX + wantedZ * wantedZ;
+        double movedSqr = resolved.X * resolved.X + resolved.Z * resolved.Z;
+        if (wantedSqr < 1.0E-5F || movedSqr < 1.0E-5F)
+            return false;
+
+        return Math.Acos((wantedX * resolved.X + wantedZ * resolved.Z) / Math.Sqrt(wantedSqr * movedSqr)) < 0.13962634F;
+    }
+
+    /// <summary>Whether this tick's input moves the body at the crouching speed: a held sneak on foot, a crouch that the ceiling forces, or a crawl.</summary>
+    private bool SlowsInput(bool sneak)
+    {
+        MovementRules rules = _profile.Movement;
+        if (sneak && rules.SneakKeyAlwaysSlowsInput || !rules.PoseSelectsInputSlowdown || _bodyDimensions is not null)
+            return sneak;
+
+        // A crawl is the swimming pose out of water.
+        if (_pose == EntityPose.Swimming && !_inWater)
+            return true;
+
+        if (_conditions.CreativeFlying || _swimming)
+            return false;
+
+        return sneak || _pose == EntityPose.Crouching && !CanFitWithPose(EntityPose.Standing);
     }
 
     // Jump
@@ -834,6 +1020,21 @@ public sealed class PlayerPhysics : IPistonPushTarget
         if (!_jumping || _conditions.CreativeFlying)
         {
             _noJumpDelay = 0;
+            return;
+        }
+
+        if (_profile.FluidInteraction == FluidInteractionEra.Combined)
+        {
+            double requiredHeight = _onGround ? GetFluidJumpThreshold() : 0.0;
+            if (_waterHeight > requiredHeight || _lavaHeight > requiredHeight)
+                JumpInLiquid();
+
+            else if (_onGround && _noJumpDelay == 0)
+            {
+                JumpFromGround();
+                _noJumpDelay = PhysicsConstants.JumpDelayTicks;
+            }
+
             return;
         }
 
@@ -871,11 +1072,8 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
         if (_sprinting)
         {
-            float yawRad = _yaw * (MathF.PI / 180.0f);
-            _velocity = _velocity.Add(
-                -MathF.Sin(yawRad) * PhysicsConstants.SprintJumpHorizontalBoost,
-                0,
-                MathF.Cos(yawRad) * PhysicsConstants.SprintJumpHorizontalBoost);
+            (float sin, float cos) = SinCos(_yaw);
+            _velocity = _velocity.Add(-sin * PhysicsConstants.SprintJumpHorizontalBoost, 0, cos * PhysicsConstants.SprintJumpHorizontalBoost);
         }
     }
 
@@ -883,7 +1081,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
     private float GetJumpPower()
     {
         float blockJumpFactor = GetBlockJumpFactor();
-        float power = PhysicsConstants.BaseJumpPower * blockJumpFactor;
+        float power = (_conditions.JumpStrength ?? PhysicsConstants.BaseJumpPower) * blockJumpFactor;
         if (_conditions.HasJumpBoost)
             power += PhysicsConstants.JumpBoostPerLevel * (_conditions.JumpBoostAmplifier + 1);
 
@@ -935,7 +1133,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         // Creative flight records the Y velocity before, runs the parent travel (which moves the position and applies gravity), then replaces the resulting Y velocity with originalY * 0.6.
         double originalY = _velocity.Y;
 
-        float blockFriction = _onGround ? GetBlockFriction() : 1.0f;
+        float blockFriction = _onGround ? ModifiedFriction(GetBlockFriction(), _conditions.FrictionModifier) : 1.0f;
 
         float speed = GetFrictionInfluencedSpeed(blockFriction);
         MoveRelative(speed, input);
@@ -947,7 +1145,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         Vec3d postMove = _velocity;
         double vy = postMove.Y;
 
-        if ((_horizontalCollision || _jumping) && _onClimbable)
+        if ((_horizontalCollision || _jumping) && (IsOnClimbable() || ClimbsPowderSnow()))
             vy = PhysicsConstants.ClimbWallBump;
 
         if (_conditions.HasLevitation)
@@ -961,18 +1159,32 @@ public sealed class PlayerPhysics : IPistonPushTarget
         else
             vy -= GetEffectiveGravity();
 
-        float friction = blockFriction * PhysicsConstants.FrictionMultiplier;
-        _velocity = new Vec3d(postMove.X * friction, vy * PhysicsConstants.DragY, postMove.Z * friction);
+        float friction = blockFriction * ModifiedFriction(PhysicsConstants.FrictionMultiplier, _conditions.AirDragModifier);
+        _velocity = new Vec3d(postMove.X * friction, vy * ModifiedFriction(PhysicsConstants.DragY, _conditions.AirDragModifier), postMove.Z * friction);
 
         if (_conditions.CreativeFlying)
         {
             // Creative flight replaces Y velocity with the damped pre-travel Y.
             _velocity = new Vec3d(_velocity.X, originalY * PhysicsConstants.FlyVerticalDamping, _velocity.Z);
         }
-
-        ApplyBlockSpeedFactor();
-        ApplySlimeStepOn();
     }
+
+    /// <summary>Scales how far a friction lies from 1. A modifier of 0 removes the slowdown, and a large one stops the body.</summary>
+    private static float ModifiedFriction(float friction, float? modifier) =>
+        modifier is { } value ? Math.Clamp(1.0F - (1.0F - friction) * value, 0.0F, 1.0F) : friction;
+
+    private bool IsOnClimbable()
+    {
+        BlockState feet = BlockAtFeet();
+        return !feet.IsDefault && feet.IsClimbable;
+    }
+
+    private bool ClimbsPowderSnow() => _conditions.PowderSnowWalkable && _profile.Movement.PowderSnowClimb switch
+    {
+        PowderSnowClimbRule.FeetCell => BlockAtFeet().IsPowderSnow,
+        PowderSnowClimbRule.PreviousContact => _wasInPowderSnow,
+        _ => false,
+    };
 
     /// <summary>The movement-speed attribute for this tick: the host's sprint-free value with the sprint modifier folded back in when the tick's input holds Sprint.</summary>
     /// <remarks>
@@ -996,6 +1208,9 @@ public sealed class PlayerPhysics : IPistonPushTarget
             return effectiveSpeed;
         }
 
+        if (_vehicle is not null)
+            return _vehicleAirSpeed;
+
         // Off-ground: flat air speed (getFlyingSpeed), not attribute-scaled. Creative-fly scales speed.
         if (_conditions.CreativeFlying)
         {
@@ -1018,7 +1233,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         bool sprintAwareWater = _profile.WaterTravel == WaterTravelEra.SprintAware;
         float slowDown = sprintAwareWater && _sprinting
             ? PhysicsConstants.WaterSprintSlowDown
-            : PhysicsConstants.WaterSlowDown;
+            : _vehicle?.WaterDrag ?? PhysicsConstants.WaterSlowDown;
         float speed = PhysicsConstants.WaterBaseSpeed;
 
         // Water movement efficiency blend (swimming-update era only).
@@ -1045,7 +1260,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         Vec3d vel = _velocity;
 
         // The in-water climbable bump is available from protocol 477 (1.14).
-        if (_profile.WaterClimbBumpAvailable && _horizontalCollision && _onClimbable)
+        if (_profile.WaterClimbBumpAvailable && _horizontalCollision && IsOnClimbable())
             vel = new Vec3d(vel.X, PhysicsConstants.ClimbWallBump, vel.Z);
 
         vel = vel.Multiply(slowDown, PhysicsConstants.WaterYDamping, slowDown);
@@ -1065,11 +1280,14 @@ public sealed class PlayerPhysics : IPistonPushTarget
     /// <summary>
     /// A player pressed against a bank whose box, offset by the delta movement and raised by <c>0.6F</c> of the tick's net vertical travel, is free of blocks and liquid gets a <c>0.3F</c> vertical velocity: this is what lets a swimmer climb out onto a shore.
     ///
-    /// <para>This clause is present in every supported era and in both fluid arms, so it is not era-gated.</para>
+    /// <para>This clause is present in every supported era and in both fluid arms. From 26.4 it also needs the player to jump or swim.</para>
     /// </summary>
     /// <param name="oldY">The entity Y captured before relative and collision-aware movement.</param>
     private void JumpOutOfFluid(double oldY)
     {
+        if (_profile.FluidInteraction == FluidInteractionEra.Combined && !_jumping && !_swimming && _vehicle is null)
+            return;
+
         Vec3d movement = _velocity;
         if (_horizontalCollision
             && IsFree(movement.X, movement.Y + PhysicsConstants.FluidLedgeProbeUp - _position.Y + oldY, movement.Z))
@@ -1132,10 +1350,10 @@ public sealed class PlayerPhysics : IPistonPushTarget
     // Swim ascend and descend steering
     private void ApplySwimSteer()
     {
-        if (!IsSwimmingState() || !_profile.SwimPoseAvailable)
+        if (!_swimming)
             return;
 
-        double lookY = LookAngleY();
+        double lookY = LookAngle().Y;
         double multiplier = lookY < PhysicsConstants.SwimSteerSteepThreshold
             ? PhysicsConstants.SwimSteerMultiplierSteep
             : PhysicsConstants.SwimSteerMultiplier;
@@ -1147,13 +1365,6 @@ public sealed class PlayerPhysics : IPistonPushTarget
         if (lookY <= 0.0 || _jumping || fluidAboveHead)
             _velocity = _velocity.Add(0, (lookY - _velocity.Y) * multiplier, 0);
 
-    }
-
-    private double LookAngleY()
-    {
-        // Vanilla getLookAngle().y == -sin(pitch).
-        float pitchRad = _pitch * (MathF.PI / 180.0f);
-        return -MathF.Sin(pitchRad);
     }
 
     // Lava travel
@@ -1168,7 +1379,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         MoveRelative(PhysicsConstants.LavaSpeed, input);
         Move(_velocity);
 
-        if (_lavaHeight <= GetFluidJumpThreshold())
+        if (_profile.Movement.ShallowLavaSinksLikeWater && _lavaHeight <= GetFluidJumpThreshold())
         {
             _velocity = _velocity.Multiply(PhysicsConstants.LavaShallowDamping, PhysicsConstants.LavaShallowVerticalDamping, PhysicsConstants.LavaShallowDamping);
             _velocity = GetFluidFallingAdjustedMovement(baseGravity, isFalling, _velocity);
@@ -1187,6 +1398,9 @@ public sealed class PlayerPhysics : IPistonPushTarget
     // Fall-flying movement
     private void TravelFallFlying()
     {
+        if (_profile.Movement.GlideFall != GlideFallRule.CapsBeforeTravel)
+            LimitGlideFall();
+
         Vec3d movement = _velocity;
         double moveHorLength = Math.Sqrt(movement.HorizontalDistanceSqr());
 
@@ -1194,7 +1408,8 @@ public sealed class PlayerPhysics : IPistonPushTarget
         float leanAngle = _pitch * (MathF.PI / 180.0f);
         double lookHorLength = Math.Sqrt(look.X * look.X + look.Z * look.Z);
         double gravity = GetEffectiveGravity();
-        double liftForce = Math.Cos(leanAngle);
+        (float leanSin, float leanCos) = SinCos(_pitch);
+        double liftForce = _profile.Movement.GlideLiftReadsSineTable ? leanCos : Math.Cos(leanAngle);
         liftForce *= liftForce;
 
         movement = movement.Add(0, gravity * (-1.0 + liftForce * 0.75), 0);
@@ -1207,7 +1422,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
         if (leanAngle < 0.0f && lookHorLength > 0.0)
         {
-            double convert = moveHorLength * -MathF.Sin(leanAngle) * 0.04;
+            double convert = moveHorLength * -leanSin * 0.04;
             movement = movement.Add(-look.X * convert / lookHorLength, convert * 3.2, -look.Z * convert / lookHorLength);
         }
 
@@ -1223,35 +1438,51 @@ public sealed class PlayerPhysics : IPistonPushTarget
         Move(_velocity);
     }
 
-    private Vec3d LookAngle()
+    private void LimitGlideFall()
     {
-        // Look direction from yaw and pitch in degrees.
-        float yawRad = _yaw * (MathF.PI / 180.0f);
-        float pitchRad = _pitch * (MathF.PI / 180.0f);
-        float cosPitch = MathF.Cos(pitchRad);
-        double x = -MathF.Sin(yawRad) * cosPitch;
-        double y = -MathF.Sin(pitchRad);
-        double z = MathF.Cos(yawRad) * cosPitch;
-        return new Vec3d(x, y, z);
+        if (_velocity.Y > -0.5 && (_fallDistance > 1.0 || _profile.Movement.GlideFall == GlideFallRule.SetsToOne))
+            _fallDistance = 1.0;
+
     }
+
+    private Vec3d LookAngle() => LookAngle(_yaw, _pitch);
+
+    private Vec3d LookAngle(float yawDegrees, float pitchDegrees)
+    {
+        SineIndex index = _profile.Movement.SineIndex;
+        float yaw = -yawDegrees * DegreesToRadians;
+        float pitch = pitchDegrees * DegreesToRadians;
+        if (_profile.Movement.LookTurnsHalfway)
+        {
+            (float turnedSin, float turnedCos) = VanillaSineTable.SinCos(yaw - MathF.PI, index);
+            (float height, float width) = VanillaSineTable.SinCos(-pitch, index);
+            return new Vec3d(turnedSin * -width, height, turnedCos * -width);
+        }
+
+        (float yawSin, float yawCos) = VanillaSineTable.SinCos(yaw, index);
+        (float pitchSin, float pitchCos) = VanillaSineTable.SinCos(pitch, index);
+        return new Vec3d(yawSin * pitchCos, -pitchSin, yawCos * pitchCos);
+    }
+
+    private const float DegreesToRadians = (float)(Math.PI / 180.0);
+
+    private (float Sin, float Cos) SinCos(float degrees) => VanillaSineTable.SinCos(degrees * DegreesToRadians, _profile.Movement.SineIndex);
 
     // Shared movement helpers
 
     private void MoveRelative(float speed, Vec3d input)
     {
-        Vec3d rotated = GetInputVector(input, speed, _yaw);
-        _velocity = _velocity.Add(rotated);
+        _velocity = _velocity.Add(GetInputVector(input, speed));
     }
 
-    private static Vec3d GetInputVector(Vec3d input, float speed, float yaw)
+    private Vec3d GetInputVector(Vec3d input, float speed)
     {
         double lenSqr = input.LengthSqr();
         if (lenSqr < 1.0E-7)
             return Vec3d.Zero;
 
         Vec3d scaled = (lenSqr > 1.0 ? input.Normalize() : input).Scale(speed);
-        float sinYaw = MathF.Sin(yaw * (MathF.PI / 180.0f));
-        float cosYaw = MathF.Cos(yaw * (MathF.PI / 180.0f));
+        (float sinYaw, float cosYaw) = SinCos(_yaw);
 
         return new Vec3d(
             scaled.X * cosYaw - scaled.Z * sinYaw,
@@ -1273,78 +1504,303 @@ public sealed class PlayerPhysics : IPistonPushTarget
             _velocity = Vec3d.Zero;
         }
 
-        if (!byPiston && _sneaking && _onGround)
+        if (!byPiston && _sneaking)
             movement = MaybeBackOffFromEdge(movement);
 
         Aabb box = BoundingBox;
         Vec3d resolved = CollisionResolver.Collide(
-            _world, box, movement, _onGround, Body, PhysicsConstants.StepHeight, _colliders, _stepColliders);
+            _world, box, movement, _onGround, Body, _vehicle?.StepHeight ?? _conditions.StepHeight ?? PhysicsConstants.StepHeight, _profile.Movement.Step, _colliders, _stepColliders);
 
+        if (_vehicle is { StopsTinySteps: true })
+            resolved = StopTinySteps(resolved);
+
+        Vec3d from = _position;
         double resolvedLenSqr = resolved.LengthSqr();
         if (_bodyDimensions is not null)
         {
             _bodyBounds = box.Move(resolved.X, resolved.Y, resolved.Z);
             _position = new Vec3d((_bodyBounds.MinX + _bodyBounds.MaxX) / 2D, _bodyBounds.MinY, (_bodyBounds.MinZ + _bodyBounds.MaxZ) / 2D);
         }
-        else if (resolvedLenSqr > 1.0E-7 || movement.LengthSqr() - resolvedLenSqr < 1.0E-7)
+        else if (resolvedLenSqr > 1.0E-7 || _vehicle is not { SkipsTinyMoves: true } && movement.LengthSqr() - resolvedLenSqr < 1.0E-7)
             _position = _position.Add(resolved);
 
         bool blockedX = !MthEqual(movement.X, resolved.X);
         bool blockedZ = !MthEqual(movement.Z, resolved.Z);
         _horizontalCollision = blockedX || blockedZ;
+        _grazedWall = _horizontalCollision && _profile.Movement.GrazingKeepsSprint && GrazesWall(resolved);
         _verticalCollision = movement.Y != resolved.Y;
         _verticalCollisionBelow = _verticalCollision && movement.Y < 0.0;
         _onGround = _verticalCollisionBelow;
 
-        if (_onGround)
+        MovementRules rules = _profile.Movement;
+        if (_position != from)
         {
-            if (_fallDistance > 0)
-                _lastLandingFallDistance = _fallDistance;
+            _moveStart = from;
+            _lastMove = resolved;
+            _movedY += _position.Y - from.Y;
+            if (rules.FallResetsAlongMove && _fallDistance != 0.0 && resolvedLenSqr >= 1.0 && PathBreaksFall(from, from.Add(resolved.Scale(Math.Min(1.0, rules.FallResetReach / Math.Sqrt(resolvedLenSqr))))))
+                _fallDistance = 0.0;
 
-            _fallDistance = 0;
         }
-        else if (resolved.Y < 0)
-            _fallDistance -= resolved.Y;
 
-        if (_horizontalCollision)
-            _velocity = new Vec3d(
-                blockedX ? 0 : _velocity.X,
-                _velocity.Y,
-                blockedZ ? 0 : _velocity.Z);
+        UpdateSupportingBlock(resolved);
+        if (!_inWater && rules.FluidRecheck != FluidRecheck.None && SensesFluidsAgain)
+            SenseFluidsAfterMove(rules.FluidRecheck == FluidRecheck.WaterAndLava);
 
-        if (_verticalCollision)
-            UpdateMovementAfterFallOn();
-
-    }
-
-    private void UpdateMovementAfterFallOn()
-    {
-        BlockState below = _world.GetBlock(BlockPos.Containing(_position.X, _position.Y - 0.2, _position.Z));
-        if (IsSlime(below) && !_sneaking)
+        if (rules.FallDistance == FallDistanceRule.ExcludesLandingMove)
         {
-            double vy = _velocity.Y;
-            if (vy < 0.0)
-            {
-                _velocity = new Vec3d(_velocity.X, -vy, _velocity.Z);
-                _bouncedThisTick = true;
-            }
-            else
-                _velocity = new Vec3d(_velocity.X, 0, _velocity.Z);
+            if (!_onGround && resolved.Y < 0)
+                _fallDistance -= resolved.Y;
+
+            LandIfOnGround();
+        }
+        else if (rules.FallDistance == FallDistanceRule.EveryMove)
+        {
+            if (!_inWater && resolved.Y < 0)
+                _fallDistance -= (float)resolved.Y;
+
+            LandIfOnGround();
+        }
+
+        BlockState effectBlock = _world.GetBlock(GroundPosition(EffectProbeDepth));
+        if (rules.Bounce == BounceRule.Restitution)
+        {
+            if (_horizontalCollision || _verticalCollision)
+                ReboundFromCollision(effectBlock, blockedX, blockedZ, resolved);
 
         }
         else
-            _velocity = new Vec3d(_velocity.X, 0, _velocity.Z);
+        {
+            if (_horizontalCollision)
+                _velocity = new Vec3d(
+                    blockedX ? 0 : _velocity.X,
+                    _velocity.Y,
+                    blockedZ ? 0 : _velocity.Z);
 
+            if (_verticalCollision)
+                UpdateMovementAfterFallOn(effectBlock, rules.Bounce);
+
+        }
+
+        if (rules.BlockEffectsDuringMove)
+            ApplyEffectsFromBlocks();
+
+        if (!rules.SoulSandSlowsOnContact)
+            ApplyBlockSpeedFactor();
+
+    }
+
+    /// <summary>How far below the feet the block lies that a landing or a step acts on.</summary>
+    private const double EffectProbeDepth = 0.2F;
+
+    private void LandIfOnGround()
+    {
+        if (!_onGround)
+            return;
+
+        if (_fallDistance > 0)
+            _lastLandingFallDistance = _fallDistance;
+
+        _fallDistance = 0;
+    }
+
+    /// <summary>Adds the tick's whole descent once, scales it by the fluid the body was in or moved through, and lands.</summary>
+    private void SettleFallDistance()
+    {
+        if (_movedY < 0.0)
+            _fallDistance -= _movedY;
+
+        _fallDistance *= _touchedWater ? 0.0 : _fallMultiplier;
+        LandIfOnGround();
+    }
+
+    /// <summary>Senses the fluids at the position after a move. A current that the move reached pushes the body in the same tick.</summary>
+    private void SenseFluidsAfterMove(bool includeLava)
+    {
+        double lavaHeight = _lavaHeight;
+        bool eyeInWater = _eyeInWater;
+        SenseFluids();
+        _inWater = _waterHeight > 0.0;
+        if (_inWater)
+            _fallDistance = 0.0;
+
+        ApplyCurrent(_waterFlow, _waterFlowCells, PhysicsConstants.WaterPushScale);
+        if (!includeLava)
+        {
+            _lavaHeight = lavaHeight;
+            _eyeInWater = eyeInWater;
+            return;
+        }
+
+        _inLava = _lavaHeight > 0.0;
+        _isUnderWater = _eyeInWater && _inWater;
+        ApplyCurrent(
+            _lavaFlow,
+            _lavaFlowCells,
+            _conditions.UltraWarmDimension ? PhysicsConstants.LavaPushScaleUltraWarm : PhysicsConstants.LavaPushScale);
+    }
+
+    /// <summary>Whether the feet pass through water or a block that breaks a fall on a straight move of at least one block.</summary>
+    private bool PathBreaksFall(Vec3d from, Vec3d to)
+    {
+        Vec3d delta = to.Subtract(from);
+        int x = (int)Math.Floor(from.X);
+        int y = (int)Math.Floor(from.Y);
+        int z = (int)Math.Floor(from.Z);
+        int endX = (int)Math.Floor(to.X);
+        int endY = (int)Math.Floor(to.Y);
+        int endZ = (int)Math.Floor(to.Z);
+        while (true)
+        {
+            BlockState state = _world.GetBlock(new BlockPos(x, y, z));
+            if (BreaksFall(state))
+                return true;
+
+            double nextX = CrossingTime(from.X, delta.X, x);
+            double nextY = CrossingTime(from.Y, delta.Y, y);
+            double nextZ = CrossingTime(from.Z, delta.Z, z);
+            double exit = Math.Min(1.0, Math.Min(nextX, Math.Min(nextY, nextZ)));
+            if (IsWater(state) && from.Y + delta.Y * exit <= y + FluidHeight(state, x, y, z, water: true))
+                return true;
+
+            if (exit >= 1.0 || x == endX && y == endY && z == endZ)
+                return false;
+
+            if (exit == nextY)
+                y += Math.Sign(delta.Y);
+
+            else if (exit == nextX)
+                x += Math.Sign(delta.X);
+
+            else
+                z += Math.Sign(delta.Z);
+
+        }
+    }
+
+    private static double CrossingTime(double start, double delta, int cell) =>
+        delta == 0.0 ? double.PositiveInfinity : ((delta > 0.0 ? cell + 1 : cell) - start) / delta;
+
+    private double FluidHeight(BlockState state, int x, int y, int z, bool water) =>
+        IsSameFluid(_world.GetBlock(new BlockPos(x, y + 1, z)), water) ? 1.0 : FluidOwnHeight(state, _profile.Movement.FluidHeightIsFloat);
+
+    /// <summary>The fall-damage-resetting block tag: every climbable, sweet berry bushes and cobwebs.</summary>
+    private static bool BreaksFall(BlockState state) =>
+        !state.IsDefault && (state.IsClimbable || state.Block.Id.Path is "sweet_berry_bush" or "cobweb");
+
+    private void UpdateMovementAfterFallOn(BlockState below, BounceRule rule)
+    {
+        double vy = _velocity.Y;
+        double returned = _sneaking || vy >= 0.0 ? 0.0
+            : IsSlime(below) ? -vy
+            : rule == BounceRule.SlimeAndBeds && IsBed(below) ? -vy * 0.66F
+            : 0.0;
+        returned *= BounceShare;
+        _bouncedThisTick |= returned > 0.0;
+        _velocity = new Vec3d(_velocity.X, returned, _velocity.Z);
+    }
+
+    /// <summary>Returns the velocity of every blocked axis by the restitution of the body or the block it lands on.</summary>
+    /// <remarks>The vertical result removes the gravity and drag that the rest of the tick adds to a body that was still falling for part of it, so the height of a bounce does not depend on where in the tick the contact falls.</remarks>
+    private void ReboundFromCollision(BlockState effectBlock, bool blockedX, bool blockedZ, Vec3d resolved)
+    {
+        Vec3d current = _velocity;
+        double own = _sneaking ? 0.0 : _conditions.Bounciness;
+        double x = blockedX ? Rebound(current.X, own) : current.X;
+        double z = blockedZ ? Rebound(current.Z, own) : current.Z;
+        double y = current.Y;
+        if (_verticalCollision)
+        {
+            double gravity = GetEffectiveGravity();
+            double restitution = own;
+            if (_verticalCollisionBelow)
+                restitution = (_profile.Movement.BouncesAtGravity ? -current.Y < gravity : -current.Y <= gravity) || _sneaking || SuppressesBounce(effectBlock)
+                    ? 0.0
+                    : Math.Max(own, BounceRestitution(effectBlock) * BounceShare);
+
+            if (restitution > 0.0 && current.Y != 0.0)
+            {
+                double portion = resolved.Y / current.Y;
+                double drag = 1.0 + portion * ((_vehicle?.AirDrag ?? ModifiedFriction(PhysicsConstants.DragY, _conditions.AirDragModifier)) - 1.0);
+                y = (portion * gravity - current.Y) * drag * restitution;
+                _bouncedThisTick |= _verticalCollisionBelow;
+            }
+            else
+                y = 0.0;
+
+        }
+
+        _velocity = new Vec3d(x, y, z);
+    }
+
+    private static double Rebound(double speed, double restitution) => restitution == 0.0 ? 0.0 : -speed * restitution;
+
+    private static bool SuppressesBounce(BlockState state) => !state.IsDefault && state.Block.Id.Path is "honey_block";
+
+    private static double BounceRestitution(BlockState state)
+    {
+        if (IsSlime(state))
+            return 1.0;
+
+        return IsBed(state) || !state.IsDefault && state.Block.Id.Path is "shelf_mushroom" ? 0.75 : 0.0;
+    }
+
+    /// <summary>A wool bed. Straw beds do not bounce.</summary>
+    private static bool IsBed(BlockState state)
+    {
+        if (state.IsDefault)
+            return false;
+
+        string path = state.Block.Id.Path;
+        return path.EndsWith("_bed", StringComparison.Ordinal) ? path != "straw_bed" : path == "bed";
+    }
+
+    /// <summary>Finds the block that carries the body after a move: of the blocks that touch the underside of its box, the one nearest to its feet.</summary>
+    private void UpdateSupportingBlock(Vec3d movement)
+    {
+        if (!_profile.Movement.TracksSupportingBlock)
+            return;
+
+        if (!_onGround)
+        {
+            _supportingBlock = null;
+            _groundWithoutBlock = false;
+            return;
+        }
+
+        Aabb box = BoundingBox;
+        var underside = new Aabb(box.MinX, box.MinY - 1.0E-6, box.MinZ, box.MaxX, box.MinY, box.MaxZ);
+        BlockPos? found = CollisionResolver.FindSupportingBlock(_world, underside, _position, box.MinY, Body, _scratch);
+        // A body that has just left the edge keeps the block it stood on before this move.
+        if (found is null && !_groundWithoutBlock)
+            found = CollisionResolver.FindSupportingBlock(_world, underside.Move(-movement.X, 0.0, -movement.Z), _position, box.MinY, Body, _scratch);
+
+        _supportingBlock = found;
+        _groundWithoutBlock = found is null;
+    }
+
+    /// <summary>The position of the block at a depth below the feet, in the supporting block's column when one is known.</summary>
+    private BlockPos GroundPosition(double depth)
+    {
+        if (_supportingBlock is not { } support)
+            return BlockPos.Containing(_position.X, _position.Y - depth, _position.Z);
+
+        // Fences, walls and gates are taller than their cell, so the cell below the feet is not the one that carries the body.
+        string path = _world.GetBlock(support) is { IsDefault: false } state ? state.Block.Id.Path : string.Empty;
+        bool tall = path.EndsWith("_wall", StringComparison.Ordinal) || path.EndsWith("_fence_gate", StringComparison.Ordinal)
+            || depth <= 0.5 && path.EndsWith("_fence", StringComparison.Ordinal);
+        return tall ? support : new BlockPos(support.X, (int)Math.Floor(_position.Y - depth), support.Z);
     }
 
     // Edge back-off uses a thin slice of height maxUpStep just below the feet. A full block-height probe would never clear the floor block.
     private Vec3d MaybeBackOffFromEdge(Vec3d movement)
     {
-        if (movement.Y > 0)
+        MovementRules rules = _profile.Movement;
+        double maxDownStep = rules.EdgeGuardLooksOneBlockDown ? 1.0 : _conditions.StepHeight ?? PhysicsConstants.StepHeight;
+        if (rules.EdgeGuardIgnoresAscent && movement.Y > 0 || !EdgeGuardHolds(maxDownStep))
             return movement;
 
         double step = PhysicsConstants.EdgeBackoffStep;
-        double maxDownStep = PhysicsConstants.StepHeight;
         double dx = movement.X;
         double dz = movement.Z;
         double stepX = Math.Sign(dx) * step;
@@ -1391,123 +1847,368 @@ public sealed class PlayerPhysics : IPistonPushTarget
         return new Vec3d(dx, movement.Y, dz);
     }
 
-    // Tests a thin collision-free slice below the feet, offset by (dx,dz).
+    private bool EdgeGuardHolds(double maxDownStep)
+    {
+        if (!_profile.Movement.EdgeGuardHoldsInAir)
+            return _onGround;
+
+        return !_conditions.CreativeFlying && (_onGround || _fallDistance < maxDownStep && !CanFallAtLeast(0.0, 0.0, maxDownStep - _fallDistance));
+    }
+
+    /// <summary>Whether the body, offset by (dx,dz), has nothing under it for the given height.</summary>
     private bool CanFallAtLeast(double dx, double dz, double minHeight)
     {
-        const double e = PhysicsConstants.CollisionEpsilon;
+        MovementRules rules = _profile.Movement;
         Aabb box = BoundingBox;
-        var slice = new Aabb(
-            box.MinX + e + dx,
-            box.MinY - minHeight - e,
-            box.MinZ + e + dz,
-            box.MaxX - e + dx,
-            box.MinY,
-            box.MaxZ - e + dz);
+        double inset = rules.EdgeGuardInset;
+        Aabb slice = rules.EdgeGuardTestsWholeBody
+            ? box.Move(dx, -minHeight, dz)
+            : new Aabb(
+                box.MinX + inset + dx,
+                box.MinY - minHeight - rules.EdgeGuardExtraDepth,
+                box.MinZ + inset + dz,
+                box.MaxX - inset + dx,
+                box.MinY,
+                box.MaxZ - inset + dz);
         return CollisionResolver.NoCollision(_world, slice, _position.Y, Body, _scratch);
     }
 
     // Blocks containing the body
 
-    /// <summary>Runs contact effects for every block cell overlapped by the body's box.</summary>
+    /// <summary>A box of block cells, bounds included.</summary>
+    private readonly record struct CellRange(int MinX, int MinY, int MinZ, int MaxX, int MaxY, int MaxZ)
+    {
+        public static CellRange Of(in Aabb box, double inset) => new(
+            (int)Math.Floor(box.MinX + inset),
+            (int)Math.Floor(box.MinY + inset),
+            (int)Math.Floor(box.MinZ + inset),
+            (int)Math.Floor(box.MaxX - inset),
+            (int)Math.Floor(box.MaxY - inset),
+            (int)Math.Floor(box.MaxZ - inset));
+
+        public int Min(int axis) => axis switch { 0 => MinX, 1 => MinY, _ => MinZ };
+
+        public CellRange With(int axis, int min, int max) => axis switch
+        {
+            0 => this with { MinX = min, MaxX = max },
+            1 => this with { MinY = min, MaxY = max },
+            _ => this with { MinZ = min, MaxZ = max },
+        };
+
+        public bool Contains(int x, int y, int z) => x >= MinX && x <= MaxX && y >= MinY && y <= MaxY && z >= MinZ && z <= MaxZ;
+    }
+
+    /// <summary>Lets the block underfoot and every block the body touches act on it.</summary>
     /// <remarks>
-    /// <para>This runs after the tick's movement and before the next tick's, which is what matters: every effect here lands on state the NEXT tick reads, so the two orders are the same simulation.</para>
-    /// <para><b>The cell range</b> uses the bounding box inset by 1e-7 on every face, so a body resting flush on a boundary does not claim the cell it is merely touching. Modern versions additionally sample the swept path between the tick's start and end positions, which differs only for a cell the body passes ENTIRELY through inside one tick. Nothing in this file's effect set can be tunnelled at player speeds - the fastest a sprinting body moves is about 0.28 of a block a tick - so the simpler range is the same answer and is stated as such rather than as an approximation.</para>
-    /// <para><b>Allocation.</b> The scan is a triple loop over at most 2x3x2 cells with struct reads only, so the zero-allocation tick contract (<c>Umpk.Physics.Tests.AllocationTests</c>) still holds; the identifier compare is the same shape <see cref="IsIce"/> and <c>IsLava</c> already do on this path.</para>
+    /// <para>Through 1.21.1 this runs inside each move and reads the cells of the final box. Later it runs once after the tick's travel and follows the move, so a fast fall still meets a block it passes completely: along the diagonal through 1.21.4, then one axis at a time.</para>
+    /// <para>The scan allocates nothing. At most three legs exist, and a cell acts once even when several legs cross it.</para>
     /// </remarks>
     private void ApplyEffectsFromBlocks()
     {
-        const double e = PhysicsConstants.CollisionEpsilon;
-        Aabb box = BoundingBox;
+        ApplySlimeStepOn();
 
-        int minX = (int)Math.Floor(box.MinX + e);
-        int minY = (int)Math.Floor(box.MinY + e);
-        int minZ = (int)Math.Floor(box.MinZ + e);
-        int maxX = (int)Math.Floor(box.MaxX - e);
-        int maxY = (int)Math.Floor(box.MaxY - e);
-        int maxZ = (int)Math.Floor(box.MaxZ - e);
+        MovementRules rules = _profile.Movement;
+        Aabb box = BoundingBox;
+        CellRange end = CellRange.Of(box, rules.BlockContactInset);
 
         // Two corner probes implement the loaded-range gate at the granularity this seam offers.
-        if (!_world.IsChunkLoaded(new BlockPos(minX, minY, minZ))
-            || !_world.IsChunkLoaded(new BlockPos(maxX, maxY, maxZ)))
+        if (!_world.IsChunkLoaded(new BlockPos(end.MinX, end.MinY, end.MinZ))
+            || !_world.IsChunkLoaded(new BlockPos(end.MaxX, end.MaxY, end.MaxZ)))
             return;
 
-        for (int x = minX; x <= maxX; x++)
-            for (int y = minY; y <= maxY; y++)
-                for (int z = minZ; z <= maxZ; z++)
+        if (rules.BlockEffectsDuringMove || _lastMove == Vec3d.Zero)
+        {
+            TouchCells(end, end, _position, _position, [], ascending: true);
+            return;
+        }
+
+        if (rules.BlockContactSweepsDiagonally)
+        {
+            SweepCells(box, end);
+            return;
+        }
+
+        if (_vehicle is not null)
+        {
+            TouchVehiclePath(box);
+            return;
+        }
+
+        Span<CellRange> touched = stackalloc CellRange[3];
+        int legs = 0;
+        Vec3d at = _moveStart;
+        Aabb legBox = box.Move(_moveStart.Subtract(_position));
+        bool zFirst = Math.Abs(_lastMove.X) < Math.Abs(_lastMove.Z);
+        for (int i = 0; i < 3; i++)
+        {
+            int axis = i == 0 ? 1 : (i == 1) == zFirst ? 2 : 0;
+            double distance = _lastMove.Get(axis);
+            if (distance == 0.0)
+                continue;
+
+            Vec3d step = Vec3d.Zero.With(axis, distance);
+            Vec3d to = at.Add(step);
+            bool wholePath = rules.BlockContactFollowsShortMoves || Math.Abs(distance) > FullBlockMove;
+            CellRange target = CellRange.Of(legBox.Move(step), rules.BlockContactInset);
+            CellRange cells = wholePath ? CellRange.Of(legBox.ExpandTowards(step), rules.BlockContactInset) : target;
+            TouchCells(cells, target, at, to, touched[..legs], ascending: !rules.BlockContactFollowsShortMoves || axis != 1 || distance > 0.0);
+            touched[legs++] = cells;
+            legBox = legBox.Move(step);
+            at = to;
+        }
+    }
+
+    /// <summary>The length from which a move counts as crossing a whole block.</summary>
+    private const double FullBlockMove = 0.9999900000002526;
+
+    /// <summary>The length from which a diagonal sweep replaces the cells where the move ends.</summary>
+    private const double SweepMinimum = 0.99999F;
+
+    /// <summary>The number of cells after which the sweep gives up.</summary>
+    private const int MaxSweptCells = 17;
+
+    /// <summary>How far the sweep reaches past both ends of the move.</summary>
+    private const double SweepMargin = 1.0E-7;
+
+    /// <summary>Touches the cells of a straight move and then those of its final box.</summary>
+    /// <remarks>The lower corner of the box walks from cell to cell. Each cell it enters contributes the cells that the box covers from there, so the cells of the starting box count only when the corner enters one of them.</remarks>
+    private void SweepCells(in Aabb box, in CellRange end)
+    {
+        Span<CellRange> touched = stackalloc CellRange[MaxSweptCells];
+        int count = 0;
+        Vec3d from = _position.Subtract(_lastMove);
+        if (_lastMove.LengthSqr() >= SweepMinimum * SweepMinimum)
+        {
+            double inset = _profile.Movement.BlockContactInset;
+            var size = new Vec3d(box.MaxX - inset - (box.MinX + inset), box.MaxY - inset - (box.MinY + inset), box.MaxZ - inset - (box.MinZ + inset));
+            var corner = new Vec3d(box.MinX + inset, box.MinY + inset, box.MinZ + inset);
+            Vec3d margin = _lastMove.Normalize().Scale(SweepMargin);
+            Vec3d start = corner.Subtract(_lastMove).Subtract(margin);
+            Vec3d path = corner.Add(margin).Subtract(start);
+            int x = (int)Math.Floor(start.X);
+            int y = (int)Math.Floor(start.Y);
+            int z = (int)Math.Floor(start.Z);
+            (double stepX, double nextX) = CellSteps(start.X, path.X);
+            (double stepY, double nextY) = CellSteps(start.Y, path.Y);
+            (double stepZ, double nextZ) = CellSteps(start.Z, path.Z);
+            for (int cell = 0; cell < MaxSweptCells && (nextX <= 1.0 || nextY <= 1.0 || nextZ <= 1.0); cell++)
+            {
+                if (nextX < nextY && nextX < nextZ)
                 {
+                    x += Math.Sign(path.X);
+                    nextX += stepX;
+                }
+                else if (nextX >= nextY && nextY < nextZ)
+                {
+                    y += Math.Sign(path.Y);
+                    nextY += stepY;
+                }
+                else
+                {
+                    z += Math.Sign(path.Z);
+                    nextZ += stepZ;
+                }
+
+                if (EntersCell(start, path, x, y, z) is not { } hit)
+                    continue;
+
+                var cells = new CellRange(
+                    x,
+                    y,
+                    z,
+                    (int)Math.Floor(Math.Clamp(hit.X, x + inset, x + 1.0 - inset) + size.X),
+                    (int)Math.Floor(Math.Clamp(hit.Y, y + inset, y + 1.0 - inset) + size.Y),
+                    (int)Math.Floor(Math.Clamp(hit.Z, z + inset, z + 1.0 - inset) + size.Z));
+                TouchCells(cells, cells, from, _position, touched[..count], ascending: true);
+                touched[count++] = cells;
+            }
+        }
+
+        TouchCells(end, end, from, _position, touched[..count], ascending: true);
+    }
+
+    /// <summary>The part of the path between two cell borders on an axis, and the part up to the first one.</summary>
+    private static (double Step, double First) CellSteps(double start, double path)
+    {
+        if (path == 0.0)
+            return (double.MaxValue, double.MaxValue);
+
+        double step = Math.Abs(1.0 / path);
+        double fraction = start - Math.Floor(start);
+        return (step, step * (path > 0.0 ? 1.0 - fraction : fraction));
+    }
+
+    /// <summary>Where a path enters a cell, or null when it misses the cell or starts inside it.</summary>
+    private static Vec3d? EntersCell(Vec3d start, Vec3d path, int x, int y, int z)
+    {
+        double first = 1.0;
+        ReadOnlySpan<int> cell = [x, y, z];
+        for (int axis = 0; axis < 3; axis++)
+        {
+            double along = path.Get(axis);
+            if (Math.Abs(along) <= SweepMargin)
+                continue;
+
+            int second = (axis + 1) % 3;
+            int third = (axis + 2) % 3;
+            double part = (cell[axis] + (along > 0.0 ? 0.0 : 1.0) - start.Get(axis)) / along;
+            if (part > 0.0 && part < first
+                && Touches(start.Get(second) + part * path.Get(second), cell[second])
+                && Touches(start.Get(third) + part * path.Get(third), cell[third]))
+                first = part;
+
+        }
+
+        return first < 1.0 ? start.Add(path.Scale(first)) : null;
+
+        static bool Touches(double value, int cell) => value > cell - SweepMargin && value < cell + 1.0 + SweepMargin;
+    }
+
+    private void TouchCells(in CellRange cells, in CellRange target, Vec3d from, Vec3d to, ReadOnlySpan<CellRange> visited, bool ascending)
+    {
+        bool movedFar = Math.Abs(to.Subtract(from).LengthSqr()) > FullBlockMove * FullBlockMove;
+        for (int z = cells.MinZ; z <= cells.MaxZ; z++)
+            for (int step = 0; step <= cells.MaxY - cells.MinY; step++)
+                for (int x = cells.MinX; x <= cells.MaxX; x++)
+                {
+                    int y = ascending ? cells.MinY + step : cells.MaxY - step;
+                    bool seen = false;
+                    foreach (CellRange range in visited)
+                        seen |= range.Contains(x, y, z);
+
+                    if (seen)
+                        continue;
+
                     var pos = new BlockPos(x, y, z);
-                    EntityInside(_world.GetBlock(pos), pos);
+                    BlockState state = _world.GetBlock(pos);
+                    if (state.IsDefault || state.IsAir)
+                        continue;
+
+                    TouchBlock(state, pos, from, to, movedFar || target.Contains(x, y, z));
                 }
 
     }
 
-    /// <summary>Applies one overlapping block's movement effect.</summary>
-    private void EntityInside(BlockState state, BlockPos pos)
+    /// <summary>Applies the movement effect of one block the body touches.</summary>
+    private void TouchBlock(BlockState state, BlockPos pos, Vec3d from, Vec3d to, bool precise)
     {
-        if (state.IsDefault || state.IsAir)
-            return;
-
-        if (IsBubbleColumn(state))
+        MovementRules rules = _profile.Movement;
+        if (rules.FallDistance == FallDistanceRule.EndOfTick)
         {
-            BubbleColumnInside(state, pos);
-            return;
+            if (BreaksFall(state) && PassesThroughCell(from, to, pos))
+                _fallDistance = 0.0;
+
+            if (IsWater(state) && Math.Min(from.Y, to.Y) < pos.Y + FluidHeight(state, pos.X, pos.Y, pos.Z, water: true) - PhysicsConstants.CollisionEpsilon)
+                _touchedWater = true;
+
         }
 
-        if (IsCobweb(state))
+        switch (state.Block.Id.Path)
         {
-            // Cobweb contact applies a (0.25, 0.05, 0.25) movement multiplier. The weaving variant (0.5, 0.25, 0.5) needs an effect this engine's conditions do not carry yet and is left out rather than guessed. The multipliers and fall-distance reset are stable across all supported eras, so no era axis is needed.
-            MakeStuckInBlock(PhysicsConstants.WebStuckSpeedMultiplier);
+            case "bubble_column":
+                if (!_conditions.CreativeFlying && (precise || !rules.BubbleColumnNeedsPreciseContact))
+                    BubbleColumnInside(state, pos);
+
+                break;
+            // The short name is the one the registries before 1.13 use.
+            case "cobweb" or "web":
+                MakeStuckInBlock(_conditions.HasWeaving ? PhysicsConstants.WeavingStuckSpeedMultiplier : PhysicsConstants.WebStuckSpeedMultiplier);
+                break;
+            case "sweet_berry_bush" when _vehicle is not { Living: false }:
+                MakeStuckInBlock(PhysicsConstants.SweetBerryStuckSpeedMultiplier);
+                break;
+            case "powder_snow":
+                TouchPowderSnow(state, pos);
+                break;
+            case "honey_block":
+                SlideDownHoney(pos);
+                break;
+            case "soul_sand" when rules.SoulSandSlowsOnContact:
+                _velocity = _velocity.Multiply(0.4, 1.0, 0.4);
+                break;
+            default:
+                break;
         }
     }
+
+    private static bool PassesThroughCell(Vec3d from, Vec3d to, BlockPos pos) =>
+        to.Subtract(from).LengthSqr() >= PhysicsConstants.CollisionEpsilon
+        && Math.Min(from.X, to.X) < pos.X + 1.0 && Math.Max(from.X, to.X) > pos.X
+        && Math.Min(from.Y, to.Y) < pos.Y + 1.0 && Math.Max(from.Y, to.Y) > pos.Y
+        && Math.Min(from.Z, to.Z) < pos.Z + 1.0 && Math.Max(from.Z, to.Z) > pos.Z;
+
+    private void TouchPowderSnow(BlockState state, BlockPos pos)
+    {
+        // A body that meets the snow as a surface stands on it and is not inside.
+        Aabb box = BoundingBox;
+        BodyCollisionContext body = Body;
+        foreach (Aabb shape in PowderSnowCollision.ShapesFor(state, [], pos.Y, box.MinY, in body))
+            if (box.MinY >= pos.Y + shape.MaxY - PhysicsConstants.CollisionEpsilon)
+                return;
+
+        _inPowderSnow = true;
+        if (BlockAtFeet().IsPowderSnow || _vehicle is { Living: false })
+            MakeStuckInBlock(PhysicsConstants.PowderSnowStuckSpeedMultiplier);
+
+    }
+
+    /// <summary>Slows a fall along the side of a honey block.</summary>
+    private void SlideDownHoney(BlockPos pos)
+    {
+        bool undoGravity = _profile.Movement.HoneySlideUndoesGravity;
+        double fallSpeed = undoGravity ? _velocity.Y / PhysicsConstants.DragY + PhysicsConstants.DefaultGravity : _velocity.Y;
+        if (_onGround || _position.Y > pos.Y + HoneyHeight - PhysicsConstants.CollisionEpsilon || fallSpeed >= -PhysicsConstants.DefaultGravity)
+            return;
+
+        double reach = HoneyHalfWidth + (_vehicle?.Width ?? (float)ScaledWidth(_pose, _dimensionsScale)) / 2.0F - PhysicsConstants.CollisionEpsilon;
+        if (Math.Abs(pos.X + 0.5 - _position.X) <= reach && Math.Abs(pos.Z + 0.5 - _position.Z) <= reach)
+            return;
+
+        double scale = fallSpeed < -0.13 ? -HoneySlideSpeed / fallSpeed : 1.0;
+        double vy = undoGravity ? (-HoneySlideSpeed - PhysicsConstants.DefaultGravity) * PhysicsConstants.DragY : -HoneySlideSpeed;
+        _velocity = new Vec3d(_velocity.X * scale, vy, _velocity.Z * scale);
+        _fallDistance = 0.0;
+    }
+
+    private const double HoneyHeight = 0.9375;
+    private const double HoneyHalfWidth = 0.4375;
+    private const double HoneySlideSpeed = 0.05;
 
     /// <summary>Zeroes fall distance, then arms the multiplier the next <see cref="Move(Vec3d, bool)"/> consumes.</summary>
     private void MakeStuckInBlock(Vec3d multiplier)
     {
+        if (_conditions.CreativeFlying)
+            return;
+
         _fallDistance = 0.0;
         _stuckSpeedMultiplier = multiplier;
     }
 
-    /// <summary><c>minecraft:cobweb</c>, and the pre-flattening registries' <c>minecraft:web</c> (block id 30, <c>legacy block registration</c>), which is the same block under the name those datasets carry.</summary>
-    private static bool IsCobweb(BlockState state)
-    {
-        string path = state.Block.Id.Path;
-        return path.Equals("cobweb", StringComparison.Ordinal) || path.Equals("web", StringComparison.Ordinal);
-    }
-
-    /// <summary><c>minecraft:bubble_column</c>, which exists from 1.13 (protocol 393) onward.</summary>
-    private static bool IsBubbleColumn(BlockState state)
-        => state.Block.Id.Path.Equals(BubbleColumnPath, StringComparison.Ordinal);
-
-    /// <summary>Applies the <b>upward</b> bubble-column behavior.</summary>
-    /// <remarks>
-    /// <para>The bubble-column rule reads the cell above and dispatches: an open cell above means the body is at the column's mouth and takes the stronger mouth impulse; anything else takes the inside impulse:</para>
-    /// <code>
-    /// above,  drag=false: vy = min(1.8, vy + 0.1) inside, drag=false: vy = min(0.7, vy + 0.06), then resetFallDistance() above,  drag=true : vy = max(-0.9, vy - 0.03)     NOT MODELLED inside, drag=true : vy = max(-0.3, vy - 0.03)     NOT MODELLED
-    /// </code>
-    /// <para>These values are stable across supported eras. The block's <c>drag</c> property is false above soul sand and true above magma. Downward columns are not modeled and take no impulse.</para>
-    /// <para><b>The mouth test</b> requires the cell above to have neither collision nor fluid. This is a superset of the older air-only test; the difference is a non-colliding non-fluid block capping a column, which is not a shape any course row builds. One rule is used on every era rather than an axis for a case with no witness.</para>
-    /// </remarks>
+    /// <summary>Applies the lift or the pull of a bubble column.</summary>
+    /// <remarks>A column over soul sand lifts and one over magma pulls down. The topmost cell, with nothing above it, acts more strongly, and only the cells below it break a fall.</remarks>
     private void BubbleColumnInside(BlockState state, BlockPos pos)
     {
-        if (!state.TryGetProperty(DragProperty, out string drag) || drag != FalseValue)
-            return;
-
+        bool down = state.TryGetProperty(DragProperty, out string drag) && drag != FalseValue;
         BlockState above = _world.GetBlock(new BlockPos(pos.X, pos.Y + 1, pos.Z));
-        bool atMouth = _world.GetCollisionShapes(above).Length == 0 && !IsWater(above) && !IsLava(above);
+        bool atMouth = _profile.Movement.BubbleColumnMouthNeedsAir
+            ? above.IsDefault || above.IsAir
+            : _world.GetCollisionShapes(above).Length == 0 && !IsWater(above) && !IsLava(above);
 
-        if (atMouth)
-        {
-            _velocity = new Vec3d(
-                _velocity.X, Math.Min(PhysicsConstants.BubbleColumnAboveMaxUp, _velocity.Y + PhysicsConstants.BubbleColumnAboveUp), _velocity.Z);
+        if (atMouth && _vehicle is { Living: false })
             return;
-        }
 
-        _velocity = new Vec3d(
-            _velocity.X, Math.Min(PhysicsConstants.BubbleColumnInsideMaxUp, _velocity.Y + PhysicsConstants.BubbleColumnInsideUp), _velocity.Z);
-        _fallDistance = 0.0;
+        double vy = (atMouth, down) switch
+        {
+            (true, true) => Math.Max(PhysicsConstants.BubbleColumnAboveMaxDown, _velocity.Y - PhysicsConstants.BubbleColumnDown),
+            (true, false) => Math.Min(PhysicsConstants.BubbleColumnAboveMaxUp, _velocity.Y + PhysicsConstants.BubbleColumnAboveUp),
+            (false, true) => Math.Max(PhysicsConstants.BubbleColumnInsideMaxDown, _velocity.Y - PhysicsConstants.BubbleColumnDown),
+            (false, false) => Math.Min(PhysicsConstants.BubbleColumnInsideMaxUp, _velocity.Y + PhysicsConstants.BubbleColumnInsideUp),
+        };
+        _velocity = new Vec3d(_velocity.X, vy, _velocity.Z);
+        if (!atMouth)
+            _fallDistance = 0.0;
+
     }
-
-    private const string BubbleColumnPath = "bubble_column";
 
     private const string DragProperty = "drag";
 
@@ -1532,7 +2233,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
     private double GetEffectiveGravity()
     {
-        double gravity = PhysicsConstants.DefaultGravity;
+        double gravity = _vehicle?.Gravity ?? _conditions.Gravity ?? PhysicsConstants.DefaultGravity;
         if (_conditions.HasSlowFalling && _velocity.Y <= 0.0)
             return Math.Min(gravity, PhysicsConstants.SlowFallingCap);
 
@@ -1547,11 +2248,23 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
     private void ApplyBlockSpeedFactor()
     {
+        if (_conditions.CreativeFlying || _conditions.ElytraFlying && _profile.ElytraAvailable)
+            return;
+
+        float factor = GetBlockSpeedFactor();
+        if (factor != 1.0f)
+            _velocity = _velocity.Multiply(factor, 1.0, factor);
+
+    }
+
+    private float GetBlockSpeedFactor()
+    {
         BlockState here = BlockAtFeet();
         float factor = here.IsDefault ? 1.0f : here.SpeedFactor;
 
         BlockState below = BlockBelowFeet();
-        if (factor == 1.0f)
+        // Open water and bubble columns hide the floor under them. A waterlogged block does not.
+        if (factor == 1.0f && !IsOpenWater(here))
             factor = below.IsDefault ? 1.0f : below.SpeedFactor;
 
         // Interpolation is correct for both eras because the enchantment era is the special case where the efficiency can only be 0 or 1:
@@ -1566,10 +2279,11 @@ public sealed class PlayerPhysics : IPistonPushTarget
         if (efficiency > 0.0f)
             factor += efficiency * (1.0f - factor);
 
-        if (factor != 1.0f)
-            _velocity = _velocity.Multiply(factor, 1.0, factor);
-
+        return factor;
     }
+
+    private static bool IsOpenWater(BlockState state) =>
+        !state.IsDefault && (state.IsFluid && !IsLava(state) || state.Block.Id.Path is "bubble_column");
 
     // The soul-speed block tag contains exactly soul sand and soul soil. UMPK has no block-tag model, so this matches by identifier, following the precedent IsSlime sets below. Both names are stable from 1.16, which is also the first version soul speed exists in, so unlike slime there is no pre-flattening spelling to carry.
     //
@@ -1587,11 +2301,10 @@ public sealed class PlayerPhysics : IPistonPushTarget
     // Vanilla step on behavior: reduces horizontal speed walking on slime with small vertical speed.
     private void ApplySlimeStepOn()
     {
-        if (!_onGround)
+        if (!_onGround || _vehicle is { SlimeSlows: false })
             return;
 
-        BlockState below = BlockBelowFeet();
-        if (!IsSlime(below))
+        if (!IsSlime(_world.GetBlock(GroundPosition(EffectProbeDepth))))
             return;
 
         double absDeltaY = Math.Abs(_velocity.Y);
@@ -1605,7 +2318,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
     private BlockState BlockAtFeet() => _world.GetBlock(BlockPos.Containing(_position.X, _position.Y, _position.Z));
 
     private BlockState BlockBelowFeet() =>
-        _world.GetBlock(BlockPos.Containing(_position.X, _position.Y - PhysicsConstants.BelowFeetOffset, _position.Z));
+        _world.GetBlock(GroundPosition(_profile.Movement.GroundProbeDepth));
 
     // The flattening renamed minecraft:slime to minecraft:slime_block at 1.13; 1.8-1.12.2 registries spell it the short way (legacy block registration, id 165), so the modern name alone missed every bounce and every step-on slowdown on eleven protocols. MoveHelper's own slime predicate has carried both names since it was written; this one had not.
     private static bool IsSlime(BlockState state)
@@ -1640,7 +2353,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         IsUnderWater = _isUnderWater,
         InLava = _inLava,
         OnClimbable = _onClimbable,
-        IsSwimming = IsSwimmingState(),
+        IsSwimming = _swimming,
         IsSprinting = _sprinting,
         IsGliding = _conditions.ElytraFlying && _profile.ElytraAvailable,
     };

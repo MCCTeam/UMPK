@@ -280,6 +280,15 @@ public sealed class ApplierTests
         Assert.Equal(5, value);
     }
 
+    [Fact]
+    public async Task Join_KeepsTheDimensionsThatTheServerNames()
+    {
+        var harness = new ApplierHarness(Version);
+        await JoinAsync(harness);
+
+        Assert.Equal([Identifier.Minecraft("overworld")], harness.State.Levels!);
+    }
+
     private static async Task JoinAsync(ApplierHarness harness)
     {
         var spawn = new CommonPlayerSpawnInfo(

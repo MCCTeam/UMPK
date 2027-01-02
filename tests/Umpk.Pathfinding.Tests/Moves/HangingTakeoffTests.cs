@@ -45,7 +45,7 @@ public sealed class HangingTakeoffTests
     /// <summary>The complete standing and hanging truth table for each jump family.</summary>
     [Theory]
     [InlineData("cardinal-ascend", true, true, "a grounded step up is an ordinary jump")]
-    [InlineData("cardinal-ascend", false, true, "the climb lift reaches 1.2520, measured, so the step-off is real")]
+    [InlineData("cardinal-ascend", false, true, "the climb lift reaches 1.1344, measured, so the step-off is real")]
     [InlineData("diagonal-ascend", true, true, "a grounded diagonal is a ballistic arc over the corner")]
     [InlineData("diagonal-ascend", false, false, "hanging, there is no arc and the corner cell holds no lift")]
     [InlineData("parkour", true, true, "a grounded sprint jump has its run-up")]

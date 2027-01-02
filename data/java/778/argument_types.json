@@ -1,0 +1,265 @@
+{
+  "_provenance": {
+    "version": "26.4",
+    "protocol": 778,
+    "mapping_source": "vineflower-direct",
+    "sources": [
+      "reports/registries.json#minecraft:command_argument_type"
+    ],
+    "kind": "extracted"
+  },
+  "entries": [
+    {
+      "name": "minecraft:angle",
+      "id": 0
+    },
+    {
+      "name": "minecraft:block_pos",
+      "id": 1
+    },
+    {
+      "name": "minecraft:block_predicate",
+      "id": 2
+    },
+    {
+      "name": "minecraft:block_state",
+      "id": 3
+    },
+    {
+      "name": "minecraft:bool",
+      "id": 4
+    },
+    {
+      "name": "minecraft:column_pos",
+      "id": 5
+    },
+    {
+      "name": "minecraft:component",
+      "id": 6
+    },
+    {
+      "name": "minecraft:context_float_provider",
+      "id": 7
+    },
+    {
+      "name": "minecraft:context_int_provider",
+      "id": 8
+    },
+    {
+      "name": "minecraft:dialog",
+      "id": 9
+    },
+    {
+      "name": "minecraft:dimension",
+      "id": 10
+    },
+    {
+      "name": "minecraft:double",
+      "id": 11
+    },
+    {
+      "name": "minecraft:entity",
+      "id": 12
+    },
+    {
+      "name": "minecraft:entity_anchor",
+      "id": 13
+    },
+    {
+      "name": "minecraft:feature",
+      "id": 14
+    },
+    {
+      "name": "minecraft:float",
+      "id": 15
+    },
+    {
+      "name": "minecraft:float_range",
+      "id": 16
+    },
+    {
+      "name": "minecraft:function",
+      "id": 17
+    },
+    {
+      "name": "minecraft:game_profile",
+      "id": 18
+    },
+    {
+      "name": "minecraft:gamemode",
+      "id": 19
+    },
+    {
+      "name": "minecraft:greedy_string",
+      "id": 20
+    },
+    {
+      "name": "minecraft:heightmap",
+      "id": 21
+    },
+    {
+      "name": "minecraft:hex_color",
+      "id": 22
+    },
+    {
+      "name": "minecraft:int_range",
+      "id": 23
+    },
+    {
+      "name": "minecraft:integer",
+      "id": 24
+    },
+    {
+      "name": "minecraft:item_predicate",
+      "id": 25
+    },
+    {
+      "name": "minecraft:item_slot",
+      "id": 26
+    },
+    {
+      "name": "minecraft:item_slots",
+      "id": 27
+    },
+    {
+      "name": "minecraft:item_stack",
+      "id": 28
+    },
+    {
+      "name": "minecraft:long",
+      "id": 29
+    },
+    {
+      "name": "minecraft:loot_modifier",
+      "id": 30
+    },
+    {
+      "name": "minecraft:loot_predicate",
+      "id": 31
+    },
+    {
+      "name": "minecraft:loot_table",
+      "id": 32
+    },
+    {
+      "name": "minecraft:message",
+      "id": 33
+    },
+    {
+      "name": "minecraft:nbt_compound_tag",
+      "id": 34
+    },
+    {
+      "name": "minecraft:nbt_path",
+      "id": 35
+    },
+    {
+      "name": "minecraft:nbt_tag",
+      "id": 36
+    },
+    {
+      "name": "minecraft:objective",
+      "id": 37
+    },
+    {
+      "name": "minecraft:objective_criteria",
+      "id": 38
+    },
+    {
+      "name": "minecraft:operation",
+      "id": 39
+    },
+    {
+      "name": "minecraft:particle",
+      "id": 40
+    },
+    {
+      "name": "minecraft:pattern",
+      "id": 41
+    },
+    {
+      "name": "minecraft:quoted_string",
+      "id": 42
+    },
+    {
+      "name": "minecraft:resource",
+      "id": 43
+    },
+    {
+      "name": "minecraft:resource_location",
+      "id": 44
+    },
+    {
+      "name": "minecraft:resource_or_tag",
+      "id": 45
+    },
+    {
+      "name": "minecraft:resource_selector",
+      "id": 46
+    },
+    {
+      "name": "minecraft:rotation",
+      "id": 47
+    },
+    {
+      "name": "minecraft:score_holder",
+      "id": 48
+    },
+    {
+      "name": "minecraft:scoreboard_slot",
+      "id": 49
+    },
+    {
+      "name": "minecraft:slot_source",
+      "id": 50
+    },
+    {
+      "name": "minecraft:style",
+      "id": 51
+    },
+    {
+      "name": "minecraft:swing_animation",
+      "id": 52
+    },
+    {
+      "name": "minecraft:swizzle",
+      "id": 53
+    },
+    {
+      "name": "minecraft:team",
+      "id": 54
+    },
+    {
+      "name": "minecraft:team_color",
+      "id": 55
+    },
+    {
+      "name": "minecraft:template_mirror",
+      "id": 56
+    },
+    {
+      "name": "minecraft:template_rotation",
+      "id": 57
+    },
+    {
+      "name": "minecraft:time",
+      "id": 58
+    },
+    {
+      "name": "minecraft:uuid",
+      "id": 59
+    },
+    {
+      "name": "minecraft:vec2",
+      "id": 60
+    },
+    {
+      "name": "minecraft:vec3",
+      "id": 61
+    },
+    {
+      "name": "minecraft:word",
+      "id": 62
+    }
+  ]
+}

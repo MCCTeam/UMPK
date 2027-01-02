@@ -1,5 +1,4 @@
 using System.Buffers;
-using System.Security.Cryptography;
 using Umpk.Client.Actions;
 using Umpk.Client.Events;
 using Umpk.Client.Tests.Support;
@@ -19,9 +18,7 @@ namespace Umpk.Client.Tests;
 /// <summary>Four managed wrapper callers using real bound frames and a separate scripted server witness. These do not run a native server.</summary>
 public sealed class InventoryDecodeLossUseBlockVerifiedSessionTests
 {
-    private const int Protocol = 770;
-    private const string NativeBase64 = "AAcAJAEBAQAMAQAAAAEaAQAAAAAA";
-    private const string NativeSha256 = "578cc93204fbdc086a8c783fcc0442525635ef4cc4388311ed14bda69ff5e165";
+    private const int Protocol = UnmodeledSlotFrame.Protocol;
     private const long SetupFence = 0x7772617001;
     private const long CompleteFence = 0x7772617002;
     private static readonly BlockPos Witness = new(1, 65, 2);
@@ -30,7 +27,7 @@ public sealed class InventoryDecodeLossUseBlockVerifiedSessionTests
     [InlineData("sneaking-full-loss-empty-main")]
     [InlineData("known-sneaking-axe-unrelated-loss")]
     [InlineData("known-sneaking-empty-button")]
-    [InlineData("unsneaking-native-main-loss-log")]
+    [InlineData("unsneaking-main-loss-log")]
     public async Task CachedPreflightCannotReplaceAnUnknownHandWithAnObservedRefusal(string scene)
     {
         await using Session session = await Session.Create(Protocol);
@@ -40,7 +37,7 @@ public sealed class InventoryDecodeLossUseBlockVerifiedSessionTests
         bool fullLoss = scene == "sneaking-full-loss-empty-main";
         bool blocked = scene == "known-sneaking-axe-unrelated-loss";
         bool knownEmpty = scene == "known-sneaking-empty-button";
-        bool unsneaking = scene == "unsneaking-native-main-loss-log";
+        bool unsneaking = scene == "unsneaking-main-loss-log";
         ItemStack main = knownEmpty ? ItemStack.Empty
             : new ItemStack(session.Client.State.Registries!.Items[Identifier.Minecraft("diamond_axe")], 1);
         await Slot(session, 36, main);
@@ -61,9 +58,9 @@ public sealed class InventoryDecodeLossUseBlockVerifiedSessionTests
         if (fullLoss)
             await DeliverLossAndFence(session, FullContentsLoss(session));
         else if (blocked)
-            await DeliverLossAndFence(session, SlotLoss(10, originalNative: false));
+            await DeliverLossAndFence(session, SlotLoss(10, unchanged: false));
         else if (unsneaking)
-            await DeliverLossAndFence(session, SlotLoss(36, originalNative: true));
+            await DeliverLossAndFence(session, SlotLoss(36, unchanged: true));
 
         Assert.Equal(main, session.Client.State.Inventory.PlayerSlots[36]);
         Assert.True(session.Client.State.Inventory.PlayerSlots[45].IsEmpty);
@@ -171,19 +168,18 @@ public sealed class InventoryDecodeLossUseBlockVerifiedSessionTests
         }
     }
 
-    private static byte[] NativeBody()
+    private static byte[] LossBody()
     {
-        byte[] body = Convert.FromBase64String(NativeBase64);
-        Assert.Equal(21, body.Length);
-        Assert.Equal(NativeSha256, Convert.ToHexStringLower(SHA256.HashData(body)));
+        byte[] body = Convert.FromBase64String(UnmodeledSlotFrame.Base64);
+        Assert.Equal(UnmodeledSlotFrame.Length, body.Length);
         Assert.Equal(new byte[] { 0, 7, 0, 36 }, body[..4]);
         return body;
     }
 
     private static LossFrame FullContentsLoss(Session session)
     {
-        // Only this embedded 17-byte stack is native. The complete 46-slot snapshot is constructed, with selected main36 and off45 explicitly EMPTY.
-        byte[] stack = NativeBody()[4..];
+        // The complete 46-slot snapshot holds the one unmodeled stack, with selected main36 and off45 explicitly EMPTY.
+        byte[] stack = LossBody()[4..];
         var output = new ArrayBufferWriter<byte>();
         var writer = new PacketWriter(output);
         writer.WriteVarInt(0);
@@ -196,12 +192,12 @@ public sealed class InventoryDecodeLossUseBlockVerifiedSessionTests
                 writer.WriteVarInt(0);
         writer.WriteVarInt(0);
         byte[] body = output.WrittenSpan.ToArray();
-        Assert.Equal(66, body.Length);
+        Assert.Equal(59, body.Length);
         Assert.Equal(new byte[] { 0, 7, 46 }, body[..3]);
-        Assert.Equal(stack, body[13..30]);
-        Assert.Equal(0, body[55]);
-        Assert.Equal(0, body[64]);
-        Assert.Equal(0, body[65]);
+        Assert.Equal(stack, body[13..23]);
+        Assert.Equal(0, body[48]);
+        Assert.Equal(0, body[57]);
+        Assert.Equal(0, body[58]);
         BoundPacketCodec codec = BoundDescriptorCodec.Clientbound(Protocol, "container_set_content");
         var context = new PacketCodecContext(session.Client.State.Registries!, IConnectionCodecState.Empty);
         ItemStack[] empty = Enumerable.Repeat(ItemStack.Empty, 46).ToArray();
@@ -211,20 +207,20 @@ public sealed class InventoryDecodeLossUseBlockVerifiedSessionTests
         Assert.All(decoded.Items, item => Assert.True(item.IsEmpty));
         Assert.True(decoded.CarriedItem.IsEmpty);
         Assert.Equal(valid, Encode(codec, decoded, context));
-        Assert.Equal(valid, body[..13].Concat(new byte[] { 0 }).Concat(body[30..]).ToArray());
+        Assert.Equal(valid, body[..13].Concat(new byte[] { 0 }).Concat(body[23..]).ToArray());
         return new LossFrame(codec, body, packet => packet is ClientboundContainerSetContentPacket { ContainerId: 0, StateId: 7 });
     }
 
-    private static LossFrame SlotLoss(short slot, bool originalNative)
+    private static LossFrame SlotLoss(short slot, bool unchanged)
     {
-        byte[] body = NativeBody();
-        if (originalNative)
+        byte[] body = LossBody();
+        if (unchanged)
             Assert.Equal(36, slot);
         else
         {
             body[2] = (byte)(slot >> 8);
             body[3] = (byte)slot;
-            Assert.Equal(NativeBody()[4..], body[4..]);
+            Assert.Equal(LossBody()[4..], body[4..]);
         }
         return new LossFrame(BoundDescriptorCodec.Clientbound(Protocol, "container_set_slot"), body,
             packet => packet is ClientboundContainerSetSlotPacket update && update.ContainerId == 0 && update.StateId == 7 && update.Slot == slot);

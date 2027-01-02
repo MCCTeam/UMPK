@@ -39,14 +39,18 @@ Write a failing test before changing behavior, and retain the failure output. Fo
 
 `--codec-key` is still required by the extractor, but it is candidate provenance only. It is not a runtime binding decision: `PacketRegistrar` no longer accepts it, and the generated descriptor does not carry it. The extraction output is input to review, not an automatic verdict. Write or update the curated `features.json` and add the release name to `data/java/versions.json`. A changed feature axis can affect many protocols, so decide that change before making it.
 
-3. Verify the dataset and compare it with the previous protocol.
+Then add the release to `BlockReportTests`. `python3 tools/extraction/block_report_digest.py /tmp/mc-reports-<protocol>/reports/blocks.json` prints the block count and the digest for the row. The dataset keeps only the names of block properties. `data/java/shared/block-attributes.json` holds their values, and a block with an unknown property gets no values at all. `verify` does not report such a block, but this test does.
+
+3. Measure the default item stack sizes as described in the [extraction guide](../../tools/extraction/README.md#item-stack-sizes). `verify` refuses a flattened protocol without `item-stack-sizes.json`.
+
+4. Verify the dataset and compare it with the previous protocol.
 
    ```bash
    dotnet run --project tools/Umpk.DataGen -- verify --data data/java
    dotnet run --project tools/Umpk.DataGen -- diff --data data/java <previous> <protocol>
    ```
 
-4. When a decompiled tree is available, use the layout oracle as a review aid before choosing codec bands.
+5. When a decompiled tree is available, use the layout oracle as a review aid before choosing codec bands.
 
    ```bash
    dotnet run --project tools/Umpk.DataGen -- layouts --data data/java <protocol> \
@@ -102,7 +106,7 @@ Use more than one pin. Each pin has a different blind spot.
    python3 engineering/refactor/add-protocol-rows.py --check <protocol>
    ```
 
-5. Regenerate each mechanical pin, then review every line it moves. The corpus has captures for 49 of the 50 protocols; protocol 777 does not yet have a committed corpus directory. Witness renderings are per protocol, but authored witnesses cover only 20 packet families.
+5. Regenerate each mechanical pin, then review every line it moves. The corpus has captures for all 52 protocols. Witness renderings are per protocol, but authored witnesses cover only 20 packet families.
 
    ```bash
    UMPK_UPDATE_CODEC_IDENTITY_PINS=1 dotnet test tests/Umpk.Protocol.Java.Conformance

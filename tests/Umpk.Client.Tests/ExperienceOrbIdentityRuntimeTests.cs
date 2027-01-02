@@ -94,6 +94,8 @@ public sealed class ExperienceOrbIdentityRuntimeTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ModernGenericPacketKeepsItsCanonicalOrbTypeAndHasNoDedicatedBinding(int protocol)
     {
         ApplierHarness harness = Harness(protocol);

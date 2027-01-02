@@ -134,7 +134,7 @@ public sealed class ChunkColumn
         if (GetSectionForY(worldY) is not { } section)
             return false;
 
-        biomeId = section.GetBiomeId((worldX & 15) >> 2, (worldY & 15) >> 2, (worldZ & 15) >> 2);
+        biomeId = section.GetBiomeIdAtBlock(worldX & 15, worldY & 15, worldZ & 15);
         return true;
     }
 

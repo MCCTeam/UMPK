@@ -18,6 +18,7 @@ internal sealed partial class Emitter
         ("V26_1", 775),
         ("V26_2", 776),
         ("V26_3", 777),
+        ("V26_4", 778),
     ];
 
     // Entity-metadata serializer tables, one per distinct EntityDataSerializers registration order.
@@ -49,6 +50,7 @@ internal sealed partial class Emitter
         ("V26_1", 775),
         ("V26_2", 776),
         ("V26_3", 777),
+        ("V26_4", 778),
     ];
 
     // minecraft:command_argument_type orderings, from 1.19 onward where an argument node names its parser by registry id rather than by resource-location string.
@@ -63,6 +65,7 @@ internal sealed partial class Emitter
         ("V771", 771),
         ("V776", 776),
         ("V777", 777),
+        ("V778", 778),
     ];
 
     /// <summary>The <c>metadata.json</c> <c>codec</c> value for each <c>ModernMetadataSerializer</c> member. Everything Holder-based or enum-shaped is a plain VarInt registry id on the wire and collapses onto one kind; an unmapped codec name is a hard failure, because guessing would bind a new serializer to a byte width nobody chose.</summary>
@@ -465,6 +468,29 @@ internal sealed partial class Emitter
         sb.AppendLine("    {");
         foreach (VersionData version in versions.Where(version => ItemAttackTable.Load(version) is not null))
             sb.AppendLine(CultureInfo.InvariantCulture, $"        {version.Protocol} => global::Umpk.Data.Java.V{version.Protocol}.Descriptor.ItemAttackDefaults,");
+        sb.AppendLine("        _ => default,");
+        sb.AppendLine("    };");
+        sb.AppendLine();
+        sb.AppendLine("    /// <summary>The packed default stack sizes for a flattened protocol, or an empty span for the pre-flattening protocols, which have no measurement.</summary>");
+        sb.AppendLine("    private static ReadOnlySpan<byte> ItemStackSizes(int protocol) => protocol switch");
+        sb.AppendLine("    {");
+        foreach (VersionData version in versions.Where(version => ItemStackSizeTable.Load(version) is not null))
+            sb.AppendLine(CultureInfo.InvariantCulture, $"        {version.Protocol} => global::Umpk.Data.Java.V{version.Protocol}.Descriptor.ItemStackSizes,");
+        sb.AppendLine("        _ => default,");
+        sb.AppendLine("    };");
+        sb.AppendLine();
+        sb.AppendLine("    private static ReadOnlySpan<byte> GameRuleDefs(int protocol) => protocol switch");
+        sb.AppendLine("    {");
+        foreach (VersionData version in versions.Where(static version => version.Registries.ContainsKey(GameRuleRegistry)))
+            sb.AppendLine(CultureInfo.InvariantCulture, $"        {version.Protocol} => global::Umpk.Data.Java.V{version.Protocol}.Descriptor.GameRuleDefs,");
+        sb.AppendLine("        _ => default,");
+        sb.AppendLine("    };");
+        sb.AppendLine();
+        sb.AppendLine("    /// <summary>The packed names of the built-in registries that item-component hashes need, or an empty span for the protocols whose clicks carry no hashes.</summary>");
+        sb.AppendLine("    private static ReadOnlySpan<byte> ComponentRegistryNames(int protocol) => protocol switch");
+        sb.AppendLine("    {");
+        foreach (VersionData version in versions.Where(ComponentRegistryTable.IsNeeded))
+            sb.AppendLine(CultureInfo.InvariantCulture, $"        {version.Protocol} => global::Umpk.Data.Java.V{version.Protocol}.Descriptor.ComponentRegistryNames,");
         sb.AppendLine("        _ => default,");
         sb.AppendLine("    };");
         sb.AppendLine("}");

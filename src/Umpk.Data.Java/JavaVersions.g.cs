@@ -287,12 +287,20 @@ public static class JavaVersions
     public static JavaVersion V26_3 => s_v777 ??= global::Umpk.Data.Java.V777.Descriptor.Build();
     private static JavaVersion? s_v777;
 
+    /// <summary>26.4 (protocol 778).</summary>
+    public static JavaVersion V26_4 => s_v778 ??= global::Umpk.Data.Java.V778.Descriptor.Build();
+    private static JavaVersion? s_v778;
+
+    /// <summary>26.4.1 (protocol 779).</summary>
+    public static JavaVersion V26_4_1 => s_v779 ??= global::Umpk.Data.Java.V779.Descriptor.Build();
+    private static JavaVersion? s_v779;
+
     /// <summary>All supported versions. References every version and therefore roots the full data set.</summary>
     public static IReadOnlyList<JavaVersion> All => s_all ??= BuildAll();
     private static IReadOnlyList<JavaVersion>? s_all;
 
     private static IReadOnlyList<JavaVersion> BuildAll() =>
-        new JavaVersion[] { V1_8, V1_9, V1_9_1, V1_9_2, V1_9_3, V1_10, V1_11, V1_11_1, V1_12, V1_12_1, V1_12_2, V1_13, V1_13_1, V1_13_2, V1_14, V1_14_1, V1_14_2, V1_14_3, V1_14_4, V1_15, V1_15_1, V1_15_2, V1_16, V1_16_1, V1_16_2, V1_16_3, V1_16_4, V1_17, V1_17_1, V1_18, V1_18_2, V1_19, V1_19_1, V1_19_3, V1_19_4, V1_20, V1_20_2, V1_20_3, V1_20_5, V1_21, V1_21_2, V1_21_4, V1_21_5, V1_21_6, V1_21_7, V1_21_9, V1_21_11, V26_1, V26_2, V26_3 };
+        new JavaVersion[] { V1_8, V1_9, V1_9_1, V1_9_2, V1_9_3, V1_10, V1_11, V1_11_1, V1_12, V1_12_1, V1_12_2, V1_13, V1_13_1, V1_13_2, V1_14, V1_14_1, V1_14_2, V1_14_3, V1_14_4, V1_15, V1_15_1, V1_15_2, V1_16, V1_16_1, V1_16_2, V1_16_3, V1_16_4, V1_17, V1_17_1, V1_18, V1_18_2, V1_19, V1_19_1, V1_19_3, V1_19_4, V1_20, V1_20_2, V1_20_3, V1_20_5, V1_21, V1_21_2, V1_21_4, V1_21_5, V1_21_6, V1_21_7, V1_21_9, V1_21_11, V26_1, V26_2, V26_3, V26_4, V26_4_1 };
 
     /// <summary>Look up a version by protocol number. Initializes only the requested version.</summary>
     public static bool TryGetByProtocol(int protocol, out JavaVersion version)
@@ -349,6 +357,8 @@ public static class JavaVersions
             775 => V26_1,
             776 => V26_2,
             777 => V26_3,
+            778 => V26_4,
+            779 => V26_4_1,
             _ => default!,
         };
         return version is not null;
@@ -434,6 +444,8 @@ public static class JavaVersions
             "26.1.2" => 775,
             "26.2" => 776,
             "26.3" => 777,
+            "26.4" => 778,
+            "26.4.1" => 779,
             _ => -1,
         };
         return protocol >= 0 && TryGetByProtocol(protocol, out version) || Fail(out version);

@@ -1,3 +1,4 @@
+using Umpk.Client.Internal;
 using Umpk.Client.State;
 using Umpk.Game.Items;
 using Umpk.Game.Registries;
@@ -13,7 +14,7 @@ namespace Umpk.Client.Navigation;
 /// </remarks>
 internal static class CapabilityCapture
 {
-    /// <summary>The identifier namespace for an effect this session's registry cannot name. Deliberately not <c>minecraft</c>: protocols 107-404 carry no <c>minecraft:mob_effect</c> table at all, and an unnameable effect is still PRESENT, so it is reported under an identifier that cannot collide with a vanilla one rather than dropped.</summary>
+    /// <summary>The identifier namespace for an effect this session's registry cannot name. Deliberately not <c>minecraft</c>: a mod can add effects of its own, and an unnameable effect is still PRESENT, so it is reported under an identifier that cannot collide with a vanilla one rather than dropped.</summary>
     private const string UnknownNamespace = "umpk";
 
     /// <summary>Builds the capability snapshot for the current session state.</summary>
@@ -65,7 +66,7 @@ internal static class CapabilityCapture
     }
 
     private static Identifier NameOf(RegistryAccess? registries, int networkId) =>
-        registries is not null && registries.MobEffects.TryGetKey(networkId, out Identifier id)
+        registries is not null && MobEffectNumbers.TryGetName(registries, networkId, out Identifier id)
             ? id
             : new Identifier(UnknownNamespace, $"unknown_effect_{networkId}");
 

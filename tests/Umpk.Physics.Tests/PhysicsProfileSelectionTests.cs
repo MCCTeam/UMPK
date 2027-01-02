@@ -55,6 +55,8 @@ public sealed class PhysicsProfileSelectionTests
     [InlineData(476, FluidMovementEra.SwimmingUpdate, true, true, false, PoseDimensionsEra.PreCrawl, PositionSendCadence.DirtyChecked)]
     [InlineData(477, FluidMovementEra.SwimmingUpdate, true, true, true, PoseDimensionsEra.ModernCrawl, PositionSendCadence.DirtyChecked)]
     [InlineData(776, FluidMovementEra.SwimmingUpdate, true, true, true, PoseDimensionsEra.ModernCrawl, PositionSendCadence.DirtyChecked)]
+    [InlineData(778, FluidMovementEra.SwimmingUpdate, true, true, true, PoseDimensionsEra.ModernCrawl, PositionSendCadence.DirtyChecked)]
+    [InlineData(779, FluidMovementEra.SwimmingUpdate, true, true, true, PoseDimensionsEra.ModernCrawl, PositionSendCadence.DirtyChecked)]
     public void ForProtocol_PinsFeatureWireLayoutBreakpoints(
         int protocol, FluidMovementEra fluid, bool elytra, bool swimPose, bool crawlPose,
         PoseDimensionsEra poseDims, PositionSendCadence positionSend)
@@ -66,6 +68,17 @@ public sealed class PhysicsProfileSelectionTests
         Assert.Equal(crawlPose, p.CrawlPoseAvailable);
         Assert.Equal(poseDims, p.PoseDimensions);
         Assert.Equal(positionSend, p.PositionSend);
+    }
+
+    [Theory]
+    [InlineData(47, FluidInteractionEra.PerFluid)]
+    [InlineData(777, FluidInteractionEra.PerFluid)]
+    [InlineData(778, FluidInteractionEra.Combined)]
+    [InlineData(779, FluidInteractionEra.Combined)]
+    public void ForProtocol_SelectsTheFluidInteractionEra(int protocol, FluidInteractionEra expected)
+    {
+        Assert.Equal(expected, PhysicsProfile.ForProtocol(protocol).FluidInteraction);
+        Assert.Equal(expected, PhysicsProfile.FluidInteractionForProtocol(protocol));
     }
 
     // (c) FromFeatures maps each input feature flag to its own profile field independently.

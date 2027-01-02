@@ -59,6 +59,8 @@ public static class LiveMatrix
         ("26.1", 775),
         ("26.2", 776),
         ("26.3", 777),
+        ("26.4", 778),
+        ("26.4.1", 779),
     ];
 
     /// <summary>The supported release names that share each wire protocol. This index does not establish live-server acceptance or exact native client-profile parity; protocol 47 retains the 1.8.9 client profile.</summary>

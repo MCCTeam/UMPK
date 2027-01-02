@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Threading;
 using Umpk.Game.Blocks;
@@ -14,10 +15,13 @@ namespace Umpk.Game.World;
 /// </summary>
 public sealed class World
 {
+    private static readonly string[] CopperFamilies = ["copper_chest", "copper_golem_statue"];
+
     private readonly ConcurrentDictionary<ChunkPos, ChunkColumn> _columns = new();
     private readonly IBlockDataSource _blockData;
     private readonly Registry<BiomeDefinition> _biomes;
-    private readonly ConcurrentDictionary<BlockPos, NbtCompound> _blockEntityNbt = new();
+    // By column, so that a chunk frame touches only its own block entities.
+    private readonly ConcurrentDictionary<ChunkPos, ConcurrentDictionary<BlockPos, NbtCompound>> _blockEntityNbt = new();
 
     private WorldBorderState _border = WorldBorderState.Default;
     private long _worldAge;
@@ -59,8 +63,7 @@ public sealed class World
     public IReadOnlyCollection<ChunkColumn> LoadedColumns => (IReadOnlyCollection<ChunkColumn>)_columns.Values;
 
     /// <summary>Latest raw block-entity payloads for loaded positions.</summary>
-    public IReadOnlyCollection<KeyValuePair<BlockPos, NbtCompound>> BlockEntityNbt =>
-        (IReadOnlyCollection<KeyValuePair<BlockPos, NbtCompound>>)_blockEntityNbt;
+    public IReadOnlyCollection<KeyValuePair<BlockPos, NbtCompound>> BlockEntityNbt => new BlockEntityNbtView(_blockEntityNbt);
 
     /// <summary>Replaces the world border state. Session-loop only.</summary>
     public void SetBorder(WorldBorderState border)
@@ -104,21 +107,22 @@ public sealed class World
 
     /// <summary>Gets the latest raw block-entity payload for a loaded position, if one was received.</summary>
     public NbtCompound? GetBlockEntityNbt(BlockPos pos) =>
-        _blockEntityNbt.TryGetValue(pos, out NbtCompound? nbt) ? nbt : null;
+        _blockEntityNbt.TryGetValue(ChunkPos.Containing(pos), out var column) && column.TryGetValue(pos, out NbtCompound? nbt) ? nbt : null;
 
     /// <summary>Stores a raw block-entity payload. Session-loop only.</summary>
     public void SetBlockEntityNbt(BlockPos pos, NbtCompound nbt)
     {
         ArgumentNullException.ThrowIfNull(nbt);
-        _blockEntityNbt[pos] = nbt;
+        _blockEntityNbt.GetOrAdd(ChunkPos.Containing(pos), static _ => new())[pos] = nbt;
     }
 
     /// <summary>Removes cached block-entity payloads belonging to an unloaded column. Session-loop only.</summary>
-    public void RemoveBlockEntityNbt(ChunkPos chunk)
-    {
-        foreach (BlockPos position in _blockEntityNbt.Keys.Where(position => ChunkPos.Containing(position) == chunk))
-            _blockEntityNbt.TryRemove(position, out _);
+    public void RemoveBlockEntityNbt(ChunkPos chunk) => _blockEntityNbt.TryRemove(chunk, out _);
 
+    private void RemoveBlockEntityNbt(BlockPos pos)
+    {
+        if (_blockEntityNbt.TryGetValue(ChunkPos.Containing(pos), out var column))
+            column.TryRemove(pos, out _);
     }
 
     /// <summary>Loads (or replaces) a column at a chunk position, returning a fresh empty column ready for section installs. Session-loop only.</summary>
@@ -144,7 +148,7 @@ public sealed class World
     /// <para>Every protocol from 1.8 to 1.16.5 carries a full-chunk (ground-up) flag because the server re-sends a chunk mid-session carrying ONLY the sections that changed: once 64 distinct block changes accumulate in one chunk in one tick, vanilla abandons the per-block and multi-block forms and broadcasts a chunk packet instead. That packet contains only the masked sections. Installing such a frame with <see cref="LoadColumn(ChunkColumn)"/> would erase every section it did not carry.</para>
     /// <para>An absent section is the wire's own record of what the frame omitted: the decoders only <c>SetSection</c> for the bits the packet's mask names, so a null slot here means "not carried", never "carried and empty". A carried section that is genuinely all air is a real, non-null section and does replace what was there.</para>
     /// <para>With no column loaded there is nothing to merge into and the column is installed whole. That case is not reachable from a vanilla server, which only sends a non-full frame for a column it has already sent in full, so this keeps the sections the frame does carry rather than inventing a buffering rule vanilla does not have.</para>
-    /// <para>This keeps the existing column's biomes, block-entity store and heightmap. Only a full frame carries biomes, and pre-1.17 codecs do not populate the other two. A codec that starts populating them requires corresponding merge logic.</para>
+    /// <para>The block entities of the carried sections are dropped, because the server sends the ones that still exist again. This keeps the existing column's biomes and heightmap. Only a full frame carries biomes, and pre-1.17 codecs do not populate the heightmap. A codec that starts populating it requires corresponding merge logic.</para>
     /// </remarks>
     public void MergeColumnSections(ChunkColumn column)
     {
@@ -160,6 +164,13 @@ public sealed class World
         for (int i = 0; i < shared; i++)
             if (bound.GetSection(i) is { } section)
                 existing.SetSection(i, section);
+
+        if (_blockEntityNbt.TryGetValue(bound.Position, out var payloads))
+            foreach (BlockPos position in payloads.Keys.Where(position => bound.GetSectionForY(position.Y) is not null))
+                payloads.TryRemove(position, out _);
+
+        foreach (BlockEntityData data in existing.BlockEntities.Where(data => bound.GetSectionForY(data.Position.Y) is not null))
+            existing.RemoveBlockEntity(data.Position);
 
     }
 
@@ -182,17 +193,41 @@ public sealed class World
     }
 
     /// <summary>Writes the raw block-state id at a position, loading the column if needed. Session-loop only.</summary>
+    /// <remarks>When the block itself changes, its block entity and raw payload go with it, as in vanilla's <c>LevelChunk.setBlockState</c>. Another state of the same block keeps them, and so does another stage of a copper chest or a copper golem statue.</remarks>
     public void SetBlockStateId(BlockPos pos, int stateId)
     {
         ChunkColumn column = GetColumn(pos) ?? LoadColumn(ChunkPos.Containing(pos));
+        if ((GetBlockEntityNbt(pos) is not null || column.GetBlockEntity(pos) is not null)
+            && !KeepsBlockEntity(column.GetBlockStateId(pos.X, pos.Y, pos.Z), stateId))
+        {
+            RemoveBlockEntityNbt(pos);
+            column.RemoveBlockEntity(pos);
+        }
+
         column.SetBlockStateId(pos.X, pos.Y, pos.Z, stateId);
+    }
+
+    private bool KeepsBlockEntity(int oldStateId, int newStateId)
+    {
+        int oldBlock = _blockData.GetBlockNetworkId(oldStateId);
+        int newBlock = _blockData.GetBlockNetworkId(newStateId);
+        return oldBlock == newBlock || (CopperFamily(oldBlock) is { } family && family == CopperFamily(newBlock));
+    }
+
+    // The members of the block tags copper_chests and copper_golem_statues, which vanilla's shouldChangedStateKeepBlockEntity tests.
+    private string? CopperFamily(int blockNetworkId)
+    {
+        if (!_blockData.Blocks.TryGet(blockNetworkId, out RegistryEntry<BlockDefinition> block))
+            return null;
+
+        return CopperFamilies.FirstOrDefault(family => block.Id.Path.EndsWith(family, StringComparison.Ordinal));
     }
 
     /// <summary>Writes a block state at a position. Session-loop only.</summary>
     public void SetBlock(BlockPos pos, BlockState state) => SetBlockStateId(pos, state.StateId);
 
     /// <summary>The biome entry at a position; the default (unbound) entry outside loaded chunks or for unknown ids.</summary>
-    /// <remarks>This is the biome the server stored for the cell that holds the block: one block column through 1.14.4, and a 4x4x4 cell from 1.15. From 1.15 vanilla also blurs cell borders with the hashed world seed when it picks a biome for one block, so a block next to a border can differ.</remarks>
+    /// <remarks>This is the biome the server stored for the cell that holds the block: one block column through 1.14.4, a 4x4x4 cell from 1.15, and one block from 26.4. From 1.15 through 26.3 vanilla also blurs cell borders with the hashed world seed when it picks a biome for one block, so a block next to a border can differ.</remarks>
     public RegistryEntry<BiomeDefinition> GetBiome(BlockPos pos)
     {
         if (GetColumn(pos) is not { } column || !column.TryGetBiomeId(pos.X, pos.Y, pos.Z, out int biomeId))
@@ -208,7 +243,7 @@ public sealed class World
         return column is null ? LightLevels.Dark : column.GetLight(pos.X, pos.Y, pos.Z);
     }
 
-    /// <summary>The block entity at a position, or null.</summary>
+    /// <summary>The block entity at a position, or null. A session fills it from the chunk and block-entity packets when the protocol's wire form names the type and the version's data has the <c>minecraft:block_entity_type</c> registry; <see cref="GetBlockEntityNbt"/> has the raw payload on every version.</summary>
     public BlockEntityData? GetBlockEntity(BlockPos pos) => GetColumn(pos)?.GetBlockEntity(pos);
 
     /// <summary>Adds or replaces a block entity. Session-loop only.</summary>
@@ -336,5 +371,20 @@ public sealed class World
             results[i] = hits[i].Pos;
 
         return results;
+    }
+
+    /// <summary>The payloads of all columns, read in place.</summary>
+    private sealed class BlockEntityNbtView(ConcurrentDictionary<ChunkPos, ConcurrentDictionary<BlockPos, NbtCompound>> columns) : IReadOnlyCollection<KeyValuePair<BlockPos, NbtCompound>>
+    {
+        public int Count => columns.Sum(static column => column.Value.Count);
+
+        public IEnumerator<KeyValuePair<BlockPos, NbtCompound>> GetEnumerator()
+        {
+            foreach (var column in columns)
+                foreach (var payload in column.Value)
+                    yield return payload;
+        }
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }

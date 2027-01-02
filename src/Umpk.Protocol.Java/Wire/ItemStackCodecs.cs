@@ -184,6 +184,9 @@ internal static partial class ItemStackCodecs
     /// <summary>The 26.3 component era (protocol 777 component id table).</summary>
     public static ItemComponentTable ComponentsV26_3 { get; } = ItemComponentTable.V26_3();
 
+    /// <summary>The 26.4 (protocol 778) component table.</summary>
+    public static ItemComponentTable ComponentsV26_4 { get; } = ItemComponentTable.V26_4();
+
     /// <summary>Reads a modern component-based item stack under the given component era table.</summary>
     public static ItemStack ReadModernStack(ref PacketReader reader, PacketCodecContext context, ItemComponentTable table) =>
         ReadModernStackCore(ref reader, context, table, StackTrust.Trusted);
@@ -234,7 +237,8 @@ internal static partial class ItemStackCodecs
         if (added == 0 && removed == 0)
             return prototype.Count == 0 ? DataComponentMap.Empty : DataComponentMap.FromPrototype(prototype);
 
-        var patch = new List<DataComponentEntry>(added + removed);
+        // Vanilla sizes its map from the sum and then loops on each count, so one count may be negative.
+        var patch = new List<DataComponentEntry>(reader.CheckCount(unchecked(added + removed)));
 
         // Measured defaults supply the effective stack state. Removed unmodeled defaults still need a marker so their wire removal survives a byte-identical round trip.
         Dictionary<DataComponentType, object>? removalPrototype = null;
@@ -434,6 +438,8 @@ internal static partial class ItemStackCodecs
 
     // Hashed stack for 1.21.5+ container clicks
 
+    private const int MaxHashedComponents = 256;
+
     /// <summary>Reads a hashed stack (VarInt count-or-0-empty via optional bool? No: optional wrapper).</summary>
     public static HashedStackValue ReadHashedStack(ref PacketReader reader, PacketCodecContext context)
     {
@@ -444,7 +450,7 @@ internal static partial class ItemStackCodecs
         int itemId = ItemCodecPrimitives.ReadHolderId(ref reader);
         int count = reader.ReadVarInt();
         var added = new List<(int ComponentId, int Hash)>();
-        int addedCount = reader.ReadVarInt();
+        int addedCount = reader.ReadCount(5, MaxHashedComponents);
         for (int i = 0; i < addedCount; i++)
         {
             int componentId = reader.ReadVarInt();
@@ -453,7 +459,7 @@ internal static partial class ItemStackCodecs
         }
 
         var removed = new List<int>();
-        int removedCount = reader.ReadVarInt();
+        int removedCount = reader.ReadCount(1, MaxHashedComponents);
         for (int i = 0; i < removedCount; i++)
             removed.Add(reader.ReadVarInt());
 
@@ -492,7 +498,7 @@ internal static partial class ItemStackCodecs
         if (stack.IsEmpty)
             return HashedStackValue.Empty;
 
-        var ops = new HashOps();
+        var ops = new HashOps { WritesHoverCountOfOne = table.WritesHoverCountOfOne };
         var added = new List<(int, int)>();
         var removed = new List<int>();
         foreach (DataComponentEntry entry in stack.Components.Patch)
@@ -557,7 +563,7 @@ internal static partial class ItemStackCodecs
 
             string keyId = entry.Type.Id.ToString();
             if (entry.IsRemoval)
-                patch.Add((ops.String("!" + keyId), ops.Empty));
+                patch.Add((ops.String("!" + keyId), ops.EmptyMap));
 
             else if (entry.Value is UnmodeledComponent)
             {

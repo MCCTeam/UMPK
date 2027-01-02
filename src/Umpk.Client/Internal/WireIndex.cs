@@ -1,4 +1,5 @@
 using Umpk.Protocol.Java;
+using Umpk.Protocol.Java.Packets;
 
 namespace Umpk.Client.Internal;
 
@@ -20,6 +21,10 @@ internal sealed class WireIndex
 
     /// <summary>Resolves the serverbound configuration wire id for an identifier, or -1 when absent.</summary>
     public int ServerboundConfiguration(Identifier id) => Lookup(ProtocolPhase.Configuration, PacketFlow.Serverbound, id);
+
+    /// <summary>How many characters one chat message can have on this version: 100 before 1.11, 256 from then on. Read off the wire shape of the bound chat codec, which enforces the same limit.</summary>
+    public int MaxChatLength =>
+        OutboundCodec(ProtocolPhase.Play, PlayPackets.Serverbound.LegacyChat) is { Shape.Token: "string|max=100" } ? 100 : 256;
 
     /// <summary>Whether a serverbound play packet TYPE can actually be encoded on this version. Unlike the identifier lookups above this consults the outbound table, which is keyed by packet identity: a marker occupies a wire id under its own <see cref="MarkerPacketType"/> instance, so <c>ServerboundPlay(id) &gt;= 0</c> is true for a packet with no codec and is not a substitute for this. Neither is the identifier enough where two records share one identifier across an era boundary (<c>edit_book</c> binds the legacy item-stack record on 393-753, which the client never constructs). Version-optional sends must gate here.</summary>
     public bool CanSendPlay(PacketType type) => CanSend(ProtocolPhase.Play, type);

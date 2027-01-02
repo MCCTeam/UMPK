@@ -147,6 +147,8 @@ public sealed class EntityGeometryTableTests
     [InlineData(754)]
     [InlineData(755)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void IndependentGeometryIsCachedAndMatchesTheInteractionAdapter(int protocol)
     {
         IEntityGeometrySource source = JavaGameData.EntityGeometryData(protocol);
@@ -259,6 +261,8 @@ public sealed class EntityGeometryTableTests
     [InlineData(775, 16, EntityDimensionsRefresh.Recenter, .49F, .99F)]
     [InlineData(776, 16, EntityDimensionsRefresh.Recenter, .49F, .98F)]
     [InlineData(777, 16, EntityDimensionsRefresh.Recenter, .49F, .98F)]
+    [InlineData(778, 16, EntityDimensionsRefresh.Recenter, .49F, .98F)]
+    [InlineData(779, 16, EntityDimensionsRefresh.Recenter, .49F, .98F)]
     public void NativeVillagerGeometryPreservesEraBoundaries(int protocol, int metadata, EntityDimensionsRefresh refresh, float babyWidth, float babyHeight)
     {
         IEntityGeometrySource source = Assert.IsAssignableFrom<IEntityGeometrySource>(JavaGameData.BlockInteractionData(protocol));

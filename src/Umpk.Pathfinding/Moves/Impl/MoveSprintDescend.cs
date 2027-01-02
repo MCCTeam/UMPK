@@ -140,6 +140,12 @@ public sealed class MoveSprintDescend : IMove
                 return;
             }
 
+            if (xAbs + zAbs == 2 && (xAbs == 0 || zAbs == 0) && ctx.Capabilities.Gravity > StrongestGravity(drop))
+            {
+                result.SetImpossible();
+                return;
+            }
+
             double cost = horizDist * ctx.SprintCost + ActionCosts.FallCost(drop);
             result.Set(destX, landY + 1, destZ, cost);
             return;
@@ -147,4 +153,12 @@ public sealed class MoveSprintDescend : IMove
 
         result.SetImpossible();
     }
+
+    /// <summary>The strongest gravity, to a hundredth, under which a body that starts to sprint at the ledge still crosses the two blocks of a straight descent. A deeper drop leaves more time, so the limit of three blocks is safe for it. The diagonal one is shorter and has no limit.</summary>
+    private static double StrongestGravity(int drop) => drop switch
+    {
+        1 => 0.34,
+        2 => 0.49,
+        _ => 0.6,
+    };
 }

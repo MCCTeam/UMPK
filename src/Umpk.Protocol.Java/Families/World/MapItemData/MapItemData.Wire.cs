@@ -40,7 +40,7 @@ public static partial class WorldMapCodecs
             {
                 int mapId = r.ReadVarInt();
                 byte scale = (byte)r.ReadSByte();
-                int iconCount = r.ReadVarInt();
+                int iconCount = r.ReadCount(3);
                 var icons = new MapIcon[iconCount];
                 for (int i = 0; i < iconCount; i++)
                 {
@@ -78,7 +78,7 @@ public static partial class WorldMapCodecs
                 int mapId = r.ReadVarInt();
                 byte scale = (byte)r.ReadSByte();
                 bool trackingPosition = r.ReadBool();
-                int iconCount = r.ReadVarInt();
+                int iconCount = r.ReadCount(3);
                 var icons = new MapIcon[iconCount];
                 for (int i = 0; i < iconCount; i++)
                 {

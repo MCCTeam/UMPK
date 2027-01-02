@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Umpk.Protocol.Java;
 using Umpk.Text;
 
@@ -25,4 +26,8 @@ public sealed record ServerDataReceived(Component Motd, bool HasIcon) : IClientE
 public sealed record DifficultyChanged(byte Difficulty, bool Locked) : IClientEvent;
 
 /// <summary>Raised when the server asks the client to move to another host (the 1.20.5+ <c>transfer</c> packet, in either the configuration or the play phase). The server closes this connection immediately afterwards; reconnecting to the new endpoint is the consumer's decision. Cookies stored during this session survive in <see cref="UmpkClient"/> and are the mechanism a transfer target uses to recognise the returning client.</summary>
-public sealed record ServerTransferRequested(string Host, int Port) : IClientEvent;
+public sealed record ServerTransferRequested(string Host, int Port) : IClientEvent
+{
+    /// <summary>The 26.4+ connection properties the server wants presented to the new host. Pass them on in <see cref="ServerEndpoint.Properties"/>. Empty on older versions.</summary>
+    public IReadOnlyDictionary<string, string> Properties { get; init; } = ReadOnlyDictionary<string, string>.Empty;
+}

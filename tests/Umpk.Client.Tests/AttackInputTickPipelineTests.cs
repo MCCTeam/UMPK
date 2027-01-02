@@ -24,10 +24,14 @@ public sealed partial class AttackInputTickPipelineTests
     [InlineData(775, false)]
     [InlineData(776, false)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(774, true)]
     [InlineData(775, true)]
     [InlineData(776, true)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public async Task JoinResetsTheDestroyDelayWhileRespawnRetainsIt(int protocol, bool join)
     {
         using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -53,7 +57,7 @@ public sealed partial class AttackInputTickPipelineTests
             for (int i = 0; i < 200 && stop is null; i++)
             {
                 await ticks.FireAsync(ct);
-                stop = (await ReadActionsThroughTickEndAsync(server, version, ct)).SingleOrDefault(packet => packet.Action == (protocol == 777 ? 3 : 2));
+                stop = (await ReadActionsThroughTickEndAsync(server, version, ct)).SingleOrDefault(packet => packet.Action == (protocol >= 777 ? 3 : 2));
             }
             Assert.NotNull(stop);
             Assert.NotNull(stop.Sequence);
@@ -91,7 +95,7 @@ public sealed partial class AttackInputTickPipelineTests
                 for (; elapsed < 200 && stop is null; elapsed++)
                 {
                     await ticks.FireAsync(ct);
-                    stop = (await ReadActionsThroughTickEndAsync(server, version, ct)).SingleOrDefault(packet => packet.Action == (protocol == 777 ? 3 : 2));
+                    stop = (await ReadActionsThroughTickEndAsync(server, version, ct)).SingleOrDefault(packet => packet.Action == (protocol >= 777 ? 3 : 2));
                 }
                 Assert.NotNull(stop);
                 Assert.Equal(join ? 151 : 156, elapsed);
@@ -164,6 +168,8 @@ public sealed partial class AttackInputTickPipelineTests
     [Theory]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task TeleportStopsDestructionOnlyAtTheNativeBoundaryEvenWhilePiercing(int protocol)
     {
         using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -196,7 +202,7 @@ public sealed partial class AttackInputTickPipelineTests
             await corrected.Task.WaitAsync(ct);
             await ticks.FireAsync(ct);
             List<ServerboundPlayerActionPacket> actions = await ReadActionsThroughTickEndAsync(server, version, ct);
-            if (protocol == 777)
+            if (protocol >= 777)
             {
                 ServerboundPlayerActionPacket abort = Assert.Single(actions);
                 Assert.Equal(2, abort.Action);

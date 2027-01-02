@@ -7,7 +7,7 @@ namespace Umpk.Client.Actions;
 internal readonly record struct VanillaEndCrystalUse(int Protocol, bool HasRules, bool TwoReplaceableCells, bool SectionStorage, bool AsymmetricSectionSearch, bool UsesComponents)
 {
     // Native 1.9–1.12.2 uses two air-or-isReplaceable cells; 1.13 uses only above.isAir. 1.17 replaces chunk entity lists with accessible sections; 1.19 changes vertical search grace from ±2 to −4/+0. 26.3 SUCCESS has local predicted swing.
-    public static VanillaEndCrystalUse ForProtocol(int protocol) => new(protocol, protocol is >= 107 and <= 777, protocol < 393, protocol >= 755, protocol >= 759, protocol >= 766);
+    public static VanillaEndCrystalUse ForProtocol(int protocol) => new(protocol, protocol is >= 107 and <= 779, protocol < 393, protocol >= 755, protocol >= 759, protocol >= 766);
 
     public bool Supports(Identifier item) => HasRules && item == Identifier.Minecraft("end_crystal");
 

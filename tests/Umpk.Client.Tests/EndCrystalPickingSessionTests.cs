@@ -35,6 +35,8 @@ public sealed class EndCrystalPickingSessionTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task DistantNativePickableCrystalLeavesPublicViewMiningActive(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -58,7 +60,7 @@ public sealed class EndCrystalPickingSessionTests
 
     public static IEnumerable<object[]> CrystalPositions()
     {
-        foreach (int protocol in Enumerable.Range(769, 9))
+        foreach (int protocol in Enumerable.Range(769, 11))
             foreach (string scenario in new[] { "near", "behind-block", "radius-hit", "radius-miss", "inside" })
                 yield return [protocol, scenario];
     }
@@ -91,6 +93,8 @@ public sealed class EndCrystalPickingSessionTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task RelativePositionImmediatelyIntervenesAndDoesNotCreateTravel(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -101,7 +105,7 @@ public sealed class EndCrystalPickingSessionTests
         AssertStarted(await session.Tick(), protocol);
         var move = new ClientboundMoveEntityPosPacket(42, 0, 0, -14336, false)
         {
-            Steps = protocol == 777 ? [new(3, 0, 0, -14336)] : [],
+            Steps = protocol >= 777 ? [new(3, 0, 0, -14336)] : [],
         };
         await session.Send(move);
         Assert.Empty(await session.Barrier());
@@ -122,6 +126,8 @@ public sealed class EndCrystalPickingSessionTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task NativeMetadataAndReceivedVelocityKeepTheFixedBody(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -150,6 +156,8 @@ public sealed class EndCrystalPickingSessionTests
     [InlineData(769)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ExternalShulkerHistoryNeedsIndependentPositionEvenAfterRemoval(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -177,6 +185,8 @@ public sealed class EndCrystalPickingSessionTests
     [InlineData(769)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task PistonEventHistoryRemainsUnknownAfterNativeOwnerRetires(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -202,6 +212,8 @@ public sealed class EndCrystalPickingSessionTests
     [Theory]
     [InlineData(769)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task MountHistoryAndReplacementUseTheExistingIdentityOwner(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -230,6 +242,8 @@ public sealed class EndCrystalPickingSessionTests
     [Theory]
     [InlineData(769)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task DistantUnownedShulkerAndUntrackedMovingPistonStayUnknown(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -270,6 +284,8 @@ public sealed class EndCrystalPickingSessionTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task AbsoluteSnapAndIndependentRelativeBaseAreSeparateFromTeleport(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -294,6 +310,8 @@ public sealed class EndCrystalPickingSessionTests
     [InlineData(769, false)]
     [InlineData(770, true)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public async Task FarShulkerNeedsOwnedNativeBoundsBeforeExcludingItsPush(int protocol, bool known)
     {
         await using Session session = await Session.Create(protocol);
@@ -310,6 +328,8 @@ public sealed class EndCrystalPickingSessionTests
     [Theory]
     [InlineData(769)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task MissingPhysicsOwnerCannotProveThePistonHistory(int protocol)
     {
         await using Session session = await Session.Create(protocol, physics: false);
@@ -324,6 +344,8 @@ public sealed class EndCrystalPickingSessionTests
     [Theory]
     [InlineData(769)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task OverflowedPistonContextSurvivesRetirementAndAbsoluteSync(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -347,6 +369,8 @@ public sealed class EndCrystalPickingSessionTests
     [Theory]
     [InlineData(769)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task OriginalIdentityAndWorldReplacementClearTheValidityLifetime(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -371,7 +395,7 @@ public sealed class EndCrystalPickingSessionTests
 
     public static IEnumerable<object[]> PlacementCases()
     {
-        foreach (int protocol in new[] { 768, 769, 770, 777 })
+        foreach (int protocol in new[] { 768, 769, 770, 777, 778, 779 })
             foreach (bool far in new[] { false, true })
                 yield return [protocol, far];
     }
@@ -394,8 +418,8 @@ public sealed class EndCrystalPickingSessionTests
         Assert.Equal(.5F, use.CursorY);
         Assert.Equal(0F, use.CursorZ);
         Assert.False(use.Inside);
-        Assert.Equal(far && protocol != 777 ? 2 : 1, packets.Count);
-        if (far && protocol != 777)
+        Assert.Equal(far && protocol < 777 ? 2 : 1, packets.Count);
+        if (far && protocol < 777)
             AssertSwing(packets[1], protocol);
         Assert.True(session.Client.State.World.GetBlock(Session.Target.Offset(Direction.North)).IsAir);
         Assert.Equal(8, session.Client.State.Inventory.GetSlot(36).Count);
@@ -427,6 +451,8 @@ public sealed class EndCrystalPickingSessionTests
     [Theory]
     [InlineData(769)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task AnUnrelatedSpectatorTabEntryDoesNotChangeNativeCrystalPickability(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -443,6 +469,8 @@ public sealed class EndCrystalPickingSessionTests
     [Theory]
     [InlineData(769)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ExplicitCoordinateMiningPreservesItsContractWithAnInterveningCrystal(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -466,6 +494,8 @@ public sealed class EndCrystalPickingSessionTests
     [Theory]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task MountedShulkerCannotProveFarPushIrrelevanceOrEraseItsHistory(int protocol)
     {
         await using Session session = await Session.Create(protocol);
@@ -504,14 +534,14 @@ public sealed class EndCrystalPickingSessionTests
     private static void AssertAbort(IReadOnlyList<IPacket> packets, int protocol)
     {
         var action = Assert.IsType<ServerboundPlayerActionPacket>(Assert.Single(packets));
-        Assert.Equal(protocol == 777 ? 2 : 1, action.Action);
+        Assert.Equal(protocol >= 777 ? 2 : 1, action.Action);
         Assert.Equal(Session.Target, action.Position);
         Assert.Equal((byte)Direction.Down, action.Direction);
     }
 
     private static void AssertSwing(IPacket packet, int protocol)
     {
-        if (protocol == 777)
+        if (protocol >= 777)
             Assert.IsType<ServerboundPunchPacket>(packet);
         else
             Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(packet).Hand);
@@ -653,7 +683,7 @@ public sealed class EndCrystalPickingSessionTests
         {
             await Send(new ClientboundEntityPositionSyncPacket(42, new(point, Vec3d.Zero, 0, 0), false)
             {
-                Path = _protocol == 777 ? new EntityPositionPath.Stepped([new(new(1.5, 90, 1.5), 1), new(point, 5)]) : null,
+                Path = _protocol >= 777 ? new EntityPositionPath.Stepped([new(new(1.5, 90, 1.5), 1), new(point, 5)]) { HeadYRot = 0 } : null,
             });
             Assert.Empty(await Barrier());
             Assert.Equal(point, Client.State.Entities.Get(42)!.Position);

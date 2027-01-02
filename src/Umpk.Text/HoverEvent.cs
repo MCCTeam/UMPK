@@ -56,6 +56,9 @@ public sealed record HoverShowItem : HoverEvent
     /// <inheritdoc/>
     public override string ActionName => "show_item";
 
+    /// <summary>Whether the event was read without a count. Vanilla writes a count of one from 1.20.5 to 1.21.11 and leaves it out in the other versions, and the NBT wire form keeps what it read. It is no part of the value, because both spellings mean the same item.</summary>
+    internal bool CountIsImplied { get; init; }
+
     /// <inheritdoc/>
     public bool Equals(HoverShowItem? other) =>
         other is not null

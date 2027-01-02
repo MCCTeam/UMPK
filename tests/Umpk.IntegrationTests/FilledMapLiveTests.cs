@@ -25,6 +25,9 @@ public sealed class FilledMapLiveTests
         { "1.20.6", 766 },
         { "1.21.5", 770 },
         { "26.2", 776 },
+        { "26.3", 777 },
+        { "26.4", 778 },
+        { "26.4.1", 779 },
     };
 
     [NightlyTheory]
@@ -48,7 +51,7 @@ public sealed class FilledMapLiveTests
 
         Assert.Equal(ClientStatus.Playing, client.Status);
         Assert.True(
-            await WaitUntilAsync(() => client.State.Self.HasSpawned, TimeSpan.FromSeconds(30), ct.Token),
+            await WaitUntilAsync(() => client.State.Self.IsLoaded, TimeSpan.FromSeconds(30), ct.Token),
             $"{versionName}: never reached spawn.");
 
         await server.SendConsoleAsync($"gamemode creative {Username}", ct.Token);

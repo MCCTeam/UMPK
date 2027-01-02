@@ -123,6 +123,8 @@ Umpk.Auth.MinecraftAuthOptions.BrowserRedirectUri.get -> System.Uri!
 Umpk.Auth.MinecraftAuthOptions.BrowserRedirectUri.init -> void
 Umpk.Auth.MinecraftAuthOptions.ClientId.get -> string!
 Umpk.Auth.MinecraftAuthOptions.ClientId.init -> void
+Umpk.Auth.MinecraftAuthOptions.ClientVersion.get -> string?
+Umpk.Auth.MinecraftAuthOptions.ClientVersion.init -> void
 Umpk.Auth.MinecraftAuthOptions.FlowKind.get -> Umpk.Auth.AuthFlowKind
 Umpk.Auth.MinecraftAuthOptions.FlowKind.init -> void
 Umpk.Auth.MinecraftAuthOptions.HttpHandlerFactory.get -> Umpk.Auth.IHttpMessageHandlerFactory!
@@ -193,6 +195,8 @@ Umpk.Auth.Persistence.PersistedSession.RefreshToken.init -> void
 Umpk.Auth.Session.SessionServiceOptions
 Umpk.Auth.Session.SessionServiceOptions.BaseUrl.get -> System.Uri?
 Umpk.Auth.Session.SessionServiceOptions.BaseUrl.init -> void
+Umpk.Auth.Session.SessionServiceOptions.ClientVersion.get -> string?
+Umpk.Auth.Session.SessionServiceOptions.ClientVersion.init -> void
 Umpk.Auth.Session.SessionServiceOptions.HttpHandlerFactory.get -> Umpk.Auth.IHttpMessageHandlerFactory!
 Umpk.Auth.Session.SessionServiceOptions.HttpHandlerFactory.init -> void
 Umpk.Auth.Session.SessionServiceOptions.SessionServiceOptions() -> void

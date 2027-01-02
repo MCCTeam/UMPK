@@ -68,7 +68,7 @@ public sealed class EntityPacketBaseTests
         var destination = new Vec3d(30.25, 84.5, -22.75);
         var packet = new ClientboundEntityPositionSyncPacket(42, new PositionMoveRotation(destination, Vec3d.Zero, 0, 0), true)
         {
-            Path = protocol == 777 ? new EntityPositionPath.Linear(destination) : null,
+            Path = protocol >= 777 ? new EntityPositionPath.Linear(destination) { HeadYRot = 0 } : null,
         };
         await harness.ApplyAsync(BoundDescriptorCodec.RoundTrip(protocol, "entity_position_sync", packet));
         entity.Position = Visual;

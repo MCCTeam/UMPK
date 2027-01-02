@@ -14,6 +14,8 @@ public sealed class PiercingMiningInputTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task EntityAttackResetsTheChargeBeforeTheNextBlockClick(int protocol)
     {
         await using var fixture = new Fixture(protocol);
@@ -42,6 +44,8 @@ public sealed class PiercingMiningInputTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task UnchargedOrdinaryClickStillEntersTheHeldPathWithOneSwing(int protocol)
     {
         await using var fixture = new Fixture(protocol);
@@ -70,6 +74,8 @@ public sealed class PiercingMiningInputTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ARejectedReclickUsesTheCachedTargetWithoutInventingAnotherStart(int protocol)
     {
         await using var fixture = new Fixture(protocol);
@@ -108,6 +114,8 @@ public sealed class PiercingMiningInputTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task DirectStopBypassesPiercingAndRetainsTheInactiveCachedTarget(int protocol)
     {
         await using var fixture = new Fixture(protocol);
@@ -120,7 +128,7 @@ public sealed class PiercingMiningInputTests
             await fixture.TickAsync();
             fixture.Hold("diamond_spear");
             await fixture.StopDestroyAsync();
-            Assert.Equal(protocol == 777 ? 2 : 1, Assert.IsType<ServerboundPlayerActionPacket>(fixture.Packets[^1]).Action);
+            Assert.Equal(protocol >= 777 ? 2 : 1, Assert.IsType<ServerboundPlayerActionPacket>(fixture.Packets[^1]).Action);
             int count = fixture.Packets.Count;
             await fixture.TickAsync();
             Assert.Equal(count, fixture.Packets.Count);
@@ -145,10 +153,14 @@ public sealed class PiercingMiningInputTests
     [InlineData(775, false)]
     [InlineData(776, false)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(774, true)]
     [InlineData(775, true)]
     [InlineData(776, true)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public async Task InitialPiercingClickUsesItsChargeGateAndNeverBecomesOrdinaryMining(int protocol, bool removeCharge)
     {
         await using var fixture = new Fixture(protocol);
@@ -167,11 +179,11 @@ public sealed class PiercingMiningInputTests
             if (removeCharge)
             {
                 ServerboundPlayerActionPacket stab = Assert.IsType<ServerboundPlayerActionPacket>(fixture.Packets[0]);
-                Assert.Equal(protocol == 777 ? 8 : 7, stab.Action);
+                Assert.Equal(protocol >= 778 ? 9 : protocol == 777 ? 8 : 7, stab.Action);
                 Assert.Equal(default, stab.Position);
                 Assert.Equal((byte)Direction.Down, stab.Direction);
                 Assert.Equal(0, stab.Sequence);
-                if (protocol == 777)
+                if (protocol >= 777)
                     Assert.Single(fixture.Packets);
                 else
                     Assert.IsType<ServerboundSwingPacket>(fixture.Packets[1]);
@@ -201,10 +213,14 @@ public sealed class PiercingMiningInputTests
     [InlineData(775, false)]
     [InlineData(776, false)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(774, true)]
     [InlineData(775, true)]
     [InlineData(776, true)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public async Task PiercingRetainsDestroyStateAcrossReleaseOrViewLoss(int protocol, bool loseView)
     {
         await using var fixture = new Fixture(protocol);
@@ -228,7 +244,7 @@ public sealed class PiercingMiningInputTests
             fixture.Hold("stone");
             await fixture.TickAsync();
             ServerboundPlayerActionPacket abort = Assert.IsType<ServerboundPlayerActionPacket>(fixture.Packets[^1]);
-            Assert.Equal(protocol == 777 ? 2 : 1, abort.Action);
+            Assert.Equal(protocol >= 777 ? 2 : 1, abort.Action);
             Assert.Equal((byte)Direction.Down, abort.Direction);
             Assert.Equal(count + 1, fixture.Packets.Count);
             await fixture.TickAsync();
@@ -247,6 +263,8 @@ public sealed class PiercingMiningInputTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task RemovingPiercingWhileHeldStartsMiningWithoutInventingAnotherClick(int protocol)
     {
         await using var fixture = new Fixture(protocol);

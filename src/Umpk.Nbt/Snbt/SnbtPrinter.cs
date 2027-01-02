@@ -173,43 +173,54 @@ public static class SnbtPrinter
         return true;
     }
 
-    // SNBT floats require a decimal point or exponent to remain distinguishable from integers. Append ".0" when the shortest round-trip form has neither and is finite.
-    private static string JavaFloatString(float value)
+    private static string JavaFloatString(float value) => float.IsFinite(value) && value != 0
+        ? JavaDecimal(value, Math.Abs(value) is >= 1e-3f and < 1e7f)
+        : JavaSpecial(value);
+
+    private static string JavaDoubleString(double value) => double.IsFinite(value) && value != 0
+        ? JavaDecimal(value, Math.Abs(value) is >= 1e-3 and < 1e7)
+        : JavaSpecial(value);
+
+    // FloatTag.valueOf and DoubleTag.valueOf replace a negative zero, so vanilla never prints one.
+    private static string JavaSpecial(double value) => value switch
     {
-        if (float.IsNaN(value))
-            return "NaN";
+        0 => "0.0",
+        double.PositiveInfinity => "Infinity",
+        double.NegativeInfinity => "-Infinity",
+        _ => "NaN",
+    };
 
-        if (float.IsPositiveInfinity(value))
-            return "Infinity";
+    // Float.toString and Double.toString: the fewest digits that identify the value, but the nearest two when one would do, and an exponent outside 0.001 to 10,000,000.
+    private static string JavaDecimal<T>(T value, bool plain)
+        where T : IFormattable
+    {
+        string text = value.ToString("R", CultureInfo.InvariantCulture);
+        (string digits, int exponent) = ReadDigits(text);
+        if (digits.Length == 1)
+            (digits, exponent) = ReadDigits(value.ToString("E1", CultureInfo.InvariantCulture));
 
-        if (float.IsNegativeInfinity(value))
-            return "-Infinity";
+        string sign = text[0] == '-' ? "-" : string.Empty;
+        if (!plain)
+            return string.Create(CultureInfo.InvariantCulture, $"{sign}{digits[0]}.{Fraction(digits, 1)}E{exponent}");
 
-        string s = value.ToString("R", CultureInfo.InvariantCulture);
-        return EnsureDecimalPoint(s);
+        if (exponent < 0)
+            return sign + "0." + digits.PadLeft(digits.Length - exponent - 1, '0');
+
+        digits = digits.PadRight(exponent + 1, '0');
+        return sign + digits[..(exponent + 1)] + "." + Fraction(digits, exponent + 1);
     }
 
-    private static string JavaDoubleString(double value)
+    private static string Fraction(string digits, int start) => digits.Length > start ? digits[start..] : "0";
+
+    // The significant digits of a formatted number, and the power of ten of the first one.
+    private static (string Digits, int Exponent) ReadDigits(string text)
     {
-        if (double.IsNaN(value))
-            return "NaN";
-
-        if (double.IsPositiveInfinity(value))
-            return "Infinity";
-
-        if (double.IsNegativeInfinity(value))
-            return "-Infinity";
-
-        string s = value.ToString("R", CultureInfo.InvariantCulture);
-        return EnsureDecimalPoint(s);
-    }
-
-    private static string EnsureDecimalPoint(string s)
-    {
-        foreach (char c in s)
-            if (c is '.' or 'e' or 'E')
-                return s;
-
-        return s + ".0";
+        int split = text.IndexOf('E', StringComparison.Ordinal);
+        int exponent = split < 0 ? 0 : int.Parse(text.AsSpan(split + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+        string mantissa = (split < 0 ? text : text[..split]).TrimStart('-');
+        int point = mantissa.IndexOf('.', StringComparison.Ordinal);
+        string digits = mantissa.Replace(".", string.Empty, StringComparison.Ordinal);
+        string significant = digits.TrimStart('0');
+        return (significant.TrimEnd('0'), exponent + (point < 0 ? digits.Length : point) - (digits.Length - significant.Length) - 1);
     }
 }

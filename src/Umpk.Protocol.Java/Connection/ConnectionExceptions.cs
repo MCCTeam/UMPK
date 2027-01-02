@@ -20,6 +20,9 @@ public sealed class ConnectionClosedException : Exception
 
     /// <summary>The server's own decoded kick reason, when this closed a login or a configuration-phase kick. Null for every other close reason, and null when the frame carried a reason that failed to decode (the flattened <see cref="Exception.Message"/> still names the fallback text in that case). Both login and configuration kicks decode a <c>Umpk.Text.Component</c> before this exception is built; this is what lets a caller show the server's own formatting instead of only the flattened string <see cref="Exception.Message"/> carries.</summary>
     public Umpk.Text.Component? Disconnect { get; init; }
+
+    /// <summary>The code of conduct that the server requires and the host did not accept, when that ended the connection. The reason is then <see cref="CloseReason.Local"/>. See <see cref="JavaConfigurationOptions.AcceptCodeOfConduct"/>.</summary>
+    public string? CodeOfConduct { get; init; }
 }
 
 /// <summary>Thrown when inbound bytes violate the wire protocol at the frame or decode level.</summary>

@@ -235,6 +235,17 @@ public static class ParticleCodec
     private static readonly IReadOnlyDictionary<int, ParticleOptionShape> ShapesV26_3 =
         ResolveShapes(ParticleIds.V26_3, PayloadsV26_3);
 
+    /// <summary>778 (26.4). Its own ids, and two water-column particles gained a float option: the radius of <c>current_down</c> and the pop chance of <c>bubble_column_up</c>.</summary>
+    private static readonly (string Name, ParticleOptionShape Shape)[] PayloadsV26_4 =
+    [
+        .. PayloadsV26_3,
+        ("minecraft:current_down", ParticleOptionShape.Float),
+        ("minecraft:bubble_column_up", ParticleOptionShape.Float),
+    ];
+
+    private static readonly IReadOnlyDictionary<int, ParticleOptionShape> ShapesV26_4 =
+        ResolveShapes(ParticleIds.V26_4, PayloadsV26_4);
+
     /// <summary>Joins an era's payload table onto its generated id ordering. A payload named for a type the era does not have is a hard failure rather than a dropped entry: a missing shape reads zero option bytes for a type that carries some, which desynchronizes every byte behind it.</summary>
     private static IReadOnlyDictionary<int, ParticleOptionShape> ResolveShapes(
         string[] ids, (string Name, ParticleOptionShape Shape)[] payloads)
@@ -276,6 +287,9 @@ public static class ParticleCodec
 
     /// <summary>The 26.3 (protocol 777) particle option shape table.</summary>
     public static IReadOnlyDictionary<int, ParticleOptionShape> ModernV26_3 => ShapesV26_3;
+
+    /// <summary>The 26.4 (protocol 778) particle option shape table.</summary>
+    public static IReadOnlyDictionary<int, ParticleOptionShape> ModernV26_4 => ShapesV26_4;
 
     /// <summary>Reads a modern particle: a VarInt type id, then the type-specific options captured verbatim. The shape table tells the reader how many option bytes the type carries. Item particles read a full modern <c>ItemStack</c> (era-selected via <paramref name="icons"/>, including data components) and re-serialize it into the captured option bytes so the payload still round-trips byte-exactly.</summary>
     internal static ParticleData ReadModern(

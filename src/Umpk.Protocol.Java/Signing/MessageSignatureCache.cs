@@ -29,9 +29,9 @@ public sealed class MessageSignatureCache
 
     /// <summary>True once this cache is known to have fallen out of sync with the server's own per-connection cache: either an unresolvable cache-id reference was seen (a slot that was never pushed, or an out-of-range id), or the caller separately detected a missed <c>player_chat</c> frame that would have advanced the server's cache without this side observing the corresponding push (a chat-stream gap). The cache cannot recover within that connection because every slot assigned after the missed push is unknown.</summary>
     /// <remarks>
-    /// <para><b>The practical effect is a verification blackout for the rest of the session, not merely failure of later cache-id references.</b> The triggering message cannot advance its sender's verified message index. Because v3 signatures bind that running index, subsequent messages from that sender fail verification and the chain remains broken until reconnect.</para>
+    /// <para>From then on, a message whose last-seen window refers to the cache cannot be verified. Most messages do once players chat. A message that carries every signature itself still verifies, because the packet names its place in the sender's chain.</para>
     /// <para>Once <see cref="IsDesynced"/> is true, <see cref="Unpack"/> also returns null unconditionally for every id, including slots that still contain bytes, rather than risk resolving an id against a shifted cache position.</para>
-    /// <para>Advancing the chain index for an unchecked message would claim chain continuity without verifying its signature. Verification therefore fails closed while message delivery remains available. A fresh <see cref="MessageSignatureCache"/> created on reconnect starts trusted again.</para>
+    /// <para>Messages are still delivered, marked as not verified. A fresh <see cref="MessageSignatureCache"/> created on reconnect starts trusted again.</para>
     /// </remarks>
     public bool IsDesynced { get; private set; }
 

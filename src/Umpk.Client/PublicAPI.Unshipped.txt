@@ -197,6 +197,8 @@ Umpk.Client.ClientOptions.StatusPingTimeout.get -> System.TimeSpan
 Umpk.Client.ClientOptions.StatusPingTimeout.set -> void
 Umpk.Client.ClientPolicies
 Umpk.Client.ClientPolicies.ClientPolicies() -> void
+Umpk.Client.ClientPolicies.CodeOfConduct.get -> Umpk.Client.CodeOfConductPolicy!
+Umpk.Client.ClientPolicies.CodeOfConduct.set -> void
 Umpk.Client.ClientPolicies.ResourcePack.get -> Umpk.Client.ResourcePackPolicy!
 Umpk.Client.ClientPolicies.ResourcePack.set -> void
 Umpk.Client.ClientSessionCreatedEventArgs
@@ -253,6 +255,9 @@ Umpk.Client.ClientSupervisorOptions.ReconnectPolicy.get -> Umpk.Client.IReconnec
 Umpk.Client.ClientSupervisorOptions.ReconnectPolicy.set -> void
 Umpk.Client.ClientSupervisorOptions.TimeProvider.get -> System.TimeProvider!
 Umpk.Client.ClientSupervisorOptions.TimeProvider.set -> void
+Umpk.Client.CodeOfConductPolicy
+Umpk.Client.CodeOfConductPolicy.CodeOfConductPolicy(System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<bool>>! decide) -> void
+Umpk.Client.CodeOfConductPolicy.Decide.get -> System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<bool>>!
 Umpk.Client.Commands.ClientCommandSource
 Umpk.Client.Commands.ClientCommandSource.GetService<T>() -> T?
 Umpk.Client.Commands.ClientCommandSource.ReplyAsync(Umpk.Text.Component! message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
@@ -845,6 +850,8 @@ Umpk.Client.Events.ServerTransferRequested.Host.get -> string!
 Umpk.Client.Events.ServerTransferRequested.Host.init -> void
 Umpk.Client.Events.ServerTransferRequested.Port.get -> int
 Umpk.Client.Events.ServerTransferRequested.Port.init -> void
+Umpk.Client.Events.ServerTransferRequested.Properties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Umpk.Client.Events.ServerTransferRequested.Properties.init -> void
 Umpk.Client.Events.ServerTransferRequested.ServerTransferRequested(string! Host, int Port) -> void
 Umpk.Client.Events.SignEditorOpened
 Umpk.Client.Events.SignEditorOpened.<Clone>$() -> Umpk.Client.Events.SignEditorOpened!
@@ -1743,6 +1750,7 @@ Umpk.Client.State.SelfState.FlyingSpeed.get -> float
 Umpk.Client.State.SelfState.Food.get -> int
 Umpk.Client.State.SelfState.GameMode.get -> Umpk.Game.Players.GameMode
 Umpk.Client.State.SelfState.HasSpawned.get -> bool
+Umpk.Client.State.SelfState.IsLoaded.get -> bool
 Umpk.Client.State.SelfState.Health.get -> float
 Umpk.Client.State.SelfState.HealthObserved.get -> bool
 Umpk.Client.State.SelfState.HeldSlot.get -> int
@@ -1753,6 +1761,7 @@ Umpk.Client.State.SelfState.LastDeathLocation.get -> (string! Dimension, Umpk.Ge
 Umpk.Client.State.SelfState.MaxAirSupply.get -> int
 Umpk.Client.State.SelfState.MayFly.get -> bool
 Umpk.Client.State.SelfState.OnGround.get -> bool
+Umpk.Client.State.SelfState.PermissionLevel.get -> int
 Umpk.Client.State.SelfState.Pitch.get -> float
 Umpk.Client.State.SelfState.Position.get -> Umpk.Geometry.Vec3d
 Umpk.Client.State.SelfState.Saturation.get -> float
@@ -2193,6 +2202,7 @@ static Umpk.Client.Actions.DialogActions.ClassifyClientSideAction(Umpk.Game.Dial
 static Umpk.Client.Chat.ChatStandingRule.Classify(Umpk.Client.Events.ChatMessageReceived! message) -> Umpk.Client.Chat.ChatStanding
 static Umpk.Client.Chat.ChatStandingRule.Classify(Umpk.Client.Events.ChatVerification verification, Umpk.Client.Events.ChatCategory category) -> Umpk.Client.Chat.ChatStanding
 static Umpk.Client.Chat.ChatStandingRule.IsHidable(Umpk.Client.Chat.ChatStanding standing) -> bool
+static Umpk.Client.CodeOfConductPolicy.Decline.get -> Umpk.Client.CodeOfConductPolicy!
 static Umpk.Client.Commands.ServerCommandTree.Build(Umpk.Protocol.Java.Packets.CommandTreeData! wire, Umpk.Protocol.Java.Packets.ArgumentTypeRegistry! registry) -> Umpk.Client.Commands.ServerCommandTree!
 static Umpk.Client.Commands.SignedArgumentSpan.operator !=(Umpk.Client.Commands.SignedArgumentSpan left, Umpk.Client.Commands.SignedArgumentSpan right) -> bool
 static Umpk.Client.Commands.SignedArgumentSpan.operator ==(Umpk.Client.Commands.SignedArgumentSpan left, Umpk.Client.Commands.SignedArgumentSpan right) -> bool
@@ -2518,3 +2528,45 @@ Umpk.Client.Snapshots.WeatherSnapshot.RainLevel.init -> void
 Umpk.Client.Snapshots.WeatherSnapshot.ThunderLevel.get -> float
 Umpk.Client.Snapshots.WeatherSnapshot.ThunderLevel.init -> void
 Umpk.Client.Snapshots.WeatherSnapshot.WeatherSnapshot(float RainLevel, float ThunderLevel, bool IsRaining) -> void
+Umpk.Client.Events.DeathMessageReceived
+Umpk.Client.Events.DeathMessageReceived.<Clone>$() -> Umpk.Client.Events.DeathMessageReceived!
+Umpk.Client.Events.DeathMessageReceived.DeathMessageReceived(Umpk.Text.Component! Message) -> void
+Umpk.Client.Events.DeathMessageReceived.Deconstruct(out Umpk.Text.Component! Message) -> void
+Umpk.Client.Events.DeathMessageReceived.Equals(Umpk.Client.Events.DeathMessageReceived? other) -> bool
+Umpk.Client.Events.DeathMessageReceived.Message.get -> Umpk.Text.Component!
+Umpk.Client.Events.DeathMessageReceived.Message.init -> void
+Umpk.Client.Events.RotationCorrected
+Umpk.Client.Events.RotationCorrected.<Clone>$() -> Umpk.Client.Events.RotationCorrected!
+Umpk.Client.Events.RotationCorrected.Deconstruct(out float Yaw, out float Pitch) -> void
+Umpk.Client.Events.RotationCorrected.Equals(Umpk.Client.Events.RotationCorrected? other) -> bool
+Umpk.Client.Events.RotationCorrected.Pitch.get -> float
+Umpk.Client.Events.RotationCorrected.Pitch.init -> void
+Umpk.Client.Events.RotationCorrected.RotationCorrected(float Yaw, float Pitch) -> void
+Umpk.Client.Events.RotationCorrected.Yaw.get -> float
+Umpk.Client.Events.RotationCorrected.Yaw.init -> void
+Umpk.Client.State.SelfState.DeathMessage.get -> Umpk.Text.Component?
+override Umpk.Client.Events.DeathMessageReceived.Equals(object? obj) -> bool
+override Umpk.Client.Events.DeathMessageReceived.GetHashCode() -> int
+override Umpk.Client.Events.DeathMessageReceived.ToString() -> string!
+override Umpk.Client.Events.RotationCorrected.Equals(object? obj) -> bool
+override Umpk.Client.Events.RotationCorrected.GetHashCode() -> int
+override Umpk.Client.Events.RotationCorrected.ToString() -> string!
+static Umpk.Client.Events.DeathMessageReceived.operator !=(Umpk.Client.Events.DeathMessageReceived? left, Umpk.Client.Events.DeathMessageReceived? right) -> bool
+static Umpk.Client.Events.DeathMessageReceived.operator ==(Umpk.Client.Events.DeathMessageReceived? left, Umpk.Client.Events.DeathMessageReceived? right) -> bool
+static Umpk.Client.Events.RotationCorrected.operator !=(Umpk.Client.Events.RotationCorrected? left, Umpk.Client.Events.RotationCorrected? right) -> bool
+static Umpk.Client.Events.RotationCorrected.operator ==(Umpk.Client.Events.RotationCorrected? left, Umpk.Client.Events.RotationCorrected? right) -> bool
+Umpk.Client.State.SelfState.ImmediateRespawn.get -> bool
+Umpk.Client.Actions.SessionActions.RequestGameRulesAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Umpk.Client.Actions.SessionActions.SetGameRulesAsync(System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<Umpk.Identifier, string!>>! values, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Umpk.Client.ClientActionCapabilities.CanSetGameRules.get -> bool
+Umpk.Client.ClientActionCapabilities.CanSwapHands.get -> bool
+Umpk.Client.Actions.InteractionActions.DropHeldItemAsync(bool wholeStack = false, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Umpk.Client.Actions.InteractionActions.ReleaseUseItemAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Umpk.Client.Actions.InteractionActions.SwapHandsAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Umpk.Client.Snapshots.EntitySnapshot.LeashHolderId.get -> int?
+Umpk.Client.Snapshots.EntitySnapshot.LeashHolderId.init -> void
+Umpk.Client.Snapshots.SelfSnapshot.VehicleId.get -> int?
+Umpk.Client.Snapshots.SelfSnapshot.VehicleId.init -> void
+Umpk.Client.State.SelfState.Vehicle.get -> Umpk.Game.Entities.Entity?
+Umpk.Client.Actions.MovementActions.DismountAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Umpk.Client.Actions.MovementActions.SteerVehicleAsync(Umpk.Physics.MovementInput input, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

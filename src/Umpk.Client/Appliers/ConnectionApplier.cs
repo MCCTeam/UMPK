@@ -4,7 +4,9 @@ using Umpk.Client.Internal;
 using Umpk.Client.State;
 using Umpk.Game.Entities;
 using Umpk.Game.Registries;
+using Umpk.Geometry;
 using Umpk.Protocol.Java;
+using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Packets;
 
 namespace Umpk.Client.Appliers;
@@ -12,6 +14,17 @@ namespace Umpk.Client.Appliers;
 /// <summary>Applies the login/join, keep-alive, difficulty, and server-data packets. JoinGame seeds session state and builds the world; keep-alive is auto-answered.</summary>
 internal sealed class ConnectionApplier : IApplier
 {
+    /// <summary>The server-sent registries whose entries an item component can refer to. A hashed container click spells such an entry by its name.</summary>
+    private static readonly HashSet<Identifier> HashedRegistries =
+    [
+        .. new[]
+        {
+            "banner_pattern", "block_transformer", "cat_sound_variant", "cat_variant", "chicken_sound_variant", "chicken_variant", "cow_sound_variant", "cow_variant",
+            "damage_type", "decorated_pot_pattern", "frog_variant", "instrument", "jukebox_song", "painting_variant", "pig_sound_variant", "pig_variant",
+            "trim_material", "trim_pattern", "wolf_sound_variant", "wolf_variant", "zombie_nautilus_variant",
+        }.Select(Identifier.Minecraft),
+    ];
+
     private ChunkBatchSizeCalculator? _chunkBatches;
 
     public async ValueTask<bool> TryApplyAsync(object packet, ApplierContext context, CancellationToken ct)
@@ -20,6 +33,7 @@ internal sealed class ConnectionApplier : IApplier
         {
             // Observed, not claimed: the world applier still owns world time, and it is gated on the Terrain feature plus a built world. The tick-rate estimate must survive both, so it is recorded here (this applier always runs, first, and before join) and the packet is passed on.
             context.State.Server.RecordGameTime(tick.GameTime, context.Time.GetTimestamp(), context.Time);
+            context.State.WorldClocks.Apply(tick);
             return false;
         }
 
@@ -92,6 +106,8 @@ internal sealed class ConnectionApplier : IApplier
             case ClientboundConfigRegistryDataPacket registry:
                 context.State.RegistryTags.RecordConfigurationContents();
                 context.State.ToolTransformers.RecordContents(registry);
+                context.State.WorldClocks.RecordContents(registry);
+                context.State.HangingEntities.RecordContents(registry);
                 if (registry.Registry == RegistryIds.DimensionType)
                     InstallServerRegistry(
                         DimensionTypes.FromPackedEntries(registry.Entries, context.Version.Version.Protocol), context,
@@ -107,6 +123,9 @@ internal sealed class ConnectionApplier : IApplier
 
                 else if (registry.Registry == RegistryIds.Biome)
                     InstallServerRegistry(Biomes.FromPackedEntries(registry.Entries), context);
+
+                else if (HashedRegistries.Contains(registry.Registry))
+                    InstallServerRegistry(EntryNames(registry), context);
 
                 return true;
 
@@ -160,11 +179,11 @@ internal sealed class ConnectionApplier : IApplier
                 return true;
 
             case ClientboundTransferPacket transfer:
-                await ApplyTransferAsync(transfer.Host, transfer.Port, context).ConfigureAwait(false);
+                await ApplyTransferAsync(transfer.Host, transfer.Port, transfer.Properties, context).ConfigureAwait(false);
                 return true;
 
             case ClientboundConfigTransferPacket configTransfer:
-                await ApplyTransferAsync(configTransfer.Host, configTransfer.Port, context).ConfigureAwait(false);
+                await ApplyTransferAsync(configTransfer.Host, configTransfer.Port, configTransfer.Properties, context).ConfigureAwait(false);
                 return true;
 
             default:
@@ -182,7 +201,7 @@ internal sealed class ConnectionApplier : IApplier
         context.LeavePlay?.Invoke();
         await context.Sink.SendAsync(new ServerboundConfigurationAcknowledgedPacket(), ct).ConfigureAwait(false);
 
-        context.State.ResetForConfigurationReentry();
+        context.State.ResetForConfigurationReentry(keepsCommands: context.Version.Version.Protocol >= JavaProtocols.V26_4);
         context.Sequences.ResetLifetime();
 
         // Vanilla holds the chunk-batch estimator on the play listener (chunk batch size calculator behavior), so the re-entry starts the negotiation over at the initial estimate rather than carrying the previous world's rate into the new one.
@@ -209,6 +228,7 @@ internal sealed class ConnectionApplier : IApplier
         if (transaction.Accepted)
             return;
 
+        context.State.InventoryOrNull?.ObserveRejection(transaction.ContainerId, transaction.ActionNumber);
         await context.Sink.SendAsync(
             new ServerboundTransactionPacket(transaction.ContainerId, transaction.ActionNumber, Accepted: true), ct)
             .ConfigureAwait(false);
@@ -247,8 +267,8 @@ internal sealed class ConnectionApplier : IApplier
         await context.Sink.SendAsync(response, ct).ConfigureAwait(false);
     }
 
-    private static async ValueTask ApplyTransferAsync(string host, int port, ApplierContext context) =>
-        await context.PublishAsync(new ServerTransferRequested(host, port)).ConfigureAwait(false);
+    private static async ValueTask ApplyTransferAsync(string host, int port, IReadOnlyDictionary<string, string> properties, ApplierContext context) =>
+        await context.PublishAsync(new ServerTransferRequested(host, port) { Properties = properties }).ConfigureAwait(false);
 
     /// <summary>Answers the keep-alive and records the exchange. The response must carry the request's id verbatim: the server compares it against its stored challenge and disconnects on a mismatch.</summary>
     private static async ValueTask ApplyKeepAliveAsync(
@@ -287,6 +307,21 @@ internal sealed class ConnectionApplier : IApplier
         context.State.Registries = RegistryAccess.FromSnapshot(current.Snapshot.With(decoded));
     }
 
+    /// <summary>A registry that holds the entry names only. Component hashes spell registry entries by name, and the ids follow the order the server sent.</summary>
+    /// <returns>The registry, or null when the server repeats a name.</returns>
+    private static Registry<object>? EntryNames(ClientboundConfigRegistryDataPacket registry)
+    {
+        if (registry.Entries.Select(static entry => entry.Id).Distinct().Count() != registry.Entries.Count)
+            return null;
+
+        var nameOnly = new object();
+        var builder = new RegistryBuilder<object>(registry.Registry, registry.Entries.Count);
+        for (int i = 0; i < registry.Entries.Count; i++)
+            builder.Add(i, registry.Entries[i].Id, nameOnly);
+
+        return builder.Build();
+    }
+
     private static async ValueTask ApplyJoinAsync(ClientboundLoginPacket join, ApplierContext context, CancellationToken ct)
     {
         // 735-763 ship the whole registry set inside this packet and nowhere else, so it has to be taken here, BEFORE the world is built from it. The chat types ride in the same blob from 759 (1.19, where chat decoration became the client's job) and the biomes from 751 (1.16.2), so both are taken with it.
@@ -307,11 +342,16 @@ internal sealed class ConnectionApplier : IApplier
 
         // World construction is the required, failure-prone part of a join. Complete it before making the player observable as spawned or resetting join-owned state, so an unusable required custom dimension terminates the session without leaving a half-applied player/world transition.
         SelfState self = context.State.Self;
+        context.State.Levels = [.. join.Dimensions.Select(Identifier.Parse)];
         self.EntityId = join.PlayerId;
         self.ViewDistance = join.ViewDistance;
         self.SimulationDistance = join.SimulationDistance;
         self.EnforcesSecureChat = join.EnforcesSecureChat;
         self.GameMode = (Game.Players.GameMode)join.SpawnInfo.GameType;
+        self.ImmediateRespawn = !join.ShowDeathScreen;
+        self.RespawnRequested = false;
+        self.DeathMessage = null;
+        self.LastDeathLocation = LastDeath(join.SpawnInfo);
 
         self.HasSpawned = true;
         ClearSprintLatch(self);
@@ -339,6 +379,11 @@ internal sealed class ConnectionApplier : IApplier
             Phase = Umpk.Protocol.Java.ProtocolPhase.Play,
         })).ConfigureAwait(false);
     }
+
+    /// <summary>The last death that a join or respawn states. Both replace the earlier value, also with none.</summary>
+    private static (string Dimension, BlockPos Position)? LastDeath(CommonPlayerSpawnInfo? spawn) => spawn?.LastDeathDimensionAndPos is { } packed
+        ? (spawn.LastDeathDimension ?? spawn.Dimension, CommonSpawnInfoCodec.UnpackBlockPos(packed))
+        : null;
 
     /// <summary>Resets the announced-sprint latch when the player state is rebuilt.</summary>
     /// <remarks>
@@ -382,6 +427,9 @@ internal sealed class ConnectionApplier : IApplier
         context.State.InitializePlayerInventory(replacesExistingPlayer: true);
 
         // As on join, resolve/install the required world first. An invalid replacement must leave the previous player and world coherent while the required packet fault ends the connection.
+        context.State.Self.DeathMessage = null;
+        context.State.Self.LastDeathLocation = LastDeath(respawn.SpawnInfo);
+        context.State.Self.RespawnRequested = false;
         ClearSprintLatch(context.State.Self);
         ClearEffectsIfThePlayerEntityWasDestroyed(respawn, context);
         SeedSelfAttributes(context);
@@ -438,11 +486,11 @@ internal sealed class ConnectionApplier : IApplier
     }
 
     /// <summary>Re-seeds the existing local attribute policy on login and respawn. The measured scale transfer is applied separately after this reset.</summary>
-    /// <remarks>Attribute observability still requires entity tracking and the session attribute registry. Other attribute transfer rules retain their existing policy here.</remarks>
+    /// <remarks>Attribute observability still requires entity tracking. Other attribute transfer rules retain their existing policy here.</remarks>
     private static void SeedSelfAttributes(ApplierContext context)
     {
         Game.Registries.RegistryAccess? registries = context.State.Registries;
-        bool known = context.State.EntitiesOrNull is not null && registries is { Attributes.Count: > 0 };
+        bool known = context.State.EntitiesOrNull is not null && registries is not null;
         context.State.Self.Attributes.SeedPlayerDefaults(registries, known);
     }
 

@@ -231,7 +231,7 @@ public sealed class UmpkClientSupervisor : IAsyncDisposable
         client.Events.Subscribe<Disconnected>(d => ended.TrySetResult(d.Info));
         var transfer = new TaskCompletionSource<ServerEndpoint>(TaskCreationOptions.RunContinuationsAsynchronously);
         client.Events.Subscribe<ServerTransferRequested>(request =>
-            transfer.TrySetResult(new ServerEndpoint(request.Host, checked((ushort)request.Port))));
+            transfer.TrySetResult(new ServerEndpoint(request.Host, checked((ushort)request.Port)) { Properties = request.Properties.Count == 0 ? null : request.Properties }));
 
         // Same reason, for the play <-> configuration re-entry: see OnSessionStatusChanged.
         client.StatusChanged += OnSessionStatusChanged;
@@ -286,7 +286,7 @@ public sealed class UmpkClientSupervisor : IAsyncDisposable
                 expectedProfile: profile,
                 transferHop: transferHop + 1).ConfigureAwait(false);
         }
-        catch (ConnectionClosedException ex) when (ex.Reason == CloseReason.DisconnectMessage)
+        catch (ConnectionClosedException ex) when (ex.Reason == CloseReason.DisconnectMessage || ex.CodeOfConduct is not null)
         {
             DisconnectInfo info = client.LastDisconnect
                 ?? new DisconnectInfo { Reason = ex.Reason, Message = ex.Disconnect, Fault = ex };

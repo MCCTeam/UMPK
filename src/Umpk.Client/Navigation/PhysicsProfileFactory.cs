@@ -6,7 +6,7 @@ namespace Umpk.Client.Navigation;
 /// <summary>Builds the session physics profile from generated movement features and the native pose and cadence selectors owned by <see cref="PhysicsProfile"/>.</summary>
 internal static class PhysicsProfileFactory
 {
-    /// <summary>Maps the descriptor's movement flags and selects its player dimensions and position cadence.</summary>
+    /// <summary>Maps the descriptor's movement flags and selects its player dimensions, fluid interaction and position cadence.</summary>
     /// <remarks>Pose dimensions are independent of crawl availability: 1.8 sneaking retains the standing box, 1.9 shortens it and 1.14 introduces the pose table. The explicit profile selector keeps that boundary separate from bootstrap defaults.</remarks>
     public static PhysicsProfile FromJavaVersion(JavaVersion version)
     {
@@ -30,6 +30,8 @@ internal static class PhysicsProfileFactory
                 == PositionSendCadence.DirtyChecked) with
         {
             PoseDimensions = PhysicsProfile.PoseDimensionsForProtocol(version.Version.Protocol),
+            FluidInteraction = PhysicsProfile.FluidInteractionForProtocol(version.Version.Protocol),
+            Movement = MovementRules.ForProtocol(version.Version.Protocol),
         };
     }
 }

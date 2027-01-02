@@ -65,28 +65,27 @@ catch (JsonException ex)
 
 static async Task<int> RunAsync(ServerEndpoint requested, string username, CancellationToken ct)
 {
-    // Vanilla does the SRV lookup only when the player typed no port. Match that.
-    ServerEndpoint endpoint = requested.Port == ServerEndpoint.DefaultJavaPort
-        ? await new DnsSrvResolver().ResolveAsync(requested, ct)
-        : requested;
+    // Vanilla does the SRV lookup only when the player typed no port. The ping and the client both follow that rule when they get this resolver, and both keep the connection properties of a typed user@host?key=value address.
+    var resolver = new DnsSrvResolver();
 
     // A client is built for one protocol, so ask the server which one it speaks first. This is the same ping StatusPing performs. Only version.protocol matters here.
     ServerStatus status = await JavaStatus
-        .QueryAsync(endpoint, TcpConnectionFactory.Shared, new JavaStatusOptions(), ct);
+        .QueryAsync(requested, new JavaStatusOptions(), ct, resolver, factory: null);
     if (status.Protocol is not int protocol)
     {
-        Console.Error.WriteLine($"{endpoint} answered the ping without a version.protocol field.");
+        Console.Error.WriteLine($"{requested} answered the ping without a version.protocol field.");
         return 1;
     }
 
     if (!JavaVersions.TryGetByProtocol(protocol, out JavaVersion version))
     {
-        Console.Error.WriteLine($"{endpoint} speaks protocol {protocol}, which UMPK has no data for.");
+        Console.Error.WriteLine($"{requested} speaks protocol {protocol}, which UMPK has no data for.");
         return 1;
     }
 
     await using UmpkClient client = new UmpkClientBuilder()
         .UseVersion(version)
+        .UseAddressResolver(resolver)
         // Offline mode means no authenticator. The UUID matches what a vanilla offline server derives from the name, so the bot keeps the same identity on reconnect.
         .UseProfile(OfflineIdentity.ComputeProfile(username))
         // Item stacks and entity types decode against the version registries. Skip this and the first packet with a real item fails to decode and ends the session.
@@ -106,11 +105,11 @@ static async Task<int> RunAsync(ServerEndpoint requested, string username, Cance
     });
 
     // Wait for the spawn, not just the connect. Connect alone means play started, not that the server placed the player. A whitelist or ban kick lands in that gap, after login and before spawn, so waiting only on connect would treat a session that is already over as a live one.
-    if (!await client.ConnectAndWaitForSpawnAsync(endpoint, ct))
+    if (!await client.ConnectAndWaitForSpawnAsync(requested, ct))
         return 1;
 
     Console.WriteLine(
-        $"Joined {endpoint} as {client.Session!.Profile.Name} on {client.Session.Version.Version.Name}.");
+        $"Joined {requested} as {client.Session!.Profile.Name} on {client.Session.Version.Version.Name}.");
 
     await client.Actions.Chat.SendChatAsync("Hello from UMPK.", ct);
 

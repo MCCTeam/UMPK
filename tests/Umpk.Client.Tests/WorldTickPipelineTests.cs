@@ -25,6 +25,8 @@ public sealed class WorldTickPipelineTests
     [Theory]
     [InlineData(765)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task DefaultSessionClockUsesTheDeclaredSlowRate(int protocol)
     {
         await using Session session = await Session.CreateAsync(protocol, useDefaultClock: true);
@@ -44,6 +46,8 @@ public sealed class WorldTickPipelineTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task BorderAdvancesOncePerWorldTickAndRetainsNativePreviousBounds(int protocol)
     {
         await using Session session = await Session.CreateAsync(protocol);
@@ -69,6 +73,8 @@ public sealed class WorldTickPipelineTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task FrozenWorldConsumesExactlyTheGrantedStepsAndThenResumes(int protocol)
     {
         await using Session session = await Session.CreateAsync(protocol);
@@ -99,6 +105,8 @@ public sealed class WorldTickPipelineTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task FreezeBeforeJoinIsIgnoredAndNewLevelResetsTheTickManager(int protocol)
     {
         await using Session session = await Session.CreateAsync(protocol);

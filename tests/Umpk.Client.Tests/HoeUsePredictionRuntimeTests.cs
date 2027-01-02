@@ -91,6 +91,8 @@ public sealed class HoeUsePredictionRuntimeTests
 
     [Theory]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task AnUnclassifiedNativeToolEraStaysPacketOnly(int protocol)
     {
         await using var harness = new Harness(protocol);

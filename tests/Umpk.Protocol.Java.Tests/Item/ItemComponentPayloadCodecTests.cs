@@ -56,6 +56,8 @@ public class ItemComponentPayloadCodecTests
     [InlineData(775, 28)]
     [InlineData(776, 28)]
     [InlineData(777, 28)]
+    [InlineData(778, 28)]
+    [InlineData(779, 28)]
     public void Tool_From1_21_5PreservesAnExplicitFalseCreativeFlag(int protocol, int wireId)
     {
         byte[] frame = SetSlotFrame(protocol, wireId, static (ref PacketWriter writer) =>

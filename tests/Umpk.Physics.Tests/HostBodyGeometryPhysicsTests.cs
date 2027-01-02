@@ -104,6 +104,8 @@ public sealed class HostBodyGeometryPhysicsTests
     [InlineData(404)]
     [InlineData(477)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void NullOverridePreservesEveryExistingDefaultStep(int protocol)
     {
         var world = new FixtureWorld();

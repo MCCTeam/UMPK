@@ -5,17 +5,17 @@ using Umpk.Geometry;
 namespace Umpk.Client.Internal;
 
 /// <summary>Approximate bodies for entities whose exact native box is not tracked. An estimate answers "can this entity be under the crosshair" and "where would a click on it land"; it never replaces measured geometry.</summary>
-/// <remarks>Sizes are the largest <c>EntityType.Builder.sized</c> values across the decompiled 1.14 to 26.3 servers. Earlier releases use the same sizes under their older names, apart from the wider 1.8 boat. Babies use the adult size, so an estimate errs towards the larger body.</remarks>
+/// <remarks>Sizes are the largest <c>EntityType.Builder.sized</c> values across the decompiled 1.14 to 26.4 servers. Earlier releases use the same sizes under their older names, apart from the wider 1.8 boat. Babies use the adult size, so an estimate errs towards the larger body.</remarks>
 internal static class VanillaEntityBodyEstimate
 {
     // The largest naturally spawned slime and magma cube: size 4 times the .52 base.
-    private const float NaturalSlime = 2.08F;
+    internal const float NaturalSlime = 2.08F;
     private const int InteractionWidthIndex = 8, InteractionHeightIndex = 9;
     private static readonly Identifier s_scale = Identifier.Minecraft("scale");
 
     /// <summary>Whether the original class inherits <c>Entity.isPickable() == false</c> or returns false for this type in every supported era: thrown items, arrows, and effect-only entities.</summary>
     public static bool IsNeverPickable(Identifier type) => type.IsMinecraft && type.Path is
-        "arrow" or "spectral_arrow" or "trident" or "snowball" or "egg" or "ender_pearl" or "potion" or "splash_potion" or "lingering_potion"
+        "arrow" or "spectral_arrow" or "trident" or "snowball" or "ice_ball" or "egg" or "ender_pearl" or "potion" or "splash_potion" or "lingering_potion"
         or "experience_bottle" or "xp_bottle" or "firework_rocket" or "fireworks_rocket" or "fishing_bobber" or "llama_spit"
         or "small_fireball" or "dragon_fireball" or "wither_skull" or "eye_of_ender" or "eye_of_ender_signal"
         or "area_effect_cloud" or "evoker_fangs" or "evocation_fangs" or "lightning_bolt" or "ominous_item_spawner";
@@ -53,12 +53,15 @@ internal static class VanillaEntityBodyEstimate
     public static Aabb BodyAt(Entity entity, Vec3d position)
     {
         (float width, float height) = Size(entity);
-        // Hanging entities report the centre of their box rather than its feet.
-        double feet = IsHanging(entity.Type.Id) ? position.Y - height / 2 : position.Y;
+        // Frames and paintings report the centre of their box rather than its feet. The box of a knot stands at the same height of its block on every version, and the reported position does not.
+        double feet = !entity.Type.Id.IsMinecraft ? position.Y : entity.Type.Id.Path switch
+        {
+            "item_frame" or "glow_item_frame" or "painting" => position.Y - height / 2,
+            "leash_knot" => Math.Floor(position.Y) + .375,
+            _ => position.Y,
+        };
         return Aabb.OfSize(position.X, feet, position.Z, width, height);
     }
-
-    private static bool IsHanging(Identifier type) => type.IsMinecraft && type.Path is "item_frame" or "glow_item_frame" or "painting" or "leash_knot";
 
     private static (float Width, float Height) Size(Entity entity)
     {
@@ -112,6 +115,7 @@ internal static class VanillaEntityBodyEstimate
         "goat" or "sheep" => (.9F, 1.3F),
         "guardian" => (.85F, .85F),
         "hoglin" or "zoglin" => (1.3964844F, 1.4F),
+        "ice_ball" => (.25F, .25F),
         "iron_golem" or "villager_golem" => (1.4F, 2.7F),
         "item_frame" or "glow_item_frame" => (.75F, .75F),
         "leash_knot" => (.5F, .5F),

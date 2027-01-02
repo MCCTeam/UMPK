@@ -9,13 +9,16 @@ namespace Umpk.Protocol.Java.Codecs;
 internal static partial class ItemComponentCodecs
 {
     /// <summary>Creates a modern Adventure codec for its native partial-predicate profile. Its exact matcher values recurse through the same table, bound once after construction.</summary>
+    /// <param name="type">The component key.</param>
+    /// <param name="form">The partial-predicate profile.</param>
+    /// <returns>The codec.</returns>
     public static ModernAdventurePredicateCodec MakeAdventureV1_21_5(DataComponentType type, AdventurePredicateForm form = AdventurePredicateForm.Plain14) => new(type, form);
 
     internal enum AdventurePredicateForm { Plain14, Either14, Either15 }
 
     internal sealed class ModernAdventurePredicateCodec(DataComponentType type, AdventurePredicateForm form) : ItemComponentCodec(type)
     {
-        // Original predicate registration order; the final villager entry exists only in the 26.1 profile. Only Damage's selected concrete DATA form is owned below.
+        // Original predicate registration order; the final villager entry exists only in the 26.1 profile. Each predicate is carried as the NBT that its data codec wrote.
         private static readonly Identifier[] PartialTypes =
         [
             Identifier.Minecraft("damage"),
@@ -95,9 +98,6 @@ internal static partial class ItemComponentCodecs
                     RequireDamageBoundsShape(damage, "durability");
                     RequireDamageBoundsShape(damage, "damage");
                 }
-                if (id != 0 || !IsOwnedDamage(value))
-                    // Native-valid coercions and unowned selected-CODEC semantics are modeling gaps, not invented framing faults.
-                    throw Table.UnmodeledValue(Type, "The selected partial predicate CODEC or numeric canonicalization is not owned.");
                 partial[index] = new BlockPredicatePartialMatcher(PartialTypes[id], false, value);
             }
             return new BlockPredicateEntry(blocks, properties, nbt) { ComponentMatchers = new(exact, partial) };
@@ -150,11 +150,12 @@ internal static partial class ItemComponentCodecs
                     }
                     if (!seen.Add(partial.Type))
                         throw new ProtocolViolationException("A concrete partial predicate type occurs more than once.");
-                    if (partial.Type != PartialTypes[0] || !IsOwnedDamage(partial.Value))
-                        throw Table.UnmodeledValue(Type, "The selected partial predicate CODEC or numeric canonicalization is not owned.");
+                    int partialId = Array.IndexOf(PartialTypes, partial.Type);
+                    if (partialId < 0 || partialId >= PartialTypes.Length - 1 && form != AdventurePredicateForm.Either15)
+                        throw Table.UnmodeledValue(Type, "This protocol has no such partial predicate type.");
                     if (form != AdventurePredicateForm.Plain14)
                         writer.WriteBool(true);
-                    writer.WriteVarInt(0);
+                    writer.WriteVarInt(partialId);
                     writer.WriteNbt(partial.Value, ItemCodecPrimitives.NetworkNbt);
                 }
             }
@@ -228,11 +229,9 @@ internal static partial class ItemComponentCodecs
                 {
                     if (entry.IsRemoval || entry.Value is null || !types.Add(entry.Type.Id))
                         throw new ComponentHashUnavailableException("Exact matcher values cannot form the native DATA map.");
-                    int hash = entry.Type.Equals(DataComponents.Damage) && entry.Value is DamageComponent { Value: >= 0 } damage
-                        ? ops.Int(damage.Value)
-                        : (entry.Type.Equals(DataComponents.CanBreak) || entry.Type.Equals(DataComponents.CanPlaceOn)) && entry.Value is AdventureModePredicateComponent
-                            ? Table.ByKey(entry.Type).Hash(ops, entry.Value, context)
-                            : throw new ComponentHashUnavailableException("The exact matcher's selected DATA hash is not owned.");
+                    if (entry.Value is UnmodeledComponent or DamageComponent { Value: < 0 })
+                        throw new ComponentHashUnavailableException("The exact matcher's value has no data form.");
+                    int hash = Table.ByKey(entry.Type).Hash(ops, entry.Value, context);
                     exact.Add((ops.String(entry.Type.Id.ToString()), hash));
                 }
                 fields.Add((ops.String("components"), ops.Map(exact)));
@@ -250,9 +249,10 @@ internal static partial class ItemComponentCodecs
                         partials.Add((ops.String(partial.Type.ToString()), ops.EmptyMap));
                         continue;
                     }
-                    if (!types.Add(partial.Type) || partial.Type != PartialTypes[0] || !IsOwnedDamage(partial.Value))
-                        throw new ComponentHashUnavailableException("The partial matcher's selected DATA hash is not owned.");
-                    partials.Add((ops.String(partial.Type.ToString()), HashDamage(ops, (NbtCompound)partial.Value)));
+                    bool isDamage = partial.Type == PartialTypes[0];
+                    if (!types.Add(partial.Type) || isDamage && !IsOwnedDamage(partial.Value))
+                        throw new ComponentHashUnavailableException("The partial matcher repeats a type, or its damage bounds are not the integers that vanilla writes.");
+                    partials.Add((ops.String(partial.Type.ToString()), isDamage ? HashDamage(ops, (NbtCompound)partial.Value) : PersistentNbtHash.Hash(ops, partial.Value)));
                 }
                 fields.Add((ops.String("predicates"), ops.Map(partials)));
             }

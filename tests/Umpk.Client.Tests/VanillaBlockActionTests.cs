@@ -19,6 +19,8 @@ public sealed class VanillaBlockActionTests
     [InlineData(47)]
     [InlineData(107)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task SurvivalStone_DoesNotFinishBeforeTheSessionHasMinedIt(int protocol)
     {
         Assert.True(JavaVersions.TryGetByProtocol(protocol, out var version));
@@ -43,21 +45,21 @@ public sealed class VanillaBlockActionTests
 
         Task mining = actions.DigBlockAsync(target, Direction.South, cancellation.Token);
 
-        Assert.DoesNotContain(sink.Packets, packet => packet is ServerboundPlayerActionPacket action && action.Action == (protocol == 777 ? 3 : 2));
+        Assert.DoesNotContain(sink.Packets, packet => packet is ServerboundPlayerActionPacket action && action.Action == (protocol >= 777 ? 3 : 2));
         Assert.False(mining.IsCompleted);
         await TickAsync(scheduler, actions, state);
         Assert.Equal(3, sink.Packets.Count);
         Assert.Equal(0, Assert.IsType<ServerboundPlayerActionPacket>(sink.Packets[protocol == 47 ? 1 : 0]).Action);
         for (int tick = 2; tick <= 150; tick++)
             await TickAsync(scheduler, actions, state);
-        Assert.DoesNotContain(sink.Packets, packet => packet is ServerboundPlayerActionPacket action && action.Action == (protocol == 777 ? 3 : 2));
+        Assert.DoesNotContain(sink.Packets, packet => packet is ServerboundPlayerActionPacket action && action.Action == (protocol >= 777 ? 3 : 2));
         Assert.False(mining.IsCompleted);
 
         await TickAsync(scheduler, actions, state);
         await mining.WaitAsync(TimeSpan.FromSeconds(5));
 
         var stop = Assert.IsType<ServerboundPlayerActionPacket>(sink.Packets[^2]);
-        Assert.Equal(protocol == 777 ? 3 : 2, stop.Action);
+        Assert.Equal(protocol >= 777 ? 3 : 2, stop.Action);
         Assert.Equal((byte)Direction.South, stop.Direction);
         Assert.Equal(152, sink.Packets.Count(packet => packet is ServerboundSwingPacket or ServerboundPunchPacket));
         Assert.False(state.World.GetBlock(target).IsAir);

@@ -12,6 +12,7 @@ public sealed class EntityStore
 {
     private readonly Dictionary<int, Entity> _byId = [];
     private readonly Dictionary<Guid, Entity> _byUuid = [];
+    private readonly HashSet<Entity> _leashed = [];
 
     /// <summary>All tracked entities.</summary>
     public IReadOnlyCollection<Entity> All => _byId.Values;
@@ -38,6 +39,10 @@ public sealed class EntityStore
 
         _byId[entity.Id] = entity;
         _byUuid[entity.Uuid] = entity;
+        foreach (Entity leashed in _leashed)
+            if (leashed.LeashHolderId == entity.Id)
+                leashed.SetLeash(entity.Id, entity);
+
         return entity;
     }
 
@@ -53,6 +58,12 @@ public sealed class EntityStore
 
         entity.ClearPassengerEdges();
 
+        // The id stays, so a holder that spawns again holds the leash again.
+        _leashed.Remove(entity);
+        foreach (Entity leashed in _leashed)
+            if (ReferenceEquals(leashed.LeashHolder, entity))
+                leashed.SetLeash(entityId, null);
+
         _byId.Remove(entityId);
         _byUuid.Remove(entity.Uuid);
         return entity;
@@ -67,6 +78,7 @@ public sealed class EntityStore
             entity.ClearPassengerEdges();
         }
 
+        _leashed.Clear();
         _byId.Clear();
         _byUuid.Clear();
     }
@@ -219,6 +231,18 @@ public sealed class EntityStore
         DetachFromVehicle(passenger);
         passenger.Vehicle = vehicle;
         vehicle.AddPassengerEdge(passenger);
+    }
+
+    /// <summary>Leashes a tracked entity to the holder with the given id, or unleashes it when the id is null. A holder that is not tracked yet becomes <see cref="Entity.LeashHolder"/> when it is added.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="entity"/> is null.</exception>
+    public void SetLeashHolder(Entity entity, int? holderId)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        entity.SetLeash(holderId, holderId is { } id ? Get(id) : null);
+        if (holderId is null)
+            _leashed.Remove(entity);
+        else
+            _leashed.Add(entity);
     }
 
     private static void DetachFromVehicle(Entity passenger)

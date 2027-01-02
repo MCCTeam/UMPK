@@ -4,6 +4,9 @@ using Umpk.Client.Internal;
 using Umpk.Client.State;
 using Umpk.Data.Java;
 using Umpk.Game.Inventory;
+using Umpk.Game.Inventory.Menus;
+using Umpk.Game.Items;
+using Umpk.Game.Players;
 using Umpk.Protocol.Java;
 using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Packets;
@@ -11,7 +14,7 @@ using Umpk.Protocol.Java.Packets;
 namespace Umpk.Client.Actions;
 
 /// <summary>Inventory and container actions. Clicks run through the local click simulator for prediction, then send a container-click packet carrying the predicted changed slots and cursor; the version-bound click codec hashes those stacks per component at encode time, so this layer stays version-blind. The server's set-slot/set-content packets reconcile the prediction. Modern pre-click revisions are rebased without erasing the optimistic delta; a causally newer contradiction raises <see cref="PredictionCorrected"/> through the inventory applier.</summary>
-public sealed class InventoryActions
+public sealed partial class InventoryActions
 {
     /// <summary>The literal channel the pre-1.13 anvil rename travels on. Not an <see cref="Identifier"/>: it predates the namespaced-channel convention and the <c>|</c> and upper-case letters are both outside an identifier's grammar. Vanilla reads the channel with a 20-character cap which this 11-character name is inside.</summary>
     private const string LegacyItemNameChannel = "MC|ItemName";
@@ -78,21 +81,27 @@ public sealed class InventoryActions
     }
 
     /// <summary>Performs a container click through the prediction pipeline.</summary>
+    /// <remarks>Through 1.16.5 a click with an incomplete prediction makes the server reject it and send the whole window, and the server ignores clicks until the client acknowledged that. The next click therefore waits for the window, for at most <see cref="ClientOptions.ActionTimeout"/>. A call from the session loop does not wait.</remarks>
     public async Task<ClickResult> ClickAsync(ClickAction action, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(action);
         if (!_services.State.Features.Inventory)
             throw new FeatureDisabledException("Inventory");
 
+        await AwaitResyncAsync(ct).ConfigureAwait(false);
         ContainerSnapshot before = Inventory.CaptureActiveSnapshot();
-        SlotLayout layout = GenericLayouts.For(Inventory.ActiveSlotCount, Inventory.HasOpenContainer);
-        ClickResult result = ClickSimulator.Apply(before, action, layout);
+        MenuRules rules = ClientMenus.RulesFor(_services.State, _services.Version.Version.Protocol);
+        if (action is ClickAction.QuickMove move && rules is LecternMenu && !rules.Facts.Era.LecternQuickMoves && !before.GetSlot(move.Slot).IsEmpty)
+            throw new InvalidOperationException("A vanilla server of this version never finishes a quick-move in a lectern. Use the lectern's take-book button instead.");
+        ClickResult result = ClickSimulator.Apply(before, action, rules);
 
         int windowId = Inventory.OpenWindowId;
         int sentStateId = Inventory.StateId;
 
         // Optimistically apply the prediction and record it for causal reconciliation. Rapid clicks at the same server revision compose into one bounded pending snapshot.
         Inventory.ApplyPredictedSnapshot(result.State);
+        if (result.Offhand is { } offhand)
+            Inventory.SetSlot(InventoryState.PlayerWindowId, PlayerMenu.Offhand, offhand);
         Inventory.RecordPrediction(
             windowId,
             sentStateId,
@@ -109,10 +118,12 @@ public sealed class InventoryActions
             changed[i] = new PredictedSlot((short)change.Slot, change.Item);
         }
 
-        // The pre-1.17 click wire carries the CLICKED stack, which the server compares against its own click result to accept or reject the transaction (a mismatch is rejected and resynced). Vanilla reports the original stack of the clicked slot, which the pre-click snapshot still holds. The 1.17+ codecs ignore this field (they carry the changed-slots map instead).
-        Umpk.Game.Items.ItemStack legacyClicked = slot >= 0 && slot < before.SlotCount
-            ? before.GetSlot(slot)
-            : Umpk.Game.Items.ItemStack.Empty;
+        // Through 1.16.5 the server compares this stack with what its own click returned. Equal stacks accept the click and hide the slots that it changed, so an incomplete prediction asks for the rejection, which resends the whole window. The 1.17+ codecs ignore this field (they carry the changed-slots map instead).
+        ItemStack legacyClicked = result.TouchedServerAuthoritativeSlot ? StackThatNoClickReturns(before, slot) : result.Returned;
+        if (result.TouchedServerAuthoritativeSlot
+            && _services.Self.GameMode != GameMode.Spectator
+            && _services.Wire.CanSendPlay(ItemPackets.Serverbound.Transaction))
+            Inventory.ExpectResync(windowId, _actionNumber);
 
         await _sink.SendAsync(
             new ServerboundContainerClickPacket(
@@ -163,21 +174,24 @@ public sealed class InventoryActions
 
     }
 
-    /// <summary>Selects a merchant trade by index.</summary>
+    /// <summary>Selects a merchant trade by index: the <c>select_trade</c> packet from 1.13, the <c>MC|TrSel</c> plugin channel before that.</summary>
     public Task SelectTradeAsync(int tradeIndex, CancellationToken ct = default)
-        => _sink.SendAsync(new ServerboundSelectTradePacket(tradeIndex), ct).AsTask();
+        => _services.Capabilities.CanSelectTradeDirect
+            ? _sink.SendAsync(new ServerboundSelectTradePacket(tradeIndex), ct).AsTask()
+            : SendPayloadAsync(LegacyMenuPayloads.WriteSelectTrade(tradeIndex), ct).AsTask();
 
     /// <summary>Clicks a button in a window (the enchant-table option select, lectern page turn, and other window buttons). <paramref name="windowId"/> defaults to the open window.</summary>
     /// <exception cref="ActionNotSupportedException">The negotiated version cannot carry <c>container_button_click</c>; ask <see cref="ClientActionCapabilities.CanClickContainerButton"/> to branch instead of catching.</exception>
-    public Task ClickContainerButtonAsync(int buttonId, int? windowId = null, CancellationToken ct = default)
+    public async Task ClickContainerButtonAsync(int buttonId, int? windowId = null, CancellationToken ct = default)
     {
         Require(
             _services.Capabilities.CanClickContainerButton,
             nameof(ClickContainerButtonAsync),
             ItemPackets.Serverbound.ContainerButtonClick.Id);
 
-        return _sink.SendAsync(
-            new ServerboundContainerButtonClickPacket(windowId ?? Inventory.OpenWindowId, buttonId), ct).AsTask();
+        await AwaitResyncAsync(ct).ConfigureAwait(false);
+        await _sink.SendAsync(
+            new ServerboundContainerButtonClickPacket(windowId ?? Inventory.OpenWindowId, buttonId), ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -214,18 +228,26 @@ public sealed class InventoryActions
         return _sink.SendFrameAsync(wireId, body.WrittenMemory, ct);
     }
 
-    /// <summary>Sends a book edit (the 1.17+ page-list packet): the page strings and an optional title (present when the book is being signed). <paramref name="slot"/> is the hotbar slot of the writable book.</summary>
-    /// <exception cref="ActionNotSupportedException">The negotiated version cannot carry this book-edit form; ask <see cref="ClientActionCapabilities.CanEditBook"/> to branch instead of catching. Note that 393-753 DO register <c>edit_book</c>, under the legacy item-stack record this method does not construct, so the capability is false there while the identifier is present.</exception>
+    /// <summary>
+    /// Writes the pages of the writable book in <paramref name="slot"/>, and signs the book when <paramref name="title"/> is given. <paramref name="slot"/> is the hotbar slot (0-8), or 40 for the off hand.
+    /// <para>1.17+ sends the page list. 1.13-1.16.5 sends the tracked book as an item stack, and 1.8-1.12.2 sends that stack on the <c>MC|BEdit</c> or <c>MC|BSign</c> plugin channel. Empty pages at the end are dropped there, as the vanilla book screen does. Before 1.16.4 the server edits the book in the hand, so <paramref name="slot"/> must be the selected hotbar slot, or the off hand on 1.13.1-1.16.3.</para>
+    /// </summary>
+    /// <exception cref="ActionNotSupportedException">The negotiated version cannot carry a book edit; ask <see cref="ClientActionCapabilities.CanEditBook"/> to branch instead of catching.</exception>
+    /// <exception cref="InvalidOperationException">Up to 1.16.5: the slot holds no writable book, or the version edits the book in the hand and the slot is not in the hand.</exception>
     public Task EditBookAsync(int slot, IReadOnlyList<string> pages, string? title = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(pages);
         Require(
             _services.Capabilities.CanEditBook,
             nameof(EditBookAsync),
-            UiPackets.Serverbound.EditBook.Id,
-            "1.13-1.16.5 send the book as an item stack and pre-1.13 uses the MC|BEdit plugin channel; neither is modeled.");
+            UiPackets.Serverbound.EditBook.Id);
 
-        return _sink.SendAsync(new ServerboundEditBookPacket(slot, pages, title), ct).AsTask();
+        if (_services.Capabilities.CanEditBookDirect)
+            return _sink.SendAsync(new ServerboundEditBookPacket(slot, pages, title), ct).AsTask();
+
+        return _services.Scheduler.IsCurrent
+            ? EditBookStackOnLoopAsync(slot, pages, title, ct).AsTask()
+            : _services.Scheduler.InvokeAsync(() => EditBookStackOnLoopAsync(slot, pages, title, ct), ct);
     }
 
     /// <summary>The first protocol whose creative-slot packet uses the 1.9+ wire identity.</summary>
@@ -237,33 +259,35 @@ public sealed class InventoryActions
     /// <summary>The highest player-window slot a creative set can store into (the offhand).</summary>
     private const int CreativeSlotStorableMax = 45;
 
-    /// <summary>Requests the recipe book place a recipe into the open crafting-style container using the 1.21.2+ network recipe-display id form. <paramref name="windowId"/> defaults to the open window; <paramref name="makeAll"/> requests the maximum stack (shift-click). Use <see cref="PlaceRecipeByNameAsync"/> below 1.21.2, where the recipe is identified by a resource-location string instead.</summary>
+    /// <summary>Requests the recipe book place a recipe into the open crafting-style container by number: the network recipe-display id on 1.21.2+, the crafting-manager recipe id (<see cref="State.RecipeState.UnlockedRecipeIds"/>) on 1.12.1 and 1.12.2. <paramref name="windowId"/> defaults to the open window; <paramref name="makeAll"/> requests the maximum stack (shift-click). Use <see cref="PlaceRecipeByNameAsync"/> on 1.13-1.21.1, where the recipe is identified by a resource-location string instead.</summary>
     /// <exception cref="ActionNotSupportedException">The network-id form is not the active wire form; ask <see cref="ClientActionCapabilities.CanPlaceRecipe"/> to branch instead of catching.</exception>
-    public Task PlaceRecipeAsync(int recipeNetworkId, bool makeAll = false, int? windowId = null, CancellationToken ct = default)
+    public async Task PlaceRecipeAsync(int recipeNetworkId, bool makeAll = false, int? windowId = null, CancellationToken ct = default)
     {
         Require(
             _services.Capabilities.CanPlaceRecipe,
             nameof(PlaceRecipeAsync),
             ItemPackets.Serverbound.PlaceRecipe.Id,
-            "Use PlaceRecipeByNameAsync below 1.21.2, where the recipe travels as a resource location.");
+            "Use PlaceRecipeByNameAsync on 1.13-1.21.1, where the recipe travels as a resource location.");
 
-        return _sink.SendAsync(
-            new ServerboundPlaceRecipePacket(windowId ?? Inventory.OpenWindowId, recipeNetworkId, makeAll), ct).AsTask();
+        await AwaitResyncAsync(ct).ConfigureAwait(false);
+        await _sink.SendAsync(
+            new ServerboundPlaceRecipePacket(windowId ?? Inventory.OpenWindowId, recipeNetworkId, makeAll), ct).ConfigureAwait(false);
     }
 
-    /// <summary>Requests the recipe book place a recipe into the open crafting-style container using the pre-1.21.2 resource-location recipe identifier form. <paramref name="windowId"/> defaults to the open window; <paramref name="makeAll"/> requests the maximum stack.</summary>
+    /// <summary>Requests the recipe book place a recipe into the open crafting-style container using the 1.13-1.21.1 resource-location recipe identifier form. <paramref name="windowId"/> defaults to the open window; <paramref name="makeAll"/> requests the maximum stack.</summary>
     /// <remarks>The window this covers is whatever the binding table binds for the by-name record, currently 1.13-1.21.1. Reading it from the outbound table instead of protocol constants keeps the action aligned with the codec.</remarks>
     /// <exception cref="ActionNotSupportedException">The identifier form is not the active wire form; ask <see cref="ClientActionCapabilities.CanPlaceRecipeByName"/> to branch instead of catching.</exception>
-    public Task PlaceRecipeByNameAsync(Identifier recipe, bool makeAll = false, int? windowId = null, CancellationToken ct = default)
+    public async Task PlaceRecipeByNameAsync(Identifier recipe, bool makeAll = false, int? windowId = null, CancellationToken ct = default)
     {
         Require(
             _services.Capabilities.CanPlaceRecipeByName,
             nameof(PlaceRecipeByNameAsync),
             ItemPackets.Serverbound.PlaceRecipeByName.Id,
-            "Use PlaceRecipeAsync on 1.21.2+, where the recipe travels as a network display id.");
+            "Use PlaceRecipeAsync on 1.12.1, 1.12.2 and 1.21.2+, where the recipe travels as a number.");
 
-        return _sink.SendAsync(
-            new ServerboundPlaceRecipeByNamePacket(windowId ?? Inventory.OpenWindowId, recipe, makeAll), ct).AsTask();
+        await AwaitResyncAsync(ct).ConfigureAwait(false);
+        await _sink.SendAsync(
+            new ServerboundPlaceRecipeByNamePacket(windowId ?? Inventory.OpenWindowId, recipe, makeAll), ct).ConfigureAwait(false);
     }
 
     /// <summary>Renames the item in an open anvil, the same as <see cref="RenameItemAsync"/>, but reports FALSE instead of throwing when the negotiated version can carry neither wire route.</summary>
@@ -279,7 +303,7 @@ public sealed class InventoryActions
         return true;
     }
 
-    /// <summary>Writes a book and quill, the same as <see cref="EditBookAsync"/>, but reports FALSE instead of throwing when the negotiated version cannot carry the dedicated 1.17+ book-edit packet.</summary>
+    /// <summary>Writes a book and quill, the same as <see cref="EditBookAsync"/>, but reports FALSE instead of throwing when the negotiated version cannot carry a book edit.</summary>
     /// <remarks>See the remarks on <see cref="TryRenameItemAsync"/>: false here is a version answer, not a swallowed error.</remarks>
     /// <exception cref="ArgumentNullException"><paramref name="pages"/> is null.</exception>
     public async Task<bool> TryEditBookAsync(
@@ -317,6 +341,32 @@ public sealed class InventoryActions
         return true;
     }
 
+    /// <summary>Waits until the server has answered the last click that it was asked to reject, for at most <see cref="ClientOptions.ActionTimeout"/>. The answer is applied on the session loop, so a call from there does not wait.</summary>
+    private async ValueTask AwaitResyncAsync(CancellationToken ct)
+    {
+        if (_services.State.InventoryOrNull is not { Resync: { IsCompleted: false } resync } inventory || _services.Scheduler.IsCurrent)
+            return;
+
+        try
+        {
+            await resync.WaitAsync(_services.Options.ActionTimeout, _services.Time, ct).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            _services.Logger.LogDebug("The server did not answer a container click with the whole window.");
+            inventory.EndResync();
+        }
+    }
+
+    /// <summary>One item more than the click could take. An empty slot only ever returns an empty stack, so any other stack serves there.</summary>
+    private static ItemStack StackThatNoClickReturns(ContainerSnapshot before, int slot)
+    {
+        ItemStack clicked = before.GetSlot(slot);
+        for (int other = 0; clicked.IsEmpty && other < before.SlotCount; other++)
+            clicked = before.GetSlot(other);
+        return clicked.IsEmpty ? before.Cursor : clicked.Grow(1);
+    }
+
     private void Require(bool capable, string action, Identifier packet, string? detail = null)
     {
         if (!capable)
@@ -331,7 +381,7 @@ public sealed class InventoryActions
         ClickAction.Swap s => ((short)s.Slot, (byte)s.HotbarButton, 2),
         ClickAction.CloneSlot c => ((short)c.Slot, (byte)2, 3),
         ClickAction.Throw t => ((short)t.Slot, (byte)(t.WholeStack ? 1 : 0), 4),
-        ClickAction.Drag d => ((short)d.Slot, (byte)d.Button, 5),
+        ClickAction.Drag d => ((short)d.Slot, (byte)((int)d.Stage | ((int)d.Button << 2)), 5),
         ClickAction.PickupAll pa => ((short)pa.Slot, (byte)pa.Button, 6),
         _ => ((short)-999, (byte)0, 0),
     };

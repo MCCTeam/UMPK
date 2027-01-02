@@ -23,22 +23,41 @@ public sealed class PlanningWorldView : IPhysicsWorldView
     private bool _mayContainBarrier;
     private bool _shapeOffsetChecked;
     private bool _mayContainShapeOffset;
+    private readonly double _borderMinX;
+    private readonly double _borderMinZ;
+    private readonly double _borderMaxX;
+    private readonly double _borderMaxZ;
 
     /// <summary>Wraps a captured region and its per-version block-shape source.</summary>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public PlanningWorldView(RegionSnapshot snapshot, IBlockShapeSource shapes)
-        : this(snapshot, shapes, BlockCollisionQueryEra.BoundingBoxes)
+        : this(snapshot, shapes, BlockCollisionQueryEra.BoundingBoxes, border: null)
     {
     }
 
-    private PlanningWorldView(RegionSnapshot snapshot, IBlockShapeSource shapes, BlockCollisionQueryEra collisionEra)
+    private PlanningWorldView(RegionSnapshot snapshot, IBlockShapeSource shapes, BlockCollisionQueryEra collisionEra, WorldBorderState? border)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(shapes);
         _snapshot = snapshot;
         _shapes = shapes;
         CollisionQueryEra = collisionEra;
+        Border = border;
+        if (border is null)
+            return;
+
+        _borderMinX = Math.Floor(border.MinX);
+        _borderMinZ = Math.Floor(border.MinZ);
+        _borderMaxX = Math.Ceiling(border.MaxX);
+        _borderMaxZ = Math.Ceiling(border.MaxZ);
     }
+
+    /// <summary>The world border of the captured world with the edges it had at the capture, or null for a view over a bare region.</summary>
+    public WorldBorderState? Border { get; }
+
+    /// <summary>Whether a column lies inside the border's collision shape, which reaches to the next whole block.</summary>
+    internal bool IsInsideBorder(int x, int z) =>
+        Border is null || x >= _borderMinX && x < _borderMaxX && z >= _borderMinZ && z < _borderMaxZ;
 
     /// <summary>The captured region.</summary>
     public RegionSnapshot Region => _snapshot;
@@ -56,7 +75,7 @@ public sealed class PlanningWorldView : IPhysicsWorldView
     {
         if (!Enum.IsDefined(collisionEra))
             throw new ArgumentOutOfRangeException(nameof(collisionEra));
-        return collisionEra == CollisionQueryEra ? this : new PlanningWorldView(_snapshot, _shapes, collisionEra);
+        return collisionEra == CollisionQueryEra ? this : new PlanningWorldView(_snapshot, _shapes, collisionEra, Border);
     }
 
     /// <summary>Captures the start-to-goal bounding volume (plus a margin) from a live world into an immutable planning view. Capture cost is bounded and paid once per plan or replan, never per block update.</summary>
@@ -69,7 +88,7 @@ public sealed class PlanningWorldView : IPhysicsWorldView
         ArgumentOutOfRangeException.ThrowIfNegative(margin);
 
         (BlockPos min, BlockPos max) = Bounds(a, b, margin);
-        return new PlanningWorldView(world.CopyRegion(min, max, includeBiomes: false), shapes);
+        return new PlanningWorldView(world.CopyRegion(min, max, includeBiomes: false), shapes, BlockCollisionQueryEra.BoundingBoxes, Freeze(world.Border));
     }
 
     /// <summary>The same box as <see cref="Capture"/>, bounded identically, but materialised section by section on first read instead of copied up front. Construction is O(sections in the box) pointers and does not read a single block.</summary>
@@ -88,8 +107,11 @@ public sealed class PlanningWorldView : IPhysicsWorldView
         ArgumentOutOfRangeException.ThrowIfNegative(margin);
 
         (BlockPos min, BlockPos max) = Bounds(a, b, margin);
-        return new PlanningWorldView(world.ViewRegion(min, max, includeBiomes: false), shapes);
+        return new PlanningWorldView(world.ViewRegion(min, max, includeBiomes: false), shapes, BlockCollisionQueryEra.BoundingBoxes, Freeze(world.Border));
     }
+
+    /// <summary>The border at its present size without its movement, so that a search reads the same edges from start to end.</summary>
+    private static WorldBorderState Freeze(WorldBorderState border) => border.IsLerping ? border.WithSize(border.Size) : border;
 
     private static (BlockPos Min, BlockPos Max) Bounds(BlockPos a, BlockPos b, int margin) => (
         new BlockPos(

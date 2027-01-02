@@ -11,7 +11,7 @@ namespace Umpk.Client.Actions;
 internal sealed class VanillaComponentMiningPermission
 {
     private const int ItemComponentsProtocol = 766;
-    private const int LastMeasuredPredicateProtocol = 777;
+    private const int LastMeasuredPredicateProtocol = 779;
     private readonly ConditionalWeakTable<AdventureModePredicateComponent, CachedPermission> _cache = new();
 
     private sealed record CachedPermission(BlockState State, bool Allowed);

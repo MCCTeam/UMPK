@@ -39,6 +39,8 @@ internal sealed class WorldPhysicsView(Umpk.Game.World.World world, IBlockShapeS
 
     public bool IsChunkLoaded(BlockPos pos) => entityContext is { } context ? context.Membership.HasColumn(pos) : _world.GetColumn(pos) is not null;
 
+    public WorldBorderState? Border => _world.Border;
+
     public bool CollidesWithBorder(in Aabb box, Vec3d sourcePosition) =>
         _world.Border.CollidesWith(box, sourcePosition, _borderEra);
 
@@ -150,7 +152,7 @@ internal sealed class UnknownEntityCollisionContextException() : InvalidOperatio
 /// <summary>Complete original-class inheritance audit for ordinary source actors across the measured modern datasets.</summary>
 internal static class ModernHardCollisionProfile
 {
-    public static bool Supports(int protocol) => protocol is >= 770 and <= 777;
+    public static bool Supports(int protocol) => protocol is >= 770 and <= 779;
 
     public static bool HasNoHardPeerBox(Identifier type, int protocol)
     {
@@ -165,6 +167,7 @@ internal static class ModernHardCollisionProfile
             "camel_husk" or "nautilus" or "parched" or "zombie_nautilus" => protocol >= 774,
             "sulfur_cube" => protocol >= 776,
             "cushion" => protocol >= 777,
+            "frostbite" or "ice_ball" => protocol >= 778,
             _ => false,
         };
     }

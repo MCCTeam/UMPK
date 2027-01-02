@@ -110,4 +110,31 @@ public class ChannelSessionSchedulerTests
         Assert.Equal(10, completed);
         Assert.Throws<ObjectDisposedException>(() => scheduler.Post(() => { }));
     }
+
+    /// <summary>Work that a loop item starts without awaiting it runs beside the loop once the item has ended, so it must not count as loop work.</summary>
+    [Fact]
+    public async Task IsCurrent_EndsWithTheItem_ForWorkThatOutlivesIt()
+    {
+        await using var scheduler = new ChannelSessionScheduler();
+        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<bool>? escaped = null;
+        bool inside = await scheduler.InvokeAsync(
+            async ValueTask<bool> () =>
+            {
+                escaped = Task.Run(async () =>
+                {
+                    await ended.Task;
+                    return scheduler.IsCurrent;
+                });
+                await Task.Yield();
+                return scheduler.IsCurrent;
+            },
+            CancellationToken.None);
+        await scheduler.InvokeAsync(() => { }, CancellationToken.None);
+        ended.SetResult();
+
+        Assert.True(inside);
+        Assert.False(await escaped!);
+        Assert.False(scheduler.IsCurrent);
+    }
 }

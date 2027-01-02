@@ -2,6 +2,37 @@
 
 This file records notable changes to UMPK.
 
+## 0.12.0-beta - 2027-01-02
+
+There is no 0.11 release. Plugin manifests with an upper limit below 0.12.0 need a new range.
+
+### Added
+
+- Support Minecraft Java 26.4 (protocol 778) and 26.4.1 (protocol 779): login key derivation, configuration, play packets, item components, fluid physics, block shapes and game rules.
+- Add `ClientPolicies.CodeOfConduct` for servers that show a code of conduct. The default declines it.
+- Ride as a passenger. Add `SteerVehicleAsync` for boats (1.9 and later) and for the mounts that the vanilla client moves (1.16 and later), and `DismountAsync`.
+- Add `DropHeldItemAsync`, `SwapHandsAsync` and `ReleaseUseItemAsync`. An item in use slows the player as in vanilla.
+- Read and change the game rules from 26.1 with `RequestGameRulesAsync` and `SetGameRulesAsync`.
+- Edit books, select trades and place recipes on old versions. Complete commands as the vanilla client does, also before 1.13.
+- Read biomes with `ChunkColumn.TryGetBiomeId`, and the type, profession and level of a villager with `EntitySnapshot.Villager`.
+- Add `SelfState.IsLoaded`, and `JumpHeight` and `StepHeight` in `PathfinderCapabilities`.
+
+### Changed
+
+- Movement follows the vanilla rules of each release at edges, steps, lava, world borders and sprint starts, with the float arithmetic of vanilla.
+- Six constants in `PhysicsConstants` have new values: `BlockedAxisEpsilon`, `ElytraHorizontalDrag`, `ElytraVerticalDrag`, `FluidJumpImpulse`, `LavaShallowVerticalDamping` and `WaterDescendImpulse`. The compiler copies constants into the code that uses them, so rebuild your project against this version.
+- Inventory clicks are predicted with the rules of each vanilla menu.
+- A closed connection ends the actions that wait for a server answer.
+
+### Fixed
+
+- Check signed chat against the index in the packet. One private message marked every later message of its sender as rejected on 1.19 and later.
+- Stop the disconnect on entity sounds of 1.14 to 1.19.2, and read the placed sounds of 1.16 to 1.19.2.
+- Use the vanilla stack sizes, block properties, effect names and item hashes on every version.
+- Keep equipment, leashes, vehicles, hanging entities, boss bars, teams and recipe books correct.
+- Keep numeric arguments, object contents and shadow colors in text components.
+- Keep the message of a kick during login.
+
 ## 0.10.0-beta.2 - 2027-01-01
 
 ### Fixed

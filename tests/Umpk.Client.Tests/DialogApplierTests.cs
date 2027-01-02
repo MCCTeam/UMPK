@@ -270,9 +270,9 @@ public sealed class DialogApplierTests
         var payload = Assert.IsType<NbtCompound>(sent.Payload);
         Assert.Equal("reward_menu", payload.GetString("source")); // the action's fixed additions
         Assert.Equal("hello", payload.GetString("note"));
-        Assert.Equal("yes", payload.GetString("subscribe"));
+        Assert.Equal(new NbtByte(1), payload["subscribe"]); // the checkbox state, not its on_true string
         Assert.Equal("shield", payload.GetString("reward"));
-        Assert.Equal("4", payload.GetString("amount"));
+        Assert.Equal(new NbtFloat(4), payload["amount"]);
 
         // Pressing a button closes the dialog client-side.
         Assert.False(state.Dialogs.IsShowing);
@@ -295,7 +295,7 @@ public sealed class DialogApplierTests
         var payload = Assert.IsType<NbtCompound>(sent.Payload);
         Assert.Equal("typed by the user", payload.GetString("note"));
         Assert.Equal("sword", payload.GetString("reward"));
-        Assert.Equal("yes", payload.GetString("subscribe")); // untouched input keeps its default
+        Assert.Equal(new NbtByte(1), payload["subscribe"]); // untouched input keeps its default
     }
 
     [Fact]

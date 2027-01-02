@@ -18,7 +18,7 @@ public sealed class CustomModelMiningIdentitySessionTests
 {
     public static IEnumerable<object[]> Cases()
     {
-        foreach (int protocol in new[] { 769, 770, 771, 772, 773, 774, 775, 776, 777 })
+        foreach (int protocol in new[] { 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779 })
             foreach (string scenario in new[] { "same-four-lists", "same-explicit-empty", "changed-float", "changed-flag", "changed-string", "changed-color", "reordered-floats", "reordered-strings", "positive-versus-negative-zero", "distinct-NaN-payloads", "NaN-versus-finite", "explicit-empty-versus-absent" })
                 yield return [protocol, scenario];
     }
@@ -62,7 +62,7 @@ public sealed class CustomModelMiningIdentitySessionTests
                 Assert.Equal(!reset, native.Equal);
             List<IPacket> continued = await session.Tick();
             if (reset)
-                Assert.Collection(continued, packet => AssertAction(packet, protocol, protocol == 777 ? 2 : 1), packet => AssertAction(packet, protocol, 0), CheckSwing);
+                Assert.Collection(continued, packet => AssertAction(packet, protocol, protocol >= 777 ? 2 : 1), packet => AssertAction(packet, protocol, 0), CheckSwing);
             else
                 CheckSwing(Assert.Single(continued));
             Assert.False(action.IsCompleted);
@@ -78,7 +78,7 @@ public sealed class CustomModelMiningIdentitySessionTests
                 }
                 else
                 {
-                    Assert.Collection(packets, packet => AssertAction(packet, protocol, protocol == 777 ? 3 : 2), CheckSwing);
+                    Assert.Collection(packets, packet => AssertAction(packet, protocol, protocol >= 777 ? 3 : 2), CheckSwing);
                     Assert.False(action.IsCompleted);
                     await session.Complete(action, Assert.IsType<ServerboundPlayerActionPacket>(packets[0]));
                     Assert.True(action.IsCompletedSuccessfully);
@@ -206,7 +206,7 @@ public sealed class CustomModelMiningIdentitySessionTests
         Assert.Equal(expected, action.Action);
         Assert.Equal(Session.Target, action.Position);
         Assert.Equal((byte)Direction.North, action.Direction);
-        if (expected == (protocol == 777 ? 2 : 1))
+        if (expected == (protocol >= 777 ? 2 : 1))
             Assert.Equal(0, action.Sequence);
         else
             Assert.True(action.Sequence > 0);
@@ -214,7 +214,7 @@ public sealed class CustomModelMiningIdentitySessionTests
 
     private static void AssertSwing(IPacket packet, int protocol)
     {
-        if (protocol == 777)
+        if (protocol >= 777)
             Assert.IsType<ServerboundPunchPacket>(packet);
         else
         {

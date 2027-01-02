@@ -161,6 +161,10 @@ Umpk.Game.Dialogs.DialogInput.DialogInput(string! Key, Umpk.Game.Dialogs.DialogI
 Umpk.Game.Dialogs.DialogInput.Equals(Umpk.Game.Dialogs.DialogInput? other) -> bool
 Umpk.Game.Dialogs.DialogInput.InitialValue.get -> string!
 Umpk.Game.Dialogs.DialogInput.InitialValue.init -> void
+Umpk.Game.Dialogs.DialogInput.OnFalse.get -> string!
+Umpk.Game.Dialogs.DialogInput.OnFalse.init -> void
+Umpk.Game.Dialogs.DialogInput.OnTrue.get -> string!
+Umpk.Game.Dialogs.DialogInput.OnTrue.init -> void
 Umpk.Game.Dialogs.DialogInput.Key.get -> string!
 Umpk.Game.Dialogs.DialogInput.Key.init -> void
 Umpk.Game.Dialogs.DialogInput.Kind.get -> Umpk.Game.Dialogs.DialogInputKind
@@ -890,6 +894,8 @@ Umpk.Game.Items.Components.ConsumableComponent.Deconstruct(out float ConsumeSeco
 Umpk.Game.Items.Components.ConsumableComponent.Equals(Umpk.Game.Items.Components.ConsumableComponent? other) -> bool
 Umpk.Game.Items.Components.ConsumableComponent.HasConsumeParticles.get -> bool
 Umpk.Game.Items.Components.ConsumableComponent.HasConsumeParticles.init -> void
+Umpk.Game.Items.Components.ConsumableComponent.HasSound.get -> bool
+Umpk.Game.Items.Components.ConsumableComponent.HasSound.init -> void
 Umpk.Game.Items.Components.ConsumableComponent.OnConsumeEffects.get -> System.Collections.Generic.IReadOnlyList<Umpk.Game.Items.Components.ConsumeEffectEntry!>!
 Umpk.Game.Items.Components.ConsumableComponent.OnConsumeEffects.init -> void
 Umpk.Game.Items.Components.ConsumableComponent.Sound.get -> Umpk.Game.Items.Components.SoundEventRef!
@@ -1051,6 +1057,8 @@ Umpk.Game.Items.Components.EquippableComponent.EquipOnInteract.init -> void
 Umpk.Game.Items.Components.EquippableComponent.EquipSound.get -> Umpk.Game.Items.Components.SoundEventRef!
 Umpk.Game.Items.Components.EquippableComponent.EquipSound.init -> void
 Umpk.Game.Items.Components.EquippableComponent.EquippableComponent(int Slot, Umpk.Game.Items.Components.SoundEventRef! EquipSound, Umpk.Identifier? AssetId, Umpk.Identifier? CameraOverlay, Umpk.Game.Items.Components.HolderSetRef? AllowedEntities, bool Dispensable, bool Swappable, bool DamageOnHurt, bool EquipOnInteract = false, bool CanBeSheared = false, Umpk.Game.Items.Components.SoundEventRef? ShearingSound = null) -> void
+Umpk.Game.Items.Components.EquippableComponent.HasEquipSound.get -> bool
+Umpk.Game.Items.Components.EquippableComponent.HasEquipSound.init -> void
 Umpk.Game.Items.Components.EquippableComponent.ShearingSound.get -> Umpk.Game.Items.Components.SoundEventRef?
 Umpk.Game.Items.Components.EquippableComponent.ShearingSound.init -> void
 Umpk.Game.Items.Components.EquippableComponent.Slot.get -> int
@@ -1453,6 +1461,8 @@ Umpk.Game.Items.Components.TooltipDisplayComponent.HiddenComponents.get -> Syste
 Umpk.Game.Items.Components.TooltipDisplayComponent.HiddenComponents.init -> void
 Umpk.Game.Items.Components.TooltipDisplayComponent.HideTooltip.get -> bool
 Umpk.Game.Items.Components.TooltipDisplayComponent.HideTooltip.init -> void
+Umpk.Game.Items.Components.TooltipDisplayComponent.SplitLines.get -> bool
+Umpk.Game.Items.Components.TooltipDisplayComponent.SplitLines.init -> void
 Umpk.Game.Items.Components.TooltipDisplayComponent.TooltipDisplayComponent(bool HideTooltip, System.Collections.Generic.IReadOnlyList<int>! HiddenComponents) -> void
 Umpk.Game.Items.Components.TooltipStyleComponent
 Umpk.Game.Items.Components.TooltipStyleComponent.<Clone>$() -> Umpk.Game.Items.Components.TooltipStyleComponent!
@@ -3015,6 +3025,7 @@ static Umpk.Game.Items.DataComponents.ShulkerColor.get -> Umpk.Game.Items.DataCo
 static Umpk.Game.Items.DataComponents.StoredEnchantments.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.StoredEnchantmentsComponent!>!
 static Umpk.Game.Items.DataComponents.SulfurCubeContent.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.SulfurCubeContentComponent!>!
 static Umpk.Game.Items.DataComponents.SuspiciousStewEffects.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.SuspiciousStewEffectsComponent!>!
+static Umpk.Game.Items.DataComponents.SwingAnimation.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.SwingAnimationComponent!>!
 static Umpk.Game.Items.DataComponents.Tool.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.ToolComponent!>!
 static Umpk.Game.Items.DataComponents.TooltipDisplay.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.TooltipDisplayComponent!>!
 static Umpk.Game.Items.DataComponents.TooltipStyle.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.TooltipStyleComponent!>!
@@ -3422,3 +3433,504 @@ static Umpk.Game.Items.Components.BlockPredicateComponentMatchers.operator !=(Um
 static Umpk.Game.Items.Components.BlockPredicateComponentMatchers.operator ==(Umpk.Game.Items.Components.BlockPredicateComponentMatchers? left, Umpk.Game.Items.Components.BlockPredicateComponentMatchers? right) -> bool
 static Umpk.Game.Items.Components.BlockPredicatePartialMatcher.operator !=(Umpk.Game.Items.Components.BlockPredicatePartialMatcher? left, Umpk.Game.Items.Components.BlockPredicatePartialMatcher? right) -> bool
 static Umpk.Game.Items.Components.BlockPredicatePartialMatcher.operator ==(Umpk.Game.Items.Components.BlockPredicatePartialMatcher? left, Umpk.Game.Items.Components.BlockPredicatePartialMatcher? right) -> bool
+Umpk.Game.World.ChunkSection.GetBiomeIdAtBlock(int x, int y, int z) -> int
+Umpk.Game.World.ChunkSection.HasBlockBiomes.get -> bool
+Umpk.Game.World.ChunkSection.SetDirectBlockBiomes(int bitsPerEntry, long[]! packedData) -> void
+Umpk.Game.World.ChunkSection.SetIndirectBlockBiomes(int[]! palette, int bitsPerEntry, long[]! packedData) -> void
+Umpk.Game.World.SectionSnapshot.GetBiomeIdAtBlock(int x, int y, int z) -> int
+Umpk.Game.Entities.MetadataValue.AsPaintingVariant() -> Umpk.Game.Items.Components.PaintingVariantDetails!
+Umpk.Game.Entities.MetadataValueKind.PaintingVariant = 27 -> Umpk.Game.Entities.MetadataValueKind
+static Umpk.Game.Entities.MetadataValue.PaintingVariant(Umpk.Game.Items.Components.PaintingVariantDetails! variant) -> Umpk.Game.Entities.MetadataValue
+Umpk.Game.Items.Components.AttackRangeComponent
+Umpk.Game.Items.Components.AttackRangeComponent.<Clone>$() -> Umpk.Game.Items.Components.AttackRangeComponent!
+Umpk.Game.Items.Components.AttackRangeComponent.AttackRangeComponent(float MinReach = 0, float MaxReach = 3, float MinCreativeReach = 0, float MaxCreativeReach = 5, float HitboxMargin = 0.3, float MobFactor = 1) -> void
+Umpk.Game.Items.Components.AttackRangeComponent.Deconstruct(out float MinReach, out float MaxReach, out float MinCreativeReach, out float MaxCreativeReach, out float HitboxMargin, out float MobFactor) -> void
+Umpk.Game.Items.Components.AttackRangeComponent.Equals(Umpk.Game.Items.Components.AttackRangeComponent? other) -> bool
+Umpk.Game.Items.Components.AttackRangeComponent.HitboxMargin.get -> float
+Umpk.Game.Items.Components.AttackRangeComponent.HitboxMargin.init -> void
+Umpk.Game.Items.Components.AttackRangeComponent.MaxCreativeReach.get -> float
+Umpk.Game.Items.Components.AttackRangeComponent.MaxCreativeReach.init -> void
+Umpk.Game.Items.Components.AttackRangeComponent.MaxReach.get -> float
+Umpk.Game.Items.Components.AttackRangeComponent.MaxReach.init -> void
+Umpk.Game.Items.Components.AttackRangeComponent.MinCreativeReach.get -> float
+Umpk.Game.Items.Components.AttackRangeComponent.MinCreativeReach.init -> void
+Umpk.Game.Items.Components.AttackRangeComponent.MinReach.get -> float
+Umpk.Game.Items.Components.AttackRangeComponent.MinReach.init -> void
+Umpk.Game.Items.Components.AttackRangeComponent.MobFactor.get -> float
+Umpk.Game.Items.Components.AttackRangeComponent.MobFactor.init -> void
+Umpk.Game.Items.Components.AttributeModifierDisplay
+Umpk.Game.Items.Components.AttributeModifierDisplay.<Clone>$() -> Umpk.Game.Items.Components.AttributeModifierDisplay!
+Umpk.Game.Items.Components.AttributeModifierDisplay.AttributeModifierDisplay(Umpk.Game.Items.Components.AttributeModifierDisplayKind Kind, Umpk.Text.Component? Text = null) -> void
+Umpk.Game.Items.Components.AttributeModifierDisplay.Deconstruct(out Umpk.Game.Items.Components.AttributeModifierDisplayKind Kind, out Umpk.Text.Component? Text) -> void
+Umpk.Game.Items.Components.AttributeModifierDisplay.Equals(Umpk.Game.Items.Components.AttributeModifierDisplay? other) -> bool
+Umpk.Game.Items.Components.AttributeModifierDisplay.Kind.get -> Umpk.Game.Items.Components.AttributeModifierDisplayKind
+Umpk.Game.Items.Components.AttributeModifierDisplay.Kind.init -> void
+Umpk.Game.Items.Components.AttributeModifierDisplay.Text.get -> Umpk.Text.Component?
+Umpk.Game.Items.Components.AttributeModifierDisplay.Text.init -> void
+Umpk.Game.Items.Components.AttributeModifierDisplayKind
+Umpk.Game.Items.Components.AttributeModifierDisplayKind.Default = 0 -> Umpk.Game.Items.Components.AttributeModifierDisplayKind
+Umpk.Game.Items.Components.AttributeModifierDisplayKind.Hidden = 1 -> Umpk.Game.Items.Components.AttributeModifierDisplayKind
+Umpk.Game.Items.Components.AttributeModifierDisplayKind.Override = 2 -> Umpk.Game.Items.Components.AttributeModifierDisplayKind
+Umpk.Game.Items.Components.AttributeModifierEntry.Display.get -> Umpk.Game.Items.Components.AttributeModifierDisplay?
+Umpk.Game.Items.Components.AttributeModifierEntry.Display.init -> void
+Umpk.Game.Items.Components.BlockDamageReduction
+Umpk.Game.Items.Components.BlockDamageReduction.<Clone>$() -> Umpk.Game.Items.Components.BlockDamageReduction!
+Umpk.Game.Items.Components.BlockDamageReduction.Base.get -> float
+Umpk.Game.Items.Components.BlockDamageReduction.Base.init -> void
+Umpk.Game.Items.Components.BlockDamageReduction.BlockDamageReduction(float HorizontalBlockingAngle, Umpk.Game.Items.Components.HolderSetRef? Types, float Base, float Factor) -> void
+Umpk.Game.Items.Components.BlockDamageReduction.Deconstruct(out float HorizontalBlockingAngle, out Umpk.Game.Items.Components.HolderSetRef? Types, out float Base, out float Factor) -> void
+Umpk.Game.Items.Components.BlockDamageReduction.Equals(Umpk.Game.Items.Components.BlockDamageReduction? other) -> bool
+Umpk.Game.Items.Components.BlockDamageReduction.Factor.get -> float
+Umpk.Game.Items.Components.BlockDamageReduction.Factor.init -> void
+Umpk.Game.Items.Components.BlockDamageReduction.HorizontalBlockingAngle.get -> float
+Umpk.Game.Items.Components.BlockDamageReduction.HorizontalBlockingAngle.init -> void
+Umpk.Game.Items.Components.BlockDamageReduction.Types.get -> Umpk.Game.Items.Components.HolderSetRef?
+Umpk.Game.Items.Components.BlockDamageReduction.Types.init -> void
+Umpk.Game.Items.Components.BlockItemDamage
+Umpk.Game.Items.Components.BlockItemDamage.<Clone>$() -> Umpk.Game.Items.Components.BlockItemDamage!
+Umpk.Game.Items.Components.BlockItemDamage.Base.get -> float
+Umpk.Game.Items.Components.BlockItemDamage.Base.init -> void
+Umpk.Game.Items.Components.BlockItemDamage.BlockItemDamage(float Threshold = 1, float Base = 0, float Factor = 1) -> void
+Umpk.Game.Items.Components.BlockItemDamage.Deconstruct(out float Threshold, out float Base, out float Factor) -> void
+Umpk.Game.Items.Components.BlockItemDamage.Equals(Umpk.Game.Items.Components.BlockItemDamage? other) -> bool
+Umpk.Game.Items.Components.BlockItemDamage.Factor.get -> float
+Umpk.Game.Items.Components.BlockItemDamage.Factor.init -> void
+Umpk.Game.Items.Components.BlockItemDamage.Threshold.get -> float
+Umpk.Game.Items.Components.BlockItemDamage.Threshold.init -> void
+Umpk.Game.Items.Components.BlocksAttacksComponent
+Umpk.Game.Items.Components.BlocksAttacksComponent.<Clone>$() -> Umpk.Game.Items.Components.BlocksAttacksComponent!
+Umpk.Game.Items.Components.BlocksAttacksComponent.BlockDelaySeconds.get -> float
+Umpk.Game.Items.Components.BlocksAttacksComponent.BlockDelaySeconds.init -> void
+Umpk.Game.Items.Components.BlocksAttacksComponent.BlockSound.get -> Umpk.Game.Items.Components.SoundEventRef?
+Umpk.Game.Items.Components.BlocksAttacksComponent.BlockSound.init -> void
+Umpk.Game.Items.Components.BlocksAttacksComponent.BlocksAttacksComponent(float BlockDelaySeconds, float DisableCooldownScale, System.Collections.Generic.IReadOnlyList<Umpk.Game.Items.Components.BlockDamageReduction!>! DamageReductions, Umpk.Game.Items.Components.BlockItemDamage! ItemDamage, Umpk.Game.Items.Components.HolderSetRef? BypassedBy = null, Umpk.Game.Items.Components.SoundEventRef? BlockSound = null, Umpk.Game.Items.Components.SoundEventRef? DisabledSound = null) -> void
+Umpk.Game.Items.Components.BlocksAttacksComponent.BypassedBy.get -> Umpk.Game.Items.Components.HolderSetRef?
+Umpk.Game.Items.Components.BlocksAttacksComponent.BypassedBy.init -> void
+Umpk.Game.Items.Components.BlocksAttacksComponent.DamageReductions.get -> System.Collections.Generic.IReadOnlyList<Umpk.Game.Items.Components.BlockDamageReduction!>!
+Umpk.Game.Items.Components.BlocksAttacksComponent.DamageReductions.init -> void
+Umpk.Game.Items.Components.BlocksAttacksComponent.Deconstruct(out float BlockDelaySeconds, out float DisableCooldownScale, out System.Collections.Generic.IReadOnlyList<Umpk.Game.Items.Components.BlockDamageReduction!>! DamageReductions, out Umpk.Game.Items.Components.BlockItemDamage! ItemDamage, out Umpk.Game.Items.Components.HolderSetRef? BypassedBy, out Umpk.Game.Items.Components.SoundEventRef? BlockSound, out Umpk.Game.Items.Components.SoundEventRef? DisabledSound) -> void
+Umpk.Game.Items.Components.BlocksAttacksComponent.DisableCooldownScale.get -> float
+Umpk.Game.Items.Components.BlocksAttacksComponent.DisableCooldownScale.init -> void
+Umpk.Game.Items.Components.BlocksAttacksComponent.DisabledSound.get -> Umpk.Game.Items.Components.SoundEventRef?
+Umpk.Game.Items.Components.BlocksAttacksComponent.DisabledSound.init -> void
+Umpk.Game.Items.Components.BlocksAttacksComponent.Equals(Umpk.Game.Items.Components.BlocksAttacksComponent? other) -> bool
+Umpk.Game.Items.Components.BlocksAttacksComponent.ItemDamage.get -> Umpk.Game.Items.Components.BlockItemDamage!
+Umpk.Game.Items.Components.BlocksAttacksComponent.ItemDamage.init -> void
+Umpk.Game.Items.Components.BreakSoundComponent
+Umpk.Game.Items.Components.BreakSoundComponent.<Clone>$() -> Umpk.Game.Items.Components.BreakSoundComponent!
+Umpk.Game.Items.Components.BreakSoundComponent.BreakSoundComponent(Umpk.Game.Items.Components.SoundEventRef! Sound) -> void
+Umpk.Game.Items.Components.BreakSoundComponent.Deconstruct(out Umpk.Game.Items.Components.SoundEventRef! Sound) -> void
+Umpk.Game.Items.Components.BreakSoundComponent.Equals(Umpk.Game.Items.Components.BreakSoundComponent? other) -> bool
+Umpk.Game.Items.Components.BreakSoundComponent.Sound.get -> Umpk.Game.Items.Components.SoundEventRef!
+Umpk.Game.Items.Components.BreakSoundComponent.Sound.init -> void
+Umpk.Game.Items.Components.BrewingFuelComponent
+Umpk.Game.Items.Components.BrewingFuelComponent.<Clone>$() -> Umpk.Game.Items.Components.BrewingFuelComponent!
+Umpk.Game.Items.Components.BrewingFuelComponent.BrewingFuelComponent(Umpk.Game.Items.Components.ResolvableIntValue! Uses, Umpk.Game.Items.Components.ResolvableFloatValue! SpeedMultiplier) -> void
+Umpk.Game.Items.Components.BrewingFuelComponent.Deconstruct(out Umpk.Game.Items.Components.ResolvableIntValue! Uses, out Umpk.Game.Items.Components.ResolvableFloatValue! SpeedMultiplier) -> void
+Umpk.Game.Items.Components.BrewingFuelComponent.Equals(Umpk.Game.Items.Components.BrewingFuelComponent? other) -> bool
+Umpk.Game.Items.Components.BrewingFuelComponent.SpeedMultiplier.get -> Umpk.Game.Items.Components.ResolvableFloatValue!
+Umpk.Game.Items.Components.BrewingFuelComponent.SpeedMultiplier.init -> void
+Umpk.Game.Items.Components.BrewingFuelComponent.Uses.get -> Umpk.Game.Items.Components.ResolvableIntValue!
+Umpk.Game.Items.Components.BrewingFuelComponent.Uses.init -> void
+Umpk.Game.Items.Components.CompostableComponent
+Umpk.Game.Items.Components.CompostableComponent.<Clone>$() -> Umpk.Game.Items.Components.CompostableComponent!
+Umpk.Game.Items.Components.CompostableComponent.CompostableComponent(Umpk.Game.Items.Components.ResolvableIntValue! Layers) -> void
+Umpk.Game.Items.Components.CompostableComponent.Deconstruct(out Umpk.Game.Items.Components.ResolvableIntValue! Layers) -> void
+Umpk.Game.Items.Components.CompostableComponent.Equals(Umpk.Game.Items.Components.CompostableComponent? other) -> bool
+Umpk.Game.Items.Components.CompostableComponent.Layers.get -> Umpk.Game.Items.Components.ResolvableIntValue!
+Umpk.Game.Items.Components.CompostableComponent.Layers.init -> void
+Umpk.Game.Items.Components.ConsumeEffectEntry.DirectionalParticles.get -> bool
+Umpk.Game.Items.Components.ConsumeEffectEntry.DirectionalParticles.init -> void
+Umpk.Game.Items.Components.CookingFuelComponent
+Umpk.Game.Items.Components.CookingFuelComponent.<Clone>$() -> Umpk.Game.Items.Components.CookingFuelComponent!
+Umpk.Game.Items.Components.CookingFuelComponent.BurnTime.get -> Umpk.Game.Items.Components.ResolvableIntValue!
+Umpk.Game.Items.Components.CookingFuelComponent.BurnTime.init -> void
+Umpk.Game.Items.Components.CookingFuelComponent.CookingFuelComponent(Umpk.Game.Items.Components.ResolvableIntValue! BurnTime, Umpk.Game.Items.Components.ResolvableFloatValue! SpeedMultiplier) -> void
+Umpk.Game.Items.Components.CookingFuelComponent.Deconstruct(out Umpk.Game.Items.Components.ResolvableIntValue! BurnTime, out Umpk.Game.Items.Components.ResolvableFloatValue! SpeedMultiplier) -> void
+Umpk.Game.Items.Components.CookingFuelComponent.Equals(Umpk.Game.Items.Components.CookingFuelComponent? other) -> bool
+Umpk.Game.Items.Components.CookingFuelComponent.SpeedMultiplier.get -> Umpk.Game.Items.Components.ResolvableFloatValue!
+Umpk.Game.Items.Components.CookingFuelComponent.SpeedMultiplier.init -> void
+Umpk.Game.Items.Components.InstrumentDetails.DurabilityDamage.get -> int
+Umpk.Game.Items.Components.InstrumentDetails.DurabilityDamage.init -> void
+Umpk.Game.Items.Components.KineticWeaponComponent
+Umpk.Game.Items.Components.KineticWeaponComponent.<Clone>$() -> Umpk.Game.Items.Components.KineticWeaponComponent!
+Umpk.Game.Items.Components.KineticWeaponComponent.ContactCooldownTicks.get -> int
+Umpk.Game.Items.Components.KineticWeaponComponent.ContactCooldownTicks.init -> void
+Umpk.Game.Items.Components.KineticWeaponComponent.DamageConditions.get -> Umpk.Game.Items.Components.KineticWeaponCondition?
+Umpk.Game.Items.Components.KineticWeaponComponent.DamageConditions.init -> void
+Umpk.Game.Items.Components.KineticWeaponComponent.DamageMultiplier.get -> float
+Umpk.Game.Items.Components.KineticWeaponComponent.DamageMultiplier.init -> void
+Umpk.Game.Items.Components.KineticWeaponComponent.Deconstruct(out int ContactCooldownTicks, out int DelayTicks, out Umpk.Game.Items.Components.KineticWeaponCondition? DismountConditions, out Umpk.Game.Items.Components.KineticWeaponCondition? KnockbackConditions, out Umpk.Game.Items.Components.KineticWeaponCondition? DamageConditions, out float ForwardMovement, out float DamageMultiplier, out Umpk.Game.Items.Components.SoundEventRef? Sound, out Umpk.Game.Items.Components.SoundEventRef? HitSound) -> void
+Umpk.Game.Items.Components.KineticWeaponComponent.DelayTicks.get -> int
+Umpk.Game.Items.Components.KineticWeaponComponent.DelayTicks.init -> void
+Umpk.Game.Items.Components.KineticWeaponComponent.DismountConditions.get -> Umpk.Game.Items.Components.KineticWeaponCondition?
+Umpk.Game.Items.Components.KineticWeaponComponent.DismountConditions.init -> void
+Umpk.Game.Items.Components.KineticWeaponComponent.Equals(Umpk.Game.Items.Components.KineticWeaponComponent? other) -> bool
+Umpk.Game.Items.Components.KineticWeaponComponent.ForwardMovement.get -> float
+Umpk.Game.Items.Components.KineticWeaponComponent.ForwardMovement.init -> void
+Umpk.Game.Items.Components.KineticWeaponComponent.HitSound.get -> Umpk.Game.Items.Components.SoundEventRef?
+Umpk.Game.Items.Components.KineticWeaponComponent.HitSound.init -> void
+Umpk.Game.Items.Components.KineticWeaponComponent.KineticWeaponComponent(int ContactCooldownTicks = 10, int DelayTicks = 0, Umpk.Game.Items.Components.KineticWeaponCondition? DismountConditions = null, Umpk.Game.Items.Components.KineticWeaponCondition? KnockbackConditions = null, Umpk.Game.Items.Components.KineticWeaponCondition? DamageConditions = null, float ForwardMovement = 0, float DamageMultiplier = 1, Umpk.Game.Items.Components.SoundEventRef? Sound = null, Umpk.Game.Items.Components.SoundEventRef? HitSound = null) -> void
+Umpk.Game.Items.Components.KineticWeaponComponent.KnockbackConditions.get -> Umpk.Game.Items.Components.KineticWeaponCondition?
+Umpk.Game.Items.Components.KineticWeaponComponent.KnockbackConditions.init -> void
+Umpk.Game.Items.Components.KineticWeaponComponent.Sound.get -> Umpk.Game.Items.Components.SoundEventRef?
+Umpk.Game.Items.Components.KineticWeaponComponent.Sound.init -> void
+Umpk.Game.Items.Components.KineticWeaponCondition
+Umpk.Game.Items.Components.KineticWeaponCondition.<Clone>$() -> Umpk.Game.Items.Components.KineticWeaponCondition!
+Umpk.Game.Items.Components.KineticWeaponCondition.Deconstruct(out int MaxDurationTicks, out float MinSpeed, out float MinRelativeSpeed) -> void
+Umpk.Game.Items.Components.KineticWeaponCondition.Equals(Umpk.Game.Items.Components.KineticWeaponCondition? other) -> bool
+Umpk.Game.Items.Components.KineticWeaponCondition.KineticWeaponCondition(int MaxDurationTicks, float MinSpeed = 0, float MinRelativeSpeed = 0) -> void
+Umpk.Game.Items.Components.KineticWeaponCondition.MaxDurationTicks.get -> int
+Umpk.Game.Items.Components.KineticWeaponCondition.MaxDurationTicks.init -> void
+Umpk.Game.Items.Components.KineticWeaponCondition.MinRelativeSpeed.get -> float
+Umpk.Game.Items.Components.KineticWeaponCondition.MinRelativeSpeed.init -> void
+Umpk.Game.Items.Components.KineticWeaponCondition.MinSpeed.get -> float
+Umpk.Game.Items.Components.KineticWeaponCondition.MinSpeed.init -> void
+Umpk.Game.Items.Components.MobEffectDetail.HiddenEffect.get -> Umpk.Game.Items.Components.MobEffectDetail?
+Umpk.Game.Items.Components.MobEffectDetail.HiddenEffect.init -> void
+Umpk.Game.Items.Components.MobVisibilityComponent
+Umpk.Game.Items.Components.MobVisibilityComponent.<Clone>$() -> Umpk.Game.Items.Components.MobVisibilityComponent!
+Umpk.Game.Items.Components.MobVisibilityComponent.Deconstruct(out Umpk.Game.Items.Components.HolderSetRef! TargetingEntityTypes, out float Visibility) -> void
+Umpk.Game.Items.Components.MobVisibilityComponent.Equals(Umpk.Game.Items.Components.MobVisibilityComponent? other) -> bool
+Umpk.Game.Items.Components.MobVisibilityComponent.MobVisibilityComponent(Umpk.Game.Items.Components.HolderSetRef! TargetingEntityTypes, float Visibility) -> void
+Umpk.Game.Items.Components.MobVisibilityComponent.TargetingEntityTypes.get -> Umpk.Game.Items.Components.HolderSetRef!
+Umpk.Game.Items.Components.MobVisibilityComponent.TargetingEntityTypes.init -> void
+Umpk.Game.Items.Components.MobVisibilityComponent.Visibility.get -> float
+Umpk.Game.Items.Components.MobVisibilityComponent.Visibility.init -> void
+Umpk.Game.Items.Components.NamedVariantComponent
+Umpk.Game.Items.Components.NamedVariantComponent.<Clone>$() -> Umpk.Game.Items.Components.NamedVariantComponent!
+Umpk.Game.Items.Components.NamedVariantComponent.Deconstruct(out string! Name) -> void
+Umpk.Game.Items.Components.NamedVariantComponent.Equals(Umpk.Game.Items.Components.NamedVariantComponent? other) -> bool
+Umpk.Game.Items.Components.NamedVariantComponent.Name.get -> string!
+Umpk.Game.Items.Components.NamedVariantComponent.Name.init -> void
+Umpk.Game.Items.Components.NamedVariantComponent.NamedVariantComponent(string! Name) -> void
+Umpk.Game.Items.Components.ProvidesBannerPatternsComponent
+Umpk.Game.Items.Components.ProvidesBannerPatternsComponent.<Clone>$() -> Umpk.Game.Items.Components.ProvidesBannerPatternsComponent!
+Umpk.Game.Items.Components.ProvidesBannerPatternsComponent.Deconstruct(out Umpk.Game.Items.Components.HolderSetRef! Patterns) -> void
+Umpk.Game.Items.Components.ProvidesBannerPatternsComponent.Equals(Umpk.Game.Items.Components.ProvidesBannerPatternsComponent? other) -> bool
+Umpk.Game.Items.Components.ProvidesBannerPatternsComponent.Patterns.get -> Umpk.Game.Items.Components.HolderSetRef!
+Umpk.Game.Items.Components.ProvidesBannerPatternsComponent.Patterns.init -> void
+Umpk.Game.Items.Components.ProvidesBannerPatternsComponent.ProvidesBannerPatternsComponent(Umpk.Game.Items.Components.HolderSetRef! Patterns) -> void
+Umpk.Game.Items.Components.ProvidesTrimMaterialComponent
+Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.<Clone>$() -> Umpk.Game.Items.Components.ProvidesTrimMaterialComponent!
+Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.Deconstruct(out int? HolderId, out Umpk.Game.Items.Components.TrimMaterialDetails? Direct) -> void
+Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.Direct.get -> Umpk.Game.Items.Components.TrimMaterialDetails?
+Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.Direct.init -> void
+Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.Equals(Umpk.Game.Items.Components.ProvidesTrimMaterialComponent? other) -> bool
+Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.HolderId.get -> int?
+Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.HolderId.init -> void
+Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.Key.get -> Umpk.Identifier?
+Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.Key.init -> void
+Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.ProvidesTrimMaterialComponent(int? HolderId, Umpk.Game.Items.Components.TrimMaterialDetails? Direct = null) -> void
+Umpk.Game.Items.Components.RegistryHolderComponent
+Umpk.Game.Items.Components.RegistryHolderComponent.<Clone>$() -> Umpk.Game.Items.Components.RegistryHolderComponent!
+Umpk.Game.Items.Components.RegistryHolderComponent.Deconstruct(out int NetworkId) -> void
+Umpk.Game.Items.Components.RegistryHolderComponent.Equals(Umpk.Game.Items.Components.RegistryHolderComponent? other) -> bool
+Umpk.Game.Items.Components.RegistryHolderComponent.Key.get -> Umpk.Identifier?
+Umpk.Game.Items.Components.RegistryHolderComponent.Key.init -> void
+Umpk.Game.Items.Components.RegistryHolderComponent.NetworkId.get -> int
+Umpk.Game.Items.Components.RegistryHolderComponent.NetworkId.init -> void
+Umpk.Game.Items.Components.RegistryHolderComponent.RegistryHolderComponent(int NetworkId) -> void
+Umpk.Game.Items.Components.ResolvableFloatValue
+Umpk.Game.Items.Components.ResolvableFloatValue.<Clone>$() -> Umpk.Game.Items.Components.ResolvableFloatValue!
+Umpk.Game.Items.Components.ResolvableFloatValue.Constant.get -> float?
+Umpk.Game.Items.Components.ResolvableFloatValue.Constant.init -> void
+Umpk.Game.Items.Components.ResolvableFloatValue.Deconstruct(out float? Constant, out Umpk.Identifier? Provider) -> void
+Umpk.Game.Items.Components.ResolvableFloatValue.Equals(Umpk.Game.Items.Components.ResolvableFloatValue? other) -> bool
+Umpk.Game.Items.Components.ResolvableFloatValue.Provider.get -> Umpk.Identifier?
+Umpk.Game.Items.Components.ResolvableFloatValue.Provider.init -> void
+Umpk.Game.Items.Components.ResolvableFloatValue.ResolvableFloatValue(float? Constant, Umpk.Identifier? Provider = null) -> void
+Umpk.Game.Items.Components.ResolvableIntValue
+Umpk.Game.Items.Components.ResolvableIntValue.<Clone>$() -> Umpk.Game.Items.Components.ResolvableIntValue!
+Umpk.Game.Items.Components.ResolvableIntValue.Constant.get -> int?
+Umpk.Game.Items.Components.ResolvableIntValue.Constant.init -> void
+Umpk.Game.Items.Components.ResolvableIntValue.Deconstruct(out int? Constant, out Umpk.Identifier? Provider) -> void
+Umpk.Game.Items.Components.ResolvableIntValue.Equals(Umpk.Game.Items.Components.ResolvableIntValue? other) -> bool
+Umpk.Game.Items.Components.ResolvableIntValue.Provider.get -> Umpk.Identifier?
+Umpk.Game.Items.Components.ResolvableIntValue.Provider.init -> void
+Umpk.Game.Items.Components.ResolvableIntValue.ResolvableIntValue(int? Constant, Umpk.Identifier? Provider = null) -> void
+Umpk.Game.Items.Components.SignTextComponent
+Umpk.Game.Items.Components.SignTextComponent.<Clone>$() -> Umpk.Game.Items.Components.SignTextComponent!
+Umpk.Game.Items.Components.SignTextComponent.Color.get -> string!
+Umpk.Game.Items.Components.SignTextComponent.Color.init -> void
+Umpk.Game.Items.Components.SignTextComponent.Deconstruct(out System.Collections.Generic.IReadOnlyList<Umpk.Text.Component!>! Messages, out System.Collections.Generic.IReadOnlyList<Umpk.Text.Component!>? FilteredMessages, out string! Color, out bool HasGlowingText) -> void
+Umpk.Game.Items.Components.SignTextComponent.Equals(Umpk.Game.Items.Components.SignTextComponent? other) -> bool
+Umpk.Game.Items.Components.SignTextComponent.FilteredMessages.get -> System.Collections.Generic.IReadOnlyList<Umpk.Text.Component!>?
+Umpk.Game.Items.Components.SignTextComponent.FilteredMessages.init -> void
+Umpk.Game.Items.Components.SignTextComponent.HasGlowingText.get -> bool
+Umpk.Game.Items.Components.SignTextComponent.HasGlowingText.init -> void
+Umpk.Game.Items.Components.SignTextComponent.Messages.get -> System.Collections.Generic.IReadOnlyList<Umpk.Text.Component!>!
+Umpk.Game.Items.Components.SignTextComponent.Messages.init -> void
+Umpk.Game.Items.Components.SignTextComponent.SignTextComponent(System.Collections.Generic.IReadOnlyList<Umpk.Text.Component!>! Messages, System.Collections.Generic.IReadOnlyList<Umpk.Text.Component!>? FilteredMessages = null, string! Color = "black", bool HasGlowingText = false) -> void
+Umpk.Game.Items.Components.SwingAnimationComponent
+Umpk.Game.Items.Components.SwingAnimationComponent.<Clone>$() -> Umpk.Game.Items.Components.SwingAnimationComponent!
+Umpk.Game.Items.Components.SwingAnimationComponent.Deconstruct(out string! Type, out int DurationTicks) -> void
+Umpk.Game.Items.Components.SwingAnimationComponent.DurationTicks.get -> int
+Umpk.Game.Items.Components.SwingAnimationComponent.DurationTicks.init -> void
+Umpk.Game.Items.Components.SwingAnimationComponent.Equals(Umpk.Game.Items.Components.SwingAnimationComponent? other) -> bool
+Umpk.Game.Items.Components.SwingAnimationComponent.SwingAnimationComponent(string! Type = "whack", int DurationTicks = 6) -> void
+Umpk.Game.Items.Components.SwingAnimationComponent.Type.get -> string!
+Umpk.Game.Items.Components.SwingAnimationComponent.Type.init -> void
+Umpk.Game.Items.Components.TrimAssetOverride
+Umpk.Game.Items.Components.TrimAssetOverride.<Clone>$() -> Umpk.Game.Items.Components.TrimAssetOverride!
+Umpk.Game.Items.Components.TrimAssetOverride.AssetName.get -> string!
+Umpk.Game.Items.Components.TrimAssetOverride.AssetName.init -> void
+Umpk.Game.Items.Components.TrimAssetOverride.Deconstruct(out Umpk.Identifier EquipmentAsset, out string! AssetName) -> void
+Umpk.Game.Items.Components.TrimAssetOverride.Equals(Umpk.Game.Items.Components.TrimAssetOverride? other) -> bool
+Umpk.Game.Items.Components.TrimAssetOverride.EquipmentAsset.get -> Umpk.Identifier
+Umpk.Game.Items.Components.TrimAssetOverride.EquipmentAsset.init -> void
+Umpk.Game.Items.Components.TrimAssetOverride.TrimAssetOverride(Umpk.Identifier EquipmentAsset, string! AssetName) -> void
+Umpk.Game.Items.Components.TrimComponent.InlineMaterial.get -> Umpk.Game.Items.Components.TrimMaterialDetails?
+Umpk.Game.Items.Components.TrimComponent.InlineMaterial.init -> void
+Umpk.Game.Items.Components.TrimComponent.InlinePattern.get -> Umpk.Game.Items.Components.TrimPatternDetails?
+Umpk.Game.Items.Components.TrimComponent.InlinePattern.init -> void
+Umpk.Game.Items.Components.TrimMaterialDetails
+Umpk.Game.Items.Components.TrimMaterialDetails.<Clone>$() -> Umpk.Game.Items.Components.TrimMaterialDetails!
+Umpk.Game.Items.Components.TrimMaterialDetails.AssetName.get -> string?
+Umpk.Game.Items.Components.TrimMaterialDetails.AssetName.init -> void
+Umpk.Game.Items.Components.TrimMaterialDetails.Deconstruct(out string? AssetName, out System.Collections.Generic.IReadOnlyList<Umpk.Game.Items.Components.TrimAssetOverride!>! Overrides, out Umpk.Identifier? PaletteId, out Umpk.Text.Component! Description) -> void
+Umpk.Game.Items.Components.TrimMaterialDetails.Description.get -> Umpk.Text.Component!
+Umpk.Game.Items.Components.TrimMaterialDetails.Description.init -> void
+Umpk.Game.Items.Components.TrimMaterialDetails.Equals(Umpk.Game.Items.Components.TrimMaterialDetails? other) -> bool
+Umpk.Game.Items.Components.TrimMaterialDetails.Overrides.get -> System.Collections.Generic.IReadOnlyList<Umpk.Game.Items.Components.TrimAssetOverride!>!
+Umpk.Game.Items.Components.TrimMaterialDetails.Overrides.init -> void
+Umpk.Game.Items.Components.TrimMaterialDetails.PaletteId.get -> Umpk.Identifier?
+Umpk.Game.Items.Components.TrimMaterialDetails.PaletteId.init -> void
+Umpk.Game.Items.Components.TrimMaterialDetails.TrimMaterialDetails(string? AssetName, System.Collections.Generic.IReadOnlyList<Umpk.Game.Items.Components.TrimAssetOverride!>! Overrides, Umpk.Identifier? PaletteId, Umpk.Text.Component! Description) -> void
+Umpk.Game.Items.Components.TrimPatternDetails
+Umpk.Game.Items.Components.TrimPatternDetails.<Clone>$() -> Umpk.Game.Items.Components.TrimPatternDetails!
+Umpk.Game.Items.Components.TrimPatternDetails.AssetId.get -> Umpk.Identifier
+Umpk.Game.Items.Components.TrimPatternDetails.AssetId.init -> void
+Umpk.Game.Items.Components.TrimPatternDetails.Decal.get -> bool
+Umpk.Game.Items.Components.TrimPatternDetails.Decal.init -> void
+Umpk.Game.Items.Components.TrimPatternDetails.Deconstruct(out Umpk.Identifier AssetId, out Umpk.Text.Component! Description, out bool Decal) -> void
+Umpk.Game.Items.Components.TrimPatternDetails.Description.get -> Umpk.Text.Component!
+Umpk.Game.Items.Components.TrimPatternDetails.Description.init -> void
+Umpk.Game.Items.Components.TrimPatternDetails.Equals(Umpk.Game.Items.Components.TrimPatternDetails? other) -> bool
+Umpk.Game.Items.Components.TrimPatternDetails.TrimPatternDetails(Umpk.Identifier AssetId, Umpk.Text.Component! Description, bool Decal) -> void
+Umpk.Game.Items.Components.UseEffectsComponent
+Umpk.Game.Items.Components.UseEffectsComponent.<Clone>$() -> Umpk.Game.Items.Components.UseEffectsComponent!
+Umpk.Game.Items.Components.UseEffectsComponent.CanSprint.get -> bool
+Umpk.Game.Items.Components.UseEffectsComponent.CanSprint.init -> void
+Umpk.Game.Items.Components.UseEffectsComponent.Deconstruct(out bool CanSprint, out bool InteractVibrations, out float SpeedMultiplier) -> void
+Umpk.Game.Items.Components.UseEffectsComponent.Equals(Umpk.Game.Items.Components.UseEffectsComponent? other) -> bool
+Umpk.Game.Items.Components.UseEffectsComponent.InteractVibrations.get -> bool
+Umpk.Game.Items.Components.UseEffectsComponent.InteractVibrations.init -> void
+Umpk.Game.Items.Components.UseEffectsComponent.SpeedMultiplier.get -> float
+Umpk.Game.Items.Components.UseEffectsComponent.SpeedMultiplier.init -> void
+Umpk.Game.Items.Components.UseEffectsComponent.UseEffectsComponent(bool CanSprint = false, bool InteractVibrations = true, float SpeedMultiplier = 0.2) -> void
+Umpk.Game.Items.Components.VillagerFoodComponent
+Umpk.Game.Items.Components.VillagerFoodComponent.<Clone>$() -> Umpk.Game.Items.Components.VillagerFoodComponent!
+Umpk.Game.Items.Components.VillagerFoodComponent.Deconstruct(out int Nutrition) -> void
+Umpk.Game.Items.Components.VillagerFoodComponent.Equals(Umpk.Game.Items.Components.VillagerFoodComponent? other) -> bool
+Umpk.Game.Items.Components.VillagerFoodComponent.Nutrition.get -> int
+Umpk.Game.Items.Components.VillagerFoodComponent.Nutrition.init -> void
+Umpk.Game.Items.Components.VillagerFoodComponent.VillagerFoodComponent(int Nutrition) -> void
+Umpk.Game.Items.Components.WeaponComponent
+Umpk.Game.Items.Components.WeaponComponent.<Clone>$() -> Umpk.Game.Items.Components.WeaponComponent!
+Umpk.Game.Items.Components.WeaponComponent.Deconstruct(out int ItemDamagePerAttack, out float DisableBlockingForSeconds) -> void
+Umpk.Game.Items.Components.WeaponComponent.DisableBlockingForSeconds.get -> float
+Umpk.Game.Items.Components.WeaponComponent.DisableBlockingForSeconds.init -> void
+Umpk.Game.Items.Components.WeaponComponent.Equals(Umpk.Game.Items.Components.WeaponComponent? other) -> bool
+Umpk.Game.Items.Components.WeaponComponent.ItemDamagePerAttack.get -> int
+Umpk.Game.Items.Components.WeaponComponent.ItemDamagePerAttack.init -> void
+Umpk.Game.Items.Components.WeaponComponent.WeaponComponent(int ItemDamagePerAttack = 1, float DisableBlockingForSeconds = 0) -> void
+override Umpk.Game.Items.Components.AttackRangeComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.AttackRangeComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.AttackRangeComponent.ToString() -> string!
+override Umpk.Game.Items.Components.AttributeModifierDisplay.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.AttributeModifierDisplay.GetHashCode() -> int
+override Umpk.Game.Items.Components.AttributeModifierDisplay.ToString() -> string!
+override Umpk.Game.Items.Components.BlockDamageReduction.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.BlockDamageReduction.GetHashCode() -> int
+override Umpk.Game.Items.Components.BlockDamageReduction.ToString() -> string!
+override Umpk.Game.Items.Components.BlockItemDamage.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.BlockItemDamage.GetHashCode() -> int
+override Umpk.Game.Items.Components.BlockItemDamage.ToString() -> string!
+override Umpk.Game.Items.Components.BlocksAttacksComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.BlocksAttacksComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.BlocksAttacksComponent.ToString() -> string!
+override Umpk.Game.Items.Components.BreakSoundComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.BreakSoundComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.BreakSoundComponent.ToString() -> string!
+override Umpk.Game.Items.Components.BrewingFuelComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.BrewingFuelComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.BrewingFuelComponent.ToString() -> string!
+override Umpk.Game.Items.Components.CompostableComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.CompostableComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.CompostableComponent.ToString() -> string!
+override Umpk.Game.Items.Components.CookingFuelComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.CookingFuelComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.CookingFuelComponent.ToString() -> string!
+override Umpk.Game.Items.Components.KineticWeaponComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.KineticWeaponComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.KineticWeaponComponent.ToString() -> string!
+override Umpk.Game.Items.Components.KineticWeaponCondition.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.KineticWeaponCondition.GetHashCode() -> int
+override Umpk.Game.Items.Components.KineticWeaponCondition.ToString() -> string!
+override Umpk.Game.Items.Components.MobVisibilityComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.MobVisibilityComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.MobVisibilityComponent.ToString() -> string!
+override Umpk.Game.Items.Components.NamedVariantComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.NamedVariantComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.NamedVariantComponent.ToString() -> string!
+override Umpk.Game.Items.Components.ProvidesBannerPatternsComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.ProvidesBannerPatternsComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.ProvidesBannerPatternsComponent.ToString() -> string!
+override Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.ToString() -> string!
+override Umpk.Game.Items.Components.RegistryHolderComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.RegistryHolderComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.RegistryHolderComponent.ToString() -> string!
+override Umpk.Game.Items.Components.ResolvableFloatValue.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.ResolvableFloatValue.GetHashCode() -> int
+override Umpk.Game.Items.Components.ResolvableFloatValue.ToString() -> string!
+override Umpk.Game.Items.Components.ResolvableIntValue.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.ResolvableIntValue.GetHashCode() -> int
+override Umpk.Game.Items.Components.ResolvableIntValue.ToString() -> string!
+override Umpk.Game.Items.Components.SignTextComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.SignTextComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.SignTextComponent.ToString() -> string!
+override Umpk.Game.Items.Components.SwingAnimationComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.SwingAnimationComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.SwingAnimationComponent.ToString() -> string!
+override Umpk.Game.Items.Components.TrimAssetOverride.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.TrimAssetOverride.GetHashCode() -> int
+override Umpk.Game.Items.Components.TrimAssetOverride.ToString() -> string!
+override Umpk.Game.Items.Components.TrimMaterialDetails.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.TrimMaterialDetails.GetHashCode() -> int
+override Umpk.Game.Items.Components.TrimMaterialDetails.ToString() -> string!
+override Umpk.Game.Items.Components.TrimPatternDetails.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.TrimPatternDetails.GetHashCode() -> int
+override Umpk.Game.Items.Components.TrimPatternDetails.ToString() -> string!
+override Umpk.Game.Items.Components.UseEffectsComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.UseEffectsComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.UseEffectsComponent.ToString() -> string!
+override Umpk.Game.Items.Components.VillagerFoodComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.VillagerFoodComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.VillagerFoodComponent.ToString() -> string!
+override Umpk.Game.Items.Components.WeaponComponent.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.WeaponComponent.GetHashCode() -> int
+override Umpk.Game.Items.Components.WeaponComponent.ToString() -> string!
+static Umpk.Game.Items.Components.AttackRangeComponent.operator !=(Umpk.Game.Items.Components.AttackRangeComponent? left, Umpk.Game.Items.Components.AttackRangeComponent? right) -> bool
+static Umpk.Game.Items.Components.AttackRangeComponent.operator ==(Umpk.Game.Items.Components.AttackRangeComponent? left, Umpk.Game.Items.Components.AttackRangeComponent? right) -> bool
+static Umpk.Game.Items.Components.AttributeModifierDisplay.operator !=(Umpk.Game.Items.Components.AttributeModifierDisplay? left, Umpk.Game.Items.Components.AttributeModifierDisplay? right) -> bool
+static Umpk.Game.Items.Components.AttributeModifierDisplay.operator ==(Umpk.Game.Items.Components.AttributeModifierDisplay? left, Umpk.Game.Items.Components.AttributeModifierDisplay? right) -> bool
+static Umpk.Game.Items.Components.BlockDamageReduction.operator !=(Umpk.Game.Items.Components.BlockDamageReduction? left, Umpk.Game.Items.Components.BlockDamageReduction? right) -> bool
+static Umpk.Game.Items.Components.BlockDamageReduction.operator ==(Umpk.Game.Items.Components.BlockDamageReduction? left, Umpk.Game.Items.Components.BlockDamageReduction? right) -> bool
+static Umpk.Game.Items.Components.BlockItemDamage.operator !=(Umpk.Game.Items.Components.BlockItemDamage? left, Umpk.Game.Items.Components.BlockItemDamage? right) -> bool
+static Umpk.Game.Items.Components.BlockItemDamage.operator ==(Umpk.Game.Items.Components.BlockItemDamage? left, Umpk.Game.Items.Components.BlockItemDamage? right) -> bool
+static Umpk.Game.Items.Components.BlocksAttacksComponent.operator !=(Umpk.Game.Items.Components.BlocksAttacksComponent? left, Umpk.Game.Items.Components.BlocksAttacksComponent? right) -> bool
+static Umpk.Game.Items.Components.BlocksAttacksComponent.operator ==(Umpk.Game.Items.Components.BlocksAttacksComponent? left, Umpk.Game.Items.Components.BlocksAttacksComponent? right) -> bool
+static Umpk.Game.Items.Components.BreakSoundComponent.operator !=(Umpk.Game.Items.Components.BreakSoundComponent? left, Umpk.Game.Items.Components.BreakSoundComponent? right) -> bool
+static Umpk.Game.Items.Components.BreakSoundComponent.operator ==(Umpk.Game.Items.Components.BreakSoundComponent? left, Umpk.Game.Items.Components.BreakSoundComponent? right) -> bool
+static Umpk.Game.Items.Components.BrewingFuelComponent.operator !=(Umpk.Game.Items.Components.BrewingFuelComponent? left, Umpk.Game.Items.Components.BrewingFuelComponent? right) -> bool
+static Umpk.Game.Items.Components.BrewingFuelComponent.operator ==(Umpk.Game.Items.Components.BrewingFuelComponent? left, Umpk.Game.Items.Components.BrewingFuelComponent? right) -> bool
+static Umpk.Game.Items.Components.CompostableComponent.operator !=(Umpk.Game.Items.Components.CompostableComponent? left, Umpk.Game.Items.Components.CompostableComponent? right) -> bool
+static Umpk.Game.Items.Components.CompostableComponent.operator ==(Umpk.Game.Items.Components.CompostableComponent? left, Umpk.Game.Items.Components.CompostableComponent? right) -> bool
+static Umpk.Game.Items.Components.CookingFuelComponent.operator !=(Umpk.Game.Items.Components.CookingFuelComponent? left, Umpk.Game.Items.Components.CookingFuelComponent? right) -> bool
+static Umpk.Game.Items.Components.CookingFuelComponent.operator ==(Umpk.Game.Items.Components.CookingFuelComponent? left, Umpk.Game.Items.Components.CookingFuelComponent? right) -> bool
+static Umpk.Game.Items.Components.KineticWeaponComponent.operator !=(Umpk.Game.Items.Components.KineticWeaponComponent? left, Umpk.Game.Items.Components.KineticWeaponComponent? right) -> bool
+static Umpk.Game.Items.Components.KineticWeaponComponent.operator ==(Umpk.Game.Items.Components.KineticWeaponComponent? left, Umpk.Game.Items.Components.KineticWeaponComponent? right) -> bool
+static Umpk.Game.Items.Components.KineticWeaponCondition.operator !=(Umpk.Game.Items.Components.KineticWeaponCondition? left, Umpk.Game.Items.Components.KineticWeaponCondition? right) -> bool
+static Umpk.Game.Items.Components.KineticWeaponCondition.operator ==(Umpk.Game.Items.Components.KineticWeaponCondition? left, Umpk.Game.Items.Components.KineticWeaponCondition? right) -> bool
+static Umpk.Game.Items.Components.MobVisibilityComponent.operator !=(Umpk.Game.Items.Components.MobVisibilityComponent? left, Umpk.Game.Items.Components.MobVisibilityComponent? right) -> bool
+static Umpk.Game.Items.Components.MobVisibilityComponent.operator ==(Umpk.Game.Items.Components.MobVisibilityComponent? left, Umpk.Game.Items.Components.MobVisibilityComponent? right) -> bool
+static Umpk.Game.Items.Components.NamedVariantComponent.operator !=(Umpk.Game.Items.Components.NamedVariantComponent? left, Umpk.Game.Items.Components.NamedVariantComponent? right) -> bool
+static Umpk.Game.Items.Components.NamedVariantComponent.operator ==(Umpk.Game.Items.Components.NamedVariantComponent? left, Umpk.Game.Items.Components.NamedVariantComponent? right) -> bool
+static Umpk.Game.Items.Components.ProvidesBannerPatternsComponent.operator !=(Umpk.Game.Items.Components.ProvidesBannerPatternsComponent? left, Umpk.Game.Items.Components.ProvidesBannerPatternsComponent? right) -> bool
+static Umpk.Game.Items.Components.ProvidesBannerPatternsComponent.operator ==(Umpk.Game.Items.Components.ProvidesBannerPatternsComponent? left, Umpk.Game.Items.Components.ProvidesBannerPatternsComponent? right) -> bool
+static Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.operator !=(Umpk.Game.Items.Components.ProvidesTrimMaterialComponent? left, Umpk.Game.Items.Components.ProvidesTrimMaterialComponent? right) -> bool
+static Umpk.Game.Items.Components.ProvidesTrimMaterialComponent.operator ==(Umpk.Game.Items.Components.ProvidesTrimMaterialComponent? left, Umpk.Game.Items.Components.ProvidesTrimMaterialComponent? right) -> bool
+static Umpk.Game.Items.Components.RegistryHolderComponent.operator !=(Umpk.Game.Items.Components.RegistryHolderComponent? left, Umpk.Game.Items.Components.RegistryHolderComponent? right) -> bool
+static Umpk.Game.Items.Components.RegistryHolderComponent.operator ==(Umpk.Game.Items.Components.RegistryHolderComponent? left, Umpk.Game.Items.Components.RegistryHolderComponent? right) -> bool
+static Umpk.Game.Items.Components.ResolvableFloatValue.operator !=(Umpk.Game.Items.Components.ResolvableFloatValue? left, Umpk.Game.Items.Components.ResolvableFloatValue? right) -> bool
+static Umpk.Game.Items.Components.ResolvableFloatValue.operator ==(Umpk.Game.Items.Components.ResolvableFloatValue? left, Umpk.Game.Items.Components.ResolvableFloatValue? right) -> bool
+static Umpk.Game.Items.Components.ResolvableIntValue.operator !=(Umpk.Game.Items.Components.ResolvableIntValue? left, Umpk.Game.Items.Components.ResolvableIntValue? right) -> bool
+static Umpk.Game.Items.Components.ResolvableIntValue.operator ==(Umpk.Game.Items.Components.ResolvableIntValue? left, Umpk.Game.Items.Components.ResolvableIntValue? right) -> bool
+static Umpk.Game.Items.Components.SignTextComponent.operator !=(Umpk.Game.Items.Components.SignTextComponent? left, Umpk.Game.Items.Components.SignTextComponent? right) -> bool
+static Umpk.Game.Items.Components.SignTextComponent.operator ==(Umpk.Game.Items.Components.SignTextComponent? left, Umpk.Game.Items.Components.SignTextComponent? right) -> bool
+static Umpk.Game.Items.Components.SwingAnimationComponent.operator !=(Umpk.Game.Items.Components.SwingAnimationComponent? left, Umpk.Game.Items.Components.SwingAnimationComponent? right) -> bool
+static Umpk.Game.Items.Components.SwingAnimationComponent.operator ==(Umpk.Game.Items.Components.SwingAnimationComponent? left, Umpk.Game.Items.Components.SwingAnimationComponent? right) -> bool
+static Umpk.Game.Items.Components.TrimAssetOverride.operator !=(Umpk.Game.Items.Components.TrimAssetOverride? left, Umpk.Game.Items.Components.TrimAssetOverride? right) -> bool
+static Umpk.Game.Items.Components.TrimAssetOverride.operator ==(Umpk.Game.Items.Components.TrimAssetOverride? left, Umpk.Game.Items.Components.TrimAssetOverride? right) -> bool
+static Umpk.Game.Items.Components.TrimMaterialDetails.operator !=(Umpk.Game.Items.Components.TrimMaterialDetails? left, Umpk.Game.Items.Components.TrimMaterialDetails? right) -> bool
+static Umpk.Game.Items.Components.TrimMaterialDetails.operator ==(Umpk.Game.Items.Components.TrimMaterialDetails? left, Umpk.Game.Items.Components.TrimMaterialDetails? right) -> bool
+static Umpk.Game.Items.Components.TrimPatternDetails.operator !=(Umpk.Game.Items.Components.TrimPatternDetails? left, Umpk.Game.Items.Components.TrimPatternDetails? right) -> bool
+static Umpk.Game.Items.Components.TrimPatternDetails.operator ==(Umpk.Game.Items.Components.TrimPatternDetails? left, Umpk.Game.Items.Components.TrimPatternDetails? right) -> bool
+static Umpk.Game.Items.Components.UseEffectsComponent.operator !=(Umpk.Game.Items.Components.UseEffectsComponent? left, Umpk.Game.Items.Components.UseEffectsComponent? right) -> bool
+static Umpk.Game.Items.Components.UseEffectsComponent.operator ==(Umpk.Game.Items.Components.UseEffectsComponent? left, Umpk.Game.Items.Components.UseEffectsComponent? right) -> bool
+static Umpk.Game.Items.Components.VillagerFoodComponent.operator !=(Umpk.Game.Items.Components.VillagerFoodComponent? left, Umpk.Game.Items.Components.VillagerFoodComponent? right) -> bool
+static Umpk.Game.Items.Components.VillagerFoodComponent.operator ==(Umpk.Game.Items.Components.VillagerFoodComponent? left, Umpk.Game.Items.Components.VillagerFoodComponent? right) -> bool
+static Umpk.Game.Items.Components.WeaponComponent.operator !=(Umpk.Game.Items.Components.WeaponComponent? left, Umpk.Game.Items.Components.WeaponComponent? right) -> bool
+static Umpk.Game.Items.Components.WeaponComponent.operator ==(Umpk.Game.Items.Components.WeaponComponent? left, Umpk.Game.Items.Components.WeaponComponent? right) -> bool
+static Umpk.Game.Items.DataComponents.AttackAnimation.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.SwingAnimationComponent!>!
+static Umpk.Game.Items.DataComponents.AttackRange.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.AttackRangeComponent!>!
+static Umpk.Game.Items.DataComponents.AxolotlVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.NamedVariantComponent!>!
+static Umpk.Game.Items.DataComponents.BlockTransformer.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.BlocksAttacks.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.BlocksAttacksComponent!>!
+static Umpk.Game.Items.DataComponents.BreakSound.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.BreakSoundComponent!>!
+static Umpk.Game.Items.DataComponents.BrewingFuel.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.BrewingFuelComponent!>!
+static Umpk.Game.Items.DataComponents.CatSoundVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.CatVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.ChickenSoundVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.ChickenVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.Compostable.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.CompostableComponent!>!
+static Umpk.Game.Items.DataComponents.CookingFuel.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.CookingFuelComponent!>!
+static Umpk.Game.Items.DataComponents.CowSoundVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.CowVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.CushionColor.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.DyeColorValueComponent!>!
+static Umpk.Game.Items.DataComponents.DamageType.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.DispenseBehavior.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.NbtPayloadComponent!>!
+static Umpk.Game.Items.DataComponents.FoxVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.NamedVariantComponent!>!
+static Umpk.Game.Items.DataComponents.FrogVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.HorseVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.NamedVariantComponent!>!
+static Umpk.Game.Items.DataComponents.InteractAnimation.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.SwingAnimationComponent!>!
+static Umpk.Game.Items.DataComponents.KineticWeapon.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.KineticWeaponComponent!>!
+static Umpk.Game.Items.DataComponents.LlamaVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.NamedVariantComponent!>!
+static Umpk.Game.Items.DataComponents.MobVisibility.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.MobVisibilityComponent!>!
+static Umpk.Game.Items.DataComponents.MooshroomVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.NamedVariantComponent!>!
+static Umpk.Game.Items.DataComponents.ParrotVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.NamedVariantComponent!>!
+static Umpk.Game.Items.DataComponents.PigSoundVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.PigVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.ProvidesBannerPatterns.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.ProvidesBannerPatternsComponent!>!
+static Umpk.Game.Items.DataComponents.ProvidesPotteryPattern.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.ProvidesTrimMaterial.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.ProvidesTrimMaterialComponent!>!
+static Umpk.Game.Items.DataComponents.RabbitVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.NamedVariantComponent!>!
+static Umpk.Game.Items.DataComponents.SalmonSize.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.NamedVariantComponent!>!
+static Umpk.Game.Items.DataComponents.SignTextBack.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.SignTextComponent!>!
+static Umpk.Game.Items.DataComponents.SignTextFront.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.SignTextComponent!>!
+static Umpk.Game.Items.DataComponents.TropicalFishPattern.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.NamedVariantComponent!>!
+static Umpk.Game.Items.DataComponents.UseEffects.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.UseEffectsComponent!>!
+static Umpk.Game.Items.DataComponents.VillagerFood.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.VillagerFoodComponent!>!
+static Umpk.Game.Items.DataComponents.VillagerVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.Waxed.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.UnitMarkerComponent!>!
+static Umpk.Game.Items.DataComponents.Weapon.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.WeaponComponent!>!
+static Umpk.Game.Items.DataComponents.WolfSoundVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.WolfVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+static Umpk.Game.Items.DataComponents.ZombieNautilusVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+override Umpk.Game.Items.Components.WolfVariantDetails.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.WolfVariantDetails.GetHashCode() -> int
+override Umpk.Game.Items.Components.WolfVariantDetails.ToString() -> string!
+static Umpk.Game.Entities.MetadataValue.WolfVariant(Umpk.Game.Items.Components.WolfVariantDetails! variant) -> Umpk.Game.Entities.MetadataValue
+static Umpk.Game.Items.Components.WolfVariantDetails.operator !=(Umpk.Game.Items.Components.WolfVariantDetails? left, Umpk.Game.Items.Components.WolfVariantDetails? right) -> bool
+static Umpk.Game.Items.Components.WolfVariantDetails.operator ==(Umpk.Game.Items.Components.WolfVariantDetails? left, Umpk.Game.Items.Components.WolfVariantDetails? right) -> bool
+Umpk.Game.Entities.MetadataValue.AsWolfVariant() -> Umpk.Game.Items.Components.WolfVariantDetails!
+Umpk.Game.Entities.MetadataValueKind.WolfVariant = 28 -> Umpk.Game.Entities.MetadataValueKind
+Umpk.Game.Items.Components.WolfVariantDetails
+Umpk.Game.Items.Components.WolfVariantDetails.AngryTexture.get -> Umpk.Identifier
+Umpk.Game.Items.Components.WolfVariantDetails.AngryTexture.init -> void
+Umpk.Game.Items.Components.WolfVariantDetails.Biomes.get -> Umpk.Game.Items.Components.HolderSetRef!
+Umpk.Game.Items.Components.WolfVariantDetails.Biomes.init -> void
+Umpk.Game.Items.Components.WolfVariantDetails.<Clone>$() -> Umpk.Game.Items.Components.WolfVariantDetails!
+Umpk.Game.Items.Components.WolfVariantDetails.Deconstruct(out Umpk.Identifier WildTexture, out Umpk.Identifier TameTexture, out Umpk.Identifier AngryTexture, out Umpk.Game.Items.Components.HolderSetRef! Biomes) -> void
+Umpk.Game.Items.Components.WolfVariantDetails.Equals(Umpk.Game.Items.Components.WolfVariantDetails? other) -> bool
+Umpk.Game.Items.Components.WolfVariantDetails.TameTexture.get -> Umpk.Identifier
+Umpk.Game.Items.Components.WolfVariantDetails.TameTexture.init -> void
+Umpk.Game.Items.Components.WolfVariantDetails.WildTexture.get -> Umpk.Identifier
+Umpk.Game.Items.Components.WolfVariantDetails.WildTexture.init -> void
+Umpk.Game.Items.Components.WolfVariantDetails.WolfVariantDetails(Umpk.Identifier WildTexture, Umpk.Identifier TameTexture, Umpk.Identifier AngryTexture, Umpk.Game.Items.Components.HolderSetRef! Biomes) -> void
+Umpk.Game.Entities.Entity.LeashHolderId.get -> int?
+Umpk.Game.Entities.EntityStore.SetLeashHolder(Umpk.Game.Entities.Entity! entity, int? holderId) -> void
+Umpk.Game.World.WorldBorderState.IsNear(in Umpk.Geometry.Aabb box, Umpk.Geometry.Vec3d source, Umpk.Game.World.WorldBorderContainmentEra era) -> bool

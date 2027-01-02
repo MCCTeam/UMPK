@@ -48,7 +48,7 @@ public sealed class Slab777CollisionShapeTests
         foreach (string name in NewSlabs)
             foreach (int offset in Enumerable.Range(0, 6))
                 yield return [777, name, offset];
-        foreach (int protocol in new[] { 776, 777 })
+        foreach (int protocol in new[] { 776, 777, 778, 779 })
             foreach (int offset in Enumerable.Range(0, 6))
                 yield return [protocol, "oak_slab", offset];
     }

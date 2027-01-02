@@ -16,7 +16,11 @@ public sealed class DefaultToolStackTests
     [InlineData(770, 25, false)]
     [InlineData(770, 25, true)]
     [InlineData(777, 28, false)]
+    [InlineData(778, 28, false)]
+    [InlineData(779, 28, false)]
     [InlineData(777, 28, true)]
+    [InlineData(778, 28, true)]
+    [InlineData(779, 28, true)]
     public void WirePatchUsesItsItemPrototypeAndPreservesToolRemoval(int protocol, int componentId, bool removed)
     {
         var context = new PacketCodecContext(JavaGameData.Registries(protocol), IConnectionCodecState.Empty);

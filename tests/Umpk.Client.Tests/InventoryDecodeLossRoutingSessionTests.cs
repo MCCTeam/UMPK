@@ -1,5 +1,4 @@
 using System.Buffers;
-using System.Security.Cryptography;
 using Umpk.Client.Events;
 using Umpk.Client.Tests.Support;
 using Umpk.Game.Items;
@@ -14,14 +13,12 @@ namespace Umpk.Client.Tests;
 
 using Session = ComponentAdventureMiningSessionTests.Session;
 
-/// <summary>Constructed wire witnesses for connection-to-session inventory loss routing. The original 21-byte native held update is separately pinned and sent unchanged where named; modified headers and bundle composition are managed test inputs, not native execution.</summary>
+/// <summary>Constructed wire witnesses for connection-to-session inventory loss routing. The frame of <see cref="UnmodeledSlotFrame"/> is sent unchanged where named; modified headers and bundle composition are managed test inputs, not native execution.</summary>
 public sealed class InventoryDecodeLossRoutingSessionTests
 {
-    private const int Protocol = 770;
+    private const int Protocol = UnmodeledSlotFrame.Protocol;
     private const int LostRevision = 7;
     private const int FenceSlot = 9;
-    private const string NativeHeldBase64 = "AAcAJAEBAQAMAQAAAAEaAQAAAAAA";
-    private const string NativeHeldSha256 = "578cc93204fbdc086a8c783fcc0442525635ef4cc4388311ed14bda69ff5e165";
 
     [Theory]
     [InlineData("non-held-slot")]
@@ -77,7 +74,7 @@ public sealed class InventoryDecodeLossRoutingSessionTests
     public async Task AcceptedHeldUpdateRestoresMiningAtRepeatedReusedOrWrappedRevision(int fenceRevision, int restoredRevision)
     {
         await using Session session = await Create();
-        await DeliverLossAndFence(session, OriginalNativeHeldLoss(), fenceRevision);
+        await DeliverLossAndFence(session, HeldLoss(), fenceRevision);
         Assert.Equal(fenceRevision, session.Client.State.Inventory.StateId);
         AssertCachedHeld(session);
         Assert.False(session.Client.State.Inventory.IsPlayerSlotAvailable(36 + session.Client.State.Self.HeldSlot));
@@ -98,7 +95,7 @@ public sealed class InventoryDecodeLossRoutingSessionTests
     public async Task BundleHeldBeforeLossAndUnrelatedAfterLossCannotRestoreHeldMining()
     {
         await using Session session = await Create();
-        await DeliverLossAndFence(session, OriginalNativeHeldLoss(), fenceRevision: 8, bundled: true);
+        await DeliverLossAndFence(session, HeldLoss(), fenceRevision: 8, bundled: true);
 
         // The bundle's first packet refreshes held36 BEFORE the loss. Applying all loss sidecars at the front would let that earlier packet restore knowledge incorrectly.
         AssertCachedHeld(session);
@@ -260,23 +257,22 @@ public sealed class InventoryDecodeLossRoutingSessionTests
         return bytes.WrittenSpan.ToArray();
     }
 
-    private static LossFrame OriginalNativeHeldLoss()
-        => new(BoundDescriptorCodec.Clientbound(Protocol, "container_set_slot"), OriginalNativeBody(),
+    private static LossFrame HeldLoss()
+        => new(BoundDescriptorCodec.Clientbound(Protocol, "container_set_slot"), HeldLossBody(),
             packet => packet is ClientboundContainerSetSlotPacket { ContainerId: 0, StateId: LostRevision, Slot: 36 });
 
-    private static byte[] OriginalNativeBody()
+    private static byte[] HeldLossBody()
     {
-        byte[] original = Convert.FromBase64String(NativeHeldBase64);
-        Assert.Equal(21, original.Length);
-        Assert.Equal(NativeHeldSha256, Convert.ToHexStringLower(SHA256.HashData(original)));
+        byte[] original = Convert.FromBase64String(UnmodeledSlotFrame.Base64);
+        Assert.Equal(UnmodeledSlotFrame.Length, original.Length);
         Assert.Equal(new byte[] { 0, LostRevision, 0, 36 }, original[..4]);
         return original;
     }
 
     private static LossFrame ConstructedLoss(string kind)
     {
-        // Reuse only the original valid native component stack. Every changed header, full-content composition and target below is a constructed managed witness.
-        byte[] stack = OriginalNativeBody()[4..];
+        // Reuse only the stack of the shared frame. Every changed header, full-content composition and target below is a constructed managed witness.
+        byte[] stack = HeldLossBody()[4..];
         var bytes = new ArrayBufferWriter<byte>();
         var writer = new PacketWriter(bytes);
         string identifier;

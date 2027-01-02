@@ -33,6 +33,8 @@ public sealed class CarriedItemSynchronizationSessionTests
     [InlineData(769)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task ServerSelectionSynchronizesOnTheGameModeTickOnlyOnce(int protocol)
     {
         await using Session session = await Session.Create(protocol, "stone");

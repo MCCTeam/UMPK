@@ -24,12 +24,26 @@ public sealed class Interact775ContextGuardTests
     [InlineData(776, 5)]
     [InlineData(776, 6)]
     [InlineData(777, 0)]
+    [InlineData(778, 0)]
+    [InlineData(779, 0)]
     [InlineData(777, 1)]
+    [InlineData(778, 1)]
+    [InlineData(779, 1)]
     [InlineData(777, 2)]
+    [InlineData(778, 2)]
+    [InlineData(779, 2)]
     [InlineData(777, 3)]
+    [InlineData(778, 3)]
+    [InlineData(779, 3)]
     [InlineData(777, 4)]
+    [InlineData(778, 4)]
+    [InlineData(779, 4)]
     [InlineData(777, 5)]
+    [InlineData(778, 5)]
+    [InlineData(779, 5)]
     [InlineData(777, 6)]
+    [InlineData(778, 6)]
+    [InlineData(779, 6)]
     public void MissingOrUnrepresentableContextCannotBecomeAnInteraction(int protocol, int kind)
     {
         var known = new ServerboundInteractPacket(300, 0, 0, Vec3d.Zero, false);
@@ -52,6 +66,8 @@ public sealed class Interact775ContextGuardTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void NativeLpPrefixCannotBeAcceptedAsTheLegacyActionLayout(int protocol)
     {
         // Original native unit-Y/main-hand/false body; seven bytes are insufficient for LP plus its final flag.

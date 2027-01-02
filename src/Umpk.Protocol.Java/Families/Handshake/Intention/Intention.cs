@@ -12,7 +12,7 @@ public static partial class HandshakePackets
     }
 }
 
-/// <summary>The handshake intention packet: protocol version, server address and port the client dialed, and the next phase (1 = status, 2 = login, 3 = transfer). Frozen wire format across all versions.</summary>
+/// <summary>The handshake intention packet: protocol version, server address and port the client dialed, and the next phase (1 = status, 2 = login, 3 = transfer). The fields are the same across all versions. From 26.4 the address may end in a question mark and a query string of connection properties.</summary>
 public sealed record ServerboundHandshakePacket(
     int ProtocolVersion,
     string ServerAddress,

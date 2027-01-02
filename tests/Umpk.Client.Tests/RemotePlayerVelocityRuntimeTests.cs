@@ -415,6 +415,8 @@ public sealed class RemotePlayerVelocityRuntimeTests
     [InlineData(770)]
     [InlineData(773)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task TeleportSetsCurrentVelocityWithoutCancellingTheMotionTarget(int protocol)
     {
         using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -444,8 +446,12 @@ public sealed class RemotePlayerVelocityRuntimeTests
     [Theory]
     [InlineData(770, false)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(770, true)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public async Task SameWorldRespawnRetainsMotionWhileFreshJoinDiscardsIt(int protocol, bool join)
     {
         using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -490,14 +496,20 @@ public sealed class RemotePlayerVelocityRuntimeTests
     [InlineData(770, false, false)]
     [InlineData(773, false, false)]
     [InlineData(777, false, false)]
+    [InlineData(778, false, false)]
+    [InlineData(779, false, false)]
     [InlineData(764, true, false)]
     [InlineData(770, true, false)]
     [InlineData(773, true, false)]
     [InlineData(777, true, false)]
+    [InlineData(778, true, false)]
+    [InlineData(779, true, false)]
     [InlineData(764, true, true)]
     [InlineData(770, true, true)]
     [InlineData(773, true, true)]
     [InlineData(777, true, true)]
+    [InlineData(778, true, true)]
+    [InlineData(779, true, true)]
     public async Task OnlyTheSessionTickAdvancesRemoteVelocity(int protocol, bool terrain, bool physics)
     {
         using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -552,6 +564,8 @@ public sealed class RemotePlayerVelocityRuntimeTests
     [InlineData(770)]
     [InlineData(773)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task RidingResetsCurrentVelocityBeforeEachRemotePlayerStep(int protocol)
     {
         using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -589,7 +603,11 @@ public sealed class RemotePlayerVelocityRuntimeTests
     [InlineData(770, false)]
     [InlineData(770, true)]
     [InlineData(777, false)]
+    [InlineData(778, false)]
+    [InlineData(779, false)]
     [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
     public async Task RemotePlayerTickResolvesInfoBeforeMotionEvenWithoutPhysics(int protocol, bool firstSpectator)
     {
         using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(30));

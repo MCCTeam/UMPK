@@ -84,6 +84,8 @@ public sealed class EntityIngressAngleTests
     [InlineData(773)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task FloatAnglesKeepTheirFullTurns(int protocol)
     {
         foreach (bool sync in new[] { false, true })
@@ -94,7 +96,7 @@ public sealed class EntityIngressAngleTests
             IPacket packet = sync
                 ? new ClientboundEntityPositionSyncPacket(42, values, true)
                 {
-                    Path = protocol == 777 ? new EntityPositionPath.Linear(destination) : null,
+                    Path = protocol >= 777 ? new EntityPositionPath.Linear(destination) { HeadYRot = 0 } : null,
                 }
                 : new ClientboundTeleportEntityPacket(42, destination.X, destination.Y, destination.Z, 450, 45, true, values, 0);
             object decoded = BoundDescriptorCodec.RoundTrip(protocol, sync ? "entity_position_sync" : "teleport_entity", packet);

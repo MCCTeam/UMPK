@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "entities": {
+    "minecraft:acacia_boat": 0, "minecraft:acacia_chest_boat": 0, "minecraft:allay": 0, "minecraft:area_effect_cloud": 1, "minecraft:armadillo": 0, "minecraft:armor_stand": 0, "minecraft:arrow": 1, "minecraft:axolotl": 0, "minecraft:bamboo_chest_raft": 0, "minecraft:bamboo_raft": 0, "minecraft:bat": 0, "minecraft:bee": 0, "minecraft:birch_boat": 0, "minecraft:birch_chest_boat": 0,
+    "minecraft:blaze": 0, "minecraft:block_display": 1, "minecraft:bogged": 0, "minecraft:breeze": 0, "minecraft:breeze_wind_charge": 1, "minecraft:camel": 0, "minecraft:camel_husk": 0, "minecraft:cat": 0, "minecraft:cave_spider": 0, "minecraft:cherry_boat": 0, "minecraft:cherry_chest_boat": 0, "minecraft:chest_minecart": 0, "minecraft:chicken": 0, "minecraft:cod": 0,
+    "minecraft:command_block_minecart": 0, "minecraft:copper_golem": 0, "minecraft:cow": 0, "minecraft:creaking": 0, "minecraft:creeper": 0, "minecraft:cushion": 1, "minecraft:dark_oak_boat": 0, "minecraft:dark_oak_chest_boat": 0, "minecraft:dolphin": 0, "minecraft:donkey": 0, "minecraft:dragon_fireball": 1, "minecraft:drowned": 0, "minecraft:egg": 1, "minecraft:elder_guardian": 0,
+    "minecraft:end_crystal": 0, "minecraft:ender_dragon": 0, "minecraft:ender_pearl": 1, "minecraft:enderman": 0, "minecraft:endermite": 0, "minecraft:evoker": 0, "minecraft:evoker_fangs": 1, "minecraft:experience_bottle": 1, "minecraft:experience_orb": 1, "minecraft:eye_of_ender": 1, "minecraft:falling_block": 0, "minecraft:fireball": 1, "minecraft:firework_rocket": 1,
+    "minecraft:fishing_bobber": 1, "minecraft:fox": 0, "minecraft:frog": 0, "minecraft:frostbite": 0, "minecraft:furnace_minecart": 0, "minecraft:ghast": 0, "minecraft:giant": 0, "minecraft:glow_item_frame": 1, "minecraft:glow_squid": 0, "minecraft:goat": 0, "minecraft:guardian": 0, "minecraft:happy_ghast": 0, "minecraft:hoglin": 0, "minecraft:hopper_minecart": 0, "minecraft:horse": 0,
+    "minecraft:husk": 0, "minecraft:ice_ball": 1, "minecraft:illusioner": 0, "minecraft:interaction": 1, "minecraft:iron_golem": 0, "minecraft:item": 1, "minecraft:item_display": 1, "minecraft:item_frame": 1, "minecraft:jungle_boat": 0, "minecraft:jungle_chest_boat": 0, "minecraft:leash_knot": 1, "minecraft:lightning_bolt": 1, "minecraft:lingering_potion": 1, "minecraft:llama": 0,
+    "minecraft:llama_spit": 1, "minecraft:magma_cube": 0, "minecraft:mangrove_boat": 0, "minecraft:mangrove_chest_boat": 0, "minecraft:mannequin": 0, "minecraft:marker": 1, "minecraft:minecart": 0, "minecraft:mooshroom": 0, "minecraft:mule": 0, "minecraft:nautilus": 0, "minecraft:oak_boat": 0, "minecraft:oak_chest_boat": 0, "minecraft:ocelot": 0, "minecraft:ominous_item_spawner": 1,
+    "minecraft:painting": 1, "minecraft:pale_oak_boat": 0, "minecraft:pale_oak_chest_boat": 0, "minecraft:panda": 0, "minecraft:parched": 0, "minecraft:parrot": 0, "minecraft:phantom": 0, "minecraft:pig": 0, "minecraft:piglin": 0, "minecraft:piglin_brute": 0, "minecraft:pillager": 0, "minecraft:player": 0, "minecraft:polar_bear": 0, "minecraft:poplar_boat": 0, "minecraft:poplar_chest_boat": 0,
+    "minecraft:pufferfish": 0, "minecraft:rabbit": 0, "minecraft:ravager": 0, "minecraft:salmon": 0, "minecraft:sheep": 0, "minecraft:shulker": 0, "minecraft:shulker_bullet": 1, "minecraft:silverfish": 0, "minecraft:skeleton": 0, "minecraft:skeleton_horse": 0, "minecraft:slime": 0, "minecraft:small_fireball": 1, "minecraft:sniffer": 0, "minecraft:snow_golem": 0, "minecraft:snowball": 1,
+    "minecraft:spawner_minecart": 0, "minecraft:spectral_arrow": 1, "minecraft:spider": 0, "minecraft:splash_potion": 1, "minecraft:spruce_boat": 0, "minecraft:spruce_chest_boat": 0, "minecraft:squid": 0, "minecraft:stray": 0, "minecraft:strider": 0, "minecraft:sulfur_cube": 0, "minecraft:tadpole": 0, "minecraft:text_display": 1, "minecraft:tnt": 0, "minecraft:tnt_minecart": 0,
+    "minecraft:trader_llama": 0, "minecraft:trident": 1, "minecraft:tropical_fish": 0, "minecraft:turtle": 0, "minecraft:vex": 0, "minecraft:villager": 0, "minecraft:vindicator": 0, "minecraft:wandering_trader": 0, "minecraft:warden": 0, "minecraft:wind_charge": 1, "minecraft:witch": 0, "minecraft:wither": 0, "minecraft:wither_skeleton": 0, "minecraft:wither_skull": 1, "minecraft:wolf": 0,
+    "minecraft:zoglin": 0, "minecraft:zombie": 0, "minecraft:zombie_horse": 0, "minecraft:zombie_nautilus": 0, "minecraft:zombie_villager": 0, "minecraft:zombified_piglin": 0
+  },
+  "fixed_boxes": {"minecraft:end_crystal": [2.0, 2.0]},
+  "_provenance": {
+    "kind": "extracted", "tool": "tools/extraction/extract_entity_obstruction.py", "tool_sha256": "a433e717f8e6d26f0ca153f13f8cc5b8e2346fee90bc0417c495495adee00c7c",
+    "tools_sha256": {
+      "PushDump.java": "14dab35dde7676dfffcaad0e65d989cd4d94a91d598facc62a689c5594f602b1", "MiningDump.java": "743825a4bc345112acc351ad3edb67249cff026a85ffaf2f2aefef9c8b45c669", "EntityPlacementProbe.java": "3754dde71a04e66e07e302a1fe7edda7da2f0dbbd3d8c75799e6a6550a56133b", "EntityPlacementGeometry.java": "3de8700051bc8d000ecdb759bc2e81ba21db21c8070cb2f86b3ec032691b7c9c",
+      "EntityWorldSource.java": "e37bc38f8a9b1ee049a73b1cb46488e5c7ff945ba9004b2862fb26d10038d867"
+    },
+    "measurements": [
+      {
+        "version": "26.4", "measurement_sha256": "ad027244963412d2324a088091c868a0cf21309138c8b639ea5a905e09a4b8d9", "artifacts_sha256": {"client.jar": "14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3", "server.jar": "1b7108022d738aa558ae4834cc361f9fc0082f63b9d4962f21b191866e62465d"},
+        "native_client_classes": {
+          "net.minecraft.world.entity.EntityType": "net.minecraft.world.entity.EntityType", "net.minecraft.world.entity.LivingEntity": "net.minecraft.world.entity.LivingEntity", "net.minecraft.world.phys.AABB": "net.minecraft.world.phys.AABB", "net.minecraft.network.syncher.SynchedEntityData": "net.minecraft.network.syncher.SynchedEntityData",
+          "net.minecraft.world.entity.EntityDimensions": "net.minecraft.world.entity.EntityDimensions", "net.minecraft.world.entity.Entity": "net.minecraft.world.entity.Entity"
+        },
+        "class_preservation": {"unchanged_class_files": 11760, "unsigned_jar_sha256": "8177a758cccaed1e98e5572e83d0e4fd44ba991351eae4f03c6fe013d9762fb7", "classes_sha256": "e72ff8040ac5fe5b20bded8e7ee6f533664e7a619542a00a3fda714680e19e5e"},
+        "building_flag_source_sha256": {
+          "net/minecraft/world/entity/LivingEntity.java": "8391a6845ea38bf19585f4ec57968c32ace866f8080955aff88fffd8c9dad778", "net/minecraft/world/entity/decoration/ArmorStand.java": "0c5102f976f348361dd1f6c7d4228dde7396d7a6059149241ed7df801c54da55", "net/minecraft/world/entity/item/FallingBlockEntity.java": "86d35fcbe6f5c284d6af64b6b68b301beb0df8abeec9fdc7ff8fa2b608fe9dcf",
+          "net/minecraft/world/entity/item/PrimedTnt.java": "be4aeaf7afa133ba125caddb94bee3f550250a4a5959ed26d552a3cc7322e68d", "net/minecraft/world/entity/monster/Strider.java": "b871093c6b8bd83bc82088660a19c9708d9ef6ccb1b7dcb316857eb3fb344758", "net/minecraft/world/entity/vehicle/boat/AbstractBoat.java": "fd2b4f18bdc42302a567a50bac0697c276979a26f92b8df74a0b119d4f63e0d9",
+          "net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java": "44c02d82435bd7c698c78309ffbfef2e76c56fc5247097dbfb5dcfac6064e82b", "net/minecraft/world/entity/boss/enderdragon/EndCrystal.java": "f1e6f9da1de07c1c36f04055620d0865edf9bb6bc8c87b1cae4c889481947d13"
+        },
+        "fixed_box_source_sha256": {"net/minecraft/world/entity/boss/enderdragon/EndCrystal.java": "f1e6f9da1de07c1c36f04055620d0865edf9bb6bc8c87b1cae4c889481947d13"}
+      },
+      {
+        "version": "26.4.1", "measurement_sha256": "1588d6200b753ab7a28f7e8e6756a5dcfda023064ce21414dce9e6506fb8ea80", "artifacts_sha256": {"client.jar": "32a48281531d930e37901a7dda4bfa945f4ad92cbd3bd00308bfcc63a52809a1", "server.jar": "ca9ff6a1b27e603d4abb3660eb00884019675471f8cfe99a4f4659d2c79ffa96"},
+        "native_client_classes": {
+          "net.minecraft.world.entity.EntityType": "net.minecraft.world.entity.EntityType", "net.minecraft.world.entity.LivingEntity": "net.minecraft.world.entity.LivingEntity", "net.minecraft.world.phys.AABB": "net.minecraft.world.phys.AABB", "net.minecraft.network.syncher.SynchedEntityData": "net.minecraft.network.syncher.SynchedEntityData",
+          "net.minecraft.world.entity.EntityDimensions": "net.minecraft.world.entity.EntityDimensions", "net.minecraft.world.entity.Entity": "net.minecraft.world.entity.Entity"
+        },
+        "class_preservation": {"unchanged_class_files": 11761, "unsigned_jar_sha256": "c164228d39fa5221f981c9718c71f0c88728f0bc85c5c2acc0b0982787845571", "classes_sha256": "b9cb5ca565ba27bea4d7146653b83303df18b29cbe0633e32aa28f8f114b899e"},
+        "building_flag_source_sha256": {
+          "net/minecraft/world/entity/LivingEntity.java": "8391a6845ea38bf19585f4ec57968c32ace866f8080955aff88fffd8c9dad778", "net/minecraft/world/entity/decoration/ArmorStand.java": "0c5102f976f348361dd1f6c7d4228dde7396d7a6059149241ed7df801c54da55", "net/minecraft/world/entity/item/FallingBlockEntity.java": "86d35fcbe6f5c284d6af64b6b68b301beb0df8abeec9fdc7ff8fa2b608fe9dcf",
+          "net/minecraft/world/entity/item/PrimedTnt.java": "be4aeaf7afa133ba125caddb94bee3f550250a4a5959ed26d552a3cc7322e68d", "net/minecraft/world/entity/monster/Strider.java": "b871093c6b8bd83bc82088660a19c9708d9ef6ccb1b7dcb316857eb3fb344758", "net/minecraft/world/entity/vehicle/boat/AbstractBoat.java": "fd2b4f18bdc42302a567a50bac0697c276979a26f92b8df74a0b119d4f63e0d9",
+          "net/minecraft/world/entity/vehicle/minecart/AbstractMinecart.java": "44c02d82435bd7c698c78309ffbfef2e76c56fc5247097dbfb5dcfac6064e82b", "net/minecraft/world/entity/boss/enderdragon/EndCrystal.java": "f1e6f9da1de07c1c36f04055620d0865edf9bb6bc8c87b1cae4c889481947d13"
+        },
+        "fixed_box_source_sha256": {"net/minecraft/world/entity/boss/enderdragon/EndCrystal.java": "f1e6f9da1de07c1c36f04055620d0865edf9bb6bc8c87b1cae4c889481947d13"}
+      }
+    ],
+    "note": "1 means the native constructor and post-spawn entity never block building under the audited vanilla flag writers. 0 includes obstructing entities and unknown geometry. fixed_boxes records measured centered dimensions that do not depend on pose or metadata; it does not describe other movement or world effects."
+  }
+}

@@ -25,14 +25,14 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 
     public static IEnumerable<object[]> MotionReleases()
     {
-        string requested = Environment.GetEnvironmentVariable("UMPK_MOTION_RELEASES") ?? "1.21.5,26.3";
+        string requested = Environment.GetEnvironmentVariable("UMPK_MOTION_RELEASES") ?? "1.21.5,26.3,26.4,26.4.1";
         string[] releases = requested == "all"
-            ? ["1.21.4", "1.21.5", "1.21.6", "1.21.8", "1.21.10", "1.21.11", "26.1", "26.2", "26.3"]
+            ? ["1.21.4", "1.21.5", "1.21.6", "1.21.8", "1.21.10", "1.21.11", "26.1", "26.2", "26.3", "26.4", "26.4.1"]
             : requested.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         foreach (string release in releases)
         {
             Assert.True(JavaVersions.TryGetByName(release, out JavaVersion version), $"Unknown motion release {release}.");
-            Assert.InRange(version.Version.Protocol, 769, 777);
+            Assert.InRange(version.Version.Protocol, 769, 779);
             yield return [release, version.Version.Protocol];
         }
     }
@@ -150,7 +150,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             await AssertCountAsync(server, protocol, 31, ct);
             await MotionTailAsync(capture, server, successfulUseMark, ct);
             AssertPlacement(capture.Since(successfulUseMark), protocol, support);
-            scenarios.Add(new { name = "ordinary-motion-placement", before, entered, serverPeer, animated, ordinaryPhases, phaseMark, oldVisibleBounds = "use and native success policy; server rejects actual occupied destination", newVisibleBounds = "use without predicted packet swing", cleared = "server stone and stack32-to31", packetSwingObservable = protocol != 777 });
+            scenarios.Add(new { name = "ordinary-motion-placement", before, entered, serverPeer, animated, ordinaryPhases, phaseMark, oldVisibleBounds = "use and native success policy; server rejects actual occupied destination", newVisibleBounds = "use without predicted packet swing", cleared = "server stone and stack32-to31", packetSwingObservable = protocol < 777 });
 
             await server.ConsoleAsync($"tp {Username} 100.5 100 2.5", ct);
             await DriveUntilAsync(observer, ticks, c => c.State.Self.OnGround && Near(c.State.Self.Position, new Vec3d(100.5, 100, 2.5)), "observer far-query platform", ct);
@@ -255,7 +255,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 CapturedFrame far = capture.Since(farMark).First(frame => frame.Packet is ClientboundEntityPositionSyncPacket sync && sync.EntityId == peerId);
                 var sync = Assert.IsType<ClientboundEntityPositionSyncPacket>(far.Packet);
                 Assert.Equal(new Vec3d(100.5, 100, .5), sync.Values.Position);
-                if (protocol == 777)
+                if (protocol >= 777)
                 {
                     Assert.NotNull(sync.Path);
                     Vec3d pathEndpoint = sync.Path is EntityPositionPath.Linear linear ? linear.Position : Assert.IsType<EntityPositionPath.Stepped>(sync.Path).Steps[^1].Position;
@@ -323,7 +323,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             long recordedBytes = capture.PayloadBytes + terrain.PayloadBytes;
             Assert.False(capture.Overflowed);
             Assert.True(recordedBytes <= 20 * 1024 * 1024, $"Combined motion and terrain receipts exceeded the unchanged 20 MiB cap: {recordedBytes}.");
-            await server.WriteAsync("motion-acceptance.json", new { release, protocol, physics = true, manualObserverClock = true, serverViewDistance = 8, realNativePackets = true, originalNativeReplayStatus = "required external comparison; this test result alone does not complete acceptance", replayed, recordedBytes, scenarios, peerRemoval = true, peerObservedDisconnect = true, limits = "standing unmounted default-scale remote player; native server plus original-method witness, not graphical-client acceptance;777 local-only swing is not independently observable" });
+            await server.WriteAsync("motion-acceptance.json", new { release, protocol, physics = true, manualObserverClock = true, serverViewDistance = 8, realNativePackets = true, originalNativeReplayStatus = "required external comparison; this test result alone does not complete acceptance", replayed, recordedBytes, scenarios, peerRemoval = true, peerObservedDisconnect = true, limits = "standing unmounted default-scale remote player; native server plus original-method witness, not graphical-client acceptance; 777+ local-only swing is not independently observable" });
             passed = true;
         }
         finally
@@ -376,7 +376,10 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             if (!NativeActorsEmpty(nativeBefore))
             {
                 nativeStaging = await server.CommandAsync("tp @e[type=!minecraft:player] 8.5 100 4.5", ct);
-                Assert.StartsWith("Teleported ", nativeStaging, StringComparison.Ordinal);
+
+                // The visual item of a give command lives for one tick, so it can be gone by now.
+                if (nativeStaging != "No entity was found")
+                    Assert.StartsWith("Teleported ", nativeStaging, StringComparison.Ordinal);
             }
             await server.ConsoleAsync("kill @e[type=!minecraft:player]", ct);
             string cleanupMarker = "motion-native-cleanup-" + Guid.NewGuid().ToString("N");
@@ -568,7 +571,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             var both = Assert.IsType<ClientboundMoveEntityPosRotPacket>(packet);
             (x, y, z, steps) = (both.DeltaX, both.DeltaY, both.DeltaZ, both.Steps);
         }
-        if (protocol == 777 && steps.Count != 0)
+        if (protocol >= 777 && steps.Count != 0)
         {
             Assert.All(steps, step => Assert.True(step.Ticks >= 0));
             return new Vec3d(steps.Sum(step => (double)step.DeltaX) / 4096.0, steps.Sum(step => (double)step.DeltaY) / 4096.0, steps.Sum(step => (double)step.DeltaZ) / 4096.0);

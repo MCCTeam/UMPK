@@ -151,6 +151,7 @@ public sealed class RemotePlayerReplayTests
             "1.21.6" => VanillaInterpolationProfile.Handler,
             "1.21.9" => VanillaInterpolationProfile.DeduplicatingHandler,
             "26.3" => VanillaInterpolationProfile.Stepped,
+            "26.4" => VanillaInterpolationProfile.WeightedSteps,
             _ => throw new InvalidOperationException("Unmeasured remote-player profile"),
         };
         foreach (JsonElement index in release.GetProperty("cases").EnumerateArray())

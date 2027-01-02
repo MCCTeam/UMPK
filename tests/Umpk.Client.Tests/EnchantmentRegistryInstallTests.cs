@@ -107,11 +107,11 @@ public sealed class EnchantmentRegistryInstallTests
         ApplierHarness harness = Build(SyncedProtocol);
 
         await harness.ApplyAsync(new ClientboundConfigRegistryDataPacket(
-            Identifier.Minecraft("banner_pattern"),
-            [new PackedRegistryEntry(Identifier.Minecraft("base"), null)]));
+            Identifier.Minecraft("dialog"),
+            [new PackedRegistryEntry(Identifier.Minecraft("server_links"), null)]));
 
         Assert.False(harness.State.Registries!.TryGetRegistry(
-            Identifier.Minecraft("banner_pattern"), out IRegistry _));
+            Identifier.Minecraft("dialog"), out IRegistry _));
     }
 
     /// <summary>The session's registry view is what now reaches the codec context at the configuration-to-play pause, so the claim that this changes nothing but enchantments has to be checked rather than asserted in prose. The codecs read three registries - <c>Items</c>, <c>Enchantments</c>, <c>Attributes</c> - and after a full configuration phase two of the three must still be the very same instances the static snapshot carried.</summary>

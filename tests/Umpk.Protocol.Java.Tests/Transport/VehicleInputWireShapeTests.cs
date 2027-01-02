@@ -24,6 +24,31 @@ public sealed class VehicleInputWireShapeTests
         Assert.Equal(f, BoundCodec.At(protocol, PacketFlow.Serverbound, "minecraft:move_vehicle").Encode(p));
     }
 
+    /// <summary>The server's correction has the same five fields on every version since 1.9: <c>jk</c> in 1.12.2, <c>ClientboundMoveVehiclePacket</c> in 1.14.4 to 26.4.1.</summary>
+    [Theory]
+    [InlineData(107)]
+    [InlineData(340)]
+    [InlineData(404)]
+    [InlineData(498)]
+    [InlineData(754)]
+    [InlineData(767)]
+    [InlineData(768)]
+    [InlineData(774)]
+    [InlineData(776)]
+    [InlineData(777)]
+    [InlineData(779)]
+    public void VehicleCorrection_HasThreeCoordinatesAndTwoAngles(int protocol)
+    {
+        byte[] f = [
+            0x3f, 0xf8, 0, 0, 0, 0, 0, 0, 0x40, 0x50, 0, 0, 0,    0,    0, 0,
+            0xc0, 0x02, 0, 0, 0, 0, 0, 0, 0x42, 0xb4, 0, 0, 0xc1, 0x20, 0, 0
+        ];
+        var codec = BoundCodec.At(protocol, PacketFlow.Clientbound, "minecraft:move_vehicle");
+        var p = Assert.IsType<ClientboundMoveVehiclePacket>(codec.DecodeFrame(f));
+        Assert.Equal(new ClientboundMoveVehiclePacket(1.5, 64, -2.25, 90F, -10F), p);
+        Assert.Equal(f, codec.Encode(p));
+    }
+
     [Theory]
     [InlineData(107)]
     [InlineData(404)]

@@ -1,0 +1,792 @@
+scenario walk_and_sprint_jump
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 100 0.5 0 0
+ticks 10 W
+ticks 10 WP
+ticks 15 WPJ
+scenario falling_water_beside_stone
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:stone
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_ice
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:ice
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_packed_ice
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:packed_ice
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_blue_ice
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:blue_ice
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_frosted_ice
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:frosted_ice
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_brittle_ice 26.4
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:brittle_ice
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_honey_block
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:honey_block
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_soul_sand
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:soul_sand
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_mud
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:mud
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_oak_leaves_persistent_true
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:oak_leaves[persistent=true]
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_snow_layers_8
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:snow[layers=8]
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_oak_stairs_facing_east
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:oak_stairs[facing=east]
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_oak_stairs_facing_west
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:oak_stairs[facing=west]
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_glass
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:glass
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario falling_water_beside_chiseled_packed_ice 26.4
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 1 100 0 1 104 0 minecraft:chiseled_packed_ice
+fill 0 100 0 0 104 0 minecraft:water[level=8]
+start 0.5 102 0.5 0 0
+ticks 12
+scenario swim_up_and_along_the_surface
+fill -3 92 -3 3 92 22 minecraft:stone
+fill -2 93 -2 2 99 21 minecraft:water
+fill -3 93 -3 3 99 -3 minecraft:stone
+start 0.5 96 0.5 0 -35
+ticks 45 WP
+scenario swim_level_under_water
+fill -3 92 -3 3 92 22 minecraft:stone
+fill -2 93 -2 2 99 21 minecraft:water
+fill -3 93 -3 3 99 -3 minecraft:stone
+start 0.5 96 0.5 0 0
+ticks 25 WP
+ticks 10 W
+ticks 10 WP
+scenario swim_down_then_sneak
+fill -3 92 -3 3 92 22 minecraft:stone
+fill -2 93 -2 2 99 21 minecraft:water
+fill -3 93 -3 3 99 -3 minecraft:stone
+start 0.5 97 0.5 0 30
+ticks 15 WP
+ticks 15 WPN
+ticks 10
+scenario sprint_at_the_surface_without_diving
+fill -3 92 -3 3 92 22 minecraft:stone
+fill -2 93 -2 2 99 21 minecraft:water
+fill -3 93 -3 3 99 -3 minecraft:stone
+start 0.5 99 0.5 0 0
+ticks 30 WP
+scenario sneak_down_in_water
+fill -3 92 -3 3 92 22 minecraft:stone
+fill -2 93 -2 2 99 21 minecraft:water
+fill -3 93 -3 3 99 -3 minecraft:stone
+start 0.5 98 0.5 0 0
+ticks 10
+ticks 25 N
+ticks 10 NW
+ticks 10 J
+scenario fall_into_deep_water
+fill -3 92 -3 3 92 22 minecraft:stone
+fill -2 93 -2 2 99 21 minecraft:water
+fill -3 93 -3 3 99 -3 minecraft:stone
+start 0.5 115 0.5 0 0
+ticks 70
+scenario fall_into_one_block_of_water
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 100 3 minecraft:water
+start 0.5 125 0.5 0 0
+ticks 70
+scenario fall_into_lava
+fill -3 92 -3 3 92 3 minecraft:stone
+fill -2 93 -2 2 99 2 minecraft:lava
+start 0.5 110 0.5 0 0
+ticks 70
+scenario fall_onto_stone
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 112 0.5 0 0
+ticks 30
+scenario fall_past_a_vine
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 0 110 1 0 110 1 minecraft:stone
+fill 0 110 0 0 110 0 minecraft:ladder[facing=north]
+start 0.5 135 0.5 0 0
+ticks 60
+scenario fall_through_a_cobweb
+fill -3 99 -3 3 99 22 minecraft:stone
+fill 0 110 0 0 110 0 minecraft:cobweb
+start 0.5 135 0.5 0 0
+ticks 200
+scenario fall_with_slow_falling
+fill -3 99 -3 3 99 22 minecraft:stone
+effect minecraft:slow_falling 0
+start 0.5 104 0.5 0 0
+ticks 70
+scenario levitation
+fill -3 99 -3 3 99 22 minecraft:stone
+effect minecraft:levitation 1
+start 0.5 100 0.5 0 0
+ticks 20 W
+scenario walk_on_soul_sand
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 99 2 3 99 22 minecraft:soul_sand
+start 0.5 100 0.5 0 0
+ticks 40 W
+ticks 20 WP
+ticks 40 WPJ
+scenario walk_on_honey_block
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 99 2 3 99 22 minecraft:honey_block
+start 0.5 100 0.5 0 0
+ticks 40 W
+ticks 20 WP
+ticks 40 WPJ
+scenario lava_over_soul_sand
+fill -3 99 -3 3 99 22 minecraft:soul_sand
+fill -3 100 -3 3 101 22 minecraft:lava
+start 0.5 100 0.5 0 0
+ticks 30 W
+scenario water_over_soul_sand
+fill -3 99 -3 3 99 22 minecraft:soul_sand
+fill -3 100 -3 3 100 22 minecraft:water
+start 0.5 100 0.5 0 0
+ticks 30 W
+scenario bounce_on_slime_block
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -2 100 -2 2 100 4 minecraft:slime_block
+start 0.5 108.3 0.5 0 0
+ticks 120
+scenario bounce_walking_on_slime_block
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -2 100 -2 2 100 12 minecraft:slime_block
+start 0.5 103 0.5 0 0
+ticks 50 W
+scenario sneak_onto_slime_block
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -2 100 -2 2 100 4 minecraft:slime_block
+start 0.5 105 0.5 0 0
+ticks 30 N
+scenario bounce_on_white_bed
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -2 100 -2 2 100 4 minecraft:white_bed
+start 0.5 108.3 0.5 0 0
+ticks 120
+scenario bounce_walking_on_white_bed
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -2 100 -2 2 100 12 minecraft:white_bed
+start 0.5 103 0.5 0 0
+ticks 50 W
+scenario sneak_onto_white_bed
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -2 100 -2 2 100 4 minecraft:white_bed
+start 0.5 105 0.5 0 0
+ticks 30 N
+scenario bounce_on_shelf_mushroom 26.3
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -2 100 -2 2 100 4 minecraft:shelf_mushroom
+start 0.5 108.3 0.5 0 0
+ticks 120
+scenario bounce_walking_on_shelf_mushroom 26.3
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -2 100 -2 2 100 12 minecraft:shelf_mushroom
+start 0.5 103 0.5 0 0
+ticks 50 W
+scenario sneak_onto_shelf_mushroom 26.3
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -2 100 -2 2 100 4 minecraft:shelf_mushroom
+start 0.5 105 0.5 0 0
+ticks 30 N
+scenario walk_on_slime
+fill -3 99 -3 3 99 22 minecraft:slime_block
+start 0.5 100 0.5 0 0
+ticks 30 W
+ticks 20 WJ
+scenario bounciness_floor_and_wall
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 8 3 110 8 minecraft:stone
+attribute minecraft:bounciness 0.7
+start 0.5 106 0.5 0 0
+ticks 100 WP
+scenario bounciness_on_honey
+fill -3 99 -3 3 99 22 minecraft:honey_block
+attribute minecraft:bounciness 0.7
+start 0.5 104 0.5 0 0
+ticks 30
+scenario bounciness_ceiling
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 102 -3 3 102 3 minecraft:stone
+attribute minecraft:bounciness 0.5
+start 0.5 100 0.5 0 0
+ticks 30 J
+scenario air_drag_modifier
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:air_drag_modifier 0.25
+start 0.5 110 0.5 0 0
+ticks 60 WP
+scenario air_drag_modifier_on_slime
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -2 99 -2 2 99 20 minecraft:slime_block
+attribute minecraft:air_drag_modifier 2.5
+start 0.5 108 0.5 0 0
+ticks 60 W
+scenario friction_modifier_on_stone
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:friction_modifier 0.1
+start 0.5 100 0.5 0 0
+ticks 20 W
+ticks 15
+scenario friction_modifier_on_ice
+fill -3 99 -3 3 99 22 minecraft:ice
+attribute minecraft:friction_modifier 5
+start 0.5 100 0.5 0 0
+ticks 20 W
+ticks 15
+scenario honey_wall_slide
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -2 100 2 2 125 2 minecraft:honey_block
+start 0.5 122 1.5 0 0
+ticks 90 W
+scenario honey_wall_slide_then_release
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -2 100 2 2 125 2 minecraft:honey_block
+start 0.5 122 1.76 0 0
+ticks 40 W
+ticks 20
+ticks 10 J
+scenario fast_fall_beside_honey
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -2 100 2 2 112 2 minecraft:honey_block
+start 0.5 130 1.7 0 0
+ticks 70 W
+scenario sweet_berry_bush
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 3 3 100 8 minecraft:sweet_berry_bush[age=3]
+start 0.5 100 0.5 0 0
+ticks 50 W
+ticks 20 WJ
+scenario fall_into_sweet_berries
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 100 3 minecraft:sweet_berry_bush[age=3]
+start 0.5 108 0.5 0 0
+ticks 40
+scenario powder_snow_walk
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 3 3 101 8 minecraft:powder_snow
+start 0.5 100 0.5 0 0
+ticks 50 W
+ticks 20 WJ
+scenario fall_into_powder_snow
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 103 3 minecraft:powder_snow
+start 0.5 110 0.5 0 0
+ticks 60
+ticks 10 J
+scenario cobweb_walk
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 3 3 101 4 minecraft:cobweb
+start 0.5 100 0.5 0 0
+ticks 60 W
+scenario cobweb_walk_weaving
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 3 3 101 4 minecraft:cobweb
+effect minecraft:weaving 0
+start 0.5 100 0.5 0 0
+ticks 60 W
+scenario bubble_column_up
+fill -1 99 -1 1 99 1 minecraft:stone
+fill -1 100 -1 1 110 1 minecraft:water
+fill 0 100 0 0 110 0 minecraft:bubble_column[drag=false]
+start 0.5 100 0.5 0 0
+ticks 60
+scenario bubble_column_mouth_up
+fill -1 99 -1 1 99 1 minecraft:stone
+fill -1 100 -1 1 110 1 minecraft:water
+fill 0 100 0 0 110 0 minecraft:bubble_column[drag=false]
+start 0.5 118 0.5 0 0
+ticks 60
+scenario bubble_column_down
+fill -1 99 -1 1 99 1 minecraft:stone
+fill -1 100 -1 1 110 1 minecraft:water
+fill 0 100 0 0 110 0 minecraft:bubble_column[drag=true]
+start 0.5 109 0.5 0 0
+ticks 60
+scenario bubble_column_mouth_down
+fill -1 99 -1 1 99 1 minecraft:stone
+fill -1 100 -1 1 110 1 minecraft:water
+fill 0 100 0 0 110 0 minecraft:bubble_column[drag=true]
+start 0.5 118 0.5 0 0
+ticks 60
+scenario bubble_column_down_against_jump
+fill -1 99 -1 1 99 1 minecraft:stone
+fill -1 100 -1 1 110 1 minecraft:water
+fill 0 100 0 0 110 0 minecraft:bubble_column[drag=true]
+start 0.5 105 0.5 0 0
+ticks 40 J
+scenario walk_into_a_stream
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 4 3 100 4 minecraft:water
+fill -3 100 5 3 100 5 minecraft:water[level=1]
+fill -3 100 6 3 100 6 minecraft:water[level=2]
+fill -3 100 7 3 100 7 minecraft:water[level=3]
+fill -3 100 8 3 100 8 minecraft:water[level=4]
+fill -3 100 9 3 100 9 minecraft:water[level=5]
+fill -3 100 10 3 100 10 minecraft:water[level=6]
+fill -3 100 11 3 100 11 minecraft:water[level=7]
+start 0.5 100 13.5 180 0
+ticks 50 W
+scenario fall_into_a_stream
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 4 3 100 4 minecraft:water
+fill -3 100 5 3 100 5 minecraft:water[level=1]
+fill -3 100 6 3 100 6 minecraft:water[level=2]
+fill -3 100 7 3 100 7 minecraft:water[level=3]
+fill -3 100 8 3 100 8 minecraft:water[level=4]
+fill -3 100 9 3 100 9 minecraft:water[level=5]
+fill -3 100 10 3 100 10 minecraft:water[level=6]
+fill -3 100 11 3 100 11 minecraft:water[level=7]
+start 0.5 106 8.5 0 0
+ticks 50
+scenario fall_into_a_lava_stream
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 4 3 100 4 minecraft:lava
+fill -3 100 5 3 100 5 minecraft:lava[level=2]
+fill -3 100 6 3 100 6 minecraft:lava[level=4]
+fill -3 100 7 3 100 7 minecraft:lava[level=6]
+start 0.5 106 5.5 0 0
+ticks 60
+scenario dolphins_grace
+fill -3 92 -3 3 92 22 minecraft:stone
+fill -2 93 -2 2 99 21 minecraft:water
+fill -3 93 -3 3 99 -3 minecraft:stone
+effect minecraft:dolphins_grace 0
+start 0.5 96 0.5 0 0
+ticks 20 WP
+scenario ice_edge
+fill 0 99 -3 0 99 22 minecraft:ice
+start 1.2 100 0.5 0 0
+ticks 30 W
+ticks 20
+scenario soul_sand_edge
+fill 0 99 -3 0 99 22 minecraft:soul_sand
+start 1.2 100 0.5 0 0
+ticks 30 W
+scenario slime_edge
+fill 0 99 -3 0 99 22 minecraft:slime_block
+start 1.2 105 0.5 0 0
+ticks 50 W
+scenario honey_edge_jump
+fill 0 99 -3 0 99 22 minecraft:honey_block
+start 1.15 100 0.5 0 0
+ticks 5 W
+ticks 20 WJ
+scenario climb_over_a_ladder
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 3 3 104 12 minecraft:stone
+fill 0 100 2 0 104 2 minecraft:ladder[facing=north]
+start 0.5 100 0.5 0 0
+ticks 70 W
+ticks 5 N
+ticks 10 S
+scenario hold_on_a_ladder
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 3 3 104 12 minecraft:stone
+fill 0 100 2 0 104 2 minecraft:ladder[facing=north]
+start 0.5 103 2.5 0 0
+ticks 10 N
+ticks 10
+ticks 10 J
+scenario creative_flight
+fill -3 99 -3 3 99 22 minecraft:stone
+fly
+start 0.5 105 0.5 0 0
+ticks 15 WJ
+ticks 15 WN
+ticks 10 WP
+scenario creative_flight_through_cobweb_and_water
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 4 3 108 5 minecraft:cobweb
+fill -3 100 8 3 108 12 minecraft:water
+fly
+start 0.5 104 0.5 0 0
+ticks 60 W
+scenario walk_under_a_low_ceiling
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 101 4 3 101 12 minecraft:oak_slab[type=top]
+start 0.5 100 0.5 0 0
+ticks 50 WN
+ticks 20 W
+scenario fence_edge
+fill 0 99 -3 0 99 22 minecraft:oak_fence[north=true,south=true]
+start 0.5 100.5 0.5 0 0
+ticks 30 W
+scenario sneak_at_an_edge
+fill -3 99 -3 3 99 2 minecraft:stone
+start 0.5 100 0.5 0 0
+ticks 60 NW
+scenario ride_a_bubble_shaft
+fill -1 99 -1 1 117 1 minecraft:stone
+fill 0 115 0 0 117 0 minecraft:air
+fill 0 100 0 0 114 0 minecraft:bubble_column[drag=false]
+start 0.5 100 0.5 0 0
+ticks 40
+scenario swim_up_a_bubble_shaft
+fill -1 99 -1 1 117 1 minecraft:stone
+fill 0 115 0 0 117 0 minecraft:air
+fill 0 100 0 0 114 0 minecraft:bubble_column[drag=false]
+start 0.5 100 0.5 0 0
+ticks 40 WPJ
+scenario eyes_under_a_ceiling
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 100 22 minecraft:water
+fill -3 101 -3 3 101 22 minecraft:stone
+start 0.5 100 0.5 0 0
+ticks 30 WP
+scenario crawl_tunnel
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 101 -3 3 101 22 minecraft:stone
+start 0.5 100 0.5 0 0
+ticks 15 W
+ticks 10 WN
+ticks 10 WJ
+ticks 10
+scenario crawl_out_of_a_tunnel
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 101 -3 3 101 2 minecraft:stone
+start 0.5 100 0.5 0 0
+ticks 60 W
+scenario swim_into_a_crawl
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 -3 101 22 minecraft:stone
+fill 3 100 -3 3 101 22 minecraft:stone
+fill -2 100 -3 2 100 4 minecraft:water
+fill -3 101 -3 3 101 22 minecraft:stone
+start 0.5 100 -1.5 0 0
+ticks 50 WP
+scenario low_gravity_walk_and_jump
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:gravity 0.02
+start 0.5 100 0.5 0 0
+ticks 10 W
+ticks 60 WJ
+scenario high_gravity_fall
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:gravity 0.3
+start 0.5 110 0.5 0 0
+ticks 40 W
+ticks 20 WJ
+scenario no_gravity
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:gravity 0
+start 0.5 100 0.5 0 0
+ticks 20 WJ
+scenario negative_gravity
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:gravity -0.05
+start 0.5 100 0.5 0 0
+ticks 30 W
+scenario slow_falling_keeps_a_lower_gravity
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:gravity 0.004
+effect minecraft:slow_falling 0
+start 0.5 104 0.5 0 0
+ticks 40 W
+scenario high_gravity_bounce_on_slime
+fill -3 99 -3 3 99 22 minecraft:slime_block
+attribute minecraft:gravity 0.16
+start 0.5 106 0.5 0 0
+ticks 80
+scenario low_gravity_in_water
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 104 22 minecraft:water
+attribute minecraft:gravity 0.02
+start 0.5 103 0.5 0 0
+ticks 40
+ticks 20 W
+scenario jump_strength
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:jump_strength 0.9
+start 0.5 100 0.5 0 0
+ticks 5 W
+ticks 60 WJ
+scenario jump_strength_with_jump_boost
+fill -3 99 -3 3 99 22 minecraft:honey_block
+attribute minecraft:jump_strength 0.7
+effect minecraft:jump_boost 1
+start 0.5 99.9375 0.5 0 0
+ticks 40 J
+scenario no_jump_strength
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:jump_strength 0
+start 0.5 100 0.5 0 0
+ticks 20 WPJ
+scenario step_height_walks_up_blocks
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 3 3 100 22 minecraft:stone
+fill -3 101 6 3 102 22 minecraft:stone
+attribute minecraft:step_height 1.1
+start 0.5 100 0.5 0 0
+ticks 60 W
+scenario step_height_zero
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 3 3 100 22 minecraft:smooth_stone_slab
+attribute minecraft:step_height 0
+start 0.5 100 0.5 0 0
+ticks 30 W
+scenario step_height_deepens_the_edge_guard
+fill -3 98 -3 3 98 22 minecraft:stone
+fill -3 99 -3 3 99 3 minecraft:stone
+attribute minecraft:step_height 1.2
+start 0.5 100 0.5 0 0
+ticks 110 WN
+scenario step_height_zero_guards_a_slab
+fill -3 98 -3 3 98 22 minecraft:stone
+fill -3 99 -3 3 99 22 minecraft:smooth_stone_slab
+fill -3 99 -3 3 99 3 minecraft:stone
+attribute minecraft:step_height 0
+start 0.5 100 0.5 0 0
+ticks 110 WN
+scenario walk_diagonally
+fill -3 99 -3 3 99 22 minecraft:stone
+start -2.5 100 0.5 0 0
+ticks 15 WA
+ticks 15 WAN
+ticks 15 WAPJ
+ticks 5 SD
+scenario use_an_item_while_walking
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 100 0.5 0 0
+ticks 10 W
+use minecraft:bow
+ticks 15 W
+ticks 10 WN
+ticks 10 WD
+ticks 10 WAN
+use -
+ticks 10 W
+scenario use_an_item_while_sprinting
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 100 0.5 0 0
+ticks 10 WP
+use minecraft:cooked_beef
+ticks 15 WP
+ticks 25 WPJ
+use -
+ticks 10 WP
+scenario use_a_spear
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 100 0.5 0 0
+use minecraft:iron_spear
+ticks 20 WP
+ticks 10 WN
+scenario use_an_item_in_water
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 104 22 minecraft:water
+start 0.5 101 0.5 0 0
+use minecraft:potion
+ticks 15 WP
+ticks 15 W
+ticks 10 WJ
+scenario walk_at_an_angle
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 100 0.5 23.7 0
+ticks 15 W
+ticks 30 WPJ
+ticks 10 WN
+scenario walk_at_a_negative_angle
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 100 0.5 -41.3 0
+ticks 15 WD
+ticks 30 WPJ
+scenario walk_after_many_turns
+fill -3 99 -3 3 99 22 minecraft:stone
+start 0.5 100 0.5 1473.9 0
+ticks 30 WP
+scenario swim_up_at_an_angle
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 108 22 minecraft:water
+start 0.5 101 0.5 -11.9 -27.3
+ticks 40 WP
+scenario swim_down_at_an_angle
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 108 22 minecraft:water
+start 0.5 107 0.5 14.2 19.7
+ticks 40 WP
+scenario sneak_jump_at_an_edge_under_a_ceiling
+fill -3 99 -3 3 99 2 minecraft:stone
+fill -3 102 -3 3 102 10 minecraft:stone
+start 0.5 100 2.4 0 0
+ticks 60 NWJ
+scenario sneak_jump_at_an_edge
+fill -3 99 -3 3 99 2 minecraft:stone
+start 0.5 100 3.1 0 0
+ticks 2 N
+ticks 30 NWJ
+scenario sneak_off_a_slab_at_an_edge
+fill -3 99 -3 3 99 2 minecraft:stone
+fill -3 100 -3 3 100 1 minecraft:smooth_stone_slab
+start 0.5 100.5 1.6 0 0
+ticks 50 NW
+scenario sneak_at_a_corner
+fill -3 99 -3 0 99 2 minecraft:stone
+start 0.5 100 2.5 -33 0
+ticks 50 NW
+scenario jump_into_a_low_tunnel
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 102 4 3 102 22 minecraft:stone
+start 0.5 100 3.69 0 0
+ticks 2
+ticks 20 WJ
+scenario sprint_jump_into_a_low_tunnel
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 102 4 3 102 22 minecraft:stone
+start 0.5 100 0.5 0 0
+ticks 30 WPJ
+scenario jump_against_a_slab_under_a_ceiling
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 4 3 100 22 minecraft:smooth_stone_slab
+fill -3 102 4 3 102 22 minecraft:stone
+start 0.5 100 3.69 0 0
+ticks 2
+ticks 20 WJ
+scenario walk_up_mixed_heights
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 3 3 100 3 minecraft:snow[layers=3]
+fill -3 100 4 3 100 4 minecraft:smooth_stone_slab
+fill 0 100 5 3 100 22 minecraft:snow[layers=5]
+start -0.1 100 0.5 -17 0
+ticks 50 W
+scenario fall_fast_past_near_water
+fill -3 99 -3 3 99 3 minecraft:stone
+fill -3 148 -3 3 148 3 minecraft:water
+start 0.5 155 0.5 0 0
+ticks 3
+velocity 0 -14 0
+ticks 2
+scenario fall_fast_past_distant_water
+fill -3 99 -3 3 99 3 minecraft:stone
+fill -3 143 -3 3 143 3 minecraft:water
+start 0.5 155 0.5 0 0
+ticks 3
+velocity 0 -14 0
+ticks 2
+scenario rest_on_slime_without_air_drag
+fill -3 99 -3 3 99 22 minecraft:slime_block
+attribute minecraft:air_drag_modifier 0
+start 0.5 100 0.5 0 0
+ticks 30
+ticks 3 J
+ticks 30
+scenario step_up_a_hair_early
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 1 3 100 22 minecraft:smooth_stone_slab
+start 0.5 100 0.600004988079071 0 0
+ticks 1
+velocity 0 -0.0784000015258789 0.1
+ticks 1
+ticks 5 W
+scenario touch_a_wall_at_the_tolerance
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 1 3 102 1 minecraft:stone
+start 0.5 100 0.6000099880789711 0 0
+ticks 1
+velocity 0 -0.0784000015258789 0.1
+ticks 3
+scenario step_to_an_inner_grid_line
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 100 22 minecraft:snow[layers=2]
+fill -3 102 2 3 102 2 minecraft:lantern[hanging=true]
+start 0.5 100.12500002 1.95 0 0
+ticks 2
+ticks 1 WJ
+ticks 10 W
+scenario glide_level
+start 0.5 150 0.5 -17 4
+velocity 0.2 0 0.8
+glide on
+ticks 40
+scenario glide_dive_and_pull_up
+start 0.5 155 -9.5 12 50
+glide on
+ticks 25
+look 12 -35
+ticks 20
+look -60 -10
+ticks 15 WJ
+scenario glide_after_a_fall
+fill -10 99 -10 10 99 24 minecraft:stone
+start 0.5 150 -9.5 0 10
+ticks 25
+glide on
+ticks 30
+glide off
+ticks 60
+scenario glide_into_powder_snow
+fill -10 99 -10 10 99 24 minecraft:stone
+fill -10 100 -10 10 101 24 minecraft:powder_snow
+start 0.5 112 -9.5 0 0
+ticks 14
+velocity 0 -0.4 0.9
+glide on
+ticks 40
+scenario glide_into_water
+fill -10 99 -10 10 99 24 minecraft:stone
+fill -10 100 -10 10 104 24 minecraft:water
+start 0.5 112 -9.5 0 20
+velocity 0 0 0.6
+ticks 12
+glide on
+ticks 30
+glide off
+ticks 10
+scenario wade_through_shallow_lava
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 100 22 minecraft:lava[level=5]
+start 0.5 101 0.5 0 0
+ticks 10
+ticks 25 W
+ticks 10 WJ

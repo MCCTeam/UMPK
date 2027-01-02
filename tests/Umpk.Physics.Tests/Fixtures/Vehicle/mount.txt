@@ -1,0 +1,524 @@
+# Mount scenarios: a saddled animal with the local player on it. One space separates fields.
+# scenario NAME | fill X0 Y0 Z0 X1 Y1 Z1 STATE | mount TYPE X Y Z YAW SPEED JUMP | velocity X Y Z | look YAW [PITCH] | jump CHARGE | stand 0|1 | boost TICKS | sprint 0|1 | dash 0|1 | sit 0|1 TICKS_AGO | rider | ticks COUNT KEYS
+# SPEED is the flying speed of a happy ghast. J in KEYS is the jump key. "rider" seats another player behind the others.
+# "not VERSION..." leaves the scenario out of these versions. A scenario with a block or an animal that a version does not have is left out of that version's recording.
+
+scenario horse_walk_all_keys
+fill -40 60 -40 40 60 40 minecraft:stone
+mount horse 0.5 61 0.5 0 0.225 0.7
+ticks 5 -
+ticks 30 W
+look 35.5
+ticks 15 WA
+look -71.25
+ticks 15 WD
+ticks 10 A
+ticks 10 D
+ticks 15 S
+ticks 10 SA
+ticks 5 WS
+ticks 10 -
+
+scenario horse_jumps
+fill -40 60 -60 40 60 60 minecraft:grass_block[snowy=false]
+mount horse 0.5 61 0.5 20 0.3 0.9
+ticks 10 W
+jump 100
+ticks 45 W
+jump 0
+ticks 40 W
+jump 45
+ticks 30 -
+jump 90
+ticks 5 -
+jump 60
+ticks 40 W
+
+scenario horse_jump_charged_in_air
+fill -40 60 -60 40 60 60 minecraft:stone
+mount horse 0.5 63.5 0.5 0 0.25 0.6
+jump 80
+ticks 30 W
+ticks 20 -
+
+scenario horse_stands
+fill -40 60 -60 40 60 60 minecraft:stone
+mount horse 0.5 61 0.5 0 0.25 0.6
+ticks 10 W
+stand 1
+ticks 15 W
+stand 0
+ticks 10 W
+jump 100
+ticks 3 W
+stand 1
+ticks 20 W
+stand 0
+ticks 10 W
+
+scenario horse_steps_and_wall
+fill -20 60 -20 20 60 60 minecraft:stone
+fill -20 61 6 20 61 60 minecraft:stone
+fill -20 62 12 20 63 60 minecraft:stone
+fill -20 61 3 20 61 3 minecraft:stone_slab[type=bottom,waterlogged=false]
+mount horse 0.5 61 0.5 12 0.225 0.7
+ticks 70 W
+ticks 10 S
+
+scenario horse_on_ice
+fill -40 60 -40 40 60 60 minecraft:ice
+mount horse 0.5 61 0.5 0 0.3 0.7
+ticks 50 W
+look 90
+ticks 30 W
+ticks 30 -
+
+scenario horse_soft_ground
+fill -20 60 -20 20 60 4 minecraft:stone
+fill -20 60 5 20 60 8 minecraft:soul_sand
+fill -20 60 9 20 60 12 minecraft:slime_block
+fill -20 60 13 20 60 30 minecraft:stone
+mount horse 0.5 61 0.5 0 0.3 0.7
+ticks 100 W
+
+scenario horse_honey_ground
+fill -20 60 -20 20 60 4 minecraft:stone
+fill -20 60 5 20 60 20 minecraft:honey_block
+mount horse 0.5 61 0.5 0 0.3 0.7
+ticks 50 W
+jump 100
+ticks 40 W
+
+scenario horse_slime_bounce
+fill -10 60 -10 10 60 10 minecraft:slime_block
+mount horse 0.5 66 0.5 0 0.3 0.7
+ticks 80 -
+
+scenario horse_falls_off_edge
+fill -10 70 -10 10 70 4 minecraft:stone
+fill -10 60 5 10 60 60 minecraft:stone
+mount horse 0.5 71 0.5 0 0.3375 0.7
+ticks 60 W
+
+scenario horse_still_water
+fill -20 55 -20 20 55 40 minecraft:stone
+fill -20 56 -20 20 60 40 minecraft:water[level=0]
+mount horse 0.5 61 0.5 0 0.25 0.7
+ticks 40 -
+ticks 40 W
+ticks 20 WA
+ticks 20 S
+
+scenario horse_shallow_water
+fill -20 60 -20 20 60 40 minecraft:stone
+fill -20 61 -20 20 61 40 minecraft:water[level=0]
+mount horse 0.5 61 0.5 0 0.25 0.7
+ticks 30 W
+jump 100
+ticks 40 W
+
+scenario horse_leaves_water
+fill -20 55 -20 20 55 40 minecraft:stone
+fill -20 56 -20 20 60 5 minecraft:water[level=0]
+fill -20 56 6 20 60 40 minecraft:stone
+mount horse 0.5 60 0.5 0 0.25 0.7
+ticks 80 W
+
+scenario horse_flowing_water
+fill -4 60 -4 4 60 12 minecraft:stone
+fill -4 61 -4 4 61 -3 minecraft:water[level=0]
+fill -4 61 -2 4 61 -2 minecraft:water[level=1]
+fill -4 61 -1 4 61 -1 minecraft:water[level=2]
+fill -4 61 0 4 61 0 minecraft:water[level=3]
+fill -4 61 1 4 61 1 minecraft:water[level=4]
+fill -4 61 2 4 61 2 minecraft:water[level=5]
+fill -4 61 3 4 61 3 minecraft:water[level=6]
+fill -4 61 4 4 61 4 minecraft:water[level=7]
+mount horse 0.5 61 -2.2 90 0.25 0.7
+ticks 30 -
+ticks 20 W
+
+scenario horse_bubble_column
+fill -4 60 -4 4 60 4 minecraft:stone
+fill -4 61 -4 4 68 4 minecraft:bubble_column[drag=false]
+mount horse 0.5 62 0.5 0 0.25 0.7
+ticks 40 -
+ticks 20 W
+
+scenario horse_in_web_and_bush
+fill -20 60 -20 20 60 40 minecraft:stone
+fill -2 61 3 2 62 3 minecraft:cobweb
+fill -2 61 6 2 61 7 minecraft:sweet_berry_bush[age=3]
+mount horse 0.5 61 0.5 0 0.3 0.7
+ticks 90 W
+
+scenario horse_in_powder_snow
+fill -20 60 -20 20 60 40 minecraft:stone
+fill -2 61 3 2 62 6 minecraft:powder_snow
+mount horse 0.5 61 0.5 0 0.3 0.7
+ticks 90 W
+
+scenario horse_climbs_ladder
+fill -20 60 -20 20 60 40 minecraft:stone
+fill -20 61 3 20 66 3 minecraft:stone
+fill -20 61 2 20 66 2 minecraft:ladder[facing=north,waterlogged=false]
+mount horse 0.5 61 0.5 0 0.3 0.7
+ticks 50 W
+ticks 20 -
+
+scenario donkey_walks_and_jumps
+fill -40 60 -40 40 60 60 minecraft:stone
+mount donkey 0.5 61 0.5 -15 0.175 0.5
+ticks 30 W
+jump 100
+ticks 30 WD
+
+scenario mule_swims
+fill -20 55 -20 20 55 40 minecraft:stone
+fill -20 56 -20 20 60 40 minecraft:water[level=0]
+mount mule 0.5 60 0.5 0 0.175 0.5
+ticks 40 W
+
+scenario skeleton_horse_swims
+fill -20 55 -20 20 55 60 minecraft:stone
+fill -20 56 -20 20 60 60 minecraft:water[level=0]
+mount skeleton_horse 0.5 60 0.5 0 0.2 0.7
+ticks 60 W
+jump 100
+ticks 20 W
+
+scenario zombie_horse_swims
+fill -20 55 -20 20 55 40 minecraft:stone
+fill -20 56 -20 20 60 40 minecraft:water[level=0]
+mount zombie_horse 0.5 60 0.5 0 0.2 0.7
+ticks 40 W
+
+scenario pig_walks
+fill -40 60 -40 40 60 60 minecraft:stone
+fill -20 61 6 20 61 60 minecraft:stone
+mount pig 0.5 61 0.5 0 0.25 0
+ticks 60 -
+look 50
+ticks 20 S
+boost 150
+ticks 170 -
+
+scenario pig_falls_and_swims
+fill -10 70 -10 10 70 4 minecraft:stone
+fill -10 55 -10 10 55 60 minecraft:stone
+fill -10 56 -10 10 60 60 minecraft:water[level=0]
+mount pig 0.5 71.5 3.5 0 0.25 0
+ticks 120 -
+
+scenario strider_walks_on_lava
+fill -40 50 -20 40 55 60 minecraft:netherrack
+fill -40 56 -20 40 60 60 minecraft:lava[level=0]
+fill -40 56 -20 40 60 3 minecraft:netherrack
+fill -40 56 34 40 60 60 minecraft:netherrack
+mount strider 0.5 61 0.5 0 0.175 0
+ticks 40 -
+look 40 20
+ticks 20 W
+boost 160
+ticks 120 -
+look 0 0
+ticks 130 -
+
+scenario strider_sinks_and_rises
+fill -20 50 -20 20 55 40 minecraft:netherrack
+fill -20 56 -20 20 60 40 minecraft:lava[level=0]
+mount strider 0.5 56.5 0.5 0 0.175 0
+ticks 80 -
+
+scenario strider_falls_into_lava
+fill -20 50 -20 20 55 40 minecraft:netherrack
+fill -20 56 -20 20 60 40 minecraft:lava[level=0]
+mount strider 0.5 68 0.5 30 0.175 0
+ticks 60 -
+
+scenario strider_flowing_lava
+fill -4 60 -4 4 60 20 minecraft:netherrack
+fill -4 61 -4 4 61 -1 minecraft:lava[level=0]
+fill -4 61 0 4 61 0 minecraft:lava[level=2]
+fill -4 61 1 4 61 1 minecraft:lava[level=4]
+fill -4 61 2 4 61 2 minecraft:lava[level=6]
+mount strider 0.5 61.5 -2.2 0 0.175 0
+ticks 60 -
+look 180
+ticks 60 -
+
+scenario strider_lava_wall
+fill -6 60 -6 6 60 20 minecraft:netherrack
+fill -6 61 -6 6 61 20 minecraft:lava[level=0]
+fill -6 62 5 6 64 7 minecraft:lava[level=8]
+mount strider 0.5 61.5 0.5 0 0.175 0
+ticks 90 -
+
+scenario strider_cold_ground
+fill -40 60 -40 40 60 60 minecraft:stone
+fill -40 61 6 40 61 60 minecraft:stone
+mount strider 0.5 63 0.5 10 0.175 0
+ticks 60 -
+boost 100
+ticks 110 W
+
+scenario strider_in_water
+fill -10 55 -10 10 55 20 minecraft:stone
+fill -10 56 -10 10 60 20 minecraft:water[level=0]
+mount strider 0.5 60.5 0.5 0 0.175 0
+ticks 60 -
+
+scenario camel_walks
+fill -60 60 -60 60 60 60 minecraft:sand
+mount camel 0.5 61 0.5 0 0.09 0.42
+ticks 5 -
+ticks 20 W
+sprint 1
+ticks 20 W
+look 50 30
+ticks 15 WA
+look -71.25 -20
+sprint 0
+ticks 15 WD
+ticks 10 A
+ticks 15 S
+ticks 10 SD
+ticks 10 -
+
+scenario camel_dashes
+fill -60 60 -60 60 60 90 minecraft:sand
+mount camel 0.5 61 0.5 0 0.09 0.42
+rider
+ticks 10 W
+jump 100
+ticks 20 W
+jump 100
+ticks 45 W
+sprint 1
+jump 40
+ticks 30 W
+ticks 40 W
+look 75 60
+jump 90
+ticks 70 -
+jump 0
+ticks 60 S
+
+scenario camel_server_dash
+fill -60 60 -60 60 60 60 minecraft:sand
+mount camel 0.5 61 0.5 0 0.09 0.42
+sprint 1
+ticks 10 W
+dash 1
+ticks 20 W
+jump 100
+ticks 50 W
+jump 100
+ticks 20 W
+dash 0
+ticks 50 W
+
+scenario camel_stands_up
+fill -60 60 -60 60 60 60 minecraft:sand
+mount camel 0.5 61 0.5 15 0.09 0.42
+rider
+sit 1 200
+ticks 10 -
+look 60 10
+ticks 70 W
+jump 100
+ticks 20 W
+
+scenario camel_sits_down
+fill -60 60 -60 60 60 60 minecraft:sand
+mount camel 0.5 61 0.5 15 0.09 0.42
+rider
+ticks 15 W
+sit 1 0
+ticks 50 W
+ticks 60 S
+ticks 30 W
+
+scenario camel_sits_in_air
+fill -60 60 -60 60 60 60 minecraft:sand
+mount camel 0.5 68 0.5 15 0.09 0.42
+velocity 0.2 0 0.1
+sit 1 100
+ticks 20 -
+sit 0 0
+ticks 60 W
+
+scenario camel_swims
+fill -20 55 -20 20 55 60 minecraft:stone
+fill -20 56 -20 20 60 60 minecraft:water[level=0]
+mount camel 0.5 60 0.5 0 0.09 0.42
+ticks 40 W
+jump 100
+ticks 30 W
+
+scenario camel_sits_in_water
+fill -20 60 -20 20 60 60 minecraft:stone
+fill -20 61 -20 20 61 60 minecraft:water[level=0]
+mount camel 0.5 61 0.5 0 0.09 0.42
+sit 1 100
+ticks 30 W
+jump 100
+ticks 40 W
+
+scenario camel_climbs
+fill -20 60 -20 20 60 60 minecraft:stone
+fill -20 61 4 20 61 60 minecraft:stone
+fill -20 62 4 20 62 60 minecraft:stone_slab[type=bottom,waterlogged=false]
+fill -20 62 12 20 63 60 minecraft:stone
+mount camel 0.5 61 0.5 10 0.2 0.42
+ticks 80 W
+
+scenario camel_soft_ground
+fill -20 60 -20 20 60 4 minecraft:stone
+fill -20 60 5 20 60 14 minecraft:soul_sand
+fill -20 60 15 20 60 30 minecraft:honey_block
+fill -20 60 31 20 60 90 minecraft:stone
+mount camel 0.5 61 0.5 0 0.2 0.42
+ticks 40 W
+jump 100
+ticks 70 W
+jump 100
+ticks 70 W
+
+scenario camel_husk_rides
+fill -40 60 -40 40 60 60 minecraft:sand
+mount camel_husk 0.5 61 0.5 -30 0.09 0.42
+ticks 20 W
+jump 80
+ticks 60 WD
+
+scenario nautilus_swims
+fill -30 40 -30 30 40 60 minecraft:stone
+fill -30 41 -30 30 70 60 minecraft:water[level=0]
+mount nautilus 0.5 55 0.5 0 1 0
+ticks 10 -
+ticks 30 W
+look 60 30
+ticks 20 WA
+look -100 -40
+ticks 20 WD
+ticks 20 A
+ticks 20 S
+look 170 -89
+ticks 10 SD
+ticks 20 -
+
+scenario nautilus_dashes
+fill -60 40 -60 60 40 60 minecraft:stone
+fill -60 41 -60 60 75 60 minecraft:water[level=0]
+mount nautilus 0.5 55 0.5 0 1 0
+ticks 10 W
+jump 100
+ticks 20 W
+jump 100
+ticks 25 -
+look 45 -20
+jump 50
+ticks 45 W
+dash 1
+ticks 10 -
+jump 100
+ticks 40 -
+
+scenario nautilus_on_land
+fill -20 60 -20 20 60 60 minecraft:stone
+fill -20 60 12 20 60 60 minecraft:soul_sand
+mount nautilus 0.5 63 0.5 0 1 0
+ticks 40 W
+look 0 -30
+jump 100
+ticks 50 W
+ticks 20 WA
+look 10 20
+jump 100
+ticks 60 S
+
+scenario nautilus_leaves_water
+fill -20 40 -20 20 40 60 minecraft:stone
+fill -20 41 -20 20 60 60 minecraft:water[level=0]
+fill -20 41 20 20 61 60 minecraft:stone
+mount nautilus 0.5 57 0.5 0 1 0
+look 0 -40
+ticks 20 W
+jump 100
+ticks 60 W
+look 0 0
+ticks 60 W
+
+scenario nautilus_ignores_currents
+fill -4 60 -4 4 60 12 minecraft:stone
+fill -4 61 -4 4 61 -3 minecraft:water[level=0]
+fill -4 61 -2 4 61 -2 minecraft:water[level=1]
+fill -4 61 -1 4 61 -1 minecraft:water[level=2]
+fill -4 61 0 4 61 0 minecraft:water[level=3]
+fill -4 61 1 4 61 1 minecraft:water[level=4]
+mount nautilus 0.5 61 -2.2 90 1 0
+ticks 30 -
+ticks 20 W
+
+scenario nautilus_bubble_column
+fill -4 60 -4 4 60 4 minecraft:stone
+fill -4 61 -4 4 75 4 minecraft:bubble_column[drag=false]
+mount nautilus 0.5 62 0.5 0 1 0
+ticks 60 -
+
+scenario nautilus_in_lava
+fill -10 50 -10 10 50 20 minecraft:stone
+fill -10 51 -10 10 60 20 minecraft:lava[level=0]
+mount nautilus 0.5 58 0.5 0 1 0
+ticks 20 W
+jump 100
+ticks 30 W
+
+scenario zombie_nautilus_swims
+fill -30 40 -30 30 40 60 minecraft:stone
+fill -30 41 -30 30 70 60 minecraft:water[level=0]
+mount zombie_nautilus 0.5 55 0.5 0 1.1 0
+look 20 10
+ticks 30 W
+jump 75
+ticks 50 W
+
+scenario happy_ghast_flies
+fill -60 40 -60 60 40 60 minecraft:stone
+mount happy_ghast 0.5 60 0.5 0 0.05 0
+rider
+rider
+rider
+ticks 10 -
+ticks 30 W
+look 90 30
+ticks 30 W
+look -60 -45
+ticks 30 WJ
+ticks 20 A
+ticks 20 SD
+look 170 10
+ticks 30 S
+ticks 20 J
+ticks 30 -
+
+scenario happy_ghast_lands_and_hits_wall
+fill -30 50 -30 30 50 60 minecraft:slime_block
+fill -30 51 20 30 70 20 minecraft:stone
+fill -30 51 -6 30 51 -3 minecraft:stone
+mount happy_ghast 0.5 54 0.5 0 0.05 0
+look 0 60
+ticks 60 W
+look 0 0
+ticks 60 W
+look 180 20
+ticks 120 W
+
+scenario happy_ghast_in_fluids
+fill -30 50 -30 30 50 60 minecraft:stone
+fill -30 51 -30 30 60 10 minecraft:water[level=0]
+fill -30 51 11 30 60 30 minecraft:lava[level=0]
+mount happy_ghast 0.5 56 0.5 0 0.05 0
+ticks 120 W
+ticks 40 J

@@ -1,3 +1,4 @@
+using Umpk.Client.Internal;
 using Umpk.Game.Entities;
 using Umpk.Game.Registries;
 
@@ -61,7 +62,7 @@ public sealed class SelfAttributes
     /// <summary>The resolved attribute instances, keyed canonically. Use <see cref="Value"/> or <see cref="ValueExcluding"/> rather than reading this directly unless you need a modifier list.</summary>
     public AttributeMap Map => _map;
 
-    /// <summary>Whether this session can observe attributes. False when entity tracking is disabled or when the protocol carries no <c>minecraft:attribute</c> registry. Physics still uses seeded defaults, but a planner must not treat a seeded value as a server observation.</summary>
+    /// <summary>Whether this session can observe attributes. False when entity tracking is disabled. Physics still uses seeded defaults, but a planner must not treat a seeded value as a server observation.</summary>
     public bool Known { get; internal set; }
 
     /// <summary>The canonical ids an <c>update_attributes</c> frame has named at least once since the last reset. This is what separates "the server told us 0.1" from "we seeded 0.1".</summary>
@@ -96,7 +97,8 @@ public sealed class SelfAttributes
         if (registries is null)
             return;
 
-        Registry<AttributeDefinition> attributes = registries.Attributes;
+        // 1.8 through 1.15.2 have attributes and no registry of them.
+        Registry<AttributeDefinition> attributes = registries.Attributes.Count > 0 ? registries.Attributes : LegacyAttributes.EveryPlayer;
         foreach ((string name, double? baseValue) in PlayerSeeds)
         {
             Identifier canonical = Identifier.Minecraft(name);
@@ -110,6 +112,10 @@ public sealed class SelfAttributes
         }
     }
 
+    /// <summary>Whether a player can have the attribute. 1.16 through 1.20.4 register <c>horse.jump_strength</c> and <c>zombie.spawn_reinforcements</c>, whose canonical names would otherwise pass for the player's.</summary>
+    internal static bool BelongsToPlayers(Identifier rawId) =>
+        !rawId.Path.StartsWith("horse.", StringComparison.Ordinal) && !rawId.Path.StartsWith("zombie.", StringComparison.Ordinal);
+
     /// <summary>Finds an attribute by canonical name in a registry that may carry either spelling. The registry is keyed by the RAW report name, so 766/767 hold <c>minecraft:generic.movement_speed</c> while 768+ hold <c>minecraft:movement_speed</c>; a canonical probe has to try both. The scan is over a registry of at most 40 entries and runs once per login, not per tick.</summary>
     private static bool TryResolveEitherSpelling(
         Registry<AttributeDefinition> attributes, Identifier canonical, out RegistryEntry<AttributeDefinition> entry)
@@ -118,7 +124,7 @@ public sealed class SelfAttributes
             return true;
 
         foreach (RegistryEntry<AttributeDefinition> candidate in attributes)
-            if (AttributeIds.Canonical(candidate.Id) == canonical)
+            if (BelongsToPlayers(candidate.Id) && AttributeIds.Canonical(candidate.Id) == canonical)
             {
                 entry = candidate;
                 return true;

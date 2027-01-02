@@ -122,7 +122,7 @@ public sealed class InventoryClickSendTests
         Assert.Equal(0, packet.Button);
         Assert.Equal(1, packet.Mode);
         Assert.Equal(actionNumber, packet.ActionNumber);
-        Assert.Equal(TestItems.Stone(64), packet.LegacyClickedItem);
+        Assert.Equal(ItemStack.Empty, packet.LegacyClickedItem); // doClick returns the empty stack for a complete move
         Assert.Equal(ItemStack.Empty, packet.CarriedItem);
         Assert.Contains(packet.ChangedSlots, change => change.Slot == sourceSlot && change.Stack.IsEmpty);
         Assert.Contains(

@@ -198,7 +198,7 @@ public static class ActionCosts
     public const double JumpPenalty = 2.0;
 
     /// <summary>The only floor speed factor below 1.0 in supported versions: <b>0.4</b>, used by <c>minecraft:soul_sand</c> and <c>minecraft:honey_block</c>.</summary>
-    /// <remarks>Across all 50 supported protocol registries, these are the only blocks whose speed factor is not 1.0. This exhaustive result allows <see cref="SpeedFactorCostMultiplier(double)"/> to be a MEASURED number at 0.4 and a conservative estimate everywhere else.</remarks>
+    /// <remarks>Across all 52 supported protocol registries, these are the only blocks whose speed factor is not 1.0. This exhaustive result allows <see cref="SpeedFactorCostMultiplier(double)"/> to be a MEASURED number at 0.4 and a conservative estimate everywhere else.</remarks>
     public const double MeasuredSlowFloorSpeedFactor = 0.4;
 
     /// <summary>What walking over a <see cref="MeasuredSlowFloorSpeedFactor"/> floor really costs, relative to open ground: <b>1.691</b>, not the 2.5 that <c>1 / 0.4</c> implies.</summary>
@@ -257,11 +257,11 @@ public static class ActionCosts
     /// <remarks>
     /// <para>Measured on a real <c>PlayerPhysics</c> body in a 1x1 shaft on protocol 774, from rest at the column's base to fourteen blocks up:</para>
     /// <code>
-    /// column, no input at all        : 25 ticks / 14 blocks = 1.78571 t/blk column, Jump only              : 22 ticks / 14 blocks = 1.57143 t/blk column, Forward+Sprint+Jump    : 32 ticks / 14 blocks = 2.28571 t/blk   &lt;- the executor's input column, Forward+Sprint         : 45 ticks / 14 blocks = 3.21429 t/blk plain water, Forward+Sprint+Jump: 96 ticks / 14 blocks = 6.85714 t/blk
+    /// column, no input at all        : 25 ticks / 14 blocks = 1.78571 t/blk column, Jump only              : 22 ticks / 14 blocks = 1.57143 t/blk column, Forward+Sprint+Jump    : 31 ticks / 14 blocks = 2.21429 t/blk   &lt;- the executor's input column, Forward+Sprint         : 45 ticks / 14 blocks = 3.21429 t/blk plain water, Forward+Sprint+Jump: 96 ticks / 14 blocks = 6.85714 t/blk
     /// </code>
-    /// <para><b>2.28571 rather than the faster 1.57143</b>, because the charge has to describe what the EXECUTOR does, not what a passenger could do. <c>SwimTemplate</c> holds <c>Forward + Sprint</c> and adds <c>Jump</c> on a rising segment, and that is the slowest of the three lifting inputs: the swim thrust fights the column rather than helping it, because the column's impulse is a per-tick <c>min(0.7, vy + 0.06)</c> CLAMP and a body already at the clamp gains nothing from pressing up. Charging the 1.57143 a hands-off rider gets would under-price the segment and shrink its tick budget below what the template actually spends.</para>
+    /// <para><b>2.28571, one tick over the measured 31, rather than the faster 1.57143</b>, because the charge has to describe what the EXECUTOR does, not what a passenger could do. <c>SwimTemplate</c> holds <c>Forward + Sprint</c> and adds <c>Jump</c> on a rising segment, and that is the slowest of the three lifting inputs: the swim thrust fights the column rather than helping it, because the column's impulse is a per-tick <c>min(0.7, vy + 0.06)</c> CLAMP and a body already at the clamp gains nothing from pressing up. Charging the 1.57143 a hands-off rider gets would under-price the segment and shrink its tick budget below what the template actually spends.</para>
     /// <para>The heuristic is purely horizontal (<c>GoalBlock.DistanceHeuristic</c> takes dx and dz only), so a vertical edge cheaper than <see cref="SprintOneBlock"/> cannot make it inadmissible.</para>
-    /// <para>A DOWNWARD column is not priced here at all: its downdraft is unmodelled, and the engine measurement says so out loud - a magma column rides at 6.85714 t/blk, which is plain water's rate to four decimal places.</para>
+    /// <para>A DOWNWARD column is not priced here at all: it costs what plain water costs, although its downdraft makes the climb slower and the descent faster.</para>
     /// </remarks>
     public const double BubbleColumnUpOneBlock = 2.28571;
 

@@ -68,6 +68,21 @@ public sealed class WireDecodedMobEffectTests
         Assert.Equal(600, effect.Duration);
     }
 
+    /// <summary>Protocols 107 through 404 have no <c>minecraft:mob_effect</c> table. Vanilla fixed the numbers in its source, and effect 7 is instant damage there.</summary>
+    [Theory]
+    [InlineData(107)]
+    [InlineData(340)]
+    [InlineData(404)]
+    public async Task WithoutARegistry_TheEffectOfAnEntity_HasItsFixedName(int protocol)
+    {
+        Entity entity = await ApplyEffectFrameAsync(protocol, JumpBoost2Frame766);
+
+        EffectInstance effect = Assert.Single(entity.Effects).Value;
+        Assert.Equal((Identifier.Minecraft("instant_damage"), 7), (effect.Effect.Id, effect.Effect.NetworkId));
+        Assert.Equal((1, 600), (effect.Amplifier, effect.Duration));
+        Assert.Equal(effect.Effect.Id, Assert.Single(Umpk.Client.Snapshots.EntitySnapshot.Project(entity).Effects).EffectId);
+    }
+
     /// <summary>Spawns entity 42 through the real applier chain, decodes the given <c>update_mob_effect</c> frame through the protocol's bound codec, applies it, and returns the tracked entity.</summary>
     private static async Task<Entity> ApplyEffectFrameAsync(int protocol, string frameHex)
     {

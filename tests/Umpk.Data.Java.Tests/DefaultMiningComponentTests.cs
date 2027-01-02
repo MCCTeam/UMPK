@@ -21,6 +21,8 @@ public sealed class DefaultMiningComponentTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void DefaultDiamondPickaxeKeepsNativeOrderedTagRules(int protocol)
     {
         IBlockMiningSource source = JavaGameData.BlockMiningData(protocol);

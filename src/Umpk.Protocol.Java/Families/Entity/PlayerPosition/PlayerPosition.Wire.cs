@@ -40,7 +40,7 @@ internal static partial class EntityMoveCodecs
                 return new ClientboundPlayerPositionPacket(values.Position.X, values.Position.Y, values.Position.Z, values.YRot, values.XRot, relatives, teleportId, values);
             });
 
-    /// <summary>player_position for 1.19-1.19.3: the 1.9 form (double x/y/z + float yaw/pitch + byte relative flags + VarInt teleport id) plus a trailing <c>dismountVehicle</c> bool that was removed at 1.19.4 (762). The bool is always false in join/idle traffic, so it is read and re-emitted as false (the record does not model dismount state).</summary>
+    /// <summary>player_position for 1.17-1.19.3: the 1.9 form (double x/y/z + float yaw/pitch + byte relative flags + VarInt teleport id) plus a trailing <c>dismountVehicle</c> bool that was removed at 1.19.4 (762).</summary>
     public static readonly PacketCodec<ClientboundPlayerPositionPacket> PlayerPositionV1_17 =
         PacketCodec<ClientboundPlayerPositionPacket>.Of(
             static (ref PacketWriter w, ClientboundPlayerPositionPacket p, PacketCodecContext _) =>
@@ -52,7 +52,7 @@ internal static partial class EntityMoveCodecs
                 w.WriteFloat(p.Pitch);
                 w.WriteByte(LegacyRelativeFlags(p.RelativeFlags));
                 w.WriteVarInt(p.TeleportId ?? 0);
-                w.WriteBool(false);
+                w.WriteBool(p.DismountVehicle);
             },
             static (ref PacketReader r, PacketCodecContext _) =>
             {
@@ -60,8 +60,7 @@ internal static partial class EntityMoveCodecs
                 float yaw = r.ReadFloat(), pitch = r.ReadFloat();
                 byte flags = r.ReadByte();
                 int tp = r.ReadVarInt();
-                r.ReadBool();
-                return new ClientboundPlayerPositionPacket(x, y, z, yaw, pitch, flags, tp, null);
+                return new ClientboundPlayerPositionPacket(x, y, z, yaw, pitch, flags, tp, null) { DismountVehicle = r.ReadBool() };
             });
 
     /// <summary>1.9-1.21.1 clientbound player position: double x/y/z, float yaw/pitch, byte relative-move flags, VarInt teleport id. Nothing trails the teleport id on this range (the dismount-vehicle bool was removed at 1.19.4; the teleport-id-first + PositionMoveRotation rework is 1.21.2+). Routed for 764/765/766/767.</summary>

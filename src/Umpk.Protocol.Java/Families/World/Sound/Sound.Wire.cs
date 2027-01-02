@@ -10,8 +10,8 @@ namespace Umpk.Protocol.Java.Codecs;
 
 public static partial class WorldEffectCodecs
 {
-    /// <summary>Modern sound: holder-or-inline sound event, source enum VarInt, fixed-point x/y/z ints, volume, pitch, seed.</summary>
-    public static readonly PacketCodec<ClientboundSoundPacket> SoundV1_19 =
+    /// <summary>1.19.3+ sound: holder-or-inline sound event, source enum VarInt, fixed-point x/y/z ints, volume, pitch, seed.</summary>
+    internal static readonly PacketCodec<ClientboundSoundPacket> SoundV1_19_3 =
         PacketCodec<ClientboundSoundPacket>.Of(
             static (ref PacketWriter w, ClientboundSoundPacket p, PacketCodecContext _) =>
             {
@@ -28,7 +28,25 @@ public static partial class WorldEffectCodecs
                 SoundCodec.ReadHolder(ref r), r.ReadVarInt(), r.ReadInt(), r.ReadInt(), r.ReadInt(),
                 r.ReadFloat(), r.ReadFloat(), r.ReadLong()));
 
-    /// <summary>1.14-1.15.2 (477-578) sound: a plain VarInt sound-event registry id (no holder-or-inline scheme, which is 1.19.3+), source enum VarInt, fixed-point int x/y/z, float volume/pitch, and no seed.</summary>
+    /// <summary>1.19 to 1.19.2 sound: plain VarInt sound-event registry id, source enum VarInt, fixed-point x/y/z ints, volume, pitch, seed.</summary>
+    public static readonly PacketCodec<ClientboundSoundPacket> SoundV1_19 =
+        PacketCodec<ClientboundSoundPacket>.Of(
+            static (ref PacketWriter w, ClientboundSoundPacket p, PacketCodecContext _) =>
+            {
+                w.WriteVarInt(p.Sound.SoundId);
+                w.WriteVarInt(p.Source);
+                w.WriteInt(p.X);
+                w.WriteInt(p.Y);
+                w.WriteInt(p.Z);
+                w.WriteFloat(p.Volume);
+                w.WriteFloat(p.Pitch);
+                w.WriteLong(p.Seed);
+            },
+            static (ref PacketReader r, PacketCodecContext _) => new ClientboundSoundPacket(
+                new SoundEventHolder(r.ReadVarInt(), InlineName: null, FixedRange: null), r.ReadVarInt(), r.ReadInt(), r.ReadInt(), r.ReadInt(),
+                r.ReadFloat(), r.ReadFloat(), r.ReadLong()));
+
+    /// <summary>1.10-1.18.2 (210-758) sound: a plain VarInt sound-event registry id (no holder-or-inline scheme, which is 1.19.3+), source enum VarInt, fixed-point int x/y/z, float volume/pitch, and no seed.</summary>
     public static readonly PacketCodec<ClientboundSoundPacket> SoundV1_10 =
         PacketCodec<ClientboundSoundPacket>.Of(
             static (ref PacketWriter w, ClientboundSoundPacket p, PacketCodecContext _) =>
@@ -66,20 +84,17 @@ public static partial class WorldEffectCodecs
     /// <summary>Adds this packet's timelines to the binding table.</summary>
     internal static void DeclareSound(PacketBindings bindings)
     {
-        // 1.9-1.9.4 (107-110): VarInt sound id + source + fixed-point int position + volume float and a PITCH BYTE. 1.10 widened the pitch to a float and nothing else moved, so one form covers 210-578. 1.16-1.18.2 reshaped it (seed) with no codec yet, so it relays verbatim there; the shared modern form lands at 1.19. The marker step overrides the earlier bind rather than extending it, which is the whole of the resolution rule in one packet.
+        // 1.9-1.9.4 (107-110): VarInt sound id + source + fixed-point int position + volume float and a PITCH BYTE. 1.10 widened the pitch to a float, and one form covers 210-758. 1.19 added the seed, and 1.19.3 turned the sound id into a holder.
         // BEGIN GENERATED BANDS Play Clientbound minecraft:sound
         //   107-110  WorldEffectCodecs.SoundV1_9
-        //   210-578  WorldEffectCodecs.SoundV1_10
-        //   735-758  marker
-        //   759-     WorldEffectCodecs.SoundV1_19
+        //   210-758  WorldEffectCodecs.SoundV1_10
+        //   759-760  WorldEffectCodecs.SoundV1_19
+        //   761-     WorldEffectCodecs.SoundV1_19_3
         // END GENERATED BANDS
         bindings.Packet(WorldPackets.Clientbound.Sound)
             .From(JavaProtocols.V1_9, WorldEffectCodecs.SoundV1_9)
             .From(JavaProtocols.V1_10, WorldEffectCodecs.SoundV1_10)
-            .MarkerFrom(
-                JavaProtocols.V1_16,
-                MarkerReason.WrongCodecWouldBeWorse,
-                "1.16 reshaped the positional sound packet, which gained the random seed, and no codec models that form, so the band relays verbatim. Both neighbouring codecs mis-frame it, and being bound on BOTH sides of a marker band is exactly the shape a real misbinding has, so the reason matters more here than anywhere else.")
-            .From(JavaProtocols.V1_19, WorldEffectCodecs.SoundV1_19);
+            .From(JavaProtocols.V1_19, WorldEffectCodecs.SoundV1_19)
+            .From(JavaProtocols.V1_19_3, WorldEffectCodecs.SoundV1_19_3);
     }
 }

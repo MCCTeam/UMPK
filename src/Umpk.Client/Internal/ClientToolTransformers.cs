@@ -3,7 +3,7 @@ using Umpk.Protocol.Java.Packets;
 
 namespace Umpk.Client.Internal;
 
-/// <summary>Connection-owned effective 26.3 default tool holders. Configuration entries append in frame order and become visible only at the existing before-play commit.</summary>
+/// <summary>Connection-owned effective default tool holders (26.3+). Configuration entries append in frame order and become visible only at the existing before-play commit.</summary>
 internal sealed class ClientToolTransformers
 {
     private readonly record struct Holder(int Id, bool Verified)
@@ -21,12 +21,14 @@ internal sealed class ClientToolTransformers
     private Snapshot _pending = Snapshot.Unknown;
     private HashSet<Identifier> _pendingKeys = [];
     private int _nextHolderId;
+    private int _protocol;
     private bool _enabled;
     private bool _contentsReceived;
 
     public void BeginConfiguration(int protocol)
     {
-        _enabled = protocol == 777;
+        _protocol = protocol;
+        _enabled = protocol is >= 777 and <= 779;
         _pending = Snapshot.Unknown;
         _pendingKeys = [];
         _nextHolderId = 0;
@@ -50,7 +52,7 @@ internal sealed class ClientToolTransformers
         {
             if (!keys.Add(entry.Id))
                 throw new ProtocolViolationException("Duplicate block-transformer registry entry.");
-            var holder = new Holder(next, VanillaToolTransformerDefinitions.Matches(entry.Id, entry.Data));
+            var holder = new Holder(next, VanillaToolTransformerDefinitions.Matches(entry.Id, entry.Data, _protocol));
             next = checked(next + 1);
             if (entry.Id == Identifier.Minecraft("axe"))
                 pending = pending with { Axe = holder };

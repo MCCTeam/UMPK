@@ -51,6 +51,27 @@ public sealed class CertificatesTests
         Assert.Equal("MC_TOKEN", req.BearerToken);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("26.4.1")]
+    public async Task GetCertificates_SendsTheClientVersionOnlyWhenItIsSet(string? version)
+    {
+        var handler = new ScriptedHttpHandler();
+        handler.On(HttpMethod.Post, "player/certificates", HttpStatusCode.OK, CannedCertificates);
+
+        using var flow = new MinecraftAuthFlow(new MinecraftAuthOptions
+        {
+            HttpHandlerFactory = handler,
+            TimeProvider = new TestTimeProvider(Start),
+            ClientVersion = version,
+        });
+
+        var session = new JavaSession(new GameProfile(Guid.NewGuid(), "dinnerbone"), "T", Start + TimeSpan.FromHours(1), null, AuthKind.Microsoft);
+        await flow.GetCertificatesAsync(session, CancellationToken.None);
+
+        Assert.Equal(version, handler.Requests.Single().ClientVersion);
+    }
+
     [Fact]
     public async Task GetCertificates_UsesCacheOnSecondCall()
     {

@@ -12,7 +12,7 @@ namespace Umpk.Client.Tests;
 
 public sealed class EntityTeleportTests
 {
-    public static TheoryData<int> Protocols => [768, 769, 770, 771, 772, 773, 774, 775, 776, 777];
+    public static TheoryData<int> Protocols => [768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779];
     private static readonly Vec3d Initial = new(10.25, 64.5, -2.75);
     private static readonly Vec3d Velocity = new(0.3, -0.2, 0.7);
 
@@ -152,7 +152,7 @@ public sealed class EntityTeleportTests
         var destination = new Vec3d(30.25, 84.5, -22.75);
         var packet = new ClientboundEntityPositionSyncPacket(42, new PositionMoveRotation(destination, new Vec3d(5, 6, 7), 15, 20), true)
         {
-            Path = protocol == 777 ? new EntityPositionPath.Linear(destination) : null,
+            Path = protocol >= 777 ? new EntityPositionPath.Linear(destination) { HeadYRot = 0 } : null,
         };
 
         await harness.ApplyAsync(BoundDescriptorCodec.RoundTrip(protocol, "entity_position_sync", packet));

@@ -99,6 +99,8 @@ public sealed class BedExitCellTableTests
     [Theory]
     [InlineData(477)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void UnmeasuredVersionsRetainUnknownCells(int protocol) => Assert.False(JavaGameData.BlockInteractionData(protocol).TryGetBedExitCell(0, out _));
 
     [Theory]

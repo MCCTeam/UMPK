@@ -21,7 +21,7 @@ public class PaintingVariantComponentTests
     public static TheoryData<int, int> WireIds => new()
     {
         { 770, 89 }, { 771, 89 }, { 772, 89 }, { 773, 89 },
-        { 774, 97 }, { 775, 102 }, { 776, 103 }, { 777, 109 },
+        { 774, 97 }, { 775, 102 }, { 776, 103 }, { 777, 109 }, { 778, 110 }, { 779, 110 },
     };
 
     [Theory]
@@ -60,6 +60,8 @@ public class PaintingVariantComponentTests
     [Theory]
     [InlineData(770, 89)]
     [InlineData(777, 109)]
+    [InlineData(778, 110)]
+    [InlineData(779, 110)]
     public void InlineHolder_RoundTripsEveryField(int protocol, int wireId)
     {
         byte[] frame = SetSlotFrame(wireId, static (ref PacketWriter writer) =>
@@ -109,10 +111,11 @@ public class PaintingVariantComponentTests
         Assert.Equal(frame, bound.Encode(packet));
     }
 
+    /// <summary>Only 1.21.5 has a data form for an inline painting: PaintingVariant.CODEC is a RegistryFileCodec there and a RegistryFixedCodec from 1.21.6.</summary>
     [Fact]
     public void InlineHolder_HashUsesTheVanillaDataShape()
     {
-        ItemComponentCodec codec = ItemPacketCodecShared.Table777.ByKey(DataComponents.PaintingVariant);
+        ItemComponentCodec codec = ItemStackCodecs.ComponentsV1_21_5.ByKey(DataComponents.PaintingVariant);
         var value = new PaintingVariantComponent(
             null,
             new PaintingVariantDetails(
@@ -133,6 +136,9 @@ public class PaintingVariantComponentTests
         ]);
 
         Assert.Equal(expected, codec.Hash(ops, value, ItemTestRegistries.Context));
+        foreach (ItemComponentTable later in new[] { ItemComponentTable.V1_21_6(), ItemStackCodecs.ComponentsV26_2, ItemStackCodecs.ComponentsV26_4 })
+            Assert.Throws<ComponentHashUnavailableException>(() =>
+                later.ByKey(DataComponents.PaintingVariant).Hash(new HashOps(), value, ItemTestRegistries.Context));
     }
 
     private delegate void PayloadWriter(ref PacketWriter writer);

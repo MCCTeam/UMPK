@@ -16,7 +16,7 @@ internal sealed class EnabledFeatureState
 
     public bool? IsUnobservedItemEnabled(RegistryAccess? registries, int protocol)
     {
-        if (protocol is < 761 or > 777)
+        if (protocol is < 761 or > 779)
             return true;
         if (registries is null)
             return null;
@@ -36,7 +36,7 @@ internal sealed class EnabledFeatureState
     private bool? IsEnabled(Identifier id, int protocol, bool item)
     {
         // Earlier clients have no feature gate. Source-bound feature permission remains independent of an unknown data-driven interaction result.
-        if (protocol is < 761 or > 777)
+        if (protocol is < 761 or > 779)
             return true;
         if (!id.IsMinecraft)
             return null;

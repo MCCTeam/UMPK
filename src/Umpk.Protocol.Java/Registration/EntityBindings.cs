@@ -19,12 +19,18 @@ internal static class EntityBindings
         EntityMoveCodecs.DeclareMoveEntityPos(bindings);
         EntityMoveCodecs.DeclareMoveEntityPosRot(bindings);
         EntityMoveCodecs.DeclareMoveEntityRot(bindings);
+        EntityMoveCodecs.DeclareMoveMinecartAlongTrack(bindings);
+        EntityMoveCodecs.DeclareMoveVehicle(bindings);
+        EntityMoveCodecs.DeclarePlayerLookAt(bindings);
         EntityMoveCodecs.DeclarePlayerPosition(bindings);
+        EntityMoveCodecs.DeclarePlayerRotation(bindings);
         EntityMoveCodecs.DeclareRotateHead(bindings);
         EntityMoveCodecs.DeclareSetEntityMotion(bindings);
+        EntityMoveCodecs.DeclareAddEntityMotion(bindings);
         EntityMoveCodecs.DeclareTeleportEntity(bindings);
         EntityServerboundCodecs.DeclareAcceptTeleportation(bindings);
         EntityServerboundCodecs.DeclareAttack(bindings);
+        EntityServerboundCodecs.DeclareEntityTagQuery(bindings);
         EntityServerboundCodecs.DeclareInteract(bindings);
         EntityServerboundCodecs.DeclareMovePlayer(bindings);
         EntityServerboundCodecs.DeclareMovePlayerPos(bindings);
@@ -37,6 +43,8 @@ internal static class EntityBindings
         EntityServerboundCodecs.DeclarePlayerCommand(bindings);
         EntityServerboundCodecs.DeclarePlayerInput(bindings);
         EntityServerboundCodecs.DeclareSetCarriedItem(bindings);
+        EntityServerboundCodecs.DeclareSetCommandMinecart(bindings);
+        EntityServerboundCodecs.DeclareSpectatorAction(bindings);
         EntityServerboundCodecs.DeclareSteerVehicle(bindings);
         EntityServerboundCodecs.DeclarePunch(bindings);
         EntityServerboundCodecs.DeclareSwing(bindings);
@@ -52,6 +60,10 @@ internal static class EntityBindings
         EntityStateCodecs.DeclareDamageEvent(bindings);
         EntityStateCodecs.DeclareEntityEvent(bindings);
         EntityStateCodecs.DeclareHurtAnimation(bindings);
+        EntityStateCodecs.DeclarePlayerCombatEnd(bindings);
+        EntityStateCodecs.DeclarePlayerCombatEnter(bindings);
+        EntityStateCodecs.DeclarePlayerCombatKill(bindings);
+        EntityStateCodecs.DeclareProjectilePower(bindings);
         EntityStateCodecs.DeclareSetCamera(bindings);
         EntityStateCodecs.DeclareSetEntityLink(bindings);
         EntityStateCodecs.DeclareSetExperience(bindings);

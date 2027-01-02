@@ -45,7 +45,7 @@ public sealed class LecternActivationSessionRuntimeTests
         });
     }
 
-    public static IEnumerable<object[]> ContextCases() => new[] { 477, 498, 573, 735, 765, 766, 768, 777 }
+    public static IEnumerable<object[]> ContextCases() => new[] { 477, 498, 573, 735, 765, 766, 768, 777, 778, 779 }
         .SelectMany(protocol => Enumerable.Range(0, 10).Select(context => new object[] { protocol, context }));
 
     [Theory]
@@ -97,7 +97,7 @@ public sealed class LecternActivationSessionRuntimeTests
         int state = session.Client.State.World.GetBlock(Session.Target).StateId;
         BlockUsePrediction prediction = await session.Client.InvokeAsync(client => client.Actions.Interaction.PredictBlockUse(Session.Target, Direction.Up, new Vec3d(.5, 1, .5), hand), session.Token);
         List<IPacket> packets = await session.Use(hand);
-        BlockUseSwing swing = expected == BlockUseResult.Success ? protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = expected == BlockUseResult.Success ? protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
         Assert.Equal(swing == BlockUseSwing.Packet ? 2 : 1, packets.Count);
         var use = Assert.IsType<ServerboundUseItemOnPacket>(packets[0]);
         Assert.Equal((Session.Target, (int)Direction.Up, (int)hand), (use.Position, use.Face, use.Hand));

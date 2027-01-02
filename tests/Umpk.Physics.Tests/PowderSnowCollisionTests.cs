@@ -125,10 +125,10 @@ public sealed class PowderSnowCollisionTests
         var engine = NewEngine(NewWorld(), new Vec3d(654.5, SunkY, 74.5), booted: true);
         var walk = new MovementInput { Forward = true };
 
-        for (int tick = 0; tick < 120; tick++)
+        for (int tick = 0; tick < 120 && !engine.State.HorizontalCollision; tick++)
             engine.Step(walk);
 
-        // The lane's far wall is the stone column at x=658, a full 1.0 rise the 0.6 auto-step refuses, so a body that is free to move ends flush against it rather than out the other side.
+        // Boots climb the snow against a wall, so the walk ends at the first contact. The lane's far wall is the stone column at x=658, a full 1.0 rise the 0.6 auto-step refuses, so a body that is free to move ends flush against it rather than out the other side.
         Assert.True(
             engine.State.Position.X > LaneEndX + 0.5,
             $"a booted body inside the snow was held by it: it is at x={engine.State.Position.X}.");

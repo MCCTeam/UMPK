@@ -4,7 +4,7 @@
 
 UMPK, the Universal Minecraft Protocol Kit, is a .NET 10 toolkit for programs that need to speak Minecraft Java Edition. Use it to build bots, automated players, protocol tools, and other clients without running the official game. The library handles the wire protocol, sessions, game state, authentication, chat, inventory, and movement.
 
-UMPK supports 50 Java protocol revisions across 75 named Minecraft releases. Protocol data comes from Mojang artifacts, vanilla source, and recorded server traffic. Version differences live in data and capability tables instead of separate client forks.
+UMPK supports 52 Java protocol revisions across 77 named Minecraft releases. Protocol data comes from Mojang artifacts, vanilla source, and recorded server traffic. Version differences live in data and capability tables instead of separate client forks.
 
 > [!WARNING]
 > UMPK is still in heavy development. APIs, behavior, and documentation are subject to change. Pin the version or commit that your application uses.
@@ -28,7 +28,7 @@ UMPK supports 50 Java protocol revisions across 75 named Minecraft releases. Pro
 
 ## Supported Minecraft versions
 
-UMPK supports Java Edition play protocols from 1.8 through 26.3.
+UMPK supports Java Edition play protocols from 1.8 through 26.4.1.
 
 | Family | Supported releases |
 | --- | --- |
@@ -46,7 +46,7 @@ UMPK supports Java Edition play protocols from 1.8 through 26.3.
 | 1.19 | 1.19, 1.19.1, 1.19.2, 1.19.3, 1.19.4 |
 | 1.20 | 1.20, 1.20.1, 1.20.2, 1.20.3, 1.20.4, 1.20.5, 1.20.6 |
 | 1.21 | 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11 |
-| 26.x | 26.1, 26.1.1, 26.1.2, 26.2, 26.3 |
+| 26.x | 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1 |
 
 Minecraft versions earlier than 1.8 are not supported. The legacy status ping can read older server-list responses, but it does not provide play-protocol support. See the [protocol table](docs/reference/supported-versions.md) for protocol numbers and dataset mappings.
 
@@ -55,7 +55,7 @@ Minecraft versions earlier than 1.8 are not supported. The legacy status ping ca
 Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then add the complete client stack:
 
 ```bash
-dotnet add package Umpk --version 0.10.0-beta.2
+dotnet add package Umpk --version 0.12.0-beta
 ```
 
 You can instead install focused packages such as `Umpk.Protocol.Java`, `Umpk.Nbt`, or `Umpk.Text`. To build the source:
@@ -103,7 +103,7 @@ flowchart LR
     Runtime -->|uses| Protocol[Protocol foundations<br/>Protocol.Java, Nbt, Core]
     Runtime -->|uses| Generated[Generated version data<br/>Data.Java, Data.Lang]
 
-    Dataset[(data/java<br/>50 protocol datasets)] --> DataGen[Umpk.DataGen]
+    Dataset[(data/java<br/>51 protocol datasets)] --> DataGen[Umpk.DataGen]
     DataGen -->|emits| Generated
     Generated -->|binds codecs and registries| Protocol
     Protocol <-->|Minecraft Java protocol| Server[Minecraft Java server]

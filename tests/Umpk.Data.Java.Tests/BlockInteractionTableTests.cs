@@ -67,6 +67,8 @@ public sealed class BlockInteractionTableTests
     [InlineData(766)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void FixedEntityDimensionsComeFromTheNativeMeasurement(int protocol)
     {
         IBlockInteractionSource source = JavaGameData.BlockInteractionData(protocol);
@@ -97,6 +99,8 @@ public sealed class BlockInteractionTableTests
     [InlineData(766)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void NativeInheritanceContractsDistinguishPlacementFromUnknownUse(int protocol)
     {
         IBlockInteractionSource data = JavaGameData.BlockInteractionData(protocol);
@@ -138,6 +142,8 @@ public sealed class BlockInteractionTableTests
     [InlineData(766)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void NativeEntityFlagsDoNotPromoteDynamicObstructionToNonblocking(int protocol)
     {
         IBlockInteractionSource data = JavaGameData.BlockInteractionData(protocol);

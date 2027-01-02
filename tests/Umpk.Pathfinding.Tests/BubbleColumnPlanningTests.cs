@@ -187,7 +187,7 @@ public sealed class BubbleColumnPlanningTests
     }
 
     [Fact]
-    public void E13_StillHasNoModelledDowndraft()
+    public void E13_TheDowndraftIsNotPriced()
     {
         FixtureWorld world = E13World();
         var start = new BlockPos(783, 115, 714);
@@ -198,14 +198,50 @@ public sealed class BubbleColumnPlanningTests
         Assert.True(MoveHelper.IsBubbleColumn(ctx.GetBlock(778, 110, 714)));
         Assert.False(
             MoveHelper.IsUpwardBubbleColumn(ctx.GetBlock(778, 110, 714)),
-            "the magma column is being treated as a lifting one, which item I did not model");
+            "the magma column is being treated as a lifting one");
 
-        // The descent's cost is the ordinary water sink, not a modelled downdraft: that is what "still deferred" means in numbers rather than in prose.
+        // The descent costs an ordinary water sink. The engine is faster than that, so the charge is an upper bound.
         var down = new Umpk.Pathfinding.Moves.Impl.MoveSwimVertical(up: false);
         var result = default(MoveResult);
         down.Calculate(ctx, 778, 110, 714, ref result);
         Assert.False(result.IsImpossible);
         Assert.Equal(ctx.SwimCostThrough(778, 110, 714, 0, -1, 0), result.Cost, 6);
+    }
+
+    /// <summary>A magma column is a way down. The executor arrives faster than it would sink.</summary>
+    [Fact]
+    public void E13_ExecutesTheDescent()
+    {
+        FixtureWorld world = E13World();
+        var start = new BlockPos(783, 115, 714);
+        var goal = new BlockPos(783, 100, 714);
+        PlanningWorldView view = world.Capture(start, goal, margin: 20);
+        PathResult result = PathPlanner.FindPath(view, PathfinderOptions.Default, start, new GoalBlock(goal));
+        Assert.Equal(PathStatus.Success, result.Status);
+
+        var driver = new ExecutionDriver(
+            new PathExecutionContext(view, Profile), PathSegmentBuilder.FromPath(result.Path, view, PathfinderOptions.Default), new Vec3d(783.5, 115, 714.5), 90f, seedAtStartPos: true);
+        PathExecutorState state = driver.Run(maxTicks: 1500);
+
+        Assert.True(state == PathExecutorState.Complete, $"E13 ended {state} at {Fmt(driver.State.Position)} after {driver.Trace.Count} ticks");
+    }
+
+    /// <summary>A swimmer that looks up gains more per tick than the downdraft takes, so the column is a slow way up and not a wall.</summary>
+    [Fact]
+    public void E13_ExecutesTheClimbAgainstTheDowndraft()
+    {
+        FixtureWorld world = E13World();
+        var start = new BlockPos(783, 100, 714);
+        var goal = new BlockPos(783, 115, 714);
+        PlanningWorldView view = world.Capture(start, goal, margin: 20);
+        PathResult result = PathPlanner.FindPath(view, PathfinderOptions.Default, start, new GoalBlock(goal));
+        Assert.Equal(PathStatus.Success, result.Status);
+
+        var driver = new ExecutionDriver(
+            new PathExecutionContext(view, Profile), PathSegmentBuilder.FromPath(result.Path, view, PathfinderOptions.Default), new Vec3d(783.5, 100, 714.5), 90f, seedAtStartPos: true);
+        PathExecutorState state = driver.Run(maxTicks: 1500);
+
+        Assert.True(state == PathExecutorState.Complete, $"the climb ended {state} at {Fmt(driver.State.Position)} after {driver.Trace.Count} ticks");
     }
 
     private static string Fmt(Vec3d v)

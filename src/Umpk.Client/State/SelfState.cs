@@ -1,3 +1,4 @@
+using Umpk.Game.Entities;
 using Umpk.Game.Players;
 using Umpk.Geometry;
 
@@ -32,6 +33,10 @@ public sealed class SelfState
 
     /// <summary>Whether the player has received the initial position and joined the world.</summary>
     public bool HasSpawned { get; internal set; }
+
+    /// <summary>Whether the player is past the loading screen: it is placed, its terrain has arrived and the session has ticked.</summary>
+    /// <remarks>Wait for this before the first action of a world. From 1.21.4 the server ignores every block, item and entity action without an answer until the client announces this state. A respawn, a dimension change and a reconfiguration start over. Before 1.21.2 it also turns false while the column of the player is not loaded.</remarks>
+    public bool IsLoaded { get; internal set; }
 
     /// <summary>Health (0-20 by default).</summary>
     public float Health { get; internal set; } = 20f;
@@ -72,6 +77,9 @@ public sealed class SelfState
     /// <summary>Current game mode.</summary>
     public GameMode GameMode { get; internal set; } = GameMode.Survival;
 
+    /// <summary>The operator permission level that the server gave this player, from 0 (none) to 4 (owner). It is 0 for a new player, such as after a respawn, until the server sends the level. Servers send it from 1.9.</summary>
+    public int PermissionLevel { get; internal set; }
+
     /// <summary>Whether the player is currently sneaking (client-driven input state).</summary>
     public bool Sneaking { get; internal set; }
 
@@ -100,11 +108,26 @@ public sealed class SelfState
     /// <summary>Server-advertised walking speed.</summary>
     public float WalkingSpeed { get; internal set; } = 0.1f;
 
-    /// <summary>The last death location (dimension + position) reported by respawn data, if any.</summary>
+    /// <summary>The tracked entity that the local player rides, or null. The player is no <see cref="Entity"/>, so it is not in the vehicle's own <see cref="Entity.Passengers"/>.</summary>
+    public Entity? Vehicle => EntityMotion?.LocalMount;
+
+    /// <summary>The owner of the local mount.</summary>
+    internal Internal.EntityMotionState? EntityMotion { get; init; }
+
+    /// <summary>Where the player died last: the dimension and the block, as the latest join or respawn states it (1.19+). Null on older versions and when the player has not died.</summary>
     public (string Dimension, BlockPos Position)? LastDeathLocation { get; internal set; }
 
     /// <summary>The current view distance advertised by the server.</summary>
     public int ViewDistance { get; internal set; }
+
+    /// <summary>The server's message for the local player's latest death, or null after a respawn and before the first death. Set from 26.3, where the packet that carries it is decoded.</summary>
+    public Umpk.Text.Component? DeathMessage { get; internal set; }
+
+    /// <summary>Whether the server turned the death screen off (1.15+, the immediate-respawn game rule). The client then asks for the respawn itself as soon as the player dies, as vanilla does. While this is false, a respawn needs <see cref="Actions.SessionActions.RespawnAsync"/>.</summary>
+    public bool ImmediateRespawn { get; internal set; }
+
+    /// <summary>Whether the immediate respawn was already requested for the current death.</summary>
+    internal bool RespawnRequested { get; set; }
 
     /// <summary>The current simulation distance advertised by the server.</summary>
     public int SimulationDistance { get; internal set; }
@@ -125,6 +148,9 @@ public sealed class SelfState
     internal bool IsItemOnCooldown(Game.Items.ItemStack stack, int protocol) => _cooldowns.IsOnCooldown(stack, protocol);
     internal void TickItemCooldowns() => _cooldowns.Tick();
     internal void ClearItemCooldowns() => _cooldowns.Clear();
+
+    /// <summary>The item that the player uses right now.</summary>
+    internal Internal.ItemUseState ItemUse { get; } = new();
 
     /// <summary>The local player's active status effects, keyed by effect network id. The server sends <c>update_mob_effect</c> / <c>remove_mob_effect</c> for the player itself (vanilla only broadcasts a mob's effect packet to the entity and its player passengers), so unlike other entities the self effects are not in the shared entity store; they are tracked here as a queryable snapshot.</summary>
     public IReadOnlyDictionary<int, ActiveEffect> ActiveEffects => _effects;

@@ -16,8 +16,8 @@ public sealed class SpectatorPlacementRuntimeTests
 {
     private static readonly Guid PeerId = Guid.Parse("413f8370-28fc-4f8e-a4df-cf636cdbb716");
     private static readonly Guid VehicleId = Guid.Parse("41acff65-e606-42a6-b999-b5dfe986dd81");
-    private static readonly int[] Protocols = [498, 760, 761, 764, 770, 777];
-    private static readonly int[] CachedProtocols = [761, 764, 770, 777];
+    private static readonly int[] Protocols = [498, 760, 761, 764, 770, 777, 778, 779];
+    private static readonly int[] CachedProtocols = [761, 764, 770, 777, 778, 779];
 
     public static IEnumerable<object[]> MountedCases() => Protocols.SelectMany(protocol => new[] { "spectator", "survival", "missing" }.Select(info => new object[] { protocol, info }));
 
@@ -271,7 +271,7 @@ public sealed class SpectatorPlacementRuntimeTests
     private static void AssertMiningAborted(IReadOnlyList<IPacket> packets, int protocol)
     {
         var abort = Assert.IsType<ServerboundPlayerActionPacket>(Assert.Single(packets));
-        Assert.Equal(protocol == 777 ? 2 : 1, abort.Action);
+        Assert.Equal(protocol >= 777 ? 2 : 1, abort.Action);
         Assert.Equal(MiningTarget, abort.Position);
         Assert.Equal((byte)Direction.Down, abort.Direction);
         if (protocol >= 759)
@@ -282,7 +282,7 @@ public sealed class SpectatorPlacementRuntimeTests
 
     private static void AssertMiningSwing(IPacket packet, int protocol)
     {
-        if (protocol == 777)
+        if (protocol >= 777)
             Assert.IsType<ServerboundPunchPacket>(packet);
         else
             Assert.Equal(0, Assert.IsType<ServerboundSwingPacket>(packet).Hand);
@@ -333,9 +333,9 @@ public sealed class SpectatorPlacementRuntimeTests
         BlockUsePrediction prediction = await session.Client.InvokeAsync(client => client.Actions.Interaction.PredictBlockUse(BlockUseSession.Target, Direction.Up, new(.5, 1, .5), Hand.Main), session.Token);
         Assert.True(prediction.SendPacket);
         Assert.Equal(result, prediction.Result);
-        Assert.Equal(result == BlockUseResult.Success ? protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None, prediction.Swing);
+        Assert.Equal(result == BlockUseResult.Success ? protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None, prediction.Swing);
         List<IPacket> packets = await session.Use(Hand.Main);
-        Assert.Equal(result == BlockUseResult.Success && protocol != 777 ? 2 : 1, packets.Count);
+        Assert.Equal(result == BlockUseResult.Success && protocol < 777 ? 2 : 1, packets.Count);
         var use = Assert.IsType<ServerboundUseItemOnPacket>(packets[0]);
         Assert.Equal((BlockUseSession.Target, (int)Direction.Up, 0), (use.Position, use.Face, use.Hand));
         Assert.Equal((.5F, 1F, .5F), (use.CursorX, use.CursorY, use.CursorZ));

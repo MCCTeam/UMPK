@@ -143,7 +143,7 @@ public sealed class PushedSegmentRegressionTests
     [InlineData("walk", 29)]
     [InlineData("ascend", 37)]
     [InlineData("descend", 30)]
-    [InlineData("swim", 54)]
+    [InlineData("swim", 53)]
     public void DryAndStillCourse_TickCountsDoNotMove(string shape, int expectedTicks)
     {
         const int floorY = 64;

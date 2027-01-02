@@ -17,6 +17,9 @@ internal enum SupportFace
 /// <summary>Native block support checks on measured collision shapes. A null result means that the shape or the version rule is not known.</summary>
 internal static class VanillaSupportShape
 {
+    private const int FullHoneySupportIntroduced = 778;
+    private const int SnowOnPackedIceIntroduced = 778;
+
     // VoxelShape.getFaceShape slices the grid at these planes, so a fence of one and a half blocks still has an upper face.
     private const double UpperPlane = 0.9999999, LowerPlane = 1.0E-7;
 
@@ -36,6 +39,8 @@ internal static class VanillaSupportShape
             return false;
         // Soul sand and mud are lower than one block. Their separate support shape starts in 1.16.
         if (path is "soul_sand" or "mud" && protocol >= 735)
+            return true;
+        if (path == "honey_block" && protocol >= FullHoneySupportIntroduced)
             return true;
         // These blocks override getBlockSupportShape or change shape with a block entity.
         if (path is "snow" or "chorus_flower" or "moving_piston" or "scaffolding" or "powder_snow" || path.EndsWith("shulker_box", StringComparison.Ordinal))
@@ -64,6 +69,9 @@ internal static class VanillaSupportShape
             return true;
         return shapes is IBlockCollisionGridSource grids && grids.GetCollisionGrid(state) is { CanonicalFullBlock: true } ? true : null;
     }
+
+    /// <summary>The full blocks that native code excludes from the ground of a snow layer.</summary>
+    public static bool RejectsSnowLayer(int protocol, string path) => path is "ice" or "barrier" || path == "packed_ice" && protocol < SnowOnPackedIceIntroduced;
 
     public static bool IsFence(string path) => path == "fence" || path.EndsWith("_fence", StringComparison.Ordinal);
 

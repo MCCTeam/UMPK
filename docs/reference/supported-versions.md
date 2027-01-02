@@ -5,9 +5,9 @@ sidebar:
   order: 1
 ---
 
-75 Minecraft version names map onto 50 protocol numbers, 47 through 777. The table below is generated from `data/java/versions.json`, which is the catalog the library and its tooling both read. Every row is one protocol: one dataset directory, one generated descriptor, one set of codecs. The version names on a row are wire-identical to each other.
+77 Minecraft version names map onto 52 protocol numbers, 47 through 779. The table below is generated from `data/java/versions.json`, which is the catalog the library and its tooling both read. Every row is one protocol: one generated descriptor and one set of codecs over a dataset directory. 26.4 and 26.4.1 have different protocol numbers but identical data, so they share a directory. The version names on a row are wire-identical to each other.
 
-If you only want the short answer: anything from 1.8 to 26.3 works, and you address it either by release name or by protocol number.
+If you only want the short answer: anything from 1.8 to 26.4.1 works, and you address it either by release name or by protocol number.
 
 Minecraft Java versions before 1.8 are not supported. Do not use the legacy status ping as evidence of play-protocol support. It only reads a server-list response.
 
@@ -67,14 +67,16 @@ The `identity` column names the block and item id scheme. `legacy` is the pre-fl
 | 775 | `data/java/775/` | flat | 26.1, 26.1.1, 26.1.2 |
 | 776 | `data/java/776/` | flat | 26.2 |
 | 777 | `data/java/777/` | flat | 26.3 |
+| 778 | `data/java/778/` | flat | 26.4 |
+| 779 | `data/java/778/` | flat | 26.4.1 |
 
 ## What the numbers mean
 
-A version name is what a player sees in the launcher. A protocol number is what the client puts in the handshake packet. Mojang bumps the protocol number when the wire format changes, and leaves it alone when it does not, so the mapping is many-to-one: 15 of the 50 protocols cover more than one release. Protocol 47 alone covers all ten 1.8.x releases.
+A version name is what a player sees in the launcher. A protocol number is what the client puts in the handshake packet. Mojang bumps the protocol number when the wire format changes, and leaves it alone when it does not, so the mapping is many-to-one: 15 of the 52 protocols cover more than one release. Protocol 47 alone covers all ten 1.8.x releases.
 
 UMPK keys off the protocol number everywhere. [Versions and protocols](../concepts/versions-and-protocols.md) explains why, and what the consequences are when you go looking for a version by name.
 
-Counted the other way: 24 names are pre-flattening (11 protocols, 47 through 340) and 51 are flattened (39 protocols, 393 through 777).
+Counted the other way: 24 names are pre-flattening (11 protocols, 47 through 340) and 53 are flattened (41 protocols, 393 through 779).
 
 ## Looking a version up in code
 
@@ -99,4 +101,4 @@ One wrinkle worth knowing before it surprises you. `JavaVersion.Version.Name` ho
 
 Each protocol directory holds the extracted dataset for that version: packets, blocks, items, entities, registries, menus, argument types, metadata, collision shapes, and the feature flags that drive era-dependent behavior. See [the dataset](../concepts/the-dataset.md) for what is in those files and how they become compiled C#, and [adding a version](../contributing/adding-a-version.md) for how a new row gets here.
 
-Recorded packet captures under `fixtures/corpus/` cover 49 of the 50 protocols; protocol 777 does not yet have a committed corpus directory. The dataset and hand-authored frames still cover behavior that a capture does not exercise. [Limitations](limitations.md) lists the remaining gaps.
+Recorded packet captures under `fixtures/corpus/` cover all 52 protocols. The dataset and hand-authored frames cover behavior that a capture does not exercise. [Limitations](limitations.md) lists the remaining gaps.

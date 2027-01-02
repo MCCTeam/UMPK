@@ -199,7 +199,7 @@ public sealed class FixtureWorld
     /// <summary><c>minecraft:bubble_column[drag=false]</c>: an UPWARD column, the state a soul-sand base makes. Water with no collision shape, plus the lift. Course row E12.</summary>
     public const int BubbleColumnUp = FixtureBlockData.BubbleColumnUpState;
 
-    /// <summary><c>minecraft:bubble_column[drag=true]</c>: a DOWNWARD column, from a magma base. Water, and deliberately no modelled downdraft - course row E13 stays deferred.</summary>
+    /// <summary><c>minecraft:bubble_column[drag=true]</c>: a DOWNWARD column, from a magma base. Water with a downdraft that the planner does not price - course row E13 stays deferred.</summary>
     public const int BubbleColumnDown = FixtureBlockData.BubbleColumnDownState;
 
     /// <summary>Fixture data for <c>WaterAtLevel</c>.</summary>
@@ -278,6 +278,9 @@ public sealed class FixtureWorld
     /// <summary>Fills a vertical column with FALLING water (<c>level=8</c>), the state under a source that has nothing to spread onto. Against a solid face it carries a strong downward flow, so an enclosed shaft of it is a current a swimmer meets over its whole body at every depth.</summary>
     public FixtureWorld FallingColumn(int x, int y, int z, int height)
         => Fill(x, y, z, x, y + height - 1, z, WaterAtLevel(8));
+
+    /// <summary>Replaces the world border.</summary>
+    public void SetBorder(Umpk.Game.World.WorldBorderState border) => _world.SetBorder(border);
 
     /// <summary>Captures a planning view over the bounding box of two positions plus a margin.</summary>
     public PlanningWorldView Capture(BlockPos a, BlockPos b, int margin = 8)

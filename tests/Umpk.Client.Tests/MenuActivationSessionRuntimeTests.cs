@@ -35,6 +35,8 @@ public sealed class MenuActivationSessionRuntimeTests
     [InlineData(340, "lit_furnace", Hand.Main, true, false)]
     [InlineData(766, "furnace", Hand.Main, true, false)]
     [InlineData(777, "crafting_table", Hand.Main, false, false)]
+    [InlineData(778, "crafting_table", Hand.Main, false, false)]
+    [InlineData(779, "crafting_table", Hand.Main, false, false)]
     [InlineData(766, "chest", Hand.Off, false, false)]
     [InlineData(47, "furnace", Hand.Off, false, true)]
     public async Task PublicBlockUsePreservesNativeMenuSwingAndHandBoundaries(int protocol, string block, Hand hand, bool packetSwing, bool rejectedHand)
@@ -88,7 +90,7 @@ public sealed class MenuActivationSessionRuntimeTests
 
     public static IEnumerable<object[]> ContextCases()
     {
-        foreach (int protocol in new[] { 47, 107, 393, 477, 498, 573, 765, 766, 768, 777 })
+        foreach (int protocol in new[] { 47, 107, 393, 477, 498, 573, 765, 766, 768, 777, 778, 779 })
             foreach (int scenario in Enumerable.Range(0, 8))
                 if (protocol != 47 || scenario is not (3 or 4 or 5))
                     yield return [protocol, scenario];

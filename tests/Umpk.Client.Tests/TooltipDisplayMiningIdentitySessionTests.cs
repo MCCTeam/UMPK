@@ -91,7 +91,7 @@ public sealed class TooltipDisplayMiningIdentitySessionTests
             if (scenario is "clone-omitted-versus-empty" or "override-omitted-versus-removal")
             {
                 var abort = Assert.IsType<ServerboundPlayerActionPacket>(Assert.Single(await session.Tick()));
-                Assert.Equal(protocol == 777 ? 2 : 1, abort.Action);
+                Assert.Equal(protocol >= 777 ? 2 : 1, abort.Action);
                 Assert.Equal(Session.Target, abort.Position);
                 Assert.Equal((byte)Direction.Down, abort.Direction);
                 Assert.Equal(0, abort.Sequence);
@@ -272,7 +272,7 @@ public sealed class TooltipDisplayMiningIdentitySessionTests
             else
                 Assert.NotSame(original, session.Client.State.Inventory.GetSlot(36));
             var abort = Assert.IsType<ServerboundPlayerActionPacket>(Assert.Single(await session.Tick()));
-            Assert.Equal(protocol == 777 ? 2 : 1, abort.Action);
+            Assert.Equal(protocol >= 777 ? 2 : 1, abort.Action);
             Assert.Equal(Session.Target, abort.Position);
             Assert.Equal((byte)Direction.Down, abort.Direction);
             Assert.Equal(0, abort.Sequence);
@@ -350,7 +350,7 @@ public sealed class TooltipDisplayMiningIdentitySessionTests
     {
         List<IPacket> packets = await session.Tick();
         if (reset)
-            Assert.Collection(packets, packet => AssertAction(packet, session.Protocol, session.Protocol == 777 ? 2 : 1), packet => AssertAction(packet, session.Protocol, 0), packet => AssertSwing(packet, session.Protocol));
+            Assert.Collection(packets, packet => AssertAction(packet, session.Protocol, session.Protocol >= 777 ? 2 : 1), packet => AssertAction(packet, session.Protocol, 0), packet => AssertSwing(packet, session.Protocol));
         else
             AssertSwing(Assert.Single(packets), session.Protocol);
         Assert.False(action.IsCompleted);
@@ -369,7 +369,7 @@ public sealed class TooltipDisplayMiningIdentitySessionTests
             }
             else
             {
-                Assert.Collection(packets, packet => AssertAction(packet, session.Protocol, session.Protocol == 777 ? 3 : 2), packet => AssertSwing(packet, session.Protocol));
+                Assert.Collection(packets, packet => AssertAction(packet, session.Protocol, session.Protocol >= 777 ? 3 : 2), packet => AssertSwing(packet, session.Protocol));
                 Assert.False(action.IsCompleted);
                 await session.Complete(action, Assert.IsType<ServerboundPlayerActionPacket>(packets[0]));
                 Assert.True(action.IsCompletedSuccessfully);
@@ -393,7 +393,7 @@ public sealed class TooltipDisplayMiningIdentitySessionTests
         Assert.Equal(expected, action.Action);
         Assert.Equal(Session.Target, action.Position);
         Assert.Equal((byte)Direction.North, action.Direction);
-        if (expected == (protocol == 777 ? 2 : 1))
+        if (expected == (protocol >= 777 ? 2 : 1))
             Assert.Equal(0, action.Sequence);
         else
             Assert.True(action.Sequence > 0);
@@ -401,7 +401,7 @@ public sealed class TooltipDisplayMiningIdentitySessionTests
 
     private static void AssertSwing(IPacket packet, int protocol)
     {
-        if (protocol == 777)
+        if (protocol >= 777)
             Assert.IsType<ServerboundPunchPacket>(packet);
         else
         {

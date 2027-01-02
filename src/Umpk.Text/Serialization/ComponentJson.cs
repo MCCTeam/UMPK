@@ -146,6 +146,12 @@ public static class ComponentJson
         Component? nbtSeparator = null;
         NbtDataSource? nbtSource = null;
         string? nbtSourceValue = null;
+        bool nbtPlain = false;
+        string? sprite = null;
+        string? atlas = null;
+        NbtTag? player = null;
+        bool hat = true;
+        Component? pictureFallback = null;
 
         var children = new List<Component>();
         var style = new StyleBuilder();
@@ -163,7 +169,21 @@ public static class ComponentJson
                     translate = reader.GetString();
                     break;
                 case "fallback":
-                    translateFallback = reader.GetString();
+                    // A translation's fallback is a string, a picture's is any component. Which content wins is known only at the end.
+                    translateFallback = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+                    pictureFallback = ReadComponent(ref reader, era);
+                    break;
+                case "sprite":
+                    sprite = reader.GetString();
+                    break;
+                case "atlas":
+                    atlas = reader.GetString();
+                    break;
+                case "player":
+                    player = JsonNbt.Read(ref reader);
+                    break;
+                case "hat":
+                    hat = ReadBool(ref reader);
                     break;
                 case "with":
                     translateWith = ReadComponentList(ref reader, era);
@@ -182,6 +202,9 @@ public static class ComponentJson
                     break;
                 case "interpret":
                     nbtInterpret = reader.TokenType == JsonTokenType.True;
+                    break;
+                case "plain":
+                    nbtPlain = reader.TokenType == JsonTokenType.True;
                     break;
                 case "block":
                     nbtSource = NbtDataSource.Block;
@@ -214,6 +237,14 @@ public static class ComponentJson
             score, selector, selectorSeparator, keybind,
             nbtPath, nbtInterpret, nbtSeparator, nbtSource, nbtSourceValue,
             ref nbt);
+        if (nbt is not null && nbtPlain)
+            content = nbt with { Plain = true };
+
+        // None of the other contents matched, so the picture members decide.
+        if (ReferenceEquals(content, TextContent.Empty) && (sprite is not null || player is not null))
+            content = new ObjectContent(
+                sprite is not null ? new AtlasSpritePicture(sprite, atlas ?? AtlasSpritePicture.DefaultAtlas) : new PlayerHeadPicture(player!, hat),
+                pictureFallback);
 
         return new Component(content, style.Build(), children);
     }
@@ -302,6 +333,9 @@ public static class ComponentJson
             case "color":
                 style.Color = TextColor.Parse(reader.GetString()!);
                 break;
+            case "shadow_color":
+                style.ShadowColor = ReadShadowColor(ref reader);
+                break;
             case "bold":
                 style.Bold = ReadBool(ref reader);
                 break;
@@ -335,6 +369,14 @@ public static class ComponentJson
                 reader.Skip();
                 break;
         }
+    }
+
+    private static int ReadShadowColor(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType == JsonTokenType.Number)
+            return unchecked((int)(reader.TryGetInt64(out long packed) ? packed : (long)reader.GetDouble()));
+
+        return NbtNumbers.ReadShadowColor(JsonNbt.Read(ref reader));
     }
 
     private static ClickEvent ReadClickEvent(ref Utf8JsonReader reader, ComponentWireEra era)
@@ -442,7 +484,7 @@ public static class ComponentJson
 
         public string? EntityType { get; set; }
 
-        public string? EntityUuidText { get; set; }
+        public Guid EntityUuid { get; set; }
 
         public Component? EntityName { get; set; }
     }
@@ -486,7 +528,7 @@ public static class ComponentJson
                     fields.ItemData = ReadEmbeddedNbt(ref reader);
                     break;
                 case "uuid":
-                    fields.EntityUuidText = reader.GetString();
+                    fields.EntityUuid = NbtNumbers.ReadUuid(JsonNbt.Read(ref reader));
                     break;
                 case "name":
                     fields.EntityName = ReadComponent(ref reader, era);
@@ -537,9 +579,9 @@ public static class ComponentJson
             {
                 case "id":
                     // In a legacy contents object, 'id' is the item id (show_item) or the UUID (show_entity).
-                    string idValue = reader.GetString()!;
-                    fields.ItemId = idValue;
-                    fields.EntityUuidText = idValue;
+                    NbtTag id = JsonNbt.Read(ref reader);
+                    fields.ItemId = (id as NbtString)?.Value;
+                    fields.EntityUuid = NbtNumbers.ReadUuid(id);
                     sawPayloadField = true;
                     break;
                 case "count":
@@ -551,7 +593,7 @@ public static class ComponentJson
                     sawPayloadField = true;
                     break;
                 case "uuid":
-                    fields.EntityUuidText = reader.GetString();
+                    fields.EntityUuid = NbtNumbers.ReadUuid(JsonNbt.Read(ref reader));
                     sawPayloadField = true;
                     break;
                 case "tag":
@@ -595,7 +637,7 @@ public static class ComponentJson
             case "show_item":
                 return new HoverShowItem(fields.ItemId ?? "minecraft:air", fields.ItemCount, fields.ItemData);
             case "show_entity":
-                return new HoverShowEntity(fields.EntityType ?? "minecraft:pig", ParseUuid(fields.EntityUuidText), fields.EntityName);
+                return new HoverShowEntity(fields.EntityType ?? "minecraft:pig", fields.EntityUuid, fields.EntityName);
             default:
                 throw new ComponentFormatException($"Unknown hoverEvent action '{fields.Action}'");
         }
@@ -645,14 +687,6 @@ public static class ComponentJson
     private static int ParseInt(string? value) =>
         int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int i) ? i : 0;
 
-    private static Guid ParseUuid(string? text)
-    {
-        if (text is null)
-            return Guid.Empty;
-
-        return Guid.TryParse(text, out Guid guid) ? guid : Guid.Empty;
-    }
-
     // Before 1.20.3, components use a stable insertion order: style, extra, then content. Style fields are bold, italic, underlined, strikethrough, obfuscated, color, insertion, clickEvent, hoverEvent, then font. These representative contract values pin that order:
     //   {"bold":true,"color":"red","insertion":"ins","font":"minecraft:alt","extra":[{"text":"child"}],"text":"hello"}
     //   {"color":"green","extra":[{"text":"x"}],"translate":"chat.type.text","with":[{"text":"A"},{"text":"B"}]}
@@ -671,13 +705,14 @@ public static class ComponentJson
     /// <summary>The style keys in this library's own 1.20.3+ order. See the note above for why it is not vanilla's.</summary>
     private static readonly StyleKey[] CodecStyleOrder =
     [
-        StyleKey.Color, StyleKey.Bold, StyleKey.Italic, StyleKey.Underlined, StyleKey.Strikethrough,
+        StyleKey.Color, StyleKey.ShadowColor, StyleKey.Bold, StyleKey.Italic, StyleKey.Underlined, StyleKey.Strikethrough,
         StyleKey.Obfuscated, StyleKey.Insertion, StyleKey.Font, StyleKey.ClickEvent, StyleKey.HoverEvent,
     ];
 
     private enum StyleKey
     {
         Color,
+        ShadowColor,
         Bold,
         Italic,
         Underlined,
@@ -786,12 +821,46 @@ public static class ComponentJson
                 if (nbt.Interpret)
                     writer.WriteBoolean("interpret", true);
 
+                if (nbt.Plain)
+                    writer.WriteBoolean("plain", true);
+
                 writer.WriteString(ComponentSerializationNames.SourceKey(nbt.Source), nbt.SourceValue);
                 if (nbt.Separator is not null)
                 {
                     writer.WritePropertyName("separator");
                     WriteComponent(writer, nbt.Separator, era, literalForm);
                 }
+
+                break;
+
+            case ObjectContent picture:
+                WritePicture(writer, picture.Picture);
+                if (picture.Fallback is not null)
+                {
+                    writer.WritePropertyName("fallback");
+                    WriteComponent(writer, picture.Fallback, era, literalForm);
+                }
+
+                break;
+        }
+    }
+
+    private static void WritePicture(Utf8JsonWriter writer, ObjectPicture picture)
+    {
+        switch (picture)
+        {
+            case AtlasSpritePicture sprite:
+                if (sprite.Atlas != AtlasSpritePicture.DefaultAtlas)
+                    writer.WriteString("atlas", sprite.Atlas);
+
+                writer.WriteString("sprite", sprite.Sprite);
+                break;
+
+            case PlayerHeadPicture head:
+                writer.WritePropertyName("player");
+                JsonNbt.Write(writer, head.Player);
+                if (!head.Hat)
+                    writer.WriteBoolean("hat", false);
 
                 break;
         }
@@ -806,6 +875,9 @@ public static class ComponentJson
             {
                 case StyleKey.Color when style.Color is TextColor color:
                     writer.WriteString("color", color.Serialize());
+                    break;
+                case StyleKey.ShadowColor when style.ShadowColor is int shadow:
+                    writer.WriteNumber("shadow_color", shadow);
                     break;
                 case StyleKey.Bold when style.Bold is bool bold:
                     writer.WriteBoolean("bold", bold);

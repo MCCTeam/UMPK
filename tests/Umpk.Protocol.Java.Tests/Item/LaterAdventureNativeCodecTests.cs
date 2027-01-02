@@ -174,14 +174,20 @@ public sealed class LaterAdventureNativeCodecTests
     [InlineData(775, "duplicate-concrete")]
     [InlineData(776, "duplicate-concrete")]
     [InlineData(777, "duplicate-concrete")]
+    [InlineData(778, "duplicate-concrete")]
+    [InlineData(779, "duplicate-concrete")]
     [InlineData(774, "unknown-presence")]
     [InlineData(775, "unknown-presence")]
     [InlineData(776, "unknown-presence")]
     [InlineData(777, "unknown-presence")]
+    [InlineData(778, "unknown-presence")]
+    [InlineData(779, "unknown-presence")]
     [InlineData(774, "villager-type")]
     [InlineData(775, "villager-type")]
     [InlineData(776, "villager-type")]
     [InlineData(777, "villager-type")]
+    [InlineData(778, "villager-type")]
+    [InlineData(779, "villager-type")]
     public void ConcreteDuplicatesAndRegistryBoundariesKeepTheirFaultKinds(int protocol, string kind)
     {
         var buffer = new ArrayBufferWriter<byte>();
@@ -212,9 +218,11 @@ public sealed class LaterAdventureNativeCodecTests
         byte[] payload = buffer.WrittenSpan.ToArray();
         if (kind == "villager-type" && protocol >= 775)
         {
-            UnmodeledItemComponentException missing = Assert.Throws<UnmodeledItemComponentException>(() => codec.Decode(payload, context));
-            Assert.Equal(Identifier.Minecraft("can_break"), missing.ComponentId);
-            Assert.Contains("selected partial predicate", missing.Message, StringComparison.Ordinal);
+            object packet = codec.Decode(payload, context);
+            var written = new ArrayBufferWriter<byte>();
+            var output = new PacketWriter(written);
+            codec.Encode(ref output, packet, context);
+            Assert.Equal(payload, written.WrittenSpan.ToArray());
         }
         else
             Assert.Throws<ProtocolViolationException>(() => codec.Decode(payload, context));

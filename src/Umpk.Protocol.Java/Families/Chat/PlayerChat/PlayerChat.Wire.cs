@@ -102,7 +102,7 @@ public static partial class ChatCodecs
         if (type != PartiallyFilteredMask)
             return [];
 
-        int count = r.ReadVarInt();
+        int count = r.ReadCount(sizeof(long));
         var words = new long[count];
         for (int i = 0; i < count; i++)
             words[i] = r.ReadLong();

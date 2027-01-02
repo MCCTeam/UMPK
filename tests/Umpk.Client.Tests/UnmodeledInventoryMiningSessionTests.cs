@@ -1,6 +1,6 @@
 using System.Buffers;
-using System.Security.Cryptography;
 using Umpk.Client.Events;
+using Umpk.Client.Tests.Support;
 using Umpk.Data.Java;
 using Umpk.Game.Items;
 using Umpk.Game.Players;
@@ -16,14 +16,11 @@ using Session = ComponentAdventureMiningSessionTests.Session;
 
 public sealed class UnmodeledInventoryMiningSessionTests
 {
-    private const int Protocol = 770;
-    private const int NativeStateId = 7;
+    private const int Protocol = UnmodeledSlotFrame.Protocol;
+    private const int LostStateId = 7;
     private const int FenceStateId = 8;
     private const int FenceSlot = 9;
 
-    // Original 1.21.5 STREAM_CODEC output, accepted exact10 row 770-exact-declared-unmodeled-weapon: window0/state7/slot36/stone1/can_break(exact weapon defaults). These bytes are sent unchanged.
-    private const string NativeSetSlotBase64 = "AAcAJAEBAQAMAQAAAAEaAQAAAAAA";
-    private const string NativeSetSlotSha256 = "578cc93204fbdc086a8c783fcc0442525635ef4cc4388311ed14bda69ff5e165";
 
     [Theory]
     [InlineData(false, false)]
@@ -51,7 +48,7 @@ public sealed class UnmodeledInventoryMiningSessionTests
                 Assert.False(action.IsCompleted);
             }
 
-            await DeliverNativeDropAndUnrelatedFence(session, dropNewerHeldStack);
+            await DeliverDropAndUnrelatedFence(session, dropNewerHeldStack);
             action ??= session.Client.Actions.Interaction.DigBlockAsync(Session.Target, Direction.North, caller.Token);
             await session.Client.InvokeAsync(_ => true, session.Token);
             List<IPacket> sent = await session.Tick();
@@ -98,37 +95,36 @@ public sealed class UnmodeledInventoryMiningSessionTests
         }
     }
 
-    private static async Task DeliverNativeDropAndUnrelatedFence(Session session, bool sendNativeDrop)
+    private static async Task DeliverDropAndUnrelatedFence(Session session, bool sendDrop)
     {
         Assert.True(JavaVersions.TryGetByProtocol(Protocol, out JavaVersion version));
         PhaseRegistry registry = version.Protocol.GetRegistry(ProtocolPhase.Play, PacketFlow.Clientbound);
         var entry = Assert.Single(registry.Packets, entry => entry.Type.Id == Identifier.Minecraft("container_set_slot"));
         Assert.True(registry.TryGetInbound(entry.WireId, out BoundPacketCodec codec));
-        byte[] original = Convert.FromBase64String(NativeSetSlotBase64);
-        Assert.Equal(21, original.Length);
-        Assert.Equal(NativeSetSlotSha256, Convert.ToHexStringLower(SHA256.HashData(original)));
+        byte[] original = Convert.FromBase64String(UnmodeledSlotFrame.Base64);
+        Assert.Equal(UnmodeledSlotFrame.Length, original.Length);
         var appliedFence = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        int observedNativeFrames = 0;
-        int decodedNativeUpdates = 0;
+        int observedFrames = 0;
+        int decodedUpdates = 0;
         void Observe(PacketObservation observation)
         {
             if (observation.Flow == PacketFlow.Clientbound && observation.Phase == ProtocolPhase.Play
                 && observation.WireId == entry.WireId && observation.RawPayload.SequenceEqual(original))
-                Interlocked.Increment(ref observedNativeFrames);
+                Interlocked.Increment(ref observedFrames);
         }
         using IDisposable received = session.Client.Events.Subscribe<PacketReceived>(packet =>
         {
             if (packet.Packet is not ClientboundContainerSetSlotPacket slot || slot.ContainerId != 0)
                 return;
-            if (slot.Slot == 36 && slot.StateId == NativeStateId)
-                Interlocked.Increment(ref decodedNativeUpdates);
+            if (slot.Slot == 36 && slot.StateId == LostStateId)
+                Interlocked.Increment(ref decodedUpdates);
             if (slot.Slot == FenceSlot && slot.StateId == FenceStateId && slot.Item.Count == 2)
                 appliedFence.TrySetResult();
         });
         session.Client.PacketFrameObserved += Observe;
         try
         {
-            if (sendNativeDrop)
+            if (sendDrop)
                 await session.Server.SendFrameAsync(entry.WireId, original, session.Token);
             ItemStack fenceItem = new(session.Client.State.Registries!.Items[Identifier.Minecraft("stone")], 2);
             var fence = new ClientboundContainerSetSlotPacket(0, FenceStateId, FenceSlot, fenceItem);
@@ -147,8 +143,8 @@ public sealed class UnmodeledInventoryMiningSessionTests
             await session.Server.SendFrameAsync(entry.WireId, buffer.WrittenSpan.ToArray(), session.Token);
             await appliedFence.Task.WaitAsync(session.Token);
             await session.Client.InvokeAsync(_ => true, session.Token);
-            Assert.Equal(sendNativeDrop ? 1 : 0, Volatile.Read(ref observedNativeFrames));
-            Assert.Equal(0, Volatile.Read(ref decodedNativeUpdates));
+            Assert.Equal(sendDrop ? 1 : 0, Volatile.Read(ref observedFrames));
+            Assert.Equal(0, Volatile.Read(ref decodedUpdates));
             Assert.Equal(2, session.Client.State.Inventory.GetSlot(FenceSlot).Count);
             Assert.Equal("minecraft:stone", session.Client.State.Inventory.GetSlot(FenceSlot).Item.Id.ToString());
         }

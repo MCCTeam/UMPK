@@ -45,11 +45,12 @@ public class WorldCodecTests
     [Fact]
     public void SetTime_ClockMapBody_PreservesRawBytes()
     {
-        byte[] clock = [0x02, 0x00, 0x01, 0x02, 0x03];
+        byte[] clock = [0x01, 0x00, 0xF0, 0x2E, 0x00, 0x00, 0x00, 0x00, 0x3F, 0x80, 0x00, 0x00];
         var p = new ClientboundSetTimePacket(42L, 0L, false, clock);
         var d = CodecRoundTrip.Cycle(WorldStateCodecs.SetTimeV26_1, p);
         Assert.Equal(p.GameTime, d.GameTime);
         Assert.Equal(clock, d.ClockUpdates);
+        Assert.Equal([new WorldClockUpdate(0, 6000, 0, 1)], d.Clocks);
     }
 
     [Fact]
@@ -57,7 +58,8 @@ public class WorldCodecTests
     {
         var p = new ClientboundSetTimePacket(42L, 0L, false, []);
         var d = CodecRoundTrip.Cycle(WorldStateCodecs.SetTimeV26_1, p);
-        Assert.Empty(d.ClockUpdates);
+        Assert.Empty(d.Clocks!);
+        Assert.Equal([0x00], d.ClockUpdates);
     }
 
     // Default spawn position.
@@ -498,7 +500,7 @@ public class WorldCodecTests
     public void Sound_RoundTrips_RegistryHolder()
     {
         var p = new ClientboundSoundPacket(new SoundEventHolder(100, null, null), Source: 3, X: 800, Y: 512, Z: -400, Volume: 1.0f, Pitch: 1.0f, Seed: 42L);
-        var d = CodecRoundTrip.Cycle(WorldEffectCodecs.SoundV1_19, p);
+        var d = CodecRoundTrip.Cycle(WorldEffectCodecs.SoundV1_19_3, p);
         Assert.Equal(p, d);
     }
 
@@ -506,7 +508,7 @@ public class WorldCodecTests
     public void Sound_RoundTrips_InlineHolderWithFixedRange()
     {
         var p = new ClientboundSoundPacket(new SoundEventHolder(-1, "minecraft:custom.sound", 16.0f), 0, 1, 2, 3, 0.5f, 2.0f, 7L);
-        var d = CodecRoundTrip.Cycle(WorldEffectCodecs.SoundV1_19, p);
+        var d = CodecRoundTrip.Cycle(WorldEffectCodecs.SoundV1_19_3, p);
         Assert.Equal(p.Sound, d.Sound);
     }
 
@@ -514,7 +516,7 @@ public class WorldCodecTests
     public void Sound_RoundTrips_InlineHolderNoFixedRange()
     {
         var p = new ClientboundSoundPacket(new SoundEventHolder(-1, "minecraft:custom.sound", null), 0, 1, 2, 3, 0.5f, 2.0f, 7L);
-        var d = CodecRoundTrip.Cycle(WorldEffectCodecs.SoundV1_19, p);
+        var d = CodecRoundTrip.Cycle(WorldEffectCodecs.SoundV1_19_3, p);
         Assert.Null(d.Sound.FixedRange);
     }
 
@@ -522,7 +524,7 @@ public class WorldCodecTests
     public void SoundEntity_RoundTrips()
     {
         var p = new ClientboundSoundEntityPacket(new SoundEventHolder(50, null, null), Source: 1, EntityId: 999, Volume: 1.0f, Pitch: 0.8f, Seed: 3L);
-        Assert.Equal(p, CodecRoundTrip.Cycle(WorldEffectCodecs.SoundEntityV1_14, p));
+        Assert.Equal(p, CodecRoundTrip.Cycle(WorldEffectCodecs.SoundEntityV1_19_3, p));
     }
 
     [Fact]

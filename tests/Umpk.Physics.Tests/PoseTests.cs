@@ -61,7 +61,11 @@ public sealed class PoseTests
     {
         var world = new FixtureWorld().Fill(-2, 40, -2, 2, 90, 2, BlockKind.Water);
         var engine = NewEngine(world, new Vec3d(0.5, 60, 0.5));
-        StepResult r = engine.Step(new MovementInput { Forward = true, Sprint = true });
+        var input = new MovementInput { Forward = true, Sprint = true };
+
+        // The swim state is settled before the tick reads its keys, so it sees the sprint of the tick before.
+        Assert.False(engine.Step(input).State.IsSwimming);
+        StepResult r = engine.Step(input);
         Assert.Equal(EntityPose.Swimming, r.State.Pose);
         Assert.True(r.State.IsSwimming);
     }

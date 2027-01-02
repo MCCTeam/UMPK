@@ -21,10 +21,10 @@ public sealed class EnchantmentMiningIdentitySessionTests
 {
     public static IEnumerable<object[]> Replacements()
     {
-        foreach (int protocol in new[] { 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777 })
+        foreach (int protocol in new[] { 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779 })
             foreach (string scenario in new[] { "equal", "reordered", "changed-level", "tooltip", "shadowed-duplicate", "canonical-duplicate", "changed-final-duplicate", "zero-versus-absent", "changed-key" })
                 yield return [protocol, scenario];
-        foreach (int protocol in new[] { 766, 770, 777 })
+        foreach (int protocol in new[] { 766, 770, 777, 778, 779 })
             yield return [protocol, "stored-equal"];
         foreach (string scenario in new[] { "equal", "reordered", "shadowed-duplicate" })
             yield return [765, scenario];
@@ -80,7 +80,7 @@ public sealed class EnchantmentMiningIdentitySessionTests
             if (reset)
             {
                 Assert.Collection(continued,
-                    packet => AssertDestroyAction(packet, protocol, protocol == 777 ? 2 : 1),
+                    packet => AssertDestroyAction(packet, protocol, protocol >= 777 ? 2 : 1),
                     packet => AssertDestroyAction(packet, protocol, 0),
                     packet => AssertSwing(packet, protocol));
             }
@@ -102,7 +102,7 @@ public sealed class EnchantmentMiningIdentitySessionTests
                 else
                 {
                     Assert.Collection(sent,
-                        packet => AssertDestroyAction(packet, protocol, protocol == 777 ? 3 : 2),
+                        packet => AssertDestroyAction(packet, protocol, protocol >= 777 ? 3 : 2),
                         packet => AssertSwing(packet, protocol));
                     Assert.False(action.IsCompleted);
                     await session.Complete(action, Assert.IsType<ServerboundPlayerActionPacket>(sent[0]));
@@ -131,7 +131,7 @@ public sealed class EnchantmentMiningIdentitySessionTests
         Assert.Equal(expected, action.Action);
         Assert.Equal(Session.Target, action.Position);
         Assert.Equal((byte)Direction.North, action.Direction);
-        if (expected == (protocol == 777 ? 2 : 1))
+        if (expected == (protocol >= 777 ? 2 : 1))
             Assert.Equal(0, action.Sequence);
         else
             Assert.True(action.Sequence > 0);
@@ -139,7 +139,7 @@ public sealed class EnchantmentMiningIdentitySessionTests
 
     private static void AssertSwing(IPacket packet, int protocol)
     {
-        if (protocol == 777)
+        if (protocol >= 777)
             Assert.IsType<ServerboundPunchPacket>(packet);
         else
         {
@@ -287,7 +287,7 @@ internal static class NativeMiningEnchantmentRegistryFixture
         (string Unbreaking, string Fortune) source = protocol switch
         {
             767 or 768 or 769 or 770 or 771 or 772 or 773 or 774 or 775 or 776 => (Unbreaking0, Fortune0),
-            777 => (Unbreaking1, Fortune1),
+            777 or 778 or 779 => (Unbreaking1, Fortune1),
             _ => throw new ArgumentOutOfRangeException(nameof(protocol)),
         };
         return new ClientboundConfigRegistryDataPacket(RegistryIds.Enchantment,

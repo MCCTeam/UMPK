@@ -59,7 +59,8 @@ const string loginHint = "player@example.com";
 JavaSession session = await flow.TryResumeAsync(loginHint, ct)
     ?? await flow.LoginAsync(new ConsoleInteraction(), ct, loginHint);
 
-using var sessionService = new YggdrasilSessionService(new SessionServiceOptions());
+// A vanilla client names its version to the session service from 26.4. For an earlier version, leave ClientVersion out.
+using var sessionService = new YggdrasilSessionService(new SessionServiceOptions { ClientVersion = "26.4.1" });
 
 await using UmpkClient client = new UmpkClientBuilder()
     .UseVersion(version)

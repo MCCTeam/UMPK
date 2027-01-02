@@ -19,10 +19,10 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 {
     public static IEnumerable<object[]> LecternReleaseCases()
     {
-        (string Release, int Protocol)[] rows = [("1.14", 477), ("1.15", 573), ("1.20.4", 765), ("1.20.5", 766), ("1.21.2", 768), ("1.21.5", 770), ("26.2", 776), ("26.3", 777)];
+        (string Release, int Protocol)[] rows = [("1.14", 477), ("1.15", 573), ("1.20.4", 765), ("1.20.5", 766), ("1.21.2", 768), ("1.21.5", 770), ("26.2", 776), ("26.3", 777), ("26.4", 778), ("26.4.1", 779)];
         bool spectatorOnly = Environment.GetEnvironmentVariable("UMPK_LECTERN_SPECTATOR_ONLY") is "1" or "true";
         if (spectatorOnly)
-            rows = rows.Where(row => row.Protocol is 766 or 768 or 777).ToArray();
+            rows = rows.Where(row => row.Protocol is 766 or 768 or >= 777).ToArray();
         string? requested = Environment.GetEnvironmentVariable("UMPK_LECTERN_RELEASE");
         Assert.True(requested is null || rows.Any(row => row.Release == requested), "UMPK_LECTERN_RELEASE must name a bound native release supported by the selected lectern pack.");
         foreach ((string release, int protocol) in rows)
@@ -90,7 +90,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             {
                 await Use("main-empty", Hand.Main, false, null, null, false, true);
                 await Use("off-empty", Hand.Off, false, null, null, false, protocol < 766);
-                if (protocol is 477 or 766 or 777)
+                if (protocol is 477 or 766 or >= 777)
                 {
                     await Use("standing-stick", Hand.Main, false, "stick", null, false, true);
                     await Use("sneaking-empty", Hand.Main, true, null, null, false, true);
@@ -98,7 +98,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                     await Use("sneaking-off-stick", Hand.Main, true, null, "stick", false, false);
                     await Use("adventure-stick", Hand.Main, false, "stick", null, true, true);
                 }
-                Assert.Equal(protocol is 477 or 766 or 777 ? 7 : 2, scenarios.Count);
+                Assert.Equal(protocol is 477 or 766 or >= 777 ? 7 : 2, scenarios.Count);
             }
             if (protocol >= 766)
             {
@@ -113,7 +113,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 Assert.Contains(written, bookTag.Ids);
                 if (spectatorOnly)
                 {
-                    Assert.True(protocol is 766 or 768 or 777);
+                    Assert.True(protocol is 766 or 768 or >= 777);
                     Assert.Empty(scenarios);
                     Assert.Empty(emptyScenarios);
                     await UseEmpty("spectator-controller-before-book-hook", Hand.Main, false, "writable_book", null, false, null, protocol < 768 ? "Success" : "Consume", spectator: true);
@@ -137,7 +137,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             await server.WriteAsync("lectern-replay.json", new { replayed, menuReplayed, exactMarkers = markers, frames = dispositions });
             await client.DisconnectAsync(ct);
             await WaitAsync(() => server.ServerLog.Contains(Username + " lost connection", StringComparison.Ordinal), "lectern server-observed disconnect", ct);
-            await server.WriteAsync("lectern-acceptance.json", new { release, protocol, spectatorOnly, physics = true, actualNativeFullColumn = true, target, face, cursor, scenarios, emptyScenarios, spectatorScenarios, closeFences, finalNativeStat = score, replayed, menuReplayed, peerObservedDisconnect = true, scope = spectatorOnly ? "General native spectator controller before lectern/book hooks; unchanged book, inventory and menu effects. This scenario does not exercise insertion prediction." : protocol >= 766 ? "Filled and empty lectern activation/insertion with native tags, block entities, stacks and menus; local-only777 policy is source/runtime-backed while this headless leg proves wire absence and server outcomes." : "Filled lectern activation; empty/insertion branches are outside the legacy leg." });
+            await server.WriteAsync("lectern-acceptance.json", new { release, protocol, spectatorOnly, physics = true, actualNativeFullColumn = true, target, face, cursor, scenarios, emptyScenarios, spectatorScenarios, closeFences, finalNativeStat = score, replayed, menuReplayed, peerObservedDisconnect = true, scope = spectatorOnly ? "General native spectator controller before lectern/book hooks; unchanged book, inventory and menu effects. This scenario does not exercise insertion prediction." : protocol >= 766 ? "Filled and empty lectern activation/insertion with native tags, block entities, stacks and menus; local-only 777+ policy is source/runtime-backed while this headless leg proves wire absence and server outcomes." : "Filled lectern activation; empty/insertion branches are outside the legacy leg." });
             passed = true;
 
             async Task Use(string scene, Hand hand, bool sneaking, string? main, string? off, bool adventure, bool success)
@@ -176,9 +176,9 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 Assert.True(observed.Milliseconds - processed.Milliseconds >= 2000);
                 CapturedFrame[] frames = capture.Since(mark);
                 CapturedFrame[] actions = frames.Where(IsUseOrAnimation).ToArray();
-                Assert.Equal(success && protocol != 777 ? 2 : 1, actions.Length);
+                Assert.Equal(success && protocol < 777 ? 2 : 1, actions.Length);
                 AssertUse(actions[0], target, face, cursor, hand);
-                if (success && protocol != 777)
+                if (success && protocol < 777)
                     Assert.Equal((int)hand, Assert.IsType<ServerboundSwingPacket>(actions[1].Packet).Hand);
                 Assert.DoesNotContain(frames, frame => frame.Packet is ServerboundPlayerActionPacket or ServerboundPunchPacket);
                 ClientboundOpenScreenPacket[] windows = frames.Select(frame => frame.Packet).OfType<ClientboundOpenScreenPacket>().ToArray();
@@ -212,7 +212,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 await NativeHands(main, off);
                 Assert.Equal(state, await client.InvokeAsync(c => c.State.World.GetBlock(target).StateId, ct));
                 Assert.Equal(neighbor, await client.InvokeAsync(c => c.State.World.GetBlock(adjacent).StateId, ct));
-                scenarios.Add(new { scene, hand, sneaking, main, off, adventure, expectedLocalResult = success ? "Success" : "Pass", nativeOpen = success, actionPackets = actions.Length, swing = success ? protocol == 777 ? "local policy; no wire swing" : "packet" : "none", windowId, nativeStat = score, processingMilliseconds = processed.Milliseconds, postObservationMilliseconds = observed.Milliseconds });
+                scenarios.Add(new { scene, hand, sneaking, main, off, adventure, expectedLocalResult = success ? "Success" : "Pass", nativeOpen = success, actionPackets = actions.Length, swing = success ? protocol >= 777 ? "local policy; no wire swing" : "packet" : "none", windowId, nativeStat = score, processingMilliseconds = processed.Milliseconds, postObservationMilliseconds = observed.Milliseconds });
                 await server.WriteAsync("lectern-scenarios.json", scenarios);
                 if (windowId is { } id)
                     await CloseWithNativeFence(id);
@@ -280,9 +280,9 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 CapturedFrame[] actions = frames.Where(IsUseOrAnimation).ToArray();
                 bool success = insertedBook is not null;
                 bool controllerSuccess = success || spectator && protocol < 768;
-                Assert.Equal(controllerSuccess && protocol != 777 ? 2 : 1, actions.Length);
+                Assert.Equal(controllerSuccess && protocol < 777 ? 2 : 1, actions.Length);
                 AssertUse(actions[0], target, face, cursor, hand);
-                if (controllerSuccess && protocol != 777)
+                if (controllerSuccess && protocol < 777)
                     Assert.Equal((int)hand, Assert.IsType<ServerboundSwingPacket>(actions[1].Packet).Hand);
                 Assert.DoesNotContain(frames, frame => frame.Packet is ServerboundPlayerActionPacket or ServerboundPunchPacket or ClientboundOpenScreenPacket);
                 Assert.Equal(beforeOpens, Volatile.Read(ref opens));
@@ -295,7 +295,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 await WaitAsync(client, c => Matches(c.State.Inventory.GetSlot(36), afterMain) && Matches(c.State.Inventory.GetSlot(45), afterOff)
                     && c.State.World.GetBlock(target).TryGetProperty("has_book", out string hasBook) && hasBook == (success ? "true" : "false"), "server-observed insertion stack/state", ct);
                 Assert.Equal(neighbor, await client.InvokeAsync(c => c.State.World.GetBlock(adjacent).StateId, ct));
-                object evidence = new { scene, hand, sneaking, main, off, adventure, spectator, gameMode = expectedMode, nativeResult, insertedBook, afterMain, afterOff, nativeOpen = false, nativeStat = score, actionPackets = actions.Length, swing = controllerSuccess ? protocol == 777 ? "local policy; no wire swing" : "packet" : "none", spectatorModeFrameMilliseconds = spectatorModeFrame?.Milliseconds, processingMilliseconds = processed.Milliseconds, postObservationMilliseconds = observed.Milliseconds };
+                object evidence = new { scene, hand, sneaking, main, off, adventure, spectator, gameMode = expectedMode, nativeResult, insertedBook, afterMain, afterOff, nativeOpen = false, nativeStat = score, actionPackets = actions.Length, swing = controllerSuccess ? protocol >= 777 ? "local policy; no wire swing" : "packet" : "none", spectatorModeFrameMilliseconds = spectatorModeFrame?.Milliseconds, processingMilliseconds = processed.Milliseconds, postObservationMilliseconds = observed.Milliseconds };
                 if (spectator)
                 {
                     // The native spectator controller returns before the lectern/book hooks; unchanged server book/stack effects are independently observed.

@@ -54,8 +54,8 @@ public sealed class GeneratedCollisionGridCoverageTests
             }
             protocols++;
         }
-        Assert.Equal(39, protocols);
-        Assert.Equal(797_628, nativeStates);
+        Assert.Equal(40, protocols);
+        Assert.Equal(835_468, nativeStates);
         Assert.True(checkedStates > 770_000);
     }
 

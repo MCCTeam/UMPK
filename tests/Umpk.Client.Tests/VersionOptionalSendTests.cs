@@ -50,7 +50,7 @@ public sealed class VersionOptionalSendTests
 
             await send.Invoke(harness);
 
-            // A capability answer must reflect what can ACTUALLY be sent. Putting the emitted record through the production outbound table is what separates "registered" from "encodable": edit_book on 393-753 passes an identifier check and throws here.
+            // A capability answer must reflect what can ACTUALLY be sent. Putting the emitted record through the production outbound table is what separates "registered" from "encodable": an identifier check passes for a marker, whose encode throws here.
             foreach (object packet in harness.Sink.Packets)
                 BoundDescriptorCodec.EncodeServerbound(protocol, (IPacket)packet);
 
@@ -60,35 +60,26 @@ public sealed class VersionOptionalSendTests
         }
     }
 
-    /// <summary>The traps an identifier lookup gets wrong. Both of these protocols DO carry the identifier.</summary>
+    /// <summary>The trap an identifier lookup gets wrong: every one of these protocols DOES carry <c>place_recipe</c>, in the other of its two forms.</summary>
     [Theory]
-    // edit_book is registered across 393-753 but bound to the legacy item-stack record, which EditBookAsync never constructs, so the encode throws where an identifier check passes.
-    [InlineData(393, "edit_book")]
-    [InlineData(477, "edit_book")]
-    [InlineData(753, "edit_book")]
-    // sign_update is a deliberate marker on 47 (its lines are JSON components there).
-    [InlineData(47, "sign_update")]
-    public void IdentifierIsPresent_ButTheCapabilityIsFalse(int protocol, string identifier)
+    [InlineData(340, false)]
+    [InlineData(776, false)]
+    [InlineData(393, true)]
+    [InlineData(767, true)]
+    public void IdentifierIsPresent_ButTheCapabilityIsFalse(int protocol, bool numeric)
     {
         var harness = new Harness(protocol);
-        Assert.True(
-            harness.Wire.ServerboundPlay(Identifier.Minecraft(identifier)) >= 0,
-            $"minecraft:{identifier} should be registered at protocol {protocol} for this test to mean anything");
+        Assert.True(harness.Wire.ServerboundPlay(Identifier.Minecraft("place_recipe")) >= 0);
 
-        bool capable = identifier switch
-        {
-            "edit_book" => harness.Services.Capabilities.CanEditBook,
-            "sign_update" => harness.Services.Capabilities.CanUpdateSign,
-            _ => throw new ArgumentOutOfRangeException(nameof(identifier)),
-        };
-
-        Assert.False(capable);
+        ClientActionCapabilities capabilities = harness.Services.Capabilities;
+        Assert.False(numeric ? capabilities.CanPlaceRecipe : capabilities.CanPlaceRecipeByName);
     }
 
     /// <summary>Every send that CAN be unavailable is unavailable somewhere, so the sweep's failure branch is exercised rather than dead.</summary>
     /// <remarks>
     /// The exempt names are sends whose packets every supported protocol carries in a sendable form: <c>container_button_click</c> is bound from 1.8 and registered on every dataset; <c>custom_payload</c> and <c>teleport_to_entity</c> likewise (the latter is bound from 1.8 and also reachable through the <c>spectate</c> alias); and place/use route across the 1.9 boundary so at least one of <c>use_item_on</c>/<c>use_item</c>/<c>block_place</c> is always live. They are listed by name so that a version which later loses one turns this into a failure instead of a silent exemption.
     /// <para><c>RenameItemAsync</c> belongs to that set. It routes across the 1.13 boundary the way place/use routes across 1.9, and the partition is read from the protocol boundary: <c>MC|ItemName</c> is the legacy route through 1.12.2, while nothing binds serverbound <c>rename_item</c> below 393. The supported protocol list steps from 340 to 393, so every supported protocol is on exactly one side of that boundary. <see cref="AnvilRenameTransportTests.EveryShippedProtocol_HasExactlyOneRenameRoute"/> asserts that partition directly, so this exemption is earned rather than declared.</para>
+    /// <para><c>EditBookAsync</c> has a route on every version as well (the page list, the item stack, or the <c>MC|BEdit</c> and <c>MC|BSign</c> channels), and <c>sign_update</c> is bound from 1.8.</para>
     /// </remarks>
     [Fact]
     public void EverySend_IsUnavailableOnAtLeastOneShippedProtocol()
@@ -101,6 +92,8 @@ public sealed class VersionOptionalSendTests
             "UseItemAsync",
             "SendPluginMessageAsync",
             "SpectatorTeleportAsync",
+            "EditBookAsync",
+            "UpdateSignAsync",
         ];
 
         foreach (SendCase send in Cases)
@@ -154,7 +147,7 @@ public sealed class VersionOptionalSendTests
     [InlineData(764, true)]   // 1.20.2: bound by-name, refused by the old < 764 gate
     [InlineData(767, true)]
     [InlineData(768, false)]  // 1.21.2 moved to the network-id form
-    [InlineData(340, false)]  // 1.12 sends a numeric recipe id the by-name record cannot represent
+    [InlineData(340, false)]  // 1.12.2 sends a numeric recipe id
     [InlineData(47, false)]
     public void PlaceRecipeByName_FollowsTheBindingTable(int protocol, bool expected)
     {
@@ -162,12 +155,16 @@ public sealed class VersionOptionalSendTests
         Assert.Equal(expected, harness.Services.Capabilities.CanPlaceRecipeByName);
     }
 
-    /// <summary>The network-id form is the mirror: 1.21.2+ only.</summary>
+    /// <summary>The numeric form is the mirror: 1.12.1 and 1.12.2, then 1.21.2+.</summary>
     [Theory]
+    [InlineData(335, false)]
+    [InlineData(338, true)]
+    [InlineData(340, true)]
+    [InlineData(393, false)]
     [InlineData(767, false)]
     [InlineData(768, true)]
     [InlineData(776, true)]
-    public void PlaceRecipe_IsTheNetworkIdFormOnly(int protocol, bool expected)
+    public void PlaceRecipe_IsTheNumericFormOnly(int protocol, bool expected)
     {
         var harness = new Harness(protocol);
         Assert.Equal(expected, harness.Services.Capabilities.CanPlaceRecipe);
@@ -195,6 +192,12 @@ public sealed class VersionOptionalSendTests
         new("UpdateSignAsync",
             c => c.CanUpdateSign,
             h => h.Interaction.UpdateSignAsync(new BlockPos(1, 2, 3), ["a", "b", "c", "d"])),
+        new("SetGameRulesAsync",
+            c => c.CanSetGameRules,
+            h => h.Session.SetGameRulesAsync([new(Identifier.Minecraft("keep_inventory"), "true")])),
+        new("RequestGameRulesAsync",
+            c => c.CanSetGameRules,
+            h => h.Session.RequestGameRulesAsync()),
         new("SpectatorTeleportAsync",
             c => c.CanSpectatorTeleport,
             h => h.Interaction.SpectatorTeleportAsync(Guid.NewGuid())),
@@ -239,8 +242,13 @@ public sealed class VersionOptionalSendTests
 
             Inventory = new InventoryActions(Sink, Services);
             Interaction = new InteractionActions(Sink, Services, new SequenceTracker());
+            Session = new SessionActions(Sink, Services);
             Dialog = new DialogActions(Sink, Services, TestChatActions.Build(Sink, Services));
             Channels = new PluginChannelManager(Sink, Wire, protocol, NullLogger.Instance);
+
+            // Up to 1.16.5 a book edit sends the tracked book.
+            Assert.True(JavaGameData.Registries(protocol).Items.TryGet(Identifier.Minecraft("writable_book"), out var book));
+            state.Inventory.SetSlot(0, 36, new Umpk.Game.Items.ItemStack(book, 1));
 
             // A dialog answer needs something showing, so the payload builder has inputs to write.
             var notice = new NbtCompound();
@@ -258,6 +266,8 @@ public sealed class VersionOptionalSendTests
         public InventoryActions Inventory { get; }
 
         public InteractionActions Interaction { get; }
+
+        public SessionActions Session { get; }
 
         public DialogActions Dialog { get; }
 

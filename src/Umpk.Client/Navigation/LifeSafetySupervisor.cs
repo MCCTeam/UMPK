@@ -354,7 +354,7 @@ internal sealed class LifeSafetySupervisor(PhysicsProfile profile)
 
     /// <summary>Whether a surfacing from where the player is standing could reach air at all.</summary>
     /// <remarks>
-    /// <para>A surfacing is a vertical climb: <see cref="SurfacingController"/> latches <c>Jump</c> and <c>Sprint</c> with the pitch straight up, and deliberately does not press <c>Forward</c>. So under a motion-blocking lid the hold buys nothing at all - it runs to <see cref="MaxSurfacingTicks"/>, releases, and hands the navigator a replan that returns the identical route, which trips again. Three of those exhaust <c>NavigationBudget.MaxSurfacingRecoveries</c> and the navigation throws with the player still submerged.</para>
+    /// <para>A surfacing is a vertical climb: <see cref="SurfacingController"/> latches <c>Jump</c>, <c>Forward</c> and <c>Sprint</c> with the pitch straight up, and steers only to keep the body in its column. So under a motion-blocking lid the hold buys nothing at all - it runs to <see cref="MaxSurfacingTicks"/>, releases, and hands the navigator a replan that returns the identical route, which trips again. Three of those exhaust <c>NavigationBudget.MaxSurfacingRecoveries</c> and the navigation throws with the player still submerged.</para>
     /// <para>The two-valued <see cref="BreathEscape"/> prevents an unknown escape from firing the trip. Out of the water <see cref="BreathModel.EscapeTicks"/> answers <c>Known</c>, so a health crossing on dry land is unaffected.</para>
     /// <para><b>On the BREATH arm, staying silent is the right answer</b> and not merely the harmless one: when the ceiling is closed, the PLANNED ROUTE is the only escape the player has, and the route's own real-tick cost is priced at the unsafe bound (a submerged bottom-walk at 10.2 ticks a block, roughly twice what the executor actually manages), so continuing to execute it is strictly better than spending eighty ticks pinned against stone.</para>
     /// <para><b>On the health arm it is not.</b> The argument above turns on the planned route being an escape, and a health crossing is the case where it has stopped being one: something the plan never saw is on it, hurting the body, and "carry on executing" is the move that killed the bot. So a false answer here sends the health arm to <see cref="TryBeginRetreat"/> rather than to silence.</para>
@@ -518,10 +518,11 @@ internal sealed class LifeSafetySupervisor(PhysicsProfile profile)
         float WorstHealth);
 }
 
-/// <summary>The emergency ascent: hold <c>Sprint</c> and <c>Jump</c> and look straight up.</summary>
+/// <summary>The emergency ascent: hold <c>Forward</c>, <c>Sprint</c> and <c>Jump</c>, look straight up and keep to the middle of the column.</summary>
 /// <remarks>
-/// <para>Measured, the controller choice is worth a factor of 2.2: <c>Sprint + Jump</c> with the pitch up the column climbs at 2.62 ticks a block where the naive "hold Jump" climbs at 5.71. Adding <c>Forward</c> does not climb any faster and adds a quarter of a block a tick of lateral drift, which in a shaft is a wall.</para>
-/// <para>The inputs are LATCHED, not varied per tick. The fluid impulse is <c>+0.04</c> applied to velocity each tick and water drag eats it in two, so a controller that swaps its held input per tick never accumulates a climb at all.</para>
+/// <para>Measured, the controller choice is worth a factor of 2.2: <c>Sprint + Jump</c> with the pitch up the column climbs at 2.62 ticks a block where the naive "hold Jump" climbs at 5.71.</para>
+/// <para><c>Forward</c> is the price of the swim: from 1.13 vanilla neither starts a sprint without it nor keeps one off the ground. It adds no lift and pushes the body a quarter of a block a tick along its yaw, so the yaw turns to the middle of the column every tick. The aim leads the body by <see cref="LeadTicks"/>, which holds it within a tenth of a block of the middle, so its 0.6-wide box fits through a one-block hole in a lid. The turn has no rate limit, because a slower one circles the middle at two tenths of a block and catches the edge of the hole.</para>
+/// <para>The keys are LATCHED, not varied per tick. The fluid impulse is <c>+0.04</c> applied to velocity each tick and water drag eats it in two, so a controller that swaps its held input per tick never accumulates a climb at all.</para>
 /// </remarks>
 internal static class SurfacingController
 {
@@ -531,9 +532,17 @@ internal static class SurfacingController
     /// <summary>The per-tick rotation limit the execution templates use, in degrees (<c>SegmentGeometry.MaxPitchStepPerTick</c>). A 90-degree pitch swing therefore takes four ticks, which is most of what <c>BreathModel.ReactionTicks</c> is reserved for.</summary>
     public const float MaxPitchStepPerTick = 25.0f;
 
+    /// <summary>How many ticks of the present horizontal speed the aim allows for.</summary>
+    private const double LeadTicks = 3.0;
+
     /// <summary>The engine inputs for one tick of emergency ascent.</summary>
     public static (MovementInput Input, float Yaw, float Pitch) Next(in PhysicsState physics)
-        => (new MovementInput { Jump = true, Sprint = true }, physics.Yaw, StepPitch(physics.Pitch));
+    {
+        double dx = Math.Floor(physics.Position.X) + 0.5 - physics.Position.X - (LeadTicks * physics.Velocity.X);
+        double dz = Math.Floor(physics.Position.Z) + 0.5 - physics.Position.Z - (LeadTicks * physics.Velocity.Z);
+        float yaw = dx == 0.0 && dz == 0.0 ? physics.Yaw : RetreatController.FacingYaw(dx, dz);
+        return (new MovementInput { Forward = true, Jump = true, Sprint = true }, yaw, StepPitch(physics.Pitch));
+    }
 
     private static float StepPitch(float current)
     {
@@ -579,7 +588,7 @@ internal static class RetreatController
     }
 
     /// <summary>The yaw that faces a horizontal direction, in vanilla's convention.</summary>
-    private static float FacingYaw(double dx, double dz)
+    internal static float FacingYaw(double dx, double dz)
     {
         float yaw = (float)(-Math.Atan2(dx, dz) / Math.PI * 180.0);
         return yaw < 0f ? yaw + 360f : yaw;

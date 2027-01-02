@@ -249,8 +249,9 @@ public sealed class InventoryPipelineTests
         Assert.Equal(TestItems.Stone(11), inv.PlayerSlots[9]);
     }
 
+    /// <summary>ClientPacketListener.handleSetCursorItem writes the cursor in every case.</summary>
     [Fact]
-    public async Task ClickPrediction_PreClickCursorEcho_DoesNotErasePredictedCursor()
+    public async Task ClickPrediction_CursorUpdate_ReplacesPredictedCursorAndKeepsPrediction()
     {
         var harness = new ApplierHarness(Version);
         InventoryState inv = harness.State.Inventory;
@@ -264,14 +265,14 @@ public sealed class InventoryPipelineTests
 
         await harness.ApplyAsync(new ClientboundSetCursorItemPacket(ItemStack.Empty));
 
-        Assert.Equal(TestItems.DiamondSword(), inv.Cursor);
+        Assert.True(inv.Cursor.IsEmpty);
         Assert.True(inv.HasPendingPrediction);
 
         await harness.ApplyAsync(new ClientboundContainerSetSlotPacket(
             ContainerId: 0, StateId: 32, Slot: 5, Item: ItemStack.Empty));
 
         Assert.False(inv.HasPendingPrediction);
-        Assert.Equal(TestItems.DiamondSword(), inv.Cursor);
+        Assert.True(inv.Cursor.IsEmpty);
     }
 
     [Fact]

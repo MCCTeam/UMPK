@@ -21,7 +21,7 @@ public sealed class PlayerChatCodecTests
 
     /// <summary>Every protocol in the modern inbound player-chat band.</summary>
     public static TheoryData<int> ModernBand =>
-        [764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777];
+        [764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779];
 
     private static byte[] Sig(byte fill)
     {
@@ -81,6 +81,8 @@ public sealed class PlayerChatCodecTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void PlayerChat_770_To_777_ModernWireLayout_DecodesFrameExact_AndReEncodes(int protocol)
     {
         byte[] frame = BuildFrame(hasGlobalIndex: true, WriteModernComponent);

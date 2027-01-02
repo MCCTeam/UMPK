@@ -34,6 +34,35 @@ internal sealed record MetadataItemEra(
     ItemPacketCodecShared.StackWriter Write,
     string Form);
 
+/// <summary>The serializers of one era whose values carry more than the table's shape says: the painting-variant and wolf-variant holders and the resolvable profile.</summary>
+/// <remarks>Passed in like the particle and item eras. Null belongs to the versions before 1.21, whose painting variant is a plain registry id and which have no profile serializer.</remarks>
+/// <param name="PaintingVariantId">The serializer id of <c>PAINTING_VARIANT</c>, whose value is a holder: 0 and an inline variant, or the registry id plus one.</param>
+/// <param name="PaintingText">Whether an inline variant carries the optional title and author behind its asset id (1.21.2+).</param>
+/// <param name="WolfVariantId">The serializer id of <c>WOLF_VARIANT</c> while its value is a holder of the same form (1.21-1.21.4), or null. The other versions write the registry id itself.</param>
+internal sealed record MetadataHolderEra(int PaintingVariantId, bool PaintingText = true, int? WolfVariantId = null)
+{
+    /// <summary>767 (1.21/1.21.1), where the painting and wolf variants became holders. 1.20.5 writes the registry ids themselves.</summary>
+    internal static MetadataHolderEra V1_21 { get; } = new(PaintingVariantId: 26, PaintingText: false, WolfVariantId: 23);
+
+    /// <summary>768-769 (1.21.2-1.21.4).</summary>
+    internal static MetadataHolderEra V1_21_2 { get; } = new(PaintingVariantId: 26, WolfVariantId: 23);
+
+    /// <summary>770-772 (1.21.5-1.21.8).</summary>
+    internal static MetadataHolderEra V1_21_5 { get; } = new(PaintingVariantId: 30);
+
+    /// <summary>773 (1.21.9/1.21.10), the first version with a profile serializer.</summary>
+    internal static MetadataHolderEra V1_21_9 { get; } = new(PaintingVariantId: 29);
+
+    /// <summary>774 (1.21.11).</summary>
+    internal static MetadataHolderEra V1_21_11 { get; } = new(PaintingVariantId: 30);
+
+    /// <summary>775 (26.1) onward.</summary>
+    internal static MetadataHolderEra V26_1 { get; } = new(PaintingVariantId: 34);
+
+    /// <summary>This era's contribution to the wire shape.</summary>
+    internal string ShapeToken => $"painting={PaintingVariantId}{(PaintingText ? string.Empty : ",untitled")}{(WolfVariantId is { } wolf ? $",wolf={wolf}" : string.Empty)},profile";
+}
+
 /// <summary>The entity-metadata serializer table and value codecs. Two eras: the 1.8 packed <c>type&lt;&lt;5 | index</c> format terminated by <c>0x7f</c>, and the modern <c>index byte, VarInt serializer id, value</c> format terminated by <c>0xff</c>.</summary>
 /// <remarks>Wire anchors: the 1.8.9 packed key and type range 0-7, and the 1.21.5 serializer registration order (indices 0-34). Version 26.1 adds sound-variant and profile serializers, shifting later ids. Holder-based variant serializers (cat/cow/painting/...) are all VarInt-shaped and decode as <see cref="MetadataValue.VarInt"/>.</remarks>
 internal static class EntityMetadataCodec
@@ -146,7 +175,7 @@ internal static class EntityMetadataCodec
     // modern format (1.9+; index byte, VarInt serializer id, value)
 
     /// <summary>Reads a modern metadata list under the given serializer table. Each entry is an index byte (0xff terminates), a VarInt serializer id, then the serializer's value. When a serializer maps to a modern item slot (no length-derivable codec yet), decode stops and the remainder is captured raw (including this entry's header). See <see cref="EntityMetadataList.RawTail"/>.</summary>
-    public static EntityMetadataList ReadModern(ref PacketReader r, ModernMetadataTable table, NbtWireFormat nbt, ComponentWireEra component, bool componentJson = false, BlockPosLayout blockPos = BlockPosLayout.Packed114, MetadataParticleEra? particles = null, MetadataItemEra? items = null, PacketCodecContext? context = null, MetadataPoseEra? poses = null)
+    public static EntityMetadataList ReadModern(ref PacketReader r, ModernMetadataTable table, NbtWireFormat nbt, ComponentWireEra component, bool componentJson = false, BlockPosLayout blockPos = BlockPosLayout.Packed114, MetadataParticleEra? particles = null, MetadataItemEra? items = null, PacketCodecContext? context = null, MetadataPoseEra? poses = null, MetadataHolderEra? holders = null)
     {
         poses ??= MetadataPoseEra.V1_14;
         var entries = new List<EntityDataEntry>();
@@ -173,6 +202,24 @@ internal static class EntityMetadataCodec
                     // A malformed or registry-unknown slot must not desynchronise every metadata field after it. Preserve the undecodable entry and tail byte-exactly, matching the unknown-serializer policy, while valid item entities still expose a real stack.
                     return new EntityMetadataList(entries, CaptureItemTail(ref r, index, serializerId));
                 }
+            }
+
+            if (holders is not null && serializer == ModernMetadataSerializer.ResolvableProfile)
+            {
+                entries.Add(new EntityDataEntry(index, MetadataExtraCodecs.ReadResolvableProfile(ref r), serializerId));
+                continue;
+            }
+
+            if (holders is not null && serializerId == holders.PaintingVariantId)
+            {
+                entries.Add(new EntityDataEntry(index, MetadataExtraCodecs.ReadPaintingVariant(ref r, component, nbt, holders.PaintingText), serializerId));
+                continue;
+            }
+
+            if (holders is not null && serializerId == holders.WolfVariantId)
+            {
+                entries.Add(new EntityDataEntry(index, MetadataExtraCodecs.ReadWolfVariant(ref r), serializerId));
+                continue;
             }
 
             if ((serializer == ModernMetadataSerializer.ItemStack && (items is null || context is null))
@@ -207,7 +254,7 @@ internal static class EntityMetadataCodec
     }
 
     /// <summary>Writes a modern metadata list mirroring <see cref="ReadModern"/>, including any raw tail.</summary>
-    public static void WriteModern(ref PacketWriter w, EntityMetadataList list, ModernMetadataTable table, NbtWireFormat nbt, ComponentWireEra component, bool componentJson = false, BlockPosLayout blockPos = BlockPosLayout.Packed114, MetadataParticleEra? particles = null, MetadataItemEra? items = null, PacketCodecContext? context = null, MetadataPoseEra? poses = null)
+    public static void WriteModern(ref PacketWriter w, EntityMetadataList list, ModernMetadataTable table, NbtWireFormat nbt, ComponentWireEra component, bool componentJson = false, BlockPosLayout blockPos = BlockPosLayout.Packed114, MetadataParticleEra? particles = null, MetadataItemEra? items = null, PacketCodecContext? context = null, MetadataPoseEra? poses = null, MetadataHolderEra? holders = null)
     {
         ArgumentNullException.ThrowIfNull(list);
         poses ??= MetadataPoseEra.V1_14;
@@ -218,7 +265,11 @@ internal static class EntityMetadataCodec
             // Prefer the exact serializer id read off the wire so re-encode is byte-identical; only fall back to deriving it from the value kind for entries built in code (WireSerializerId < 0).
             int serializerId = entry.WireSerializerId >= 0
                 ? entry.WireSerializerId
-                : table.SerializerId(SerializerFor(entry.Value.Kind));
+                : entry.Value.Kind == MetadataValueKind.PaintingVariant && holders is not null
+                    ? holders.PaintingVariantId
+                    : entry.Value.Kind == MetadataValueKind.WolfVariant && holders?.WolfVariantId is { } wolfId
+                    ? wolfId
+                    : table.SerializerId(SerializerFor(entry.Value.Kind));
             w.WriteVarInt(serializerId);
             switch (entry.Value.Kind)
             {
@@ -233,6 +284,16 @@ internal static class EntityMetadataCodec
                     break;
                 case MetadataValueKind.Slot when items is not null && context is not null:
                     items.Write(ref w, (Umpk.Game.Items.ItemStack?)entry.Value.AsSlot() ?? Umpk.Game.Items.ItemStack.Empty, context);
+                    break;
+                case MetadataValueKind.ResolvableProfile:
+                    MetadataExtraCodecs.WriteResolvableProfile(ref w, entry.Value);
+                    break;
+                case MetadataValueKind.PaintingVariant when holders is not null:
+                case MetadataValueKind.VarInt when serializerId == holders?.PaintingVariantId:
+                    MetadataExtraCodecs.WritePaintingVariant(ref w, entry.Value, component, nbt, holders!.PaintingText);
+                    break;
+                case MetadataValueKind.WolfVariant or MetadataValueKind.VarInt when holders?.WolfVariantId is { } wolf && serializerId == wolf:
+                    MetadataExtraCodecs.WriteWolfVariant(ref w, entry.Value);
                     break;
                 default:
                     WriteModernValue(ref w, entry.Value, nbt, component, componentJson, blockPos);
@@ -343,7 +404,7 @@ internal static class EntityMetadataCodec
                 if (ou.HasValue) w.WriteUuid(ou.Value);
                 break;
             case MetadataValueKind.BlockState: w.WriteVarInt(value.AsBlockState()); break;
-            case MetadataValueKind.OptionalBlockState: w.WriteVarInt((value.AsOptionalBlockState() ?? -1) + 1); break;
+            case MetadataValueKind.OptionalBlockState: w.WriteVarInt(value.AsOptionalBlockState() ?? 0); break; // The raw state id; air (0) stands for absent.
             case MetadataValueKind.Nbt: w.WriteNbt(value.AsNbt(), nbt); break;
             case MetadataValueKind.VillagerData:
                 VillagerData vd = value.AsVillagerData();
@@ -422,6 +483,7 @@ internal static class EntityMetadataCodec
         MetadataValueKind.Quaternion => ModernMetadataSerializer.Quaternion,
         MetadataValueKind.Particle => ModernMetadataSerializer.Particle,
         MetadataValueKind.Particles => ModernMetadataSerializer.Particles,
+        MetadataValueKind.ResolvableProfile => ModernMetadataSerializer.ResolvableProfile,
         _ => throw new ProtocolViolationException($"Metadata kind {kind} has no modern serializer mapping."),
     };
 }

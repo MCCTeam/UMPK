@@ -6,6 +6,12 @@
       "net/minecraft/world/level/block/state/properties/BlockStateProperties.java",
       "net/minecraft/world/level/block/state/properties/BooleanProperty.java (VALUES = List.of(true, false))",
       "net/minecraft/core/Direction.java",
+      "net/minecraft/world/level/block/state/properties/NoteBlockInstrument.java (16 values in 1.14.4-1.19.2, 23 in 1.19.3-1.21.11, 27 in 26.1-26.4.1; the obfuscated 1.13 tree has 10)",
+      "net/minecraft/world/level/block/state/properties/SideChainPart.java (1.21.9-26.4.1)",
+      "net/minecraft/world/level/block/state/properties/PotentSulfurState.java (26.2-26.4.1)",
+      "net/minecraft/world/level/block/CreakingHeartBlock.java#CreakingHeartState (1.21.2-1.21.3)",
+      "net/minecraft/world/level/block/PitcherCropBlock.java (HALF = DoublePlantBlock.HALF, a DoubleBlockHalf)",
+      "reports/blocks.json of every server from 1.13 to 26.4.1 (net.minecraft.data.Main --reports): every domain this file resolves has the report's values in the report's order",
       "net/minecraft/world/level/block/state/BlockBehaviour.java (friction/speedFactor/jumpFactor defaults)",
       "MinecraftOfficial/1.8.9/src/minecraft/net/minecraft/block/BlockSlime.java (slipperiness 0.8F) and Block.java#registerBlocks (id 165 -> minecraft:slime)",
       "net/minecraft/world/level/block/KelpBlock.java:72-74 getFluidState -> Fluids.WATER.getSource(false) (1.21.11; 1.14.4 :55, 26.2 :73)",
@@ -40,6 +46,7 @@
     "minecraft:packed_ice": 0.98,
     "minecraft:frosted_ice": 0.98,
     "minecraft:blue_ice": 0.989,
+    "minecraft:brittle_ice": 0.98,
     "minecraft:slime_block": 0.8,
     "minecraft:slime": 0.8
   },
@@ -85,6 +92,7 @@
     "ominous": { "kind": "bool" },
     "open": { "kind": "bool" },
     "persistent": { "kind": "bool" },
+    "playlist_mode": { "kind": "bool" },
     "powered": { "kind": "bool" },
     "short": { "kind": "bool" },
     "shrieking": { "kind": "bool" },
@@ -127,6 +135,7 @@
     "attachment": { "kind": "enum", "candidates": [["floor", "ceiling", "single_wall", "double_wall"]] },
     "axis": { "kind": "enum", "candidates": [["x", "y", "z"], ["x", "z"]] },
     "copper_golem_pose": { "kind": "enum", "candidates": [["standing", "sitting", "running", "star"]] },
+    "creaking": { "kind": "enum", "candidates": [["disabled", "dormant", "active"]] },
     "creaking_heart_state": { "kind": "enum", "candidates": [["uprooted", "dormant", "awake"]] },
     "east": { "kind": "enum", "candidates": [["true", "false"], ["none", "low", "tall"]] },
     "face": { "kind": "enum", "candidates": [["floor", "wall", "ceiling"]] },
@@ -142,11 +151,26 @@
     "half": { "kind": "enum", "candidates": [["top", "bottom"]] },
     "hinge": { "kind": "enum", "candidates": [["left", "right"]] },
     "instrument": {
+      "note": "NoteBlockInstrument grew three times, and each size belongs to one range of versions: 10 values in 1.13, 16 from 1.14, 23 with the mob heads from 1.19.3, and 27 with the trumpets, which stand before the mob heads, from 26.1.",
       "kind": "enum",
       "candidates": [
         [
           "harp", "basedrum", "snare", "hat", "bass", "flute", "bell", "guitar", "chime",
+          "xylophone"
+        ],
+        [
+          "harp", "basedrum", "snare", "hat", "bass", "flute", "bell", "guitar", "chime",
+          "xylophone", "iron_xylophone", "cow_bell", "didgeridoo", "bit", "banjo", "pling"
+        ],
+        [
+          "harp", "basedrum", "snare", "hat", "bass", "flute", "bell", "guitar", "chime",
           "xylophone", "iron_xylophone", "cow_bell", "didgeridoo", "bit", "banjo", "pling",
+          "zombie", "skeleton", "creeper", "dragon", "wither_skeleton", "piglin", "custom_head"
+        ],
+        [
+          "harp", "basedrum", "snare", "hat", "bass", "flute", "bell", "guitar", "chime",
+          "xylophone", "iron_xylophone", "cow_bell", "didgeridoo", "bit", "banjo", "pling",
+          "trumpet", "trumpet_exposed", "trumpet_oxidized", "trumpet_weathered",
           "zombie", "skeleton", "creeper", "dragon", "wither_skeleton", "piglin", "custom_head"
         ]
       ]
@@ -170,6 +194,7 @@
       ]]
     },
     "part": { "kind": "enum", "candidates": [["head", "foot"]] },
+    "potent_sulfur_state": { "kind": "enum", "candidates": [["dry", "wet", "dormant", "erupting", "continuous"]] },
     "sculk_sensor_phase": { "kind": "enum", "candidates": [["inactive", "active", "cooldown"]] },
     "shape": {
       "kind": "enum",
@@ -182,6 +207,7 @@
         ]
       ]
     },
+    "side_chain": { "kind": "enum", "candidates": [["unconnected", "right", "center", "left"]] },
     "south": { "kind": "enum", "candidates": [["true", "false"], ["none", "low", "tall"]] },
     "thickness": { "kind": "enum", "candidates": [["tip_merge", "tip", "frustum", "middle", "base"]] },
     "tilt": { "kind": "enum", "candidates": [["none", "unstable", "partial", "full"]] },
@@ -204,7 +230,7 @@
       "blocks": [
         "*_door", "minecraft:sunflower", "minecraft:lilac", "minecraft:tall_grass",
         "minecraft:large_fern", "minecraft:rose_bush", "minecraft:peony",
-        "minecraft:tall_seagrass", "minecraft:pitcher_plant", "minecraft:small_dripleaf"
+        "minecraft:tall_seagrass", "minecraft:pitcher_plant", "minecraft:pitcher_crop", "minecraft:small_dripleaf"
       ],
       "property": "half",
       "values": ["upper", "lower"]
@@ -285,6 +311,15 @@
     },
     { "note": "Vanilla changed this default at 1.17: save through 1.16.5, load from 1.17.", "block": "minecraft:structure_block", "values": { "mode": "load" }, "min_protocol": 755 },
     { "block": "minecraft:structure_block", "values": { "mode": "save" }, "max_protocol": 754 },
-    { "block": "minecraft:cauldron", "values": { "level": "0" } }
+    { "block": "minecraft:cauldron", "values": { "level": "0" } },
+    { "block": "minecraft:note_block", "values": { "instrument": "harp", "note": "0", "powered": "false" } },
+    { "note": "The note block is [instrument, note(25), powered(2)], so an instrument starts at its index times 50. Index 16 is the first mob head through 1.21.11 and the first trumpet from 26.1.", "block": "minecraft:note_block", "state_offset": 800, "values": { "instrument": "zombie", "note": "0", "powered": "true" }, "min_protocol": 761, "max_protocol": 774 },
+    { "block": "minecraft:note_block", "state_offset": 950, "values": { "instrument": "trumpet_weathered", "note": "0", "powered": "true" }, "min_protocol": 775 },
+    { "block": "minecraft:pitcher_crop", "values": { "age": "0", "half": "lower" } },
+    { "block": "minecraft:oak_shelf", "values": { "facing": "north", "powered": "false", "side_chain": "unconnected", "waterlogged": "false" } },
+    { "block": "minecraft:oak_shelf", "state_offset": 2, "values": { "facing": "north", "powered": "true", "side_chain": "right", "waterlogged": "true" } },
+    { "block": "minecraft:potent_sulfur", "values": { "potent_sulfur_state": "dry" } },
+    { "block": "minecraft:potent_sulfur", "state_offset": 3, "values": { "potent_sulfur_state": "erupting" } },
+    { "block": "minecraft:creaking_heart", "values": { "axis": "y", "creaking": "disabled" }, "max_protocol": 768 }
   ]
 }

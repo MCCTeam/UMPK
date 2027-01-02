@@ -12,7 +12,7 @@ namespace Umpk.Data.Java.Tests;
 public sealed class BlockShapeTableTests
 {
     /// <summary>Representative flattened bands across the supported eras.</summary>
-    public static TheoryData<int> FlattenedProtocols => [393, 404, 477, 578, 736, 763, 770, 776];
+    public static TheoryData<int> FlattenedProtocols => [393, 404, 477, 578, 736, 763, 770, 776, 777, 778, 779];
 
     /// <summary>Pre-flattening bands with per-block-id shape coverage.</summary>
     public static TheoryData<int> ExtractedLegacyProtocols => [107, 110, 210, 315, 335, 340];

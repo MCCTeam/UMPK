@@ -31,7 +31,7 @@ public static partial class ChatCodecs
     internal static (LastSeenMessageEntry[] LastSeen, LastSeenMessageEntry? LastReceived) ReadLegacyAcknowledgment(
         ref PacketReader r)
     {
-        int count = r.ReadVarInt();
+        int count = r.ReadCount(17, V2LastSeenMaxLength);
         var entries = new LastSeenMessageEntry[count];
         for (int i = 0; i < count; i++)
         {

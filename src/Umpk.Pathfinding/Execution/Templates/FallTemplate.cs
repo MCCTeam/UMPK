@@ -61,7 +61,7 @@ public sealed class FallTemplate : IActionTemplate
         if (_hasFallen && physics.InWater && Math.Abs(dy) < 2.0 && horizDistSq < 1.5)
             return TemplateState.Complete;
 
-        if (_tickCount > _budget)
+        if (_ctx.Budget.IsSpent(_tickCount, _budget))
             return TemplateState.Failed;
 
         return TemplateState.InProgress;

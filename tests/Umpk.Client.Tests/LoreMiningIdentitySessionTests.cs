@@ -20,7 +20,7 @@ public sealed class LoreMiningIdentitySessionTests
 {
     public static IEnumerable<object[]> Cases()
     {
-        foreach (int protocol in new[] { 766, 769, 770, 777 })
+        foreach (int protocol in new[] { 766, 769, 770, 777, 778, 779 })
             foreach (string scenario in new[] { "same-plain", "same-rich", "same-translated", "same-two-lines", "same-empty", "changed-text", "changed-style", "changed-children", "reordered-lines", "added-line", "empty-versus-default", "empty-versus-removed" })
                 yield return [protocol, scenario];
         foreach (int protocol in new[] { 767, 768, 771, 772, 773, 774, 775, 776 })
@@ -68,7 +68,7 @@ public sealed class LoreMiningIdentitySessionTests
                 Assert.Equal(!reset, witness.Equal);
             List<IPacket> continued = await session.Tick();
             if (reset)
-                Assert.Collection(continued, packet => AssertAction(packet, protocol, protocol == 777 ? 2 : 1), packet => AssertAction(packet, protocol, 0), CheckSwing);
+                Assert.Collection(continued, packet => AssertAction(packet, protocol, protocol >= 777 ? 2 : 1), packet => AssertAction(packet, protocol, 0), CheckSwing);
             else
                 CheckSwing(Assert.Single(continued));
             Assert.False(action.IsCompleted);
@@ -84,7 +84,7 @@ public sealed class LoreMiningIdentitySessionTests
                 }
                 else
                 {
-                    Assert.Collection(packets, packet => AssertAction(packet, protocol, protocol == 777 ? 3 : 2), CheckSwing);
+                    Assert.Collection(packets, packet => AssertAction(packet, protocol, protocol >= 777 ? 3 : 2), CheckSwing);
                     Assert.False(action.IsCompleted);
                     await session.Complete(action, Assert.IsType<ServerboundPlayerActionPacket>(packets[0]));
                     Assert.True(action.IsCompletedSuccessfully);
@@ -102,12 +102,58 @@ public sealed class LoreMiningIdentitySessionTests
     }
 
     [Theory]
-    [InlineData(766, "same-numeric")]
-    [InlineData(766, "same-boolean")]
-    [InlineData(766, "same-nested-numeric")]
-    [InlineData(777, "same-numeric")]
-    [InlineData(777, "same-boolean")]
-    [InlineData(777, "same-nested-numeric")]
+    [InlineData(766, "numeric", "numeric", true)]
+    [InlineData(766, "nested-numeric", "nested-numeric", true)]
+    [InlineData(766, "numeric", "other-number", false)]
+    [InlineData(766, "numeric", "other-type", false)]
+    [InlineData(777, "numeric", "numeric", true)]
+    [InlineData(777, "nested-numeric", "nested-numeric", true)]
+    [InlineData(777, "numeric", "other-number", false)]
+    [InlineData(777, "numeric", "other-type", false)]
+    [InlineData(778, "numeric", "numeric", true)]
+    [InlineData(778, "numeric", "other-type", false)]
+    [InlineData(779, "numeric", "numeric", true)]
+    [InlineData(779, "numeric", "other-type", false)]
+    public async Task NumericLoreArgumentsAreComparedByValueAndType(int protocol, string before, string after, bool same)
+    {
+        await using Session session = await Session.Create(protocol);
+        await session.Mode(GameMode.Survival, instantBuild: false);
+        await session.Info(GameMode.Survival);
+        await DeliverPrimitiveLore(session, before);
+        ItemStack original = session.Client.State.Inventory.GetSlot(36);
+        using var caller = CancellationTokenSource.CreateLinkedTokenSource(session.Token);
+        Task action = session.Client.Actions.Interaction.DigBlockAsync(Session.Target, Direction.North, caller.Token);
+        try
+        {
+            await session.Client.InvokeAsync(_ => true, session.Token);
+            Assert.Collection(await session.Tick(), packet => AssertAction(packet, protocol, 0), packet => AssertSwing(packet, protocol), packet => AssertSwing(packet, protocol));
+            AssertSwing(Assert.Single(await session.Tick()), protocol);
+
+            await DeliverPrimitiveLore(session, after);
+            Assert.NotSame(original, session.Client.State.Inventory.GetSlot(36));
+            List<IPacket> continued = await session.Tick();
+            if (same)
+                AssertSwing(Assert.Single(continued), protocol);
+            else
+                Assert.Collection(continued, packet => AssertAction(packet, protocol, protocol >= 777 ? 2 : 1), packet => AssertAction(packet, protocol, 0), packet => AssertSwing(packet, protocol));
+            Assert.False(action.IsCompleted);
+        }
+        finally
+        {
+            await caller.CancelAsync();
+            if (!action.IsCompleted)
+                await session.Tick();
+            try { await action.WaitAsync(TimeSpan.FromSeconds(5)); }
+            catch (OperationCanceledException) { }
+        }
+    }
+
+    /// <summary>Vanilla refuses a line whose text is a number, so no identity of it can be proven.</summary>
+    [Theory]
+    [InlineData(766, "number-as-text")]
+    [InlineData(766, "number-as-child")]
+    [InlineData(777, "number-as-text")]
+    [InlineData(777, "number-as-child")]
     public async Task UnmodeledNativeLoreEndsHeldRequestWithoutGuessingAChangedItem(int protocol, string scenario)
     {
         await using Session session = await Session.Create(protocol);
@@ -126,11 +172,10 @@ public sealed class LoreMiningIdentitySessionTests
             Assert.False(action.IsCompleted);
             Assert.Same(original, session.Client.State.Inventory.GetSlot(36));
 
-            // Native post-stream equality is true, but the public text model has lost the primitive argument's native branch.
             await DeliverPrimitiveLore(session, scenario);
             Assert.NotSame(original, session.Client.State.Inventory.GetSlot(36));
             var abort = Assert.IsType<ServerboundPlayerActionPacket>(Assert.Single(await session.Tick()));
-            Assert.Equal(protocol == 777 ? 2 : 1, abort.Action);
+            Assert.Equal(protocol >= 777 ? 2 : 1, abort.Action);
             Assert.Equal(Session.Target, abort.Position);
             Assert.Equal((byte)Direction.Down, abort.Direction);
             Assert.Equal(0, abort.Sequence);
@@ -156,6 +201,13 @@ public sealed class LoreMiningIdentitySessionTests
     private static async Task DeliverPrimitiveLore(Session session, string scenario)
     {
         byte[] original = Convert.FromBase64String(PrimitivePayload(session.Protocol, scenario));
+        if (session.Protocol > 777)
+        {
+            // The frames of 26.4 differ from those of 26.3 only in the item id, which takes two bytes in both.
+            int pickaxe = session.Client.State.Registries!.Items[Identifier.Minecraft("diamond_pickaxe")].NetworkId;
+            (original[5], original[6]) = ((byte)(pickaxe | 0x80), (byte)(pickaxe >> 7));
+        }
+
         BoundPacketCodec codec = BoundDescriptorCodec.Clientbound(session.Protocol, "container_set_slot");
         var context = new PacketCodecContext(session.Client.State.Registries!, IConnectionCodecState.Empty);
         var packet = Assert.IsType<ClientboundContainerSetSlotPacket>(codec.Decode(original, context));
@@ -163,15 +215,16 @@ public sealed class LoreMiningIdentitySessionTests
         Assert.Equal(Identifier.Minecraft("diamond_pickaxe"), packet.Item.Item.Id);
         Assert.Equal(1, packet.Item.Count);
         Component line = Assert.Single(Assert.IsType<LoreComponent>(packet.Item.Components.Get(DataComponents.Lore)).Lines);
-        Component translated = scenario == "same-nested-numeric" ? Assert.Single(line.Children) : line;
-        if (scenario == "same-nested-numeric")
-            Assert.Equal("Root", Assert.IsType<TextContent>(line.Content).Text);
-        var content = Assert.IsType<TranslatableContent>(translated.Content);
-        Assert.Equal("probe.native", content.Key);
-        if (session.Protocol == 766)
-            Assert.Empty(content.Args);
-        else
-            Assert.Equal("1", Assert.IsType<TextContent>(Assert.Single(content.Args).Content).Text);
+        if (!scenario.StartsWith("number-as-", StringComparison.Ordinal))
+        {
+            Component translated = scenario == "nested-numeric" ? Assert.Single(line.Children) : line;
+            if (scenario == "nested-numeric")
+                Assert.Equal("Root", Assert.IsType<TextContent>(line.Content).Text);
+            var content = Assert.IsType<TranslatableContent>(translated.Content);
+            Assert.Equal("probe.native", content.Key);
+            Assert.Equal(scenario == "other-number" ? "2" : "1", Assert.IsType<TextContent>(Assert.Single(content.Args).Content).Text);
+        }
+
         var roundTrip = new ArrayBufferWriter<byte>();
         var writer = new PacketWriter(roundTrip);
         codec.Encode(ref writer, packet, context);
@@ -180,16 +233,22 @@ public sealed class LoreMiningIdentitySessionTests
         Assert.Empty(await session.Barrier());
     }
 
-    // Original fourteen-row witness confirms same primitive values remain equal after stream decode; these exact packets retain the unmodeled branch.
+    // Original native payloads of a byte argument. The other rows change the value or the type of that argument, or put a number in place of a text.
     private static string PrimitivePayload(int protocol, string scenario)
         => (protocol, scenario) switch
         {
-            (766, "same-numeric") => "AAcAJAHHBgEABwEKBwAEd2l0aAAAAAEBCAAJdHJhbnNsYXRlAAxwcm9iZS5uYXRpdmUA",
-            (766, "same-boolean") => "AAcAJAHHBgEABwEKBwAEd2l0aAAAAAEBCAAJdHJhbnNsYXRlAAxwcm9iZS5uYXRpdmUA",
-            (766, "same-nested-numeric") => "AAcAJAHHBgEABwEKCQAFZXh0cmEKAAAAAQcABHdpdGgAAAABAQgACXRyYW5zbGF0ZQAMcHJvYmUubmF0aXZlAAgABHRleHQABFJvb3QA",
-            (777, "same-numeric") => "AAcAJAGcCAEACwEKCQAEd2l0aAEAAAABAQgACXRyYW5zbGF0ZQAMcHJvYmUubmF0aXZlAA==",
-            (777, "same-boolean") => "AAcAJAGcCAEACwEKCQAEd2l0aAEAAAABAQgACXRyYW5zbGF0ZQAMcHJvYmUubmF0aXZlAA==",
-            (777, "same-nested-numeric") => "AAcAJAGcCAEACwEKCQAFZXh0cmEKAAAAAQkABHdpdGgBAAAAAQEIAAl0cmFuc2xhdGUADHByb2JlLm5hdGl2ZQAIAAR0ZXh0AARSb290AA==",
+            (766, "numeric") => "AAcAJAHHBgEABwEKBwAEd2l0aAAAAAEBCAAJdHJhbnNsYXRlAAxwcm9iZS5uYXRpdmUA",
+            (766, "nested-numeric") => "AAcAJAHHBgEABwEKCQAFZXh0cmEKAAAAAQcABHdpdGgAAAABAQgACXRyYW5zbGF0ZQAMcHJvYmUubmF0aXZlAAgABHRleHQABFJvb3QA",
+            (766, "other-number") => "AAcAJAHHBgEABwEKBwAEd2l0aAAAAAECCAAJdHJhbnNsYXRlAAxwcm9iZS5uYXRpdmUA",
+            (766, "other-type") => "AAcAJAHHBgEABwEKCwAEd2l0aAAAAAEAAAABCAAJdHJhbnNsYXRlAAxwcm9iZS5uYXRpdmUA",
+            (766, "number-as-text") => "AAcAJAHHBgEABwEKAwAEdGV4dAAAAAUA",
+            (766, "number-as-child") => "AAcAJAHHBgEABwEKCQAFZXh0cmEDAAAAAQAAAAUIAAR0ZXh0AAFhAA==",
+            (_, "numeric") => "AAcAJAGcCAEACwEKCQAEd2l0aAEAAAABAQgACXRyYW5zbGF0ZQAMcHJvYmUubmF0aXZlAA==",
+            (_, "nested-numeric") => "AAcAJAGcCAEACwEKCQAFZXh0cmEKAAAAAQkABHdpdGgBAAAAAQEIAAl0cmFuc2xhdGUADHByb2JlLm5hdGl2ZQAIAAR0ZXh0AARSb290AA==",
+            (_, "other-number") => "AAcAJAGcCAEACwEKCQAEd2l0aAEAAAABAggACXRyYW5zbGF0ZQAMcHJvYmUubmF0aXZlAA==",
+            (_, "other-type") => "AAcAJAGcCAEACwEKCQAEd2l0aAMAAAABAAAAAQgACXRyYW5zbGF0ZQAMcHJvYmUubmF0aXZlAA==",
+            (_, "number-as-text") => "AAcAJAGcCAEACwEKAwAEdGV4dAAAAAUA",
+            (_, "number-as-child") => "AAcAJAGcCAEACwEKCQAFZXh0cmEDAAAAAQAAAAUIAAR0ZXh0AAFhAA==",
             _ => throw new ArgumentOutOfRangeException(nameof(scenario)),
         };
 
@@ -309,7 +368,7 @@ public sealed class LoreMiningIdentitySessionTests
         Assert.Equal(expected, action.Action);
         Assert.Equal(Session.Target, action.Position);
         Assert.Equal((byte)Direction.North, action.Direction);
-        if (expected == (protocol == 777 ? 2 : 1))
+        if (expected == (protocol >= 777 ? 2 : 1))
             Assert.Equal(0, action.Sequence);
         else
             Assert.True(action.Sequence > 0);
@@ -317,7 +376,7 @@ public sealed class LoreMiningIdentitySessionTests
 
     private static void AssertSwing(IPacket packet, int protocol)
     {
-        if (protocol == 777)
+        if (protocol >= 777)
             Assert.IsType<ServerboundPunchPacket>(packet);
         else
         {

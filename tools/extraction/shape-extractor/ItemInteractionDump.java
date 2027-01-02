@@ -21,8 +21,10 @@ public final class ItemInteractionDump {
         Object provider = MiningDump.method("net.minecraft.core.RegistryAccess", "fromRegistryOfRegistries", "net.minecraft.core.Registry")
             .invoke(null, MiningDump.field("net.minecraft.core.registries.BuiltInRegistries", "REGISTRY"));
         Object jsonOps = Class.forName("com.mojang.serialization.JsonOps").getField("INSTANCE").get(null);
-        Object context = MiningDump.method("net.minecraft.resources.RegistryOps", "create", "com.mojang.serialization.DynamicOps,net.minecraft.core.HolderLookup$Provider")
-            .invoke(null, jsonOps, provider);
+        // 26.4 widened the provider parameter to HolderGetter.Provider, which RegistryAccess still implements.
+        Method createOps = MiningDump.optional("net.minecraft.resources.RegistryOps", "create", "com.mojang.serialization.DynamicOps,net.minecraft.core.HolderLookup$Provider");
+        if (createOps == null) createOps = MiningDump.method("net.minecraft.resources.RegistryOps", "create", "com.mojang.serialization.DynamicOps,net.minecraft.core.HolderGetter$Provider");
+        Object context = createOps.invoke(null, jsonOps, provider);
         Object codec = MiningDump.field("net.minecraft.world.item.component.Tool", "CODEC");
         Method encode = Class.forName("com.mojang.serialization.Encoder").getMethod("encodeStart", Class.forName("com.mojang.serialization.DynamicOps"), Object.class);
         Method result = Class.forName("com.mojang.serialization.DataResult").getMethod("getOrThrow");

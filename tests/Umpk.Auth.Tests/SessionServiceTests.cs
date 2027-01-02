@@ -28,6 +28,22 @@ public sealed class SessionServiceTests
         Assert.Contains("\"serverId\":\"serverhash123\"", req.Body, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("26.4.1")]
+    public async Task ClientVersion_IsSentOnlyWhenItIsSet(string? version)
+    {
+        var handler = new ScriptedHttpHandler();
+        handler.On(HttpMethod.Post, "session/minecraft/join", HttpStatusCode.NoContent, "");
+        handler.On(HttpMethod.Get, "session/minecraft/hasJoined", HttpStatusCode.NoContent, "");
+
+        using var service = new YggdrasilSessionService(new SessionServiceOptions { HttpHandlerFactory = handler, ClientVersion = version });
+        await service.JoinServerAsync("hash", new ProfileCredentials(new GameProfile(Guid.NewGuid(), "Dinnerbone"), "T"), CancellationToken.None);
+        await service.VerifyJoinAsync("Dinnerbone", "hash", null, CancellationToken.None);
+
+        Assert.Equal([version, version], handler.Requests.Select(static r => r.ClientVersion));
+    }
+
     [Fact]
     public async Task JoinServer_NonSuccess_Throws()
     {

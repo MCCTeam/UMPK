@@ -9,7 +9,7 @@ namespace Umpk.Client.Actions;
 /// <summary>Bounded horizontal stone-wall ladder placement. Wet/dry states represent identical native collision plates, without predicting terrain or fluid state.</summary>
 internal readonly record struct VanillaLadderPlacement(bool Supported)
 {
-    public static VanillaLadderPlacement ForProtocol(int protocol) => new(protocol is >= 735 and <= 777);
+    public static VanillaLadderPlacement ForProtocol(int protocol) => new(protocol is >= 735 and <= 779);
 
     public bool Supports(Identifier item, ItemUseOnInfo use, IBlockDataSource blocks)
         => Supported && item == Identifier.Minecraft("ladder") && !blocks.IsLegacy && use.Kind == ItemUseOnKind.Unknown && use.PlacedBlock == item

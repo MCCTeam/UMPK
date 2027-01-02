@@ -3,7 +3,7 @@ namespace Umpk.Hosting;
 /// <summary>The serialized work queue a session runtime executes on. All work posted here runs one item at a time, in FIFO order; asynchronous work items are awaited to completion before the next item starts. Hosts substitute an implementation pumped from their own thread (for example a game engine's update loop).</summary>
 public interface ISessionScheduler : IAsyncDisposable
 {
-    /// <summary>True when the caller is executing on this scheduler's loop. Intended for assertions; note that unawaited work escaping a loop item still observes true (async-local flow).</summary>
+    /// <summary>True when the caller is executing on this scheduler's loop. Work that a loop item starts without awaiting it observes true only while that item runs (async-local flow).</summary>
     bool IsCurrent { get; }
 
     /// <summary>Queues fire-and-forget work. Exceptions go to the scheduler's error sink.</summary>

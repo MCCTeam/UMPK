@@ -389,6 +389,10 @@ public sealed partial class InteractionActions
             await SendLegacyBlockPlaceAsync(nameof(UseItemAsync), LegacyUseItemPosition, LegacyUseItemFace, default, session, sink).ConfigureAwait(false);
         else
             await sink.SendAsync(new ServerboundUseItemPacket((int)hand, _sequences.Next(), _services.Self.Yaw, _services.Self.Pitch), session).ConfigureAwait(false);
+
+        int protocol = _services.Version.Version.Protocol;
+        if (ItemUseState.CertainlyStarts(_services.State, protocol, hand))
+            _services.Self.ItemUse.Start(_services.State, protocol, hand);
     }
 
     private ValueTask<IPacketSink> PrepareInteractionPacketSinkAsync(CancellationToken session)
@@ -522,7 +526,7 @@ public sealed partial class InteractionActions
     }
 
     /// <summary>Updates the text of the sign at <paramref name="position"/> (the sign whose editor the server opened). The <paramref name="isFrontText"/> flag selects the front/back side on 1.20+ and is ignored on older versions. Lines beyond four are dropped and missing lines are sent empty.</summary>
-    /// <exception cref="ActionNotSupportedException">The negotiated version cannot carry <c>sign_update</c>; ask <see cref="ClientActionCapabilities.CanUpdateSign"/> to branch instead of catching. Protocol 47 registers the identifier but leaves it a deliberate marker (its lines are JSON components), so this is one of the cases an identifier lookup gets wrong.</exception>
+    /// <exception cref="ActionNotSupportedException">The negotiated version cannot carry <c>sign_update</c>; ask <see cref="ClientActionCapabilities.CanUpdateSign"/> to branch instead of catching.</exception>
     public Task UpdateSignAsync(
         BlockPos position, IReadOnlyList<string> lines, bool isFrontText = true, CancellationToken ct = default)
     {
@@ -530,8 +534,7 @@ public sealed partial class InteractionActions
         Require(
             _services.Capabilities.CanUpdateSign,
             nameof(UpdateSignAsync),
-            UiPackets.Serverbound.SignUpdate.Id,
-            "Protocol 47 carries the sign lines as JSON components, which this record does not model.");
+            UiPackets.Serverbound.SignUpdate.Id);
 
         static string LineAt(IReadOnlyList<string> src, int i) => i < src.Count ? src[i] ?? string.Empty : string.Empty;
         var packet = new ServerboundSignUpdatePacket(

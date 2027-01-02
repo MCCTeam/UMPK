@@ -194,7 +194,7 @@ internal static class JumpFeasibility
     private static void EvaluateLevelJump(
         CalculationContext ctx, int x, int y, int z, int destX, int destZ, double floorPenalty, ref MoveResult result)
     {
-        if (!MoveHelper.CanTakeOffForAJump(ctx, x, y, z))
+        if (!MoveHelper.CanTakeOffForAJump(ctx, x, y, z, ctx.SupportElevation(destX, y, destZ) - ctx.SupportElevation(x, y, z)))
         {
             ctx.NoteSlowJumpFloorTakeoff();
             result.SetImpossible();
@@ -273,7 +273,7 @@ internal static class JumpFeasibility
         }
 
         // Past here the body has to JUMP, and a floor can take the jump away: honey's 0.5 jump factor gives an apex of 0.383852, under even the 0.6 auto-step. See MoveHelper.CanTakeOffForAJump. The walked arm above is deliberately on the other side of this gate - an auto-step needs no jump power at all, so a body on honey still walks up a slab kerb.
-        if (!MoveHelper.CanTakeOffForAJump(ctx, x, y, z))
+        if (!MoveHelper.CanTakeOffForAJump(ctx, x, y, z, ctx.SupportElevation(destX, destY, destZ) - ctx.SupportElevation(x, y, z)))
         {
             ctx.NoteSlowJumpFloorTakeoff();
             result.SetImpossible();
@@ -306,7 +306,7 @@ internal static class JumpFeasibility
             return;
         }
 
-        // Past here the move is a DIAGONAL, and a diagonal is where a hanging body and a standing one come apart. The cardinal arm above is deliberately still offered to a hanging body: the climb lift really does reach a block up - 1.2520 measured on a real vine against a grounded jump's own 1.2522 apex, see Umpk.Client.Tests.ClimbLiftReachTests - and a straight step-off lands inside that. A diagonal is not a longer version of the same move. It is an ARC over a corner, and a hanging body has no arc: the corner cell holds no climbable, so the lift ends the tick the feet leave the column and what is left is a fall with 0.15 of clamped lateral to spend. Measured: with the vine's own column carrying one more block above the top rung, the body is pinned against that column, slides along its face and drops - the owner's report, and VineClimbEndToEndTests' fourth row.
+        // Past here the move is a DIAGONAL, and a diagonal is where a hanging body and a standing one come apart. The cardinal arm above is deliberately still offered to a hanging body: the climb lift really does reach a block up - 1.1344 measured on a real vine against a grounded jump's own 1.2522 apex, see Umpk.Client.Tests.ClimbLiftReachTests - and a straight step-off lands inside that. A diagonal is not a longer version of the same move. It is an ARC over a corner, and a hanging body has no arc: the corner cell holds no climbable, so the lift ends the tick the feet leave the column and what is left is a fall with 0.15 of clamped lateral to spend. Measured: with the vine's own column carrying one more block above the top rung, the body is pinned against that column, slides along its face and drops - the owner's report, and VineClimbEndToEndTests' fourth row.
         if (MoveHelper.IsHangingOnAClimbable(ctx, x, y, z))
         {
             ctx.NoteHangingTakeoff();

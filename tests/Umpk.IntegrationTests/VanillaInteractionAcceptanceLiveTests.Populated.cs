@@ -24,6 +24,8 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
     [InlineData("26.1.2", 775)]
     [InlineData("26.2", 776)]
     [InlineData("26.3", 777)]
+    [InlineData("26.4", 778)]
+    [InlineData("26.4.1", 779)]
     public async Task DiggingAndInteractingWorkAmongOrdinaryMobs(string release, int protocol)
     {
         Assert.True(JavaVersions.TryGetByName(release, out JavaVersion version));
@@ -91,8 +93,8 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             await server.ConsoleAsync($"clear {Username}", ct);
             await server.ConsoleAsync($"give {Username} minecraft:stone 8", ct);
             await WaitAsync(client, c => !c.State.Inventory.GetSlot(36).IsEmpty && c.State.Inventory.GetSlot(36).Item.Id == Identifier.Minecraft("stone"), "held stone", ct);
-            // A vanilla 26.3 client keeps this swing local, so there is nothing to see on the wire.
-            Assert.Equal(protocol == 777 ? 0 : 1, await Place(new BlockPos(x - 1, 100, z + 1), "stone"));
+            // A vanilla client from 26.3 keeps this swing local, so there is nothing to see on the wire.
+            Assert.Equal(protocol >= 777 ? 0 : 1, await Place(new BlockPos(x - 1, 100, z + 1), "stone"));
             Assert.Equal(0, await Place(new BlockPos(x + 1, 100, z + 2), "air"));
 
             await server.ConsoleAsync($"gamemode adventure {Username}", ct);

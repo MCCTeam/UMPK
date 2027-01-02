@@ -27,7 +27,7 @@ public enum PathExecutorState
 /// <param name="TicksHeld">Ticks already spent in this hold, counting the tick being reported.</param>
 public readonly record struct BreathHoldRequirement(Vec3d Cell, double PlannedTicks, int TicksHeld);
 
-/// <summary>One tick's result from <see cref="PathExecutor.Tick"/>: the lifecycle state, the <see cref="TemplateOutput"/> to apply, and whether a deviation warrants a replan.</summary>
+/// <summary>One tick's result from <see cref="PathExecutor.Tick(in Umpk.Physics.PhysicsState)"/>: the lifecycle state, the <see cref="TemplateOutput"/> to apply, and whether a deviation warrants a replan.</summary>
 public readonly record struct PathExecutorTick
 {
     /// <summary>The executor lifecycle state after this tick.</summary>
@@ -206,8 +206,15 @@ public sealed class PathExecutor
     }
 
     /// <summary>Advances execution by one tick against the current physics state.</summary>
-    public PathExecutorTick Tick(in PhysicsState physics)
+    public PathExecutorTick Tick(in PhysicsState physics) => Tick(physics, inputFactor: 1F);
+
+    /// <summary>Advances the route by one tick of a body whose movement keys are scaled, as by an item in use. The time limits of a segment stretch with the factor, so a slowed body is not taken for a stuck one.</summary>
+    /// <param name="physics">The state of the body.</param>
+    /// <param name="inputFactor">The factor for the movement keys of this tick, 1 for a body that moves freely.</param>
+    /// <returns>What to press in this tick, and whether the route ended.</returns>
+    public PathExecutorTick Tick(in PhysicsState physics, float inputFactor)
     {
+        _ctx.ObserveInputFactor(inputFactor);
         _totalTicks++;
 
         bool deviation = CheckDeviation(physics) | CheckCrossTrack(physics);
@@ -498,6 +505,7 @@ public sealed class PathExecutor
             seg = seg with { Crossing = observed };
 
         _activeSegment = seg;
+        _ctx.Budget.BeginSegment();
         _currentTemplate = ActionTemplateFactory.Create(_ctx, seg);
         _lastExpected = null;
         _observer?.OnSegmentStarted(_currentIndex, _segments.Count, seg);

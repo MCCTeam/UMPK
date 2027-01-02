@@ -29,7 +29,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
         Assert.NotEmpty(releases);
         foreach (string release in releases)
         {
-            Assert.Contains(release, new[] { "1.20.6", "1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.11", "26.1", "26.2", "26.3" });
+            Assert.Contains(release, new[] { "1.20.6", "1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.11", "26.1", "26.2", "26.3", "26.4", "26.4.1" });
             Assert.True(JavaVersions.TryGetByName(release, out JavaVersion version));
             yield return [release, version.Version.Protocol];
         }
@@ -241,7 +241,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 Assert.Equal(9 + expectedNativeDestroyDelay, actions.Length);
                 Assert.Equal(7 + expectedNativeDestroyDelay, actions.Count(frame => frame.Packet is ServerboundSwingPacket or ServerboundPunchPacket));
                 Assert.Equal(0, Assert.IsType<ServerboundPlayerActionPacket>(actions[0].Packet).Action);
-                Assert.Equal(protocol == 777 ? 3 : 2, Assert.IsType<ServerboundPlayerActionPacket>(actions[^2].Packet).Action);
+                Assert.Equal(protocol >= 777 ? 3 : 2, Assert.IsType<ServerboundPlayerActionPacket>(actions[^2].Packet).Action);
                 AssertAdventureSwing(actions[^1].Packet, protocol);
                 Assert.All(actions.Skip(1).SkipLast(2), frame => AssertAdventureSwing(frame.Packet, protocol));
                 Assert.True(actions[^2].Milliseconds - actions[0].Milliseconds >= 150);
@@ -327,7 +327,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 Assert.True(rejectedUse.Sequence > use.Sequence);
                 await AssertBlockAsync(server, protocol, target, "stone", ct);
                 await AssertCountAsync(server, protocol, 31, ct);
-                scenarios.Add(new { label = "adventure-can-place-on-stone", support, target, permissionFromActualComponent = true, nativeStackBefore = 32, nativeStackAfter = 31, acceptedUsePackets = 1, acceptedSwingPackets = protocol == 777 ? 0 : 1, rejectedOccupiedUsePackets = 1, rejectedOccupiedSwingPackets = 0, nativeBlockAfter = "stone", renderedLocalSwingNotObserved = protocol == 777 });
+                scenarios.Add(new { label = "adventure-can-place-on-stone", support, target, permissionFromActualComponent = true, nativeStackBefore = 32, nativeStackAfter = 31, acceptedUsePackets = 1, acceptedSwingPackets = protocol >= 777 ? 0 : 1, rejectedOccupiedUsePackets = 1, rejectedOccupiedSwingPackets = 0, nativeBlockAfter = "stone", renderedLocalSwingNotObserved = protocol >= 777 });
             }
 
             async Task Identity(BlockPos target, string kind, bool resetExpected)
@@ -360,8 +360,8 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                     CapturedFrame[] frames = capture.Since(mark);
                     AssertAdventureActionFields(frames, target, protocol);
                     var actions = frames.Where(frame => frame.Flow == PacketFlow.Serverbound && frame.Packet is ServerboundPlayerActionPacket).Select(frame => Assert.IsType<ServerboundPlayerActionPacket>(frame.Packet)).ToArray();
-                    int abort = protocol == 777 ? 2 : 1;
-                    int stop = protocol == 777 ? 3 : 2;
+                    int abort = protocol >= 777 ? 2 : 1;
+                    int stop = protocol >= 777 ? 3 : 2;
                     Assert.Equal(resetExpected ? new[] { 0, abort, 0, stop } : new[] { 0, stop }, actions.Select(action => action.Action));
                     CapturedFrame[] afterReplacement = capture.Since(replacementMark);
                     int slotIndex = Array.FindIndex(afterReplacement, frame => frame.Packet is ClientboundContainerSetSlotPacket { ContainerId: 0, Slot: 36, Item.Count: 2 });
@@ -448,7 +448,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 
     private static void AssertAdventureSwing(object? packet, int protocol)
     {
-        if (protocol == 777)
+        if (protocol >= 777)
         {
             Assert.IsType<ServerboundPunchPacket>(packet);
             return;
@@ -467,7 +467,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             {
                 Assert.Equal(target, action.Position);
                 Assert.Equal((byte)Direction.West, action.Direction);
-                if (action.Action == (protocol == 777 ? 2 : 1))
+                if (action.Action == (protocol >= 777 ? 2 : 1))
                     Assert.Equal(0, action.Sequence);
                 else
                 {

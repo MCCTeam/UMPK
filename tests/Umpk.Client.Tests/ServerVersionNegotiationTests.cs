@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using Umpk.Data.Java;
 using Umpk.Protocol.Java;
+using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Transport;
 using Umpk.TestKit.Server;
 using Xunit;
@@ -26,6 +27,33 @@ public sealed class ServerVersionNegotiationTests
         Assert.Same(JavaVersions.V1_21_5, negotiation.Version);
         Assert.Equal(770, negotiation.Status?.Protocol);
         Assert.Equal(VersionNegotiationFailure.None, negotiation.Failure);
+    }
+
+    /// <summary>A 26.4 server with <c>allowed-connection-ids</c> answers a status query only when the handshake carries the right <c>_id</c>.</summary>
+    [Theory]
+    [InlineData(false, "127.0.0.1?_id=alice&_o=play.example.test%3A25565")]
+    [InlineData(true, "127.0.0.1?_id=alice")]
+    public async Task DetectAsync_PresentsThePropertiesOfTheEndpoint(bool explicitPort, string expected)
+    {
+        using var server = new ScriptedStatusServer("{\"version\":{\"name\":\"26.4\",\"protocol\":778}}");
+        var properties = new Dictionary<string, string> { ["_id"] = "alice" };
+        ServerEndpoint endpoint = explicitPort
+            ? new ServerEndpoint("127.0.0.1", server.Port) { Properties = properties }
+            : new ServerEndpoint("play.example.test") { Properties = properties };
+
+        VersionNegotiation negotiation = await new ServerVersionNegotiator().DetectAsync(
+            endpoint, ct: Ct(), resolver: new FixedResolver(new ServerEndpoint("127.0.0.1", server.Port)));
+
+        Assert.Same(JavaVersions.V26_4, negotiation.Version);
+        var reader = new PacketReader(server.Handshake.AsSpan(1));
+        _ = reader.ReadVarInt();
+        Assert.Equal(expected, reader.ReadString(1024));
+        Assert.Equal(server.Port, reader.ReadUShort());
+    }
+
+    private sealed class FixedResolver(ServerEndpoint target) : IServerAddressResolver
+    {
+        public ValueTask<ServerEndpoint> ResolveAsync(ServerEndpoint endpoint, CancellationToken ct) => ValueTask.FromResult(target);
     }
 
     [Fact]
@@ -57,7 +85,7 @@ public sealed class ServerVersionNegotiationTests
         Assert.True(negotiation.Succeeded);
         Assert.Equal(VersionNegotiationFailure.None, negotiation.Failure);
         Assert.NotNull(negotiation.Status);
-        Assert.Same(JavaVersions.V26_3, negotiation.Version);
+        Assert.Same(JavaVersions.V26_4_1, negotiation.Version);
     }
 
     [Fact]
@@ -74,7 +102,7 @@ public sealed class ServerVersionNegotiationTests
         Assert.True(negotiation.Succeeded);
         Assert.Equal(VersionNegotiationFailure.None, negotiation.Failure);
         Assert.Equal(999999, negotiation.Status?.Protocol);
-        Assert.Same(JavaVersions.V26_3, negotiation.Version);
+        Assert.Same(JavaVersions.V26_4_1, negotiation.Version);
     }
 
     [Fact]
@@ -104,7 +132,7 @@ public sealed class ServerVersionNegotiationTests
             new ServerEndpoint("127.0.0.1", server.Port), ct: Ct());
 
         Assert.True(negotiation.Succeeded);
-        Assert.Same(JavaVersions.V26_3, negotiation.Version);
+        Assert.Same(JavaVersions.V26_4_1, negotiation.Version);
     }
 
     [Fact]
@@ -135,7 +163,7 @@ public sealed class ServerVersionNegotiationTests
             new ServerEndpoint("127.0.0.1", server.Port), ct: Ct());
 
         Assert.True(negotiation.Succeeded);
-        Assert.Same(JavaVersions.V26_3, negotiation.Version);
+        Assert.Same(JavaVersions.V26_4_1, negotiation.Version);
         Assert.Equal(VersionNegotiationFailure.None, negotiation.Failure);
     }
 
@@ -165,7 +193,7 @@ public sealed class ServerVersionNegotiationTests
             new ServerEndpoint("127.0.0.1", server.Port), ct: Ct());
 
         Assert.True(negotiation.Succeeded);
-        Assert.Same(JavaVersions.V26_3, negotiation.Version);
+        Assert.Same(JavaVersions.V26_4_1, negotiation.Version);
     }
 
     [Fact]

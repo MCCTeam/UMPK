@@ -133,7 +133,7 @@ public sealed class WalkTemplate : IActionTemplate
         if (_airborneTicks > 8)
             return TemplateState.Failed;
 
-        if (_stuckTicks > _stuckLimit || _tickCount > _budget)
+        if (_stuckTicks > _stuckLimit || _ctx.Budget.IsSpent(_tickCount, _budget))
             return TemplateState.Failed;
 
         return TemplateState.InProgress;

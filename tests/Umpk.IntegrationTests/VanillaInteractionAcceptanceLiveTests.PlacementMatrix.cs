@@ -131,7 +131,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             missing,
         });
         output.WriteLine($"{release} {part}: {outcomes.Count} probes, {unusable} unusable, {outcomes.Count(row => row.Placed)} placed, {missing.Length} without a swing, {wrong.Length} wrong swings, {clock.Elapsed.TotalSeconds:F0} s");
-        // Protocol 777 servers animate a placement themselves, so its clients send no swing.
+        // Servers from protocol 777 animate a placement themselves, so its clients send no swing.
         if (part == "items" && protocol < 777)
             Assert.True(missing.Length * 50 < outcomes.Count(row => row.Placed), "Too many placed items without a swing: " + string.Join(", ", missing.Take(40)));
         Assert.True(wrong.Length == 0, "Swing without a placed block: " + string.Join(", ", wrong.Take(40)));

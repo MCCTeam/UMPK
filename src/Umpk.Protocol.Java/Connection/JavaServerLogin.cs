@@ -11,7 +11,7 @@ namespace Umpk.Protocol.Java;
 /// <summary>Options for the server login driver.</summary>
 public sealed record JavaServerLoginOptions
 {
-    /// <summary>The process-scoped RSA key pair used for the encryption handshake (vanilla: one per server).</summary>
+    /// <summary>The process-scoped RSA key pair used for the encryption handshake (vanilla: one per server). Protocol 778 and later do not use it: their key exchange creates an X25519 key for each connection.</summary>
     public required RSA KeyPair { get; init; }
 
     /// <summary>The session verifier for online-mode logins; <see langword="null"/> forces offline mode.</summary>
@@ -33,7 +33,7 @@ public sealed record JavaServerLoginOptions
 /// <summary>The result of a successful server-side login reach-play.</summary>
 public sealed record ServerLoginResult(GameProfile Profile, bool OnlineMode, ProtocolPhase Phase);
 
-/// <summary>The server mirror of <see cref="JavaClientLogin"/>: accepts a bound serverbound connection, runs the login sequence to the play phase, and keeps it there. On an online-mode login the server sends the encryption request, validates the returned verify token, decrypts the shared secret, and <b>enables encryption immediately</b>, and only then runs <see cref="IServerSessionVerifier.VerifyJoinAsync"/>, negotiates compression, and sends login-finished. Auth-failure disconnects therefore travel over the encrypted stream, which is what vanilla clients expect. On 1.20.2+ it then drives the configuration phase (registry data, known packs, finish) after the client's login-acknowledged.</summary>
+/// <summary>The server mirror of <see cref="JavaClientLogin"/>: accepts a bound serverbound connection, runs the login sequence to the play phase, and keeps it there. On an online-mode login the server sends the encryption request, validates the returned verify token, decrypts the shared secret, and <b>enables encryption immediately</b>, and only then runs <see cref="IServerSessionVerifier.VerifyJoinAsync"/>, negotiates compression, and sends login-finished. Auth-failure disconnects therefore travel over the encrypted stream, which is what vanilla clients expect. From 26.4 the key exchange only agrees on the keys: the session is verified first, and encryption and compression start behind later frames. The read loop parks at those frames only when it decodes them, so do not use <see cref="PacketDecodeFilter.None"/> on this connection. On 1.20.2+ it then drives the configuration phase (registry data, known packs, finish) after the client's login-acknowledged.</summary>
 public static class JavaServerLogin
 {
     /// <summary>Runs the server login sequence through to the play phase.</summary>
@@ -63,13 +63,29 @@ public static class JavaServerLogin
         ServerboundHelloPacket loginStart = await ReceiveAsync<ServerboundHelloPacket>(
             connection, descriptor, ProtocolPhase.Login, Identifier.Minecraft("hello"), ct).ConfigureAwait(false);
 
+        // 26.4 replaced the RSA handshake with a key exchange whose results start to apply at a later packet.
+        bool exchangesKeys = WireIdOf(
+            descriptor.GetRegistry(ProtocolPhase.Login, PacketFlow.Clientbound), LoginPackets.Clientbound.KeyRequest.Id) >= 0;
+        var connectionSwitch = new LoginConnectionSwitch();
+
         bool onlineMode = options.Verifier is not null;
         GameProfile profile = onlineMode
-            ? await RunOnlineAuthAsync(connection, descriptor, options, loginStart.Username, ct).ConfigureAwait(false)
+            ? exchangesKeys
+                ? await RunKeyExchangeAsync(connection, descriptor, options, loginStart.Username, connectionSwitch, ct).ConfigureAwait(false)
+                : await RunOnlineAuthAsync(connection, descriptor, options, loginStart.Username, ct).ConfigureAwait(false)
             : new GameProfile(OfflineUuid(loginStart.Username), loginStart.Username);
 
         // Compression negotiation (before login-finished so the finished packet is already compressed).
-        if (options.CompressionThreshold >= 0)
+        LoginConnectionOptions finishedOptions = LoginConnectionOptions.None;
+        if (options.CompressionThreshold >= 0 && exchangesKeys)
+        {
+            // Only an announcement here. Compression starts behind login-finished, and this side switches when the client acknowledges it.
+            await SendAsync(connection, descriptor, ProtocolPhase.Login,
+                new ClientboundSetupCompressionPacket(options.CompressionThreshold), ct).ConfigureAwait(false);
+            connectionSwitch.SetCompressionThreshold(options.CompressionThreshold);
+            finishedOptions = LoginConnectionOptions.Compression;
+        }
+        else if (options.CompressionThreshold >= 0)
         {
             await SendAsync(connection, descriptor, ProtocolPhase.Login,
                 new ClientboundLoginCompressionPacket(options.CompressionThreshold), ct).ConfigureAwait(false);
@@ -78,7 +94,7 @@ public static class JavaServerLogin
 
         // Login finished / game profile. The session id is only serialized on the 26.2 era; the codec ignores this field on earlier eras, so passing Guid.Empty is safe on every era.
         await SendAsync(connection, descriptor, ProtocolPhase.Login,
-            new ClientboundLoginFinishedPacket(profile.Id, profile.Name, ToProperties(profile), Guid.Empty), ct)
+            new ClientboundLoginFinishedPacket(profile.Id, profile.Name, ToProperties(profile), Guid.Empty) { Options = finishedOptions }, ct)
             .ConfigureAwait(false);
 
         if (!hasConfigPhase)
@@ -90,6 +106,7 @@ public static class JavaServerLogin
         // Await login-acknowledged, then drive configuration.
         await ReceiveAsync<ServerboundLoginAcknowledgedPacket>(
             connection, descriptor, ProtocolPhase.Login, Identifier.Minecraft("login_acknowledged"), ct).ConfigureAwait(false);
+        connectionSwitch.ApplyServer(connection, finishedOptions);
         connection.SetPhase(ProtocolPhase.Configuration);
 
         await RunConfigurationPhaseAsync(connection, descriptor, options, ct).ConfigureAwait(false);
@@ -120,8 +137,62 @@ public static class JavaServerLogin
         // Enable encryption first so the failure-path disconnect below is sent encrypted.
         connection.EnableEncryption(sharedSecret);
 
+        return await VerifySessionAsync(connection, descriptor, options, username, serverIdHash, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Runs the 26.4+ online handshake: agree on the session keys, check the client's signature over the exchange, verify the session, then switch encryption on with an <c>apply_options</c> round trip. A verification failure is therefore reported before encryption starts, as vanilla does.</summary>
+    private static async Task<GameProfile> RunKeyExchangeAsync(
+        JavaConnection connection, ProtocolDescriptor descriptor, JavaServerLoginOptions options, string username,
+        LoginConnectionSwitch connectionSwitch, CancellationToken ct)
+    {
+        byte[] privateKey = X25519.GeneratePrivateKey();
+        LoginSessionKeys keys;
+        try
+        {
+            byte[] serverKey = X25519.ExportSubjectPublicKeyInfo(X25519.GetPublicKey(privateKey));
+            long salt = System.Buffers.Binary.BinaryPrimitives.ReadInt64BigEndian(RandomNumberGenerator.GetBytes(sizeof(long)));
+            await SendAsync(connection, descriptor, ProtocolPhase.Login,
+                new ClientboundKeyRequestPacket(salt, LoginKeyExchange.ServerName, serverKey, ShouldAuthenticate: true), ct).ConfigureAwait(false);
+
+            ServerboundKeyExchangePacket answer = await ReceiveAsync<ServerboundKeyExchangePacket>(
+                connection, descriptor, ProtocolPhase.Login, LoginPackets.Serverbound.KeyExchange.Id, ct).ConfigureAwait(false);
+
+            byte[] sharedSecret = X25519.DeriveSharedSecret(privateKey, X25519.ImportSubjectPublicKeyInfo(answer.PublicKey));
+            keys = LoginKeyExchange.Derive(
+                sharedSecret, descriptor.Version.Protocol, salt, shouldAuthenticate: true,
+                LoginKeyExchange.ServerName, serverKey, username, answer.PublicKey);
+            CryptographicOperations.ZeroMemory(sharedSecret);
+
+            if (!CryptographicOperations.FixedTimeEquals(keys.Signature, answer.Signature))
+                throw new ProtocolViolationException("The login key signature did not match.");
+        }
+        catch (CryptographicException ex)
+        {
+            throw new ProtocolViolationException("The client's login key is not a usable X25519 key.", ex);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(privateKey);
+        }
+
+        GameProfile verified = await VerifySessionAsync(connection, descriptor, options, username, keys.SessionServerId, ct).ConfigureAwait(false);
+
+        connectionSwitch.SetKeys(keys);
+        await SendAsync(connection, descriptor, ProtocolPhase.Login,
+            new ClientboundApplyOptionsPacket(LoginConnectionOptions.Encryption), ct).ConfigureAwait(false);
+        await ReceiveAsync<ServerboundOptionsAppliedPacket>(
+            connection, descriptor, ProtocolPhase.Login, LoginPackets.Serverbound.OptionsApplied.Id, ct).ConfigureAwait(false);
+        connectionSwitch.ApplyServer(connection, LoginConnectionOptions.Encryption);
+        connection.ReleaseEncryptionGate();
+        return verified;
+    }
+
+    private static async Task<GameProfile> VerifySessionAsync(
+        JavaConnection connection, ProtocolDescriptor descriptor, JavaServerLoginOptions options, string username,
+        string sessionServerId, CancellationToken ct)
+    {
         GameProfile? verified = await options.Verifier!
-            .VerifyJoinAsync(username, serverIdHash, options.ClientIp, ct).ConfigureAwait(false);
+            .VerifyJoinAsync(username, sessionServerId, options.ClientIp, ct).ConfigureAwait(false);
         if (verified is null)
         {
             await DisconnectAsync(connection, descriptor,
@@ -163,7 +234,7 @@ public static class JavaServerLogin
     private static async Task DisconnectAsync(
         JavaConnection connection, ProtocolDescriptor descriptor, Umpk.Text.Component reason, CancellationToken ct)
     {
-        // Login-phase disconnect (encrypted, since encryption is already enabled on the online failure path).
+        // Login-phase disconnect. Before 26.4 it is encrypted, because encryption is already enabled on the online failure path.
         try
         {
             await SendAsync(connection, descriptor, ProtocolPhase.Login,

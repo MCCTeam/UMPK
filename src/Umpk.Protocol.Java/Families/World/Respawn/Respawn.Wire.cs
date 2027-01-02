@@ -61,6 +61,12 @@ public static partial class WorldStateCodecs
     /// <summary>768-776 (1.21.2+): the 766 shape plus the trailing sea-level VarInt.</summary>
     public static readonly PacketCodec<ClientboundRespawnPacket> RespawnV1_21_2 = MakeCommonSpawnInfoRespawn(CommonSpawnInfoWire.V1_21_2);
 
+    /// <summary>26.3 (777): the previous game mode becomes an optional VarInt.</summary>
+    internal static readonly PacketCodec<ClientboundRespawnPacket> RespawnV26_3 = MakeCommonSpawnInfoRespawn(CommonSpawnInfoWire.V26_3);
+
+    /// <summary>26.4+ (778): the spawn-info block loses the hashed seed and the debug-world bool.</summary>
+    public static readonly PacketCodec<ClientboundRespawnPacket> RespawnV26_4 = MakeCommonSpawnInfoRespawn(CommonSpawnInfoWire.V26_4);
+
     /// <summary>The pre-1.16 shape: an int dimension id, the difficulty byte 1.8-1.13.2 carry, the hashed world seed 1.15 inserts, then the gamemode byte and the level-type string. No era carries both the difficulty byte and the seed.</summary>
     private static PacketCodec<ClientboundRespawnPacket> MakeLegacyRespawn(bool hasDifficulty, bool hasSeed) =>
         PacketCodec<ClientboundRespawnPacket>.Of(
@@ -218,7 +224,7 @@ public static partial class WorldStateCodecs
     /// <summary>Adds this packet's timelines to the binding table.</summary>
     internal static void DeclareRespawn(PacketBindings bindings)
     {
-        // Ten era forms match the field boundaries below. CommonPlayerSpawnInfo begins at protocol 764;
+        // Eleven era forms match the field boundaries below. CommonPlayerSpawnInfo begins at protocol 764;
         // using that shape below 764 faults every death or dimension-change frame.
         bindings.Packet(WorldPackets.Clientbound.Respawn)
             .From(JavaProtocols.V1_8, WorldStateCodecs.RespawnV1_8)
@@ -230,6 +236,8 @@ public static partial class WorldStateCodecs
             .From(JavaProtocols.V1_20, WorldStateCodecs.RespawnV1_20)
             .From(JavaProtocols.V1_20_2, WorldStateCodecs.RespawnV1_20_2)
             .From(JavaProtocols.V1_20_5, WorldStateCodecs.RespawnV1_20_5)
-            .From(JavaProtocols.V1_21_2, WorldStateCodecs.RespawnV1_21_2);
+            .From(JavaProtocols.V1_21_2, WorldStateCodecs.RespawnV1_21_2)
+            .From(JavaProtocols.V26_3, WorldStateCodecs.RespawnV26_3)
+            .From(JavaProtocols.V26_4, WorldStateCodecs.RespawnV26_4);
     }
 }

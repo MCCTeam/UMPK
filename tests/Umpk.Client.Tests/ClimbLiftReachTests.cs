@@ -22,7 +22,7 @@ public sealed class ClimbLiftReachTests
     /// <summary>The top rung's feet cell.</summary>
     private const int TopRungY = FloorY + 3;
 
-    /// <summary>Holding Jump on the top rung and nothing else, the body peaks 1.2520 blocks above the rung's floor, within 0.0002 of a grounded jump's own 1.2522 apex. A full block of rise is therefore available to a step-off, and only just: there is 0.25 of margin, not a block and a half.</summary>
+    /// <summary>Holding Jump on the top rung and nothing else, the body peaks 1.1344 blocks above the rung's floor, against a grounded jump's 1.2522. The lift ends with the move that takes the feet out of the last climbable cell, because vanilla reads the feet cell after the move. A full block of rise is available to a step-off, with 0.13 of margin.</summary>
     [Fact]
     public void TheLiftCarriesABodyExactlyOneBlockPastTheTopRung()
     {
@@ -35,10 +35,10 @@ public sealed class ClimbLiftReachTests
             peak = Math.Max(peak, engine.State.Position.Y);
         }
 
-        Assert.Equal(1.2520, peak - TopRungY, 3);
+        Assert.Equal(1.1344, peak - TopRungY, 3);
     }
 
-    /// <summary>The same lift, released, does NOT keep the body up: with no input at all the climbable clamp (<c>-0.15</c>) walks it straight back down the column. This is the control for the test above - the 1.2520 is bought by the press, not by the block.</summary>
+    /// <summary>The same lift, released, does NOT keep the body up: with no input at all the climbable clamp (<c>-0.15</c>) walks it straight back down the column. This is the control for the test above - the 1.1344 is bought by the press, not by the block.</summary>
     [Fact]
     public void ReleasingEverythingSinksBackDownTheColumn()
     {

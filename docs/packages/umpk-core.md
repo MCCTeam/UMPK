@@ -40,7 +40,7 @@ if (Identifier.TryParse("mypack:widget", out Identifier widget))
     Console.WriteLine($"{widget.Namespace} / {widget.Path}");
 }
 
-// Endpoints: "host" or "host:port".
+// Endpoints: "host" or "host:port", with an optional "user@" in front and "?key=value" behind.
 ServerEndpoint endpoint = ServerEndpoint.Parse("mc.example.com:25566");
 
 // Geometry: the block a position is inside, and the chunk that block is in.

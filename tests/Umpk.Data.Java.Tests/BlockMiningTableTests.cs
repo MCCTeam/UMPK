@@ -118,6 +118,8 @@ public sealed class BlockMiningTableTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void StoneUsesMeasuredHardnessAndDefaultToolSpeeds(int protocol)
     {
         IBlockMiningSource source = JavaGameData.BlockMiningData(protocol);

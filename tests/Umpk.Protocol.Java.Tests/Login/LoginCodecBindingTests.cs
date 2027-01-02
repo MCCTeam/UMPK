@@ -25,7 +25,7 @@ public class LoginCodecBindingTests
         47, 107, 108, 109, 110, 210, 315, 316, 335, 338, 340, 393, 401, 404,
         477, 480, 485, 490, 498, 573, 575, 578,
         735, 736, 751, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763,
-        764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777,
+        764, 765, 766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779,
     ];
 
     /// <summary>The literal table's protocol column, read by <c>AllProtocolTableCoverageTests</c>.</summary>
@@ -471,8 +471,9 @@ public class LoginCodecBindingTests
         int propertiesSize = hasProperties ? 1 + (1 + 8) + (1 + 20) + 1 + (1 + 3) : 0;
         int strictSize = protocol is >= 766 and <= 767 ? 1 : 0;
         int sessionSize = protocol >= 776 ? 16 : 0;
+        int optionsSize = protocol >= 778 ? 1 : 0;
 
-        Assert.Equal(uuidSize + nameSize + propertiesSize + strictSize + sessionSize, frame.Length);
+        Assert.Equal(uuidSize + nameSize + propertiesSize + strictSize + sessionSize + optionsSize, frame.Length);
 
         var decoded = Assert.IsType<ClientboundLoginFinishedPacket>(bound.DecodeFrame(frame));
         Assert.Equal(uuid, decoded.Uuid);
@@ -596,6 +597,15 @@ public class LoginCodecBindingTests
             Assert.Equal(challenge.Salt, decodedSigned.SignedChallenge!.Salt);
             Assert.Equal(challenge.Signature, decodedSigned.SignedChallenge.Signature);
         }
+        else if (protocol >= 778)
+        {
+            byte[] signature = Enumerable.Range(1, 32).Select(static value => (byte)value).ToArray();
+            byte[] frame = key.Encode(new ServerboundKeyExchangePacket([0x11, 0x22], signature));
+            Assert.Equal([0x02, 0x11, 0x22, .. signature], frame);
+            var decoded = Assert.IsType<ServerboundKeyExchangePacket>(key.DecodeFrame(frame));
+            Assert.Equal(new byte[] { 0x11, 0x22 }, decoded.PublicKey);
+            Assert.Equal(signature, decoded.Signature);
+        }
         else
         {
             byte[] frame = key.Encode(new ServerboundKeyPacket([0x11, 0x22], [0x33]));
@@ -669,7 +679,7 @@ public class LoginCodecBindingTests
 
             Assert.Equal(protocol is 759 or 760, eitherWrapped);
             Assert.Equal(
-                eitherWrapped ? "LoginCodecs.KeyV1_19" : "LoginCodecs.Key",
+                eitherWrapped ? "LoginCodecs.KeyV1_19" : protocol >= 778 ? "LoginCodecs.KeyExchange" : "LoginCodecs.Key",
                 identity);
         }
     }

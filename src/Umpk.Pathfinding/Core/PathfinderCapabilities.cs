@@ -1,4 +1,5 @@
 using Umpk.Game.Entities;
+using Umpk.Physics;
 
 namespace Umpk.Pathfinding.Core;
 
@@ -34,6 +35,18 @@ public sealed record PathfinderCapabilities
     /// <remarks>Carried alongside <see cref="Health"/> because it is the OTHER thing a landing policy asks about: vanilla's natural regeneration needs food 18 or more, so a bot at full health and a starving one recover from the same two points of fall damage on completely different timescales. Nothing in this repository reads it yet; it is captured with health rather than after it so the two never disagree about which tick they describe.</remarks>
     public int Food { get; init; } = 20;
 
+    /// <summary>How high a jump from flat ground lifts the feet, in blocks. A lower jump than vanilla's takes the jump moves away that it cannot make. A higher one is not used.</summary>
+    public double JumpHeight { get; init; } = VanillaJumpHeight;
+
+    /// <summary>The ledge that the player walks up without a jump, in blocks. A lower one than vanilla's turns the steps above it into jumps. A higher one is not used.</summary>
+    public double StepHeight { get; init; } = PhysicsConstants.StepHeight;
+
+    /// <summary>The gravity that pulls the player, in blocks per tick squared. A stronger one than vanilla's takes the two-block descents away that it cuts short. A weaker one is not used.</summary>
+    public double Gravity { get; init; } = PhysicsConstants.DefaultGravity;
+
+    /// <summary>The height of an unmodified jump, in blocks.</summary>
+    public const double VanillaJumpHeight = 1.2522;
+
     /// <summary>The non-empty player-window slots at capture time, addressed in the 46-slot <c>InventoryMenu</c> index space (0 crafting result, 1-4 crafting grid, 5-8 armor head-first, 9-35 backpack, 36-44 hotbar, 45 offhand). Empty when <see cref="InventoryKnown"/> is false.</summary>
     public IReadOnlyList<CapabilityItem> Items { get; init; } = [];
 
@@ -56,7 +69,7 @@ public sealed record PathfinderCapabilities
 
     /// <summary>The depth-strider enchantment level on the boots at capture time, or 0. Feeds <c>ActionCosts.WadeCurrentCostMultiplier</c>, which is how a booted body stops being charged a bare body's price for wading a current.</summary>
     /// <remarks>
-    /// <para><b>Why the BOOTS here and the ATTRIBUTE in the engine, and why that asymmetry is deliberate.</b> <see cref="SoulSpeedLevel"/>'s doc argues the boots for <c>movement_efficiency</c> because that attribute is POSITIONAL - it reads 0.0 while the bot stands on stone. That argument does not apply here: <c>water_movement_efficiency</c> is a flat equipment modifier, so the attribute would in fact be honest. The boots are used anyway, for a different reason: <b>the enchantment read works on all 50 protocols and the attribute exists on 17 of them.</b> One code path, one behaviour, one set of tests, on every era the client supports.</para>
+    /// <para><b>Why the BOOTS here and the ATTRIBUTE in the engine, and why that asymmetry is deliberate.</b> <see cref="SoulSpeedLevel"/>'s doc argues the boots for <c>movement_efficiency</c> because that attribute is POSITIONAL - it reads 0.0 while the bot stands on stone. That argument does not apply here: <c>water_movement_efficiency</c> is a flat equipment modifier, so the attribute would in fact be honest. The boots are used anyway, for a different reason: <b>the enchantment read works on all 52 protocols and the attribute exists on 17 of them.</b> One code path, one behaviour, one set of tests, on every era the client supports.</para>
     /// <para>The ENGINE takes the opposite choice, and must: <c>PhysicsEngineHolder</c> reads the attribute on the attribute era because the engine's job is to reproduce vanilla exactly, and above 1.21 vanilla reads the attribute. The PLANNER's job is to produce the same number on every era. The two answers agree on a normal player wearing normal boots, which is the case that matters; where they could disagree - a server handing out the attribute without the enchantment - the planner is the conservative one, because it prices the water as if the boots were not there.</para>
     /// <para><b>Zero has the same several meanings it has for <see cref="SoulSpeedLevel"/></b> - no enchantment, no boots, <see cref="InventoryKnown"/> false, or a stack whose enchantments could not be named - and all of them are the conservative answer here too, because they keep the full current charge.</para>
     /// <para><b>Frozen at capture by contract.</b> A plan priced with depth strider III and then executed bare is charged 1.0870x for work that costs 3.7371x. There is deliberately no watchdog: depth-strider boots do not self-destroy the way soul-speed boots do - diamond and netherite boots take durability from damage, not from wading - so nothing about EXECUTING the plan destroys the capability that priced it. The remaining case is a human unequipping mid-route, which is the same class as consuming a placed block and is covered by the same contract. <c>SegmentBudgetPolicy.SubmergedWalkSlack</c>'s doc carries the proof that the budget absorbs it.</para>

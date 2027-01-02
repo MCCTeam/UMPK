@@ -30,6 +30,9 @@ public sealed partial class ArgumentTypeRegistry
     /// <summary>The 26.3 (protocol 777) argument-type table: the 776 order plus <c>context_float_provider</c>, <c>context_int_provider</c>, <c>slot_source</c>, <c>feature</c> and <c>swing_animation</c> (all serialized with empty property payloads).</summary>
     public static ArgumentTypeRegistry V26_3 { get; } = Build(ArgumentTypeTables.V777);
 
+    /// <summary>The 26.4 (protocol 778) argument-type table. Every parser is a <c>minecraft:</c> entry here: the Brigadier numbers and booleans were renamed, and <c>brigadier:string</c> split into <c>word</c>, <c>quoted_string</c> and <c>greedy_string</c>.</summary>
+    public static ArgumentTypeRegistry V26_4 { get; } = Build(ArgumentTypeTables.V778);
+
     /// <summary>The number of parser entries in this table.</summary>
     public int Count => _idToName.Length;
 

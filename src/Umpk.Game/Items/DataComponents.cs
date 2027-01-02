@@ -259,6 +259,144 @@ public static class DataComponents
     /// <summary><c>minecraft:use_cooldown</c> (1.21.2+).</summary>
     public static DataComponentType<UseCooldownComponent> UseCooldown { get; } = Make<UseCooldownComponent>("use_cooldown");
 
+    /// <summary><c>minecraft:use_effects</c>.</summary>
+    public static DataComponentType<UseEffectsComponent> UseEffects { get; } = Make<UseEffectsComponent>("use_effects");
+
+    /// <summary><c>minecraft:damage_type</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> DamageType { get; } = Make<RegistryHolderComponent>("damage_type");
+
+    /// <summary><c>minecraft:weapon</c>.</summary>
+    public static DataComponentType<WeaponComponent> Weapon { get; } = Make<WeaponComponent>("weapon");
+
+    /// <summary><c>minecraft:attack_range</c>.</summary>
+    public static DataComponentType<AttackRangeComponent> AttackRange { get; } = Make<AttackRangeComponent>("attack_range");
+
+    /// <summary><c>minecraft:blocks_attacks</c>.</summary>
+    public static DataComponentType<BlocksAttacksComponent> BlocksAttacks { get; } = Make<BlocksAttacksComponent>("blocks_attacks");
+
+    /// <summary><c>minecraft:kinetic_weapon</c>.</summary>
+    public static DataComponentType<KineticWeaponComponent> KineticWeapon { get; } = Make<KineticWeaponComponent>("kinetic_weapon");
+
+    /// <summary><c>minecraft:attack_animation</c>.</summary>
+    public static DataComponentType<SwingAnimationComponent> AttackAnimation { get; } = Make<SwingAnimationComponent>("attack_animation");
+
+    /// <summary><c>minecraft:swing_animation</c> (1.21.11 through 26.2).</summary>
+    public static DataComponentType<SwingAnimationComponent> SwingAnimation { get; } = Make<SwingAnimationComponent>("swing_animation");
+
+    /// <summary><c>minecraft:interact_animation</c>.</summary>
+    public static DataComponentType<SwingAnimationComponent> InteractAnimation { get; } = Make<SwingAnimationComponent>("interact_animation");
+
+    /// <summary><c>minecraft:block_transformer</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> BlockTransformer { get; } = Make<RegistryHolderComponent>("block_transformer");
+
+    /// <summary><c>minecraft:villager_food</c>.</summary>
+    public static DataComponentType<VillagerFoodComponent> VillagerFood { get; } = Make<VillagerFoodComponent>("villager_food");
+
+    /// <summary><c>minecraft:dispense_behavior</c>.</summary>
+    public static DataComponentType<NbtPayloadComponent> DispenseBehavior { get; } = Make<NbtPayloadComponent>("dispense_behavior");
+
+    /// <summary><c>minecraft:provides_trim_material</c>.</summary>
+    public static DataComponentType<ProvidesTrimMaterialComponent> ProvidesTrimMaterial { get; } = Make<ProvidesTrimMaterialComponent>("provides_trim_material");
+
+    /// <summary><c>minecraft:provides_banner_patterns</c>.</summary>
+    public static DataComponentType<ProvidesBannerPatternsComponent> ProvidesBannerPatterns { get; } = Make<ProvidesBannerPatternsComponent>("provides_banner_patterns");
+
+    /// <summary><c>minecraft:break_sound</c>.</summary>
+    public static DataComponentType<BreakSoundComponent> BreakSound { get; } = Make<BreakSoundComponent>("break_sound");
+
+    /// <summary><c>minecraft:compostable</c>.</summary>
+    public static DataComponentType<CompostableComponent> Compostable { get; } = Make<CompostableComponent>("compostable");
+
+    /// <summary><c>minecraft:cooking_fuel</c>.</summary>
+    public static DataComponentType<CookingFuelComponent> CookingFuel { get; } = Make<CookingFuelComponent>("cooking_fuel");
+
+    /// <summary><c>minecraft:brewing_fuel</c>.</summary>
+    public static DataComponentType<BrewingFuelComponent> BrewingFuel { get; } = Make<BrewingFuelComponent>("brewing_fuel");
+
+    /// <summary><c>minecraft:mob_visibility</c>.</summary>
+    public static DataComponentType<MobVisibilityComponent> MobVisibility { get; } = Make<MobVisibilityComponent>("mob_visibility");
+
+    /// <summary><c>minecraft:villager/variant</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> VillagerVariant { get; } = Make<RegistryHolderComponent>("villager/variant");
+
+    /// <summary><c>minecraft:wolf/variant</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> WolfVariant { get; } = Make<RegistryHolderComponent>("wolf/variant");
+
+    /// <summary><c>minecraft:wolf/sound_variant</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> WolfSoundVariant { get; } = Make<RegistryHolderComponent>("wolf/sound_variant");
+
+    /// <summary><c>minecraft:fox/variant</c>.</summary>
+    public static DataComponentType<NamedVariantComponent> FoxVariant { get; } = Make<NamedVariantComponent>("fox/variant");
+
+    /// <summary><c>minecraft:salmon/size</c>.</summary>
+    public static DataComponentType<NamedVariantComponent> SalmonSize { get; } = Make<NamedVariantComponent>("salmon/size");
+
+    /// <summary><c>minecraft:parrot/variant</c>.</summary>
+    public static DataComponentType<NamedVariantComponent> ParrotVariant { get; } = Make<NamedVariantComponent>("parrot/variant");
+
+    /// <summary><c>minecraft:tropical_fish/pattern</c>.</summary>
+    public static DataComponentType<NamedVariantComponent> TropicalFishPattern { get; } = Make<NamedVariantComponent>("tropical_fish/pattern");
+
+    /// <summary><c>minecraft:mooshroom/variant</c>.</summary>
+    public static DataComponentType<NamedVariantComponent> MooshroomVariant { get; } = Make<NamedVariantComponent>("mooshroom/variant");
+
+    /// <summary><c>minecraft:rabbit/variant</c>.</summary>
+    public static DataComponentType<NamedVariantComponent> RabbitVariant { get; } = Make<NamedVariantComponent>("rabbit/variant");
+
+    /// <summary><c>minecraft:pig/variant</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> PigVariant { get; } = Make<RegistryHolderComponent>("pig/variant");
+
+    /// <summary><c>minecraft:pig/sound_variant</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> PigSoundVariant { get; } = Make<RegistryHolderComponent>("pig/sound_variant");
+
+    /// <summary><c>minecraft:cow/variant</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> CowVariant { get; } = Make<RegistryHolderComponent>("cow/variant");
+
+    /// <summary><c>minecraft:cow/sound_variant</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> CowSoundVariant { get; } = Make<RegistryHolderComponent>("cow/sound_variant");
+
+    /// <summary><c>minecraft:chicken/variant</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> ChickenVariant { get; } = Make<RegistryHolderComponent>("chicken/variant");
+
+    /// <summary><c>minecraft:chicken/sound_variant</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> ChickenSoundVariant { get; } = Make<RegistryHolderComponent>("chicken/sound_variant");
+
+    /// <summary><c>minecraft:zombie_nautilus/variant</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> ZombieNautilusVariant { get; } = Make<RegistryHolderComponent>("zombie_nautilus/variant");
+
+    /// <summary><c>minecraft:frog/variant</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> FrogVariant { get; } = Make<RegistryHolderComponent>("frog/variant");
+
+    /// <summary><c>minecraft:horse/variant</c>.</summary>
+    public static DataComponentType<NamedVariantComponent> HorseVariant { get; } = Make<NamedVariantComponent>("horse/variant");
+
+    /// <summary><c>minecraft:llama/variant</c>.</summary>
+    public static DataComponentType<NamedVariantComponent> LlamaVariant { get; } = Make<NamedVariantComponent>("llama/variant");
+
+    /// <summary><c>minecraft:axolotl/variant</c>.</summary>
+    public static DataComponentType<NamedVariantComponent> AxolotlVariant { get; } = Make<NamedVariantComponent>("axolotl/variant");
+
+    /// <summary><c>minecraft:cat/variant</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> CatVariant { get; } = Make<RegistryHolderComponent>("cat/variant");
+
+    /// <summary><c>minecraft:cat/sound_variant</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> CatSoundVariant { get; } = Make<RegistryHolderComponent>("cat/sound_variant");
+
+    /// <summary><c>minecraft:provides_pottery_pattern</c>.</summary>
+    public static DataComponentType<RegistryHolderComponent> ProvidesPotteryPattern { get; } = Make<RegistryHolderComponent>("provides_pottery_pattern");
+
+    /// <summary><c>minecraft:sign_text_front</c>.</summary>
+    public static DataComponentType<SignTextComponent> SignTextFront { get; } = Make<SignTextComponent>("sign_text_front");
+
+    /// <summary><c>minecraft:sign_text_back</c>.</summary>
+    public static DataComponentType<SignTextComponent> SignTextBack { get; } = Make<SignTextComponent>("sign_text_back");
+
+    /// <summary><c>minecraft:waxed</c>.</summary>
+    public static DataComponentType<UnitMarkerComponent> Waxed { get; } = Make<UnitMarkerComponent>("waxed");
+
+    /// <summary><c>minecraft:cushion/color</c>.</summary>
+    public static DataComponentType<DyeColorValueComponent> CushionColor { get; } = Make<DyeColorValueComponent>("cushion/color");
+
     /// <summary>Creates a key for a component the era's wire knows but UMPK does not model. Each caller owns the returned instance and must cache it for the lifetime of its era table, because <see cref="DataComponentMap"/> keys compare by reference identity. Kept as a factory rather than a shared cache so it introduces no mutable static state.</summary>
     /// <param name="id">The component's namespaced id on that era.</param>
     /// <returns>A fresh key bound to <paramref name="id"/>.</returns>
@@ -284,6 +422,14 @@ public static class DataComponents
         TropicalFishPatternColor, Dye, MinimumAttackCharge, AdditionalTradeCost,
         Bees, CanBreak, CanPlaceOn, Consumable, DamageResistant, DeathProtection, Enchantable,
         Equippable, Instrument, PaintingVariant, JukeboxPlayable, LodestoneTracker, Repairable, UseCooldown,
+        UseEffects, DamageType, Weapon, AttackRange, BlocksAttacks, KineticWeapon,
+        SwingAnimation, AttackAnimation, InteractAnimation, BlockTransformer, VillagerFood, DispenseBehavior, ProvidesTrimMaterial,
+        ProvidesBannerPatterns, BreakSound, Compostable, CookingFuel, BrewingFuel, MobVisibility,
+        VillagerVariant, WolfVariant, WolfSoundVariant, FoxVariant, SalmonSize, ParrotVariant,
+        TropicalFishPattern, MooshroomVariant, RabbitVariant, PigVariant, PigSoundVariant, CowVariant,
+        CowSoundVariant, ChickenVariant, ChickenSoundVariant, ZombieNautilusVariant, FrogVariant, HorseVariant,
+        LlamaVariant, AxolotlVariant, CatVariant, CatSoundVariant, ProvidesPotteryPattern, SignTextFront,
+        SignTextBack, Waxed, CushionColor,
         LegacyNbt,
     ];
 }

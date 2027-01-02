@@ -24,7 +24,7 @@ public sealed class ServerVersionNegotiator
     /// <param name="endpoint">The server to ping.</param>
     /// <param name="options">Status-ping options. Defaults to a fresh <see cref="JavaStatusOptions"/> using this negotiator's logger when null.</param>
     /// <param name="ct">Cancels the ping.</param>
-    /// <param name="resolver">The address resolver, forwarded to <see cref="JavaStatus.QueryAsync(string, ushort, JavaStatusOptions, CancellationToken, IServerAddressResolver?, IConnectionFactory?)"/>. Null falls back to that overload's own default.</param>
+    /// <param name="resolver">The address resolver, forwarded to <see cref="JavaStatus.QueryAsync(ServerEndpoint, JavaStatusOptions, CancellationToken, IServerAddressResolver?, IConnectionFactory?)"/>. Null falls back to that overload's own default.</param>
     /// <param name="factory">The connection factory. Null falls back to that overload's own default.</param>
     /// <exception cref="ArgumentNullException"><paramref name="endpoint"/> is null.</exception>
     public async Task<VersionNegotiation> DetectAsync(
@@ -38,7 +38,7 @@ public sealed class ServerVersionNegotiator
         try
         {
             status = await JavaStatus
-                .QueryAsync(endpoint.Host, endpoint.Port, options, ct, resolver, factory)
+                .QueryAsync(endpoint, options, ct, resolver, factory)
                 .ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

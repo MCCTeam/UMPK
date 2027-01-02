@@ -15,6 +15,9 @@ public sealed class PathExecutionContext
     /// <summary>The physics conditions used for forward-simulation lookahead.</summary>
     public PhysicsConditions Conditions { get; }
 
+    /// <summary>The conditions for a landing prediction: <see cref="Conditions"/> with the slowdown of an item that is in use in this tick.</summary>
+    internal PhysicsConditions LandingConditions { get; private set; }
+
     /// <summary>Whether the executor may emit <see cref="MovementInput.Sprint"/>. Mirrors <c>PathfinderOptions.AllowSprint</c>, which the caller passed to the search that produced these segments.</summary>
     /// <remarks>The flag has to reach execution because the planner it came from already priced the path as if it were honoured: <c>CalculationContext.CanSprint</c> charges <c>ActionCosts.WalkOneBlock</c> instead of <c>SprintOneBlock</c> and refuses whole move families outright (<c>MoveSprintDescend</c>, <c>JumpExpander</c>'s jump family, <c>JumpFeasibility</c>'s sprint-jump arms). Executing that plan at sprint speed makes the run 30% faster than its own plan, and the braking lookahead picks brake points for a bot that does not exist.</remarks>
     public bool AllowSprint { get; }
@@ -69,6 +72,7 @@ public sealed class PathExecutionContext
         World = world;
         Profile = profile;
         Conditions = conditions;
+        LandingConditions = conditions;
         AllowSprint = allowSprint;
         Capabilities = capabilities ?? PathfinderCapabilities.None;
         BreathSuspended = breathSuspended;
@@ -76,6 +80,13 @@ public sealed class PathExecutionContext
         DependsOnPowderSnowBoots = dependsOnPowderSnowBoots;
         Budget = new SegmentBudgetPolicy(world, profile, allowSprint);
         Braking = new TransitionBrakingPlanner(world, profile, conditions, allowSprint);
+    }
+
+    /// <summary>Notes the factor that scales the movement keys in this tick, for the time limits and for the landing prediction.</summary>
+    internal void ObserveInputFactor(float factor)
+    {
+        Budget.ObserveInputFactor(factor);
+        LandingConditions = factor < 1F ? Conditions with { ItemUseSpeedFactor = factor } : Conditions;
     }
 
     /// <summary>Creates an execution context with survival-default conditions.</summary>

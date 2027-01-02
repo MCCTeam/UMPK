@@ -39,6 +39,16 @@ public enum PoseDimensionsEra
     LegacyStanding = 2,
 }
 
+/// <summary>How fluids act on the body: the jump gate, the current and the hop out of a fluid.</summary>
+public enum FluidInteractionEra
+{
+    /// <summary>Protocols through 777 (26.3): water and lava push in turn, water is tested for a jump before lava, and the ledge hop needs only a horizontal collision.</summary>
+    PerFluid = 0,
+
+    /// <summary>Protocols 778+ (26.4): all currents are summed before the minimum push applies, any fluid deep enough takes the jump, and the ledge hop needs a jump or a swim.</summary>
+    Combined = 1,
+}
+
 /// <summary>The position-send cadence era (the <c>PositionSendCadence</c> toggle). The engine does not send packets, but exposes this so the integration layer can pick the right cadence without re-deriving it from the protocol version.</summary>
 public enum PositionSendCadence
 {
@@ -74,6 +84,10 @@ public sealed record PhysicsProfile
         _ => PoseDimensionsEra.ModernCrawl,
     };
 
+    /// <summary>Selects the fluid interaction era for a session. Like the pose and cadence selectors, this has no <c>features.json</c> field.</summary>
+    public static FluidInteractionEra FluidInteractionForProtocol(int protocol) =>
+        protocol >= 778 ? FluidInteractionEra.Combined : FluidInteractionEra.PerFluid;
+
     /// <summary>The fluid-movement era (depth-strider blend only).</summary>
     public required FluidMovementEra FluidMovement { get; init; }
 
@@ -100,6 +114,12 @@ public sealed record PhysicsProfile
 
     /// <summary>The pose-dimension era (crouch height and swim/crawl boxes).</summary>
     public required PoseDimensionsEra PoseDimensions { get; init; }
+
+    /// <summary>The fluid interaction era (jump gate, current and ledge hop).</summary>
+    public FluidInteractionEra FluidInteraction { get; init; }
+
+    /// <summary>The movement rules without a dataset field. The default is the 1.21.5 rule set.</summary>
+    public MovementRules Movement { get; init; } = MovementRules.Modern;
 
     /// <summary>The position-send cadence era (advisory for the integration layer).</summary>
     public required PositionSendCadence PositionSend { get; init; }
@@ -159,7 +179,9 @@ public sealed record PhysicsProfile
     /// Curated in-code default profile for a protocol version. Provided for tests and bootstrap only; production consumers get the profile via <c>Umpk.Client.Navigation.PhysicsProfileFactory</c>, built from the generated <c>Umpk.Data.Java</c>/<c>ProtocolFeatures</c> data through <see cref="FromFeatures"/> (see <c>PhysicsProfileConformanceTests</c> in <c>Umpk.Client.Tests</c> for the per-protocol proof). Covers the three reference protocols: 47 (1.8), 770 (1.21.5), 776 (26.2). Any newer protocol resolves to the 1.13+ modern defaults.
     /// <para>KNOWN, deliberate divergence from the verified dataset: protocols 47-392 (1.8-1.12.2) carry <see cref="FluidMovementEra.Legacy"/> here, but the dataset (and therefore production) correctly gives them <see cref="FluidMovementEra.SwimmingUpdate"/> - the depth-strider water blend that flag gates has been present, unchanged, since Depth Strider shipped in 1.8. The dataset value therefore uses the swimming-update feature from protocol 47 onward, as checked by <c>PhysicsProfileConformanceTests.DatasetFluidMovement_MatchesVanilla_ForEveryProtocol</c>. This curated table is intentionally simplified and pinned by <c>PhysicsProfileEraTests.ForProtocol_PinsFeatureEraBreakpoints</c>; it is not a second source of truth for production behavior.</para>
     /// </summary>
-    public static PhysicsProfile ForProtocol(int protocolVersion) => protocolVersion switch
+    public static PhysicsProfile ForProtocol(int protocolVersion) => FeaturesForProtocol(protocolVersion) with { Movement = MovementRules.ForProtocol(protocolVersion) };
+
+    private static PhysicsProfile FeaturesForProtocol(int protocolVersion) => protocolVersion switch
     {
         // 1.8-client-decompiled ahd.java keeps the standing box while sneaking; its eye getter subtracts 0.08F from 1.62F.
         <= 47 => new PhysicsProfile
@@ -197,8 +219,10 @@ public sealed record PhysicsProfile
             PoseDimensions = PoseDimensionsEra.PreCrawl,
             PositionSend = PositionSendCadence.DirtyChecked,
         },
-        // 1.14+ (>= 477), including 770 (1.21.5) and 776 (26.2): full modern feature set.
-        _ => Modern,
+        // 1.14 through 26.3, including 770 (1.21.5) and 776 (26.2): full modern feature set.
+        < 778 => Modern,
+        // 26.4 combines the fluid interactions.
+        _ => CombinedFluids,
     };
 
     /// <summary>The 1.14+ modern default profile (full feature set).</summary>
@@ -213,4 +237,7 @@ public sealed record PhysicsProfile
         PoseDimensions = PoseDimensionsEra.ModernCrawl,
         PositionSend = PositionSendCadence.DirtyChecked,
     };
+
+    // Declared after Modern, which it copies during static initialization.
+    private static PhysicsProfile CombinedFluids { get; } = Modern with { FluidInteraction = FluidInteractionEra.Combined };
 }

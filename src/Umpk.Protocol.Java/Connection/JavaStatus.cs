@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO.Pipelines;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Transport;
 
 namespace Umpk.Protocol.Java;
@@ -24,7 +25,7 @@ public static class JavaStatus
     // Version -1 is the convention for a version-agnostic status handshake.
     private const int StatusProtocolVersion = -1;
 
-    /// <summary>Full ping against an already-resolved endpoint using the given connection factory. Returns the raw status JSON and the measured round-trip latency.</summary>
+    /// <summary>Full ping against an already-resolved endpoint using the given connection factory. Returns the raw status JSON and the measured round-trip latency. The handshake names the endpoint as given, with its <see cref="ServerEndpoint.Properties"/> when it has any.</summary>
     public static async Task<ServerStatus> QueryAsync(
         ServerEndpoint endpoint, IConnectionFactory factory, JavaStatusOptions options, CancellationToken ct)
     {
@@ -32,12 +33,18 @@ public static class JavaStatus
         ArgumentNullException.ThrowIfNull(factory);
         ArgumentNullException.ThrowIfNull(options);
 
+        return await PingAsync(endpoint, endpoint, factory, options, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<ServerStatus> PingAsync(
+        ServerEndpoint target, ServerEndpoint presented, IConnectionFactory factory, JavaStatusOptions options, CancellationToken ct)
+    {
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(options.Timeout);
         CancellationToken token = timeoutCts.Token;
 
         using Activity? activity = ConnectionDiagnostics.ActivitySource.StartActivity("java.status.query");
-        IDuplexPipe pipe = await factory.ConnectAsync(endpoint, token).ConfigureAwait(false);
+        IDuplexPipe pipe = await factory.ConnectAsync(target, token).ConfigureAwait(false);
 
         var connection = new JavaConnection(pipe, new JavaConnectionOptions
         {
@@ -53,7 +60,7 @@ public static class JavaStatus
         {
             // Handshake: protocol version, server address, port, next state = 1 (status).
             await connection.SendFrameAsync(HandshakePacketId,
-                BuildHandshake(endpoint, StatusProtocolVersion, nextState: 1), token).ConfigureAwait(false);
+                BuildHandshake(presented, StatusProtocolVersion, nextState: 1), token).ConfigureAwait(false);
             connection.SetPhase(ProtocolPhase.Status);
 
             // Status request (empty body).
@@ -80,25 +87,39 @@ public static class JavaStatus
         IServerAddressResolver? resolver, IConnectionFactory? factory)
     {
         ArgumentNullException.ThrowIfNull(host);
+
+        return await QueryAsync(new ServerEndpoint(host, port), options, ct, resolver, factory).ConfigureAwait(false);
+    }
+
+    /// <summary>Resolves the address the user typed via the given (or default) resolver, then pings it via the given (or default TCP) factory.</summary>
+    /// <remarks>
+    /// The resolver follows the same rules as in the host and port overload.
+    /// <para>The version is unknown before the ping, so the handshake carries protocol -1 and an address that every version reads. Without <see cref="ServerEndpoint.Properties"/> that is the typed address, as vanilla sends it from 1.17 through 26.3. With properties it is the form of 26.4: the resolved host, the properties, and the typed address in <c>_o</c> after a redirect. A 26.4 server with <c>allowed-connection-ids</c> does not answer without the right <c>_id</c> property.</para>
+    /// </remarks>
+    public static async Task<ServerStatus> QueryAsync(
+        ServerEndpoint endpoint, JavaStatusOptions options, CancellationToken ct,
+        IServerAddressResolver? resolver, IConnectionFactory? factory)
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
         ArgumentNullException.ThrowIfNull(options);
 
         resolver ??= new DnsSrvResolver();
         factory ??= TcpConnectionFactory.Shared;
 
-        var requested = new ServerEndpoint(host, port);
-        ServerEndpoint resolved = requested;
-        if (port == ServerEndpoint.DefaultJavaPort)
+        ServerEndpoint resolved = endpoint;
+        if (endpoint.Port == ServerEndpoint.DefaultJavaPort)
             try
             {
-                resolved = await resolver.ResolveAsync(requested, ct).ConfigureAwait(false);
+                resolved = await resolver.ResolveAsync(endpoint, ct).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 options.Logger.LogDebug(
-                    ex, "Address resolution for {Host} failed; pinging the address as given.", host);
+                    ex, "Address resolution for {Host} failed; pinging the address as given.", endpoint.Host);
             }
 
-        return await QueryAsync(resolved, factory, options, ct).ConfigureAwait(false);
+        ServerEndpoint presented = endpoint.Properties is { Count: > 0 } ? endpoint.ResolvedTo(resolved) : endpoint;
+        return await PingAsync(resolved, presented, factory, options, ct).ConfigureAwait(false);
     }
 
     private static async Task<string> ReadStatusJsonAsync(JavaConnection connection, CancellationToken ct)
@@ -140,7 +161,7 @@ public static class JavaStatus
     {
         var writer = new ArrayBufferWriter<byte>(32);
         WriteVarInt(writer, protocolVersion);
-        WriteString(writer, endpoint.Host);
+        WriteString(writer, HandshakeCodecs.AddressWithProperties(endpoint.Host, endpoint.Properties));
         Span<byte> portSpan = writer.GetSpan(2);
         BinaryPrimitives.WriteUInt16BigEndian(portSpan, endpoint.Port);
         writer.Advance(2);

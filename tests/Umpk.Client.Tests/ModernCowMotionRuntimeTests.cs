@@ -216,12 +216,14 @@ public sealed class ModernCowMotionRuntimeTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task UnmeasuredBoatInterpolationBandsIgnoreADistantBoat(int protocol)
     {
         await using Session session = await CreateBoatSession(protocol);
         await session.SpawnActor(42, "acacia_boat", new Vec3d(8.5, 65, 1.5));
-        Assert.Equal(BlockUsePrediction.Success(localSwing: protocol == 777), await BoatPrediction(session));
-        Assert.Equal(protocol == 777 ? 1 : 2, (await session.Use()).Count);
+        Assert.Equal(BlockUsePrediction.Success(localSwing: protocol >= 777), await BoatPrediction(session));
+        Assert.Equal(protocol >= 777 ? 1 : 2, (await session.Use()).Count);
         await session.Close();
     }
 
@@ -725,6 +727,27 @@ public sealed class ModernCowMotionRuntimeTests
         for (int tick = 0; tick < 3; tick++)
             Assert.Empty(await session.Tick());
         Assert.Equal(2, (await session.Use()).Count);
+    }
+
+    /// <summary>What a horse wears changes nothing in the remote movement of 1.21.4 and 1.21.5, so the place of a saddled or armoured horse stays known.</summary>
+    [Theory]
+    [InlineData(769, EquipmentSlot.Body, "iron_horse_armor")]
+    [InlineData(770, EquipmentSlot.Body, "iron_horse_armor")]
+    [InlineData(770, EquipmentSlot.Saddle, "saddle")]
+    public async Task WornItemsDoNotHideTheMotionOfAHorse(int protocol, EquipmentSlot slot, string item)
+    {
+        await using Session session = await Session.Create(protocol);
+        await session.SpawnActor(42, "horse", new Vec3d(.5, 65, .5));
+        var worn = new ItemStack(session.Client.State.Registries!.Items[Identifier.Minecraft(item)], 1);
+        await session.Send(new ClientboundSetEquipmentPacket(42, EquipmentSlot.MainHand, null, null) { Slots = [new EquipmentSlotItem(slot, worn)] });
+        Assert.Equal(worn, await session.Client.InvokeAsync(client => client.State.Entities.Get(42)!.Equipment[slot], session.Token));
+
+        await session.Move();
+        for (int tick = 0; tick < 3; tick++)
+            Assert.Empty(await session.Tick());
+
+        Assert.True(await session.GeometryKnown());
+        Assert.Equal(new Vec3d(1.5, 65, .5), await session.Position());
     }
 
     public static IEnumerable<object[]> PartialCases()

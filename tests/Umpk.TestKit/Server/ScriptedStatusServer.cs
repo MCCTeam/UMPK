@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Umpk.TestKit.Server;
 
-/// <summary>A minimal scripted status-ping server for tests: accepts one connection, reads the handshake and status-request frames (both ignored), replies with a fixed status JSON body, then echoes the ping frame it receives as a pong. Speaks the frozen status wire format directly (VarInt length + wire id + payload), not through <c>JavaConnection</c>, so it works independent of the codec framework.</summary>
+/// <summary>A minimal scripted status-ping server for tests: accepts one connection, reads the handshake and status-request frames, replies with a fixed status JSON body, then echoes the ping frame it receives as a pong. Speaks the frozen status wire format directly (VarInt length + wire id + payload), not through <c>JavaConnection</c>, so it works independent of the codec framework.</summary>
 public sealed class ScriptedStatusServer : IDisposable
 {
     private readonly Socket _listener;
@@ -23,6 +23,9 @@ public sealed class ScriptedStatusServer : IDisposable
     /// <summary>The ephemeral loopback port the server is listening on.</summary>
     public ushort Port { get; }
 
+    /// <summary>The handshake frame the client sent (wire id and body), or null before it arrived.</summary>
+    public byte[]? Handshake { get; private set; }
+
     private async Task ServeAsync(string json)
     {
         Socket client;
@@ -38,7 +41,7 @@ public sealed class ScriptedStatusServer : IDisposable
         using var stream = new NetworkStream(client, ownsSocket: true);
 
         // Read handshake frame (next state = 1).
-        await ReadFrameAsync(stream, _cts.Token); // handshake body ignored
+        Handshake = await ReadFrameAsync(stream, _cts.Token);
         // Read status request frame (empty body, wire id 0x00).
         await ReadFrameAsync(stream, _cts.Token);
 

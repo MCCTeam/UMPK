@@ -64,6 +64,15 @@ public sealed class SelfEffectPhysicsConditionsTests
     [InlineData(OneBasedProtocol, "dolphins_grace", 30, "011E01D8040600")]
     // 1.8's curated table, same one-based jump-boost id through a different codec.
     [InlineData(LegacyProtocol, "jump_boost", 8, "010801D80406")]
+    // 1.9 through 1.13.2 have no registry table; the numeric ids are vanilla's fixed ones.
+    [InlineData(107, "jump_boost", 8, "010801D80406")]
+    [InlineData(107, "levitation", 25, "011901D80406")]
+    [InlineData(340, "jump_boost", 8, "010801D80406")]
+    [InlineData(340, "levitation", 25, "011901D80406")]
+    [InlineData(393, "levitation", 25, "011901D80406")]
+    [InlineData(404, "levitation", 25, "011901D80406")]
+    [InlineData(404, "slow_falling", 28, "011C01D80406")]
+    [InlineData(404, "dolphins_grace", 30, "011E01D80406")]
     public async Task ASelfEffect_ReachesTheMatchingPhysicsCondition(
         int protocol, string effect, int expectedWireId, string frameHex)
     {
@@ -80,6 +89,8 @@ public sealed class SelfEffectPhysicsConditionsTests
     [InlineData(ModernProtocol, "levitation", 24, "011801D80406")]
     [InlineData(OneBasedProtocol, "jump_boost", 8, "010801D8040600")]
     [InlineData(OneBasedProtocol, "levitation", 25, "011901D8040600")]
+    [InlineData(107, "levitation", 25, "011901D80406")]
+    [InlineData(404, "jump_boost", 8, "010801D80406")]
     public async Task TheAmplifierOfASelfEffect_ReachesThePhysicsConditions(
         int protocol, string effect, int expectedWireId, string frameHex)
     {
@@ -151,7 +162,7 @@ public sealed class SelfEffectPhysicsConditionsTests
 
     /// <summary>
     /// The 13 protocols between 1.8 and 1.14 ship no <c>minecraft:mob_effect</c> registry in the dataset. Only protocol 47 has a curated stand-in.
-    /// <para>Name-based resolution therefore cannot answer on that band, and the holder reports no effect there. This test makes the missing-registry boundary explicit so adding those tables later changes behavior deliberately.</para>
+    /// <para>The holder therefore reads vanilla's fixed numbers on that band. This test makes the missing-registry boundary explicit: a table added later takes their place.</para>
     /// </summary>
     [Theory]
     [InlineData(107)]
@@ -188,6 +199,31 @@ public sealed class SelfEffectPhysicsConditionsTests
         Assert.True(JavaGameData.Registries(protocol).MobEffects.TryGetNetworkId(
             Identifier.Minecraft("jump_boost"), out int id));
         Assert.Equal(expected, id);
+    }
+
+    /// <summary>Speed and slowness reach the client as modifiers of the movement speed on every release; vanilla's own client never derives them from the effect packet (<c>LivingEntity.onEffectAdded</c> returns on a client level). 1.8 through 1.15.2 name the attribute <c>generic.movementSpeed</c>.</summary>
+    [Theory]
+    [InlineData(47, 0.4, 0.14)]
+    [InlineData(107, 0.4, 0.14)]
+    [InlineData(340, -0.3, 0.07)]
+    [InlineData(404, 0.4, 0.14)]
+    [InlineData(498, 0.4, 0.14)]
+    [InlineData(578, -0.3, 0.07)]
+    public async Task ALegacySpeedModifier_ReachesTheMovementSpeed(int protocol, double amount, double expected)
+    {
+        (ApplierHarness harness, PhysicsEngineHolder holder) = await BuildAsync(protocol);
+
+        await harness.ApplyAsync(new ClientboundUpdateAttributesPacket(SelfEntityId,
+        [
+            new AttributeSnapshot("generic.movementSpeed", 0, 0.1F,
+            [
+                new AttributeModifierEntry(Guid.Parse("91AEAA56-376B-4498-935B-2F7F68070635"), null, amount, 2),
+                new AttributeModifierEntry(Guid.Parse("662A6B8D-DA3E-4C1C-8813-96EA6097278D"), null, 0.3F, 2),
+            ]),
+        ]));
+        holder.PushConditions();
+
+        Assert.Equal(expected, Conditions(holder).BaseMovementSpeedAttribute, 1e-6);
     }
 
     // Support

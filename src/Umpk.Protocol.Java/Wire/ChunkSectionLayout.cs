@@ -43,10 +43,17 @@ internal readonly record struct ChunkSectionLayout(
     /// <summary>775+ (26.1, and 26.2 reuses it): as 1.21.5 plus the per-section fluid count.</summary>
     public static ChunkSectionLayout V26_1 { get; } = V1_21_5 with { HasFluidCount = true };
 
+    /// <summary>778+ (26.4): as 26.1, with one biome per block instead of one per 4x4x4 cell.</summary>
+    public static ChunkSectionLayout V26_4 { get; } = V26_1 with { HasBlockBiomes = true };
+
+    /// <summary>True from 26.4, where the biome container has 4096 cells in block order and indirect palettes of up to 8 bits.</summary>
+    public bool HasBlockBiomes { get; init; }
+
     /// <summary>True when the packed long array carries a VarInt length prefix.</summary>
     public bool IsPrefixed => Framing != ChunkLongArrayFraming.FixedSize;
 
     /// <inheritdoc />
     public override string ToString() =>
-        $"{Framing},fluid={(HasFluidCount ? 1 : 0)},biome={(HasBiomeContainer ? 1 : 0)},min={MinSectionBytes}";
+        $"{Framing},fluid={(HasFluidCount ? 1 : 0)},biome={(HasBiomeContainer ? 1 : 0)},min={MinSectionBytes}"
+        + (HasBlockBiomes ? ",blockbiomes=1" : string.Empty); // Written only when set, so the earlier eras keep their pinned shape tokens.
 }

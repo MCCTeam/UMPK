@@ -531,7 +531,7 @@ public sealed partial class InteractionActions
 
     private int MiningEffectAmplifier(RegistryAccess registries, string name)
     {
-        if (!registries.MobEffects.TryGetNetworkId(Identifier.Minecraft(name), out int id) || !_services.Self.ActiveEffects.TryGetValue(id, out ActiveEffect? effect))
+        if (!MobEffectNumbers.TryGetNumber(registries, Identifier.Minecraft(name), out int id) || !_services.Self.ActiveEffects.TryGetValue(id, out ActiveEffect? effect))
             return -1;
         return effect.RemainingTicksAt(_services.State.SessionTick) == 0 ? -1 : effect.Amplifier;
     }

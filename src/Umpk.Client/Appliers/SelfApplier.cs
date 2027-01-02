@@ -35,6 +35,10 @@ internal sealed class SelfApplier : IApplier
                 self.HealthObserved = true;
                 self.NutritionObservationLifetime = context.State.PlayerLifetime;
                 await context.PublishAsync(new HealthChanged(health.Health, health.Food, health.Saturation)).ConfigureAwait(false);
+                if (health.Health <= 0)
+                    await RequestImmediateRespawnAsync(context, ct).ConfigureAwait(false);
+                else
+                    self.RespawnRequested = false;
                 if (wasAlive && health.Health <= 0)
                     await context.PublishAsync(new Died()).ConfigureAwait(false);
 
@@ -44,12 +48,48 @@ internal sealed class SelfApplier : IApplier
                 await ApplyPositionAsync(pos, context, ct).ConfigureAwait(false);
                 return true;
 
+            case ClientboundPlayerRotationPacket rotation:
+                self.Yaw = rotation.RelativeYaw ? self.Yaw + rotation.Yaw : rotation.Yaw;
+                self.Pitch = Math.Clamp(rotation.RelativePitch ? self.Pitch + rotation.Pitch : rotation.Pitch, -90.0F, 90.0F);
+
+                // Vanilla answers at once with the resolved rotation and both movement flags clear.
+                await context.Sink.SendAsync(
+                    new ServerboundMovePlayerRotPacket(self.Yaw, self.Pitch, OnGround: false, HorizontalCollision: false), ct).ConfigureAwait(false);
+                await context.PublishAsync(new RotationCorrected(self.Yaw, self.Pitch)).ConfigureAwait(false);
+                return true;
+
+            case ClientboundPlayerLookAtPacket look:
+                await ApplyLookAtAsync(look, context).ConfigureAwait(false);
+                return true;
+
+            case ClientboundPlayerCombatKillPacket kill when kill.PlayerId == self.EntityId:
+                self.DeathMessage = kill.Message;
+                await RequestImmediateRespawnAsync(context, ct).ConfigureAwait(false);
+                await context.PublishAsync(new DeathMessageReceived(kill.Message)).ConfigureAwait(false);
+                return true;
+
             case ClientboundSetEntityMotionPacket motion when motion.EntityId == self.EntityId:
                 self.Velocity = motion.ModernVelocityRaw is { } raw
                     ? LowPrecisionVelocity.Decode(raw)
                     : new Vec3d(motion.VelocityX / 8000D, motion.VelocityY / 8000D, motion.VelocityZ / 8000D);
                 context.PhysicsVelocityDirty();
                 return true;
+
+            case ClientboundAddEntityMotionPacket impulse when impulse.EntityId == self.EntityId:
+                self.Velocity = self.Velocity.Add(LowPrecisionVelocity.Decode(impulse.ImpulseRaw));
+                context.PhysicsVelocityDirty();
+                return true;
+
+            // Observed, not claimed: the world applier publishes the explosion. The packet carries the knockback of this player through 26.3, and vanilla adds it in every game mode because the server sends none to a flying creative player or a spectator. A non-finite knockback is ignored, as vanilla does from 1.21.11.
+            case ClientboundExplodePacket explode:
+                Vec3d knockback = explode.Knockback ?? new Vec3d(explode.LegacyMotionX, explode.LegacyMotionY, explode.LegacyMotionZ);
+                if (knockback != Vec3d.Zero && double.IsFinite(knockback.X) && double.IsFinite(knockback.Y) && double.IsFinite(knockback.Z))
+                {
+                    self.Velocity = self.Velocity.Add(knockback);
+                    context.PhysicsVelocityDirty();
+                }
+
+                return false;
 
             case ClientboundUseBedPacket bed when bed.PlayerId == self.EntityId && LegacyPlayerGeometryProfile.Supports(context.Version.Version.Protocol):
                 Vec3d beforeSleep = self.Position;
@@ -77,6 +117,16 @@ internal sealed class SelfApplier : IApplier
                 context.PhysicsConditionsDirty();
                 context.PhysicsVelocityDirty();
                 await context.PublishAsync(new EntityStatusChanged(death.EntityId, death.EventId)).ConfigureAwait(false);
+                return true;
+
+            case ClientboundEntityEventPacket { EventId: 9 } finished when finished.EntityId == self.EntityId:
+                self.ItemUse.Stop();
+                await context.PublishAsync(new EntityStatusChanged(finished.EntityId, finished.EventId)).ConfigureAwait(false);
+                return true;
+
+            case ClientboundEntityEventPacket { EventId: >= 24 and <= 28 } permission when permission.EntityId == self.EntityId:
+                self.PermissionLevel = permission.EventId - 24;
+                await context.PublishAsync(new EntityStatusChanged(permission.EntityId, permission.EventId)).ConfigureAwait(false);
                 return true;
 
             case ClientboundSetExperiencePacket xp:
@@ -133,6 +183,30 @@ internal sealed class SelfApplier : IApplier
         }
     }
 
+    /// <summary>Turns the local player toward the packet's target. The next movement report carries the turn, as in vanilla.</summary>
+    private static ValueTask ApplyLookAtAsync(ClientboundPlayerLookAtPacket look, ApplierContext context)
+    {
+        SelfState self = context.State.Self;
+
+        // The server resolved the target against the entity when it sent the packet. A tracked entity can have moved since, which matters for its feet; the eye height of other entities is not tracked, so the packet's point stands for an eye anchor.
+        Vec3d target = look is { EntityId: { } entityId, EntityAnchor: LookAnchor.Feet }
+            && context.State.EntitiesOrNull?.Get(entityId) is { } entity
+                ? entity.Position
+                : look.Target;
+        Vec3d from = look.FromAnchor == LookAnchor.Eyes ? self.Position.Add(0, context.SelfEyeHeight(), 0) : self.Position;
+        Vec3d delta = target.Subtract(from);
+        double horizontal = Math.Sqrt((delta.X * delta.X) + (delta.Z * delta.Z));
+        self.Pitch = WrapDegrees((float)-(Math.Atan2(delta.Y, horizontal) * 180.0 / Math.PI));
+        self.Yaw = WrapDegrees((float)(Math.Atan2(delta.Z, delta.X) * 180.0 / Math.PI) - 90.0F);
+        return context.PublishAsync(new LookAtRequested(new Vec3dTarget(target.X, target.Y, target.Z)));
+    }
+
+    private static float WrapDegrees(float degrees)
+    {
+        float wrapped = degrees % 360.0F;
+        return wrapped >= 180.0F ? wrapped - 360.0F : wrapped < -180.0F ? wrapped + 360.0F : wrapped;
+    }
+
     /// <summary>Resolves a server teleport into an absolute self position, rotation and velocity, then re-seeds the physics engine there and confirms the teleport.</summary>
     /// <remarks>
     /// <para>Both eras resolve position and rotation the same way (a relative bit means "add to what we have"). They differ on VELOCITY, and vanilla sets it on both:</para>
@@ -150,11 +224,22 @@ internal sealed class SelfApplier : IApplier
     {
         SelfState self = context.State.Self;
         int flags = pos.RelativeFlags;
+        RidingProfile riding = RidingProfile.ForProtocol(context.Version.Version.Protocol);
+        Entity? left = riding.PositionPacketDismounts || pos.DismountVehicle ? self.Vehicle : null;
+        if (left is not null)
+            context.State.EntityMotion.ResetLocalMount();
+        bool moves = riding.PositionPacketMovesPassenger || self.Vehicle is null;
 
         double x, y, z;
         float yaw, pitch;
         Vec3d velocity;
-        if (pos.ModernValues is { } modern)
+        if (!moves)
+        {
+            // A passenger keeps its seat and confirms the packet with the position that it has.
+            (x, y, z) = (self.Position.X, self.Position.Y, self.Position.Z);
+            (yaw, pitch, velocity) = (self.Yaw, self.Pitch, self.Velocity);
+        }
+        else if (pos.ModernValues is { } modern)
         {
             var source = new PositionMoveRotation(self.Position, self.Velocity, self.Yaw, self.Pitch);
             PositionMoveRotation destination = EntityTeleportProfile.ForProtocol(context.Version.Version.Protocol).Resolve(source, modern, flags);
@@ -183,11 +268,14 @@ internal sealed class SelfApplier : IApplier
         self.Yaw = yaw;
         self.Pitch = pitch;
         self.HasSpawned = true;
-        context.State.EntityMotion.ObserveLocalPushPosition(context.Version.Version.Protocol, self.Position, (flags & (RelativeX | RelativeY | RelativeZ)) == 0);
-        context.State.EntityMotion.ObserveShulkerSelfCorrection((flags & (RelativeX | RelativeY | RelativeZ)) == 0);
+        if (moves)
+        {
+            context.State.EntityMotion.ObserveLocalPushPosition(context.Version.Version.Protocol, self.Position, (flags & (RelativeX | RelativeY | RelativeZ)) == 0);
+            context.State.EntityMotion.ObserveShulkerSelfCorrection((flags & (RelativeX | RelativeY | RelativeZ)) == 0);
 
-        // Re-seed the physics engine at the absolute position resolved above (never at the raw packet fields, which may be relative offsets). The engine steps from its own position and syncs the result back into SelfState every tick, so without this the teleport survives less than one tick and the client reports the engine's stale position instead of the server's. The resolved velocity rides along, so a teleport that hands the client momentum keeps it.
-        context.PhysicsPositionDirty();
+            // Re-seed the physics engine at the absolute position resolved above (never at the raw packet fields, which may be relative offsets). The engine steps from its own position and syncs the result back into SelfState every tick, so without this the teleport survives less than one tick and the client reports the engine's stale position instead of the server's. The resolved velocity rides along, so a teleport that hands the client momentum keeps it.
+            context.PhysicsPositionDirty();
+        }
 
         bool acceptCarriesDestination = pos.TeleportId.HasValue && AcceptCarriesDestination(context.Wire);
         if (pos.TeleportId is { } teleportId)
@@ -217,7 +305,10 @@ internal sealed class SelfApplier : IApplier
         if (BlockInteractionProfile.ForProtocol(context.Version.Version.Protocol).TeleportStopsDestroying)
             await context.StopBlockDestruction(ct).ConfigureAwait(false);
 
-        await context.PublishAsync(new PositionCorrected(self.Position, yaw, pitch)).ConfigureAwait(false);
+        if (left is not null)
+            await context.PublishAsync(new EntityPassengersChanged(left.Id)).ConfigureAwait(false);
+        if (moves)
+            await context.PublishAsync(new PositionCorrected(self.Position, yaw, pitch)).ConfigureAwait(false);
     }
 
     /// <summary>Whether the session's bound accept_teleportation codec carries the echoed destination (26.3+: VarInt id, three doubles, two floats). Reads the bound codec's wire shape off the outbound table, never a protocol number: a rewording of either shape token flips the echo the wrong way, and the 770-era applier test (both packets) plus the 777-era applier test (accept only) pin both sides loudly.</summary>
@@ -230,7 +321,7 @@ internal sealed class SelfApplier : IApplier
 
     /// <summary>Applies the fields of a self <c>set_entity_data</c> frame that <see cref="SelfState"/> tracks. Air and the measured legacy health field use semantic keys; legacy body flags go to the always-present self lifecycle owner.</summary>
     /// <remarks>
-    /// <para>The index is resolved through the version's tier-2 key table rather than written as a literal. It is 1 on all 50 protocols because air is the second field and nothing has ever been inserted above it, but that is the TABLE's fact to state, not this applier's.</para>
+    /// <para>The index is resolved through the version's tier-2 key table rather than written as a literal. It is 1 on all 52 protocols because air is the second field and nothing has ever been inserted above it, but that is the TABLE's fact to state, not this applier's.</para>
     /// <para>Air accepts only <see cref="MetadataValueKind.VarInt"/>. On 1.8 the field is a 16-bit short rather than a VarInt, and the legacy metadata decoder already normalises both onto that one kind (<c>EntityMetadataCodec.ReadLegacy</c>: type 1 short and type 2 int both build <c>MetadataValue.VarInt</c>), so the check costs nothing on any era and refuses a value whose shape says the index does not mean what this table thinks it means.</para>
     /// <para>A frame carries only dirty metadata entries, so "this frame has no air in it" is the ordinary case and must leave the tracked value alone rather than reset it.</para>
     /// </remarks>
@@ -244,8 +335,14 @@ internal sealed class SelfApplier : IApplier
 
         TrackedLegacySelfGeometry? legacy = context.State.GetLegacySelfGeometry(context.Version.Version.Protocol);
         bool hasHealth = context.MetadataKeys.TryResolveIndex(playerType, EntityMetadataKeys.Health, out int healthIndex);
+        int protocol = context.Version.Version.Protocol;
         foreach (EntityDataEntry entry in packet.Metadata.Entries)
         {
+            // From 1.9 the flags of a living entity come right before its health. 1.8 has the use bit in the flags of every entity.
+            if (entry.Value.Kind == MetadataValueKind.Byte && protocol < 107 && entry.Index == 0)
+                self.ItemUse.ObserveSharedFlags(context.State, protocol, unchecked((byte)entry.Value.AsByte()));
+            if (entry.Value.Kind == MetadataValueKind.Byte && protocol >= 107 && hasHealth && entry.Index == healthIndex - 1)
+                self.ItemUse.ObserveLivingFlags(context.State, protocol, unchecked((byte)entry.Value.AsByte()));
             if (entry.Index == airIndex && entry.Value.Kind == MetadataValueKind.VarInt)
                 self.AirSupply = entry.Value.AsVarInt();
             if (legacy is not null && hasHealth && entry.Index == healthIndex && entry.Value.Kind == MetadataValueKind.Float)
@@ -257,6 +354,17 @@ internal sealed class SelfApplier : IApplier
             context.PhysicsConditionsDirty();
         }
 
+    }
+
+    /// <summary>Asks for the respawn when the server turned the death screen off, once for each death. Vanilla does so from the kill packet, and from its tick while the player is dead without a death screen. With the death screen on, the respawn is the host's decision.</summary>
+    private static async ValueTask RequestImmediateRespawnAsync(ApplierContext context, CancellationToken ct)
+    {
+        SelfState self = context.State.Self;
+        if (!self.ImmediateRespawn || self.RespawnRequested)
+            return;
+
+        self.RespawnRequested = true;
+        await context.Sink.SendAsync(new ServerboundClientCommandPacket(ClientCommandAction.PerformRespawn), ct).ConfigureAwait(false);
     }
 
     private static void ApplyAbilities(ClientboundPlayerAbilitiesPacket abilities, SelfState self)
@@ -279,6 +387,13 @@ internal sealed class SelfApplier : IApplier
             context.State.Self.GameMode = mode;
             context.PhysicsConditionsDirty();
             await context.PublishAsync(new GameModeChanged(mode)).ConfigureAwait(false);
+            return;
+        }
+
+        // Reason 11 = the immediate-respawn game rule: 0 shows the death screen, any other value turns it off.
+        if (packet.Event == 11)
+        {
+            context.State.Self.ImmediateRespawn = packet.Param != 0.0F;
             return;
         }
 

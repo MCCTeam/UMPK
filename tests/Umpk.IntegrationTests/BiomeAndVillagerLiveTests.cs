@@ -28,6 +28,8 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
     private const int FirstNamedBiomeStorageProtocol = 757;
     private const int FirstFillBiomeProtocol = 762;
     private const int FirstRandomZombieVillagerProtocol = 773;
+    private const int FirstBlockBiomeProtocol = 778;
+    private const int FirstCommandDimensionProtocol = 777;
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
@@ -57,6 +59,11 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
         { "1.16.1", 736, -1 },
         { "1.16.5", 754, 1 },
         { "1.17.1", 756, 1 },
+        { "26.3", 777, -1 },
+        { "26.4", 778, -1 },
+        { "26.4", 778, 1 },
+        { "26.4.1", 779, -1 },
+        { "26.4.1", 779, 1 },
     };
 
     [NightlyTheory]
@@ -73,7 +80,7 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
                 await AssertVillagersAsync(server, client, protocol, ct.Token);
 
             if (protocol >= FirstFillBiomeProtocol)
-                await FillBiomesAsync(server, client, ct.Token);
+                await FillBiomesAsync(server, client, protocol, ct.Token);
 
             seen.Add(await client.InvokeAsync(static c => CollectBiomes(c.State.World), ct.Token));
             await client.DisconnectAsync(CancellationToken.None);
@@ -101,6 +108,15 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
         await using (UmpkClient client = await ConnectAsync(server, protocol, ct.Token))
         {
             await WaitForTerrainAsync(client, ct.Token);
+            if (protocol >= FirstCommandDimensionProtocol)
+            {
+                World before = client.State.World;
+                await server.SendConsoleAsync($"execute in minecraft:{DimensionFolder(dimension)} run tp {Username} {(dimension == 1 ? 100.5 : 8.5)} 80 0.5", ct.Token);
+                Assert.True(await WaitUntilAsync(client, () => client.State.HasWorld && !ReferenceEquals(client.State.World, before), ct.Token), Tail(server));
+                Assert.Equal(Identifier.Minecraft(DimensionFolder(dimension)), client.State.World.Dimension.DimensionName);
+                await WaitForTerrainAsync(client, ct.Token);
+            }
+
             seen = await client.InvokeAsync(static c => CollectBiomes(c.State.World), ct.Token);
             await client.DisconnectAsync(CancellationToken.None);
         }
@@ -108,13 +124,15 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
         await AssertSavedAsync(server, protocol, dimension, [seen], ct.Token);
     }
 
+    private static string DimensionFolder(int dimension) => dimension switch { -1 => "the_nether", 1 => "the_end", _ => "overworld" };
+
     private async Task AssertSavedAsync(
         LocalServer server, int protocol, int dimension, List<Dictionary<BlockPos, (int Id, string Name)>> seen, CancellationToken ct)
     {
         await server.StopAsync(TimeSpan.FromSeconds(90), ct);
         string world = Path.Combine(server.WorkDirectory, "world");
         string folder = dimension == 0 ? "region" : Path.Combine($"DIM{dimension}", "region");
-        string current = Path.Combine(world, "dimensions", "minecraft", "overworld", "region");
+        string current = Path.Combine(world, "dimensions", "minecraft", DimensionFolder(dimension), "region");
         SavedWorldBiomes saved = SavedWorldBiomes.Read(Directory.Exists(current) ? current : Path.Combine(world, folder));
 
         foreach (Dictionary<BlockPos, (int Id, string Name)> biomes in seen)
@@ -144,9 +162,13 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
     {
         var biomes = new Dictionary<BlockPos, (int, string)>();
         foreach (ChunkColumn column in world.LoadedColumns)
-            for (int y = column.MinY; y < column.MaxY; y += 4)
-                for (int z = 0; z < 16; z += column.Biomes is null ? 4 : 1)
-                    for (int x = 0; x < 16; x += column.Biomes is null ? 4 : 1)
+        {
+            // With one biome per block, a step of 7 still reaches every height inside a section, and both places that FillBiomesAsync changes.
+            bool perBlock = Enumerable.Range(0, column.SectionCount).Any(i => column.GetSection(i)?.HasBlockBiomes == true);
+            int step = column.Biomes is null && !perBlock ? 4 : 1;
+            for (int y = column.MinY; y < column.MaxY; y += perBlock ? 7 : 4)
+                for (int z = 0; z < 16; z += step)
+                    for (int x = 0; x < 16; x += step)
                     {
                         var pos = new BlockPos((column.Position.X * 16) + x, y, (column.Position.Z * 16) + z);
                         int id = column.TryGetBiomeId(pos.X, pos.Y, pos.Z, out int known) ? known : -1;
@@ -154,10 +176,12 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
                         biomes[pos] = (id, biome.IsDefault ? "?" : biome.Id.ToString());
                     }
 
+        }
+
         return biomes;
     }
 
-    private static async Task FillBiomesAsync(LocalServer server, UmpkClient client, CancellationToken ct)
+    private static async Task FillBiomesAsync(LocalServer server, UmpkClient client, int protocol, CancellationToken ct)
     {
         Vec3d at = client.State.Self.Position;
         int baseX = (int)Math.Floor(at.X) & ~15;
@@ -173,8 +197,15 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
         // A whole section of one biome is the single-value form.
         await server.SendConsoleAsync(Invariant($"fillbiome {baseX} 48 {baseZ} {baseX + 15} 63 {baseZ + 15} minecraft:mushroom_fields"), ct);
 
+        // From 26.4 one block can differ from the rest of its 4x4x4 cell.
+        var single = new BlockPos(baseX + 5, 41, baseZ + 6);
+        if (protocol >= FirstBlockBiomeProtocol)
+            await server.SendConsoleAsync(Invariant($"fillbiome {single.X} {single.Y} {single.Z} {single.X} {single.Y} {single.Z} minecraft:cherry_grove"), ct);
+
         bool Arrived() =>
             world.GetBiome(new BlockPos(baseX + 15, 63, baseZ + 15)).Id == Identifier.Minecraft("mushroom_fields")
+            && (protocol < FirstBlockBiomeProtocol || (world.GetBiome(single).Id == Identifier.Minecraft("cherry_grove")
+                && world.GetBiome(new BlockPos(single.X + 1, single.Y, single.Z)).Id != Identifier.Minecraft("cherry_grove")))
             && Enumerable.Range(0, FilledBiomes.Length).All(i =>
                 world.GetBiome(new BlockPos(baseX + (i % 4 * 4), 32, baseZ + (i / 4 * 4))).Id == Identifier.Minecraft(FilledBiomes[i]));
 
@@ -263,7 +294,7 @@ public sealed partial class BiomeAndVillagerLiveTests(ITestOutputHelper output)
             directory =>
             {
                 File.AppendAllText(Path.Combine(directory, "server.properties"), "\nlevel-seed=umpk\n");
-                if (dimension != 0)
+                if (dimension != 0 && protocol < FirstCommandDimensionProtocol)
                     WritePlayer(directory, dimension);
 
             });

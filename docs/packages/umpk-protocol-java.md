@@ -1,13 +1,13 @@
 ---
 title: "Umpk.Protocol.Java"
-description: "Codecs, packet registration, framing and encryption, login, chat signing and status pings for 50 protocols."
+description: "Codecs, packet registration, framing and encryption, login, chat signing and status pings for 52 protocols."
 sidebar:
   order: 8
 ---
 
 `Umpk.Protocol.Java` is the wire. It owns framing (length prefix, compression, AES-CFB8 encryption), the packet model and its registration tables, the login and configuration handshakes, chat message signing, and the two status pings. It is the biggest package in the repository, and the one where "vanilla decides" is enforced hardest: a codec is proven by decoding bytes a real server sent, then re-encoding them byte-identically.
 
-Nothing in here knows which version it is talking to until you hand it a `ProtocolDescriptor`. That is what keeps 50 protocols in one codebase.
+Nothing in here knows which version it is talking to until you hand it a `ProtocolDescriptor`. That is what keeps 52 protocols in one codebase.
 
 ## Its place in the stack
 
@@ -125,3 +125,7 @@ Bundles (`BundleAccumulator`, `BundleFeed`, `PacketBundle`) only exist from 1.19
 ## Encryption and session authentication
 
 `JavaClientLogin` always completes the RSA/AES-CFB8 exchange when the server requests encryption. On 1.20.5+, `ClientboundHelloPacket.ShouldAuthenticate` controls whether the driver first calls `ISessionAuthenticator.JoinServerAsync`; a false flag allows encrypted offline login without credentials. Earlier protocols default the absent flag to true. `LoginResult.IsAuthenticated` reports whether server-requested session authentication completed; `JavaConnection.IsEncrypted` reports the cipher state.
+
+From 26.4 the login uses an X25519 key exchange in place of RSA, and it derives a separate AES-CFB8 key for each direction. The key exchange and `minecraft:setup_compression` only announce what was agreed. Encryption starts behind `minecraft:apply_options`, and compression starts behind `minecraft:login_finished`. `JavaClientLogin` and `JavaServerLogin` both follow this order, and `JavaServerLoginOptions.KeyPair` is not used. `JavaLoginOptions.ServerProperties` adds connection properties to the handshake address from 26.4; earlier protocols ignore them.
+
+A 1.21.9 or later server can require a player to accept its code of conduct. Set `JavaLoginOptions.AcceptCodeOfConduct` to read the text and decide. Without it, or when it returns false, the login ends with a `ConnectionClosedException` whose `CodeOfConduct` property holds the text.

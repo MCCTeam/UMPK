@@ -130,6 +130,10 @@ public static partial class WorldEffectCodecs
     public static readonly PacketCodec<ClientboundLevelParticlesPacket> LevelParticlesV26_3 =
         MakeLevelParticles777(new ParticlesWire(ParticleCodec.ModernV26_3, ItemStackCodecs.ComponentsV26_3));
 
+    /// <summary>26.4 (778) particles: the 777 frame with the 778 particle registry and item component era.</summary>
+    public static readonly PacketCodec<ClientboundLevelParticlesPacket> LevelParticlesV26_4 =
+        MakeLevelParticles777(new ParticlesWire(ParticleCodec.ModernV26_4, ItemStackCodecs.ComponentsV26_4));
+
     /// <summary>level_particles for 1.19-1.20.4 (759-765): the particle TYPE id is a VarInt written FIRST, then overrideLimiter bool, double x/y/z, float xOff/yOff/zOff, float maxSpeed, int count, then the particle-specific data as the trailing remainder. The modern (1.20.5+) codec moves the type id into the particle payload at the end, so decoding a 1.19 frame with it re-encodes at equal length but different bytes. Versions 1.19 through 1.20.4 write the VarInt id first. Version 1.20.5 is the first to move it to the end. This member therefore covers 764 and 765 as well. The particle data is the frame remainder, captured raw for byte-exact re-encode.</summary>
     internal static readonly PacketCodec<ClientboundLevelParticlesPacket> LevelParticlesV1_19 =
         PacketCodec<ClientboundLevelParticlesPacket>.Of(
@@ -200,6 +204,7 @@ public static partial class WorldEffectCodecs
             .From(JavaProtocols.V1_21_11, WorldEffectCodecs.LevelParticlesV1_21_11)
             .From(JavaProtocols.V26_1, WorldEffectCodecs.LevelParticlesV26_1)
             .From(JavaProtocols.V26_2, WorldEffectCodecs.LevelParticlesV26_2)
-            .From(JavaProtocols.V26_3, WorldEffectCodecs.LevelParticlesV26_3);
+            .From(JavaProtocols.V26_3, WorldEffectCodecs.LevelParticlesV26_3)
+            .From(JavaProtocols.V26_4, WorldEffectCodecs.LevelParticlesV26_4);
     }
 }

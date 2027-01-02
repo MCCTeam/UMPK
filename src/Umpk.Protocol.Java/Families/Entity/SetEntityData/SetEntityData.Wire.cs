@@ -54,7 +54,8 @@ internal static partial class EntityDataCodecs
             ModernMetadataTable.V1_21_5,
             ComponentWireEra.Modern,
             ComponentItems(ItemStackCodecs.ComponentsV1_21_5),
-            new MetadataParticleEra(ParticleCodec.ModernV1_21_5, ItemStackCodecs.ComponentsV1_21_5));
+            new MetadataParticleEra(ParticleCodec.ModernV1_21_5, ItemStackCodecs.ComponentsV1_21_5),
+            holders: MetadataHolderEra.V1_21_5);
 
     // Two independent axes move inside this band and do not move together:
     //
@@ -87,7 +88,8 @@ internal static partial class EntityDataCodecs
             ModernMetadataTable.V26_1,
             ComponentWireEra.Modern,
             ComponentItems(ItemPacketCodecShared.Table775),
-            new MetadataParticleEra(ParticleCodec.ModernV26_1, ItemPacketCodecShared.Table775));
+            new MetadataParticleEra(ParticleCodec.ModernV26_1, ItemPacketCodecShared.Table775),
+            holders: MetadataHolderEra.V26_1);
 
     // Pre-1.20.2 entity metadata encodes COMPONENT and OPTIONAL_COMPONENT as JSON strings rather than network NBT, while compound tags use named-root NBT. The serializer id table is the 1.19-era order (no LONG before 1.19.3; OPTIONAL_BLOCK_STATE and the sniffer/vector3/quaternion tail arrive at 1.19.4).
 
@@ -130,14 +132,22 @@ internal static partial class EntityDataCodecs
     //
     // Decoding one needs the era's particle option-shape table and the era's item-component table (the "item" particle option carries a whole stack), and those move on their OWN schedule, independent of the metadata serializer table. The pairs below mirror the level_particles timeline exactly, which is the other consumer of the same two tables. PacketCodecContext deliberately exposes no protocol number, so this is per-instance data rather than an inline version branch.
     //
-    // This begins at 1.21.2, the first protocol with both the PARTICLES serializer and a particle option-shape table. Protocols 764-767 keep particle data verbatim because no complete shape table is available for that band.
+    // This begins at 1.21.2, the first protocol with a particle option-shape table. Vanilla has the PARTICLES serializer from 1.20.5, but protocols 764-767 keep particle data verbatim because no complete shape table is available for that band.
 
-    /// <summary>766-767 (1.20.5-1.21.1) entity metadata: the 31-entry pre-1.21.5 serializer table with NO particle decoding. Vanilla has no PARTICLES serializer before 1.21.2 and no particle shape table exists for this band, so a particle value stays captured rather than being decoded through a neighbouring era's ids. 768 gains the wired form below.</summary>
+    /// <summary>766 (1.20.5/1.20.6) entity metadata: the 31-entry pre-1.21.5 serializer table with NO particle decoding. No particle shape table exists for this band, so a particle value and everything after it stay captured rather than being decoded through a neighbouring era's ids. 768 gains the wired form below.</summary>
     public static readonly PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataV1_20_5 =
         SetEntityDataModern(
             ModernMetadataTable.V1_21_2,
             ComponentWireEra.Legacy,
             ComponentItems(ItemPacketCodecShared.Table766));
+
+    /// <summary>767 (1.21/1.21.1) entity metadata: the 766 form with the 1.21 component ids and the painting variant as a holder.</summary>
+    public static readonly PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataV1_21 =
+        SetEntityDataModern(
+            ModernMetadataTable.V1_21_2,
+            ComponentWireEra.Legacy,
+            ComponentItems(ItemPacketCodecShared.Table767),
+            holders: MetadataHolderEra.V1_21);
 
     /// <summary>768 (1.21.2/1.21.3) entity metadata: pre-1.21.5 serializer table, 768 particles.</summary>
     public static readonly PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataV1_21_2 =
@@ -145,7 +155,8 @@ internal static partial class EntityDataCodecs
             ModernMetadataTable.V1_21_2,
             ComponentWireEra.Legacy,
             ComponentItems(ItemPacketCodecShared.Table768),
-            new MetadataParticleEra(ParticleCodec.ModernV1_21_2, ItemPacketCodecShared.Table768));
+            new MetadataParticleEra(ParticleCodec.ModernV1_21_2, ItemPacketCodecShared.Table768),
+            holders: MetadataHolderEra.V1_21_2);
 
     /// <summary>769 (1.21.4) entity metadata: the 768 serializer table with the 769 particle ids.</summary>
     public static readonly PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataV1_21_4 =
@@ -153,7 +164,8 @@ internal static partial class EntityDataCodecs
             ModernMetadataTable.V1_21_2,
             ComponentWireEra.Legacy,
             ComponentItems(ItemPacketCodecShared.Table769),
-            new MetadataParticleEra(ParticleCodec.ModernV1_21_4, ItemPacketCodecShared.Table769));
+            new MetadataParticleEra(ParticleCodec.ModernV1_21_4, ItemPacketCodecShared.Table769),
+            holders: MetadataHolderEra.V1_21_2);
 
     /// <summary>771/772 (1.21.6-1.21.8) entity metadata: the 770 tables with the 771 item component era.</summary>
     public static readonly PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataV1_21_6 =
@@ -161,7 +173,8 @@ internal static partial class EntityDataCodecs
             ModernMetadataTable.V1_21_5,
             ComponentWireEra.Modern,
             ComponentItems(ItemPacketCodecShared.Table771),
-            new MetadataParticleEra(ParticleCodec.ModernV1_21_5, ItemPacketCodecShared.Table771));
+            new MetadataParticleEra(ParticleCodec.ModernV1_21_5, ItemPacketCodecShared.Table771),
+            holders: MetadataHolderEra.V1_21_5);
 
     /// <summary>773 (1.21.9/10) entity metadata (37-entry table; resolvable profile at id 36).</summary>
     public static readonly PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataV1_21_9 =
@@ -169,7 +182,8 @@ internal static partial class EntityDataCodecs
             ModernMetadataTable.V1_21_9,
             ComponentWireEra.Modern,
             ComponentItems(ItemPacketCodecShared.Table773),
-            new MetadataParticleEra(ParticleCodec.ModernV1_21_9, ItemPacketCodecShared.Table773));
+            new MetadataParticleEra(ParticleCodec.ModernV1_21_9, ItemPacketCodecShared.Table773),
+            holders: MetadataHolderEra.V1_21_9);
 
     /// <summary>774 (1.21.11) entity metadata (39-entry table; resolvable profile at id 37).</summary>
     public static readonly PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataV1_21_11 =
@@ -177,7 +191,8 @@ internal static partial class EntityDataCodecs
             ModernMetadataTable.V1_21_11,
             ComponentWireEra.Modern,
             ComponentItems(ItemPacketCodecShared.Table774),
-            new MetadataParticleEra(ParticleCodec.ModernV1_21_9, ItemPacketCodecShared.Table774));
+            new MetadataParticleEra(ParticleCodec.ModernV1_21_9, ItemPacketCodecShared.Table774),
+            holders: MetadataHolderEra.V1_21_11);
 
     /// <summary>776 (26.2) entity metadata: the 26.1 serializer table with the 776 particle/item eras.</summary>
     public static readonly PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataV26_2 =
@@ -185,7 +200,8 @@ internal static partial class EntityDataCodecs
             ModernMetadataTable.V26_1,
             ComponentWireEra.Modern,
             ComponentItems(ItemStackCodecs.ComponentsV26_2),
-            new MetadataParticleEra(ParticleCodec.ModernV26_2, ItemStackCodecs.ComponentsV26_2));
+            new MetadataParticleEra(ParticleCodec.ModernV26_2, ItemStackCodecs.ComponentsV26_2),
+            holders: MetadataHolderEra.V26_1);
 
     /// <summary>777 (26.3) entity metadata: the 777 serializer table (DYE_COLOR appended at id 43) with the 777 particle/item eras.</summary>
     public static readonly PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataV26_3 =
@@ -193,7 +209,17 @@ internal static partial class EntityDataCodecs
             ModernMetadataTable.V777,
             ComponentWireEra.Modern,
             ComponentItems(ItemStackCodecs.ComponentsV26_3),
-            new MetadataParticleEra(ParticleCodec.ModernV26_3, ItemStackCodecs.ComponentsV26_3));
+            new MetadataParticleEra(ParticleCodec.ModernV26_3, ItemStackCodecs.ComponentsV26_3),
+            holders: MetadataHolderEra.V26_1);
+
+    /// <summary>778 (26.4) entity metadata: the 777 serializer table with the 778 particle/item eras.</summary>
+    public static readonly PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataV26_4 =
+        SetEntityDataModern(
+            ModernMetadataTable.V777,
+            ComponentWireEra.Modern,
+            ComponentItems(ItemStackCodecs.ComponentsV26_4),
+            new MetadataParticleEra(ParticleCodec.ModernV26_4, ItemStackCodecs.ComponentsV26_4),
+            holders: MetadataHolderEra.V26_1);
 
     /// <summary>Adds this packet's timelines to the binding table.</summary>
     internal static void DeclareSetEntityData(PacketBindings bindings)
@@ -212,10 +238,11 @@ internal static partial class EntityDataCodecs
             .From(JavaProtocols.V1_19, EntityDataCodecs.SetEntityDataV1_19)
             .From(JavaProtocols.V1_19_3, EntityDataCodecs.SetEntityDataV1_19_3)
             .From(JavaProtocols.V1_19_4, EntityDataCodecs.SetEntityDataV1_19_4)
-            // Protocol 764 is a hybrid era with unnamed-root NBT and JSON components. Protocol 765 keeps the 28-entry table, while 766/767 share the 31-entry 1.21.2 table.
+            // Protocol 764 is a hybrid era with unnamed-root NBT and JSON components. Protocol 765 keeps the 28-entry table, while 766/767 share the 31-entry 1.21.2 table and 767 turns the painting variant into a holder.
             .From(JavaProtocols.V1_20_2, EntityDataCodecs.SetEntityDataV1_20_2)
             .From(JavaProtocols.V1_20_3, EntityDataCodecs.SetEntityDataV1_20_3)
             .From(JavaProtocols.V1_20_5, EntityDataCodecs.SetEntityDataV1_20_5)
+            .From(JavaProtocols.V1_21, EntityDataCodecs.SetEntityDataV1_21)
             .From(JavaProtocols.V1_21_2, EntityDataCodecs.SetEntityDataV1_21_2)
             // From 1.21.2 the steps also track the PARTICLE option-shape and item-component eras, which move on their own schedule: a metadata particle value is only decodable against the era's shape table; otherwise a raw capture takes the whole rest of the metadata list with it. The 768/769, 771/772 and 775/776 splits below exist for that reason alone and mirror the level_particles timeline, which consumes the same two tables. 764-767 keep the capture: no shape table exists below 766, and 764/765 predate vanilla's PARTICLES serializer.
             .From(JavaProtocols.V1_21_4, EntityDataCodecs.SetEntityDataV1_21_4)
@@ -225,6 +252,7 @@ internal static partial class EntityDataCodecs
             .From(JavaProtocols.V1_21_11, EntityDataCodecs.SetEntityDataV1_21_11)
             .From(JavaProtocols.V26_1, EntityDataCodecs.SetEntityDataV26_1)
             .From(JavaProtocols.V26_2, EntityDataCodecs.SetEntityDataV26_2)
-            .From(JavaProtocols.V26_3, EntityDataCodecs.SetEntityDataV26_3);
+            .From(JavaProtocols.V26_3, EntityDataCodecs.SetEntityDataV26_3)
+            .From(JavaProtocols.V26_4, EntityDataCodecs.SetEntityDataV26_4);
     }
 }

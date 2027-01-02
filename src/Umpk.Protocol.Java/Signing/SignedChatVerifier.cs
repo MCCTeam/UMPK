@@ -124,29 +124,87 @@ public sealed class SignedChatVerifier
                 ChatVerificationStatus.ChainBroken, false, "chat.disabled.chain_broken");
         }
 
-        var context = new ChatVerificationContext(
-            _sender, _sessionId, _nextIndex, message, timestamp, salt, lastSeen, precedingSignature,
-            decoratedJson);
-        bool valid;
-        try
-        {
-            valid = ChatSigningSession.Verify(_publicKeyPem, signature, _era, context);
-        }
-        catch (CryptographicException)
-        {
-            valid = false;
-        }
-
-        if (!valid)
+        if (!IsSigned(_nextIndex, message, timestamp, salt, lastSeen, signature, precedingSignature, decoratedJson))
         {
             _broken = true;
-            return new ChatVerificationOutcome(
-                ChatVerificationStatus.UnsignedChat, true, "multiplayer.disconnect.unsigned_chat");
+            return Unsigned;
         }
 
         _lastTimestamp = timestamp;
         _lastSignature = signature;
         _nextIndex++;
         return ChatVerificationOutcome.Ok;
+    }
+
+    /// <summary>Verifies a message that a server passed on, as the client does. Unlike <see cref="Verify"/>, which is the check of a server that gets every message of a player, this accepts what a receiver cannot rule out.</summary>
+    /// <remarks>
+    /// <para>From 1.19.3 the packet names the place of the message in the sender's chain, and any later place than the last one is valid: the receiver does not get the messages from before its join and the private messages to others.</para>
+    /// <para>The same message may arrive twice, which a private message to oneself does. The times of two messages are not compared. In 1.19 there is no chain, so a bad message does not affect the next one.</para>
+    /// </remarks>
+    /// <param name="index">The place of the message in the sender's chain from the packet (1.19.3+). Older versions have none.</param>
+    /// <param name="message">The message content that was signed.</param>
+    /// <param name="timestamp">The message timestamp.</param>
+    /// <param name="salt">The per-message salt.</param>
+    /// <param name="lastSeen">The ordered last-seen window the message acknowledged.</param>
+    /// <param name="signature">The signature bytes carried by the message.</param>
+    /// <param name="precedingSignature">The preceding signature that the message announced (1.19.1/1.19.2), or null.</param>
+    /// <param name="now">The current time, used for the key-expiry check.</param>
+    /// <param name="decoratedJson">The 1.19.1/1.19.2 decorated component as the raw JSON of the packet, or null.</param>
+    public ChatVerificationOutcome VerifyReceived(
+        int index, string message, DateTimeOffset timestamp, long salt,
+        IReadOnlyList<AcknowledgedMessage> lastSeen, byte[] signature, byte[]? precedingSignature,
+        DateTimeOffset now, string? decoratedJson = null)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(lastSeen);
+        ArgumentNullException.ThrowIfNull(signature);
+
+        if (_broken)
+            return Broken;
+
+        if (_keyExpiresAt <= now)
+            return new ChatVerificationOutcome(ChatVerificationStatus.ExpiredProfileKey, false, "chat.disabled.expiredProfileKey");
+
+        bool chained = _era != ChatSignatureEra.V1_19;
+        if (!IsSigned(index, message, timestamp, salt, lastSeen, signature, precedingSignature, decoratedJson))
+        {
+            _broken = chained;
+            return Unsigned;
+        }
+
+        if (chained && _lastSignature is not null && !Continues(index, signature, precedingSignature))
+        {
+            _broken = true;
+            return Broken;
+        }
+
+        _lastTimestamp = timestamp;
+        _lastSignature = signature;
+        _nextIndex = _era == ChatSignatureEra.V1_19_3 && index < int.MaxValue ? index + 1 : _nextIndex;
+        return ChatVerificationOutcome.Ok;
+    }
+
+    private static ChatVerificationOutcome Broken => new(ChatVerificationStatus.ChainBroken, false, "chat.disabled.chain_broken");
+
+    private static ChatVerificationOutcome Unsigned => new(ChatVerificationStatus.UnsignedChat, true, "multiplayer.disconnect.unsigned_chat");
+
+    private bool Continues(int index, byte[] signature, byte[]? precedingSignature) =>
+        _lastSignature.AsSpan().SequenceEqual(signature)
+        || (_era == ChatSignatureEra.V1_19_3 ? index >= _nextIndex : _lastSignature.AsSpan().SequenceEqual(precedingSignature));
+
+    private bool IsSigned(
+        int index, string message, DateTimeOffset timestamp, long salt, IReadOnlyList<AcknowledgedMessage> lastSeen,
+        byte[] signature, byte[]? precedingSignature, string? decoratedJson)
+    {
+        var context = new ChatVerificationContext(
+            _sender, _sessionId, index, message, timestamp, salt, lastSeen, precedingSignature, decoratedJson);
+        try
+        {
+            return ChatSigningSession.Verify(_publicKeyPem, signature, _era, context);
+        }
+        catch (CryptographicException)
+        {
+            return false;
+        }
     }
 }

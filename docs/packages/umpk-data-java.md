@@ -1,6 +1,6 @@
 ---
 title: "Umpk.Data.Java"
-description: "Generated per-protocol tables for 50 protocols, plus the JavaVersions catalog and the JavaGameData accessors."
+description: "Generated per-protocol tables for 52 protocols, plus the JavaVersions catalog and the JavaGameData accessors."
 sidebar:
   order: 6
 ---
@@ -19,7 +19,7 @@ You rarely use this package for its own sake. You use it to get two things: a `J
 
 The whole public surface is three types.
 
-`JavaVersions` is the catalog. `JavaVersions.All` lists every supported protocol representative, `TryGetByProtocol` looks one up by wire protocol number, and `TryGetByName` looks one up by version string. There are also 75 named properties, from `JavaVersions.V1_8` through `JavaVersions.V26_3`, including `V26_1_1` and `V26_1_2`.
+`JavaVersions` is the catalog. `JavaVersions.All` lists every supported protocol representative, `TryGetByProtocol` looks one up by wire protocol number, and `TryGetByName` looks one up by version string. There are also 77 named properties, from `JavaVersions.V1_8` through `JavaVersions.V26_4_1`, including `V26_1_1` and `V26_1_2`.
 
 `JavaGameData` is the per-protocol accessor. `Registries(protocol)` builds the static `RegistryAccess` (items, blocks, entity types, menu types, and some of the rest). `BlockShapes(protocol)` gives the version's real collision geometry for slabs, stairs, fences, walls, panes and carpets. `BlockPushData(protocol)` gives piston push reactions. `EntityMetadataKeys(protocol)` gives the metadata index layout. `LegacyItemBridgeSource` and the `LegacyItemBridgeEra` constant cover pre-1.13 item NBT and numeric enchantment ids.
 
@@ -63,7 +63,7 @@ IBlockPushSource push = JavaGameData.BlockPushData(protocol: 770);
 
 ## Things that catch people out
 
-There are 75 version properties but only 50 protocols, and `JavaVersions.All` has 50 entries. `JavaVersions.V1_8_9` and `JavaVersions.V1_8` return the same object, because all ten 1.8.x releases are protocol 47. `TryGetByProtocol` returns the first version in `All` with that protocol number, so `TryGetByProtocol(47, out var v)` gives you a version whose `Version.Name` is `"1.8.9"`, the representative release stored by that descriptor. If you need to report the exact version a server named, keep the server's own string.
+There are 77 version properties but only 52 protocols, and `JavaVersions.All` has 52 entries. `JavaVersions.V1_8_9` and `JavaVersions.V1_8` return the same object, because all ten 1.8.x releases are protocol 47. `TryGetByProtocol` returns the first version in `All` with that protocol number, so `TryGetByProtocol(47, out var v)` gives you a version whose `Version.Name` is `"1.8.9"`, the representative release stored by that descriptor. If you need to report the exact version a server named, keep the server's own string.
 
 `JavaGameData.Registries` does not populate everything. `Attributes` is empty on purpose. `DimensionTypes` is empty because it is a dynamic registry the server sends at runtime. `Biomes` holds the fixed vanilla names through protocol 736 and is empty from 751 (1.16.2), where the server sends its own. `Enchantments` is empty on protocols 47 through 404 (no vanilla registries report existed yet) and on 767 and later (vanilla moved enchantments onto the config-phase sync). An empty registry means "cannot be resolved statically", never "no such thing exists".
 
@@ -74,7 +74,7 @@ Every `.g.cs` file is regenerated from `data/java/`, so a hand edit is overwritt
 The generator overwrites every generated output. Start with no uncommitted generated-file changes. To change a table:
 
 1. Edit the file under `data/java/`.
-2. Run `dotnet run --project tools/Umpk.DataGen -- verify --data data/java`. The command must print `verify: OK (50 protocols)`.
+2. Run `dotnet run --project tools/Umpk.DataGen -- verify --data data/java`. The command must print `verify: OK (52 protocols)`.
 3. Run the three-output generation and Git comparison in [the dataset](../concepts/the-dataset.md).
 4. Review every generated-file difference that Git reports.
 5. Run `dotnet build UMPK.sln`. The build must report 0 warnings and 0 errors.

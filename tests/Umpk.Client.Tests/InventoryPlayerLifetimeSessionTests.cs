@@ -1,5 +1,4 @@
 using System.Buffers;
-using System.Security.Cryptography;
 using Umpk.Client.Events;
 using Umpk.Client.Tests.Support;
 using Umpk.Game.Items;
@@ -12,14 +11,12 @@ namespace Umpk.Client.Tests;
 
 using Session = ComponentAdventureMiningSessionTests.Session;
 
-/// <summary>Two controlled protocol770 player-construction witnesses with the player inventory closed. The native21-byte loss payload is unchanged; the other frames are constructed and round-tripped through the bound codecs. Carried-index packet synchronization and external-menu callbacks are outside this slice.</summary>
+/// <summary>Two controlled protocol 769 player-construction witnesses with the player inventory closed. The loss frame is that of <see cref="UnmodeledSlotFrame"/>; the other frames are constructed and round-tripped through the bound codecs. Carried-index packet synchronization and external-menu callbacks are outside this slice.</summary>
 public sealed class InventoryPlayerLifetimeSessionTests
 {
-    private const int Protocol = 770;
+    private const int Protocol = UnmodeledSlotFrame.Protocol;
     private const int SelectedSlot = 5;
-    private const int NativeLostSlot = 36;
-    private const string NativeLossBase64 = "AAcAJAEBAQAMAQAAAAEaAQAAAAAA";
-    private const string NativeLossSha256 = "578cc93204fbdc086a8c783fcc0442525635ef4cc4388311ed14bda69ff5e165";
+    private const int LostSlot = 36;
     private static readonly CommonPlayerSpawnInfo Spawn = new(0, "minecraft:overworld", 0, 0, -1, false, false, null, 0, 63);
 
     [Fact]
@@ -39,7 +36,7 @@ public sealed class InventoryPlayerLifetimeSessionTests
 
         // The same dimension retains the world; the native Respawn path still constructs a new player and Inventory.
         Assert.Same(priorWorld, session.Client.State.World);
-        Assert.True(session.Client.State.Inventory.PlayerSlots[NativeLostSlot].IsEmpty,
+        Assert.True(session.Client.State.Inventory.PlayerSlots[LostSlot].IsEmpty,
             "A freshly constructed native player must not retain the cached pre-respawn stack.");
         Assert.Equal(46, session.Client.State.Inventory.PlayerSlots.Count);
         Assert.All(session.Client.State.Inventory.PlayerSlots, item => Assert.True(item.IsEmpty));
@@ -83,7 +80,7 @@ public sealed class InventoryPlayerLifetimeSessionTests
         Assert.Same(priorInventory, session.Client.State.Inventory);
         Assert.Equal(priorItems, session.Client.State.Inventory.PlayerSlots.ToArray());
         Assert.Equal(SelectedSlot, session.Client.State.Self.HeldSlot);
-        Assert.False(session.Client.State.Inventory.IsPlayerSlotAvailable(NativeLostSlot));
+        Assert.False(session.Client.State.Inventory.IsPlayerSlotAvailable(LostSlot));
         Assert.True(session.Client.State.Inventory.IsPlayerSlotAvailable(36 + SelectedSlot));
         Assert.False(session.Client.State.Inventory.IsActiveSnapshotAvailable);
         Assert.False(session.Client.State.Inventory.HasOpenContainer);
@@ -95,7 +92,7 @@ public sealed class InventoryPlayerLifetimeSessionTests
         Assert.False(session.Client.State.Inventory.HasOpenContainer);
         var items = new ItemStack[46];
         Array.Fill(items, ItemStack.Empty);
-        items[NativeLostSlot] = new ItemStack(session.Client.State.Registries!.Items[Identifier.Minecraft("diamond_sword")], 1);
+        items[LostSlot] = new ItemStack(session.Client.State.Registries!.Items[Identifier.Minecraft("diamond_sword")], 1);
         items[36 + SelectedSlot] = new ItemStack(session.Client.State.Registries.Items[Identifier.Minecraft("diamond_pickaxe")], 1);
         var contents = new ClientboundContainerSetContentPacket(0, 6, items, ItemStack.Empty);
         await SendKnownAndWait(session, contents, actual =>
@@ -109,12 +106,11 @@ public sealed class InventoryPlayerLifetimeSessionTests
         await SendKnownAndWait(session, held, actual => Assert.Equal(held, actual));
         Assert.Equal(SelectedSlot, session.Client.State.Self.HeldSlot);
         Assert.Equal(items, session.Client.State.Inventory.PlayerSlots.ToArray());
-        Assert.True(session.Client.State.Inventory.IsPlayerSlotAvailable(NativeLostSlot));
+        Assert.True(session.Client.State.Inventory.IsPlayerSlotAvailable(LostSlot));
 
-        byte[] loss = Convert.FromBase64String(NativeLossBase64);
-        Assert.Equal(21, loss.Length);
-        Assert.Equal(NativeLossSha256, Convert.ToHexStringLower(SHA256.HashData(loss)));
-        Assert.Equal(new byte[] { 0, 7, 0, NativeLostSlot }, loss[..4]);
+        byte[] loss = Convert.FromBase64String(UnmodeledSlotFrame.Base64);
+        Assert.Equal(UnmodeledSlotFrame.Length, loss.Length);
+        Assert.Equal(new byte[] { 0, 7, 0, LostSlot }, loss[..4]);
         BoundPacketCodec lossCodec = BoundDescriptorCodec.Clientbound(Protocol, "container_set_slot");
         int observedLossFrames = 0;
         int decodedLossPackets = 0;
@@ -127,13 +123,13 @@ public sealed class InventoryPlayerLifetimeSessionTests
 
         using IDisposable received = session.Client.Events.Subscribe<PacketReceived>(packet =>
         {
-            if (packet.Packet is ClientboundContainerSetSlotPacket { ContainerId: 0, StateId: 7, Slot: NativeLostSlot })
+            if (packet.Packet is ClientboundContainerSetSlotPacket { ContainerId: 0, StateId: 7, Slot: LostSlot })
                 Interlocked.Increment(ref decodedLossPackets);
         });
         session.Client.PacketFrameObserved += Observe;
         try
         {
-            // The unsupported native payload cannot round-trip through this codec; preserve it and prove its actual loss reaches the owning session.
+            // The unmodeled payload cannot round-trip through this codec; preserve it and prove its actual loss reaches the owning session.
             await session.Server.SendFrameAsync(lossCodec.WireId, loss, session.Token);
             var fence = new ClientboundGameEventPacket(3, 0);
             await SendKnownAndWait(session, fence, actual => Assert.Equal(fence, actual));
@@ -141,7 +137,7 @@ public sealed class InventoryPlayerLifetimeSessionTests
             Assert.Equal(0, Volatile.Read(ref decodedLossPackets));
             Assert.Equal(items, session.Client.State.Inventory.PlayerSlots.ToArray());
             Assert.Equal(SelectedSlot, session.Client.State.Self.HeldSlot);
-            Assert.False(session.Client.State.Inventory.IsPlayerSlotAvailable(NativeLostSlot));
+            Assert.False(session.Client.State.Inventory.IsPlayerSlotAvailable(LostSlot));
             Assert.True(session.Client.State.Inventory.IsPlayerSlotAvailable(36 + SelectedSlot));
             Assert.False(session.Client.State.Inventory.IsActiveSnapshotAvailable);
         }

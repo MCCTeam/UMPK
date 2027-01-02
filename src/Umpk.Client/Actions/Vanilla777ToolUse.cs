@@ -7,13 +7,13 @@ using Umpk.Geometry;
 
 namespace Umpk.Client.Actions;
 
-/// <summary>Original777 default tool result after activation, cooldown and Adventure. Effective definitions and received block tags remain session-owned facts.</summary>
+/// <summary>Original default tool result from protocol 777 after activation, cooldown and Adventure. Effective definitions and received block tags remain session-owned facts.</summary>
 internal static class Vanilla777ToolUse
 {
     public static bool Supports(int protocol, Identifier item, out Identifier transformer)
     {
         transformer = default;
-        if (protocol != 777 || !item.IsMinecraft)
+        if (protocol is < 777 or > 779 || !item.IsMinecraft)
             return false;
         int split = item.Path.IndexOf('_');
         if (split < 0 || item.Path.AsSpan(0, split) is not ("wooden" or "stone" or "copper" or "iron" or "golden" or "diamond" or "netherite"))
@@ -27,6 +27,9 @@ internal static class Vanilla777ToolUse
         };
         return transformer.Path.Length != 0;
     }
+
+    /// <summary>Whether the client writes the transformed block itself. From 26.4, BlockTransformer.transformBlock leaves the write to the server.</summary>
+    public static bool WritesLocalBlock(int protocol) => protocol < 778;
 
     public static bool SupportsStack(ItemStack stack)
     {

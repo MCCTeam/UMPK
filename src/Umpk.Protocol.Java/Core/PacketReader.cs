@@ -30,7 +30,7 @@ public ref struct PacketReader
 
     private void Ensure(int count)
     {
-        if (count < 0 || _position + count > _payload.Length)
+        if (count < 0 || count > Remaining)
             throw new ProtocolViolationException(
                 $"Packet decode ran past the end of the payload (needed {count} byte(s) at offset {_position}, {Remaining} remaining).");
 
@@ -254,6 +254,52 @@ public ref struct PacketReader
             result[i] = read(ref this);
 
         return result;
+    }
+
+    /// <summary>Reads a VarInt element count and refuses one that no valid payload can have, so a caller can size a collection from it.</summary>
+    /// <param name="minElementBytes">The fewest bytes that one element takes on the wire.</param>
+    /// <param name="max">The element limit that vanilla applies, if it has one.</param>
+    /// <exception cref="ProtocolViolationException">The count is negative, above the limit, or more than the remaining bytes can hold.</exception>
+    internal int ReadCount(int minElementBytes = 1, int max = int.MaxValue) => CheckCount(ReadVarInt(), minElementBytes, max);
+
+    /// <summary>Reads the VarInt count of a list that vanilla reads in a plain loop, where a negative count means no elements.</summary>
+    /// <inheritdoc cref="ReadCount" path="/param"/>
+    internal int ReadLoopCount(int minElementBytes = 1, int max = int.MaxValue) => CheckCount(Math.Max(0, ReadVarInt()), minElementBytes, max);
+
+    /// <summary>Applies the rules of <see cref="ReadCount"/> to a count that the caller read in another form.</summary>
+    internal readonly int CheckCount(int count, int minElementBytes = 1, int max = int.MaxValue)
+    {
+        if (count < 0)
+            throw new ProtocolViolationException($"Element count {count} is negative.");
+
+        if (count > max)
+            throw new ProtocolViolationException($"{count} elements exceeded max size of: {max}.");
+
+        if (count > Remaining / minElementBytes)
+            throw new ProtocolViolationException($"Element count {count} is implausible for {Remaining} remaining bytes.");
+
+        return count;
+    }
+
+    /// <summary>Reads the VarInt id of an enum with <paramref name="count"/> values, where vanilla reads an unknown id as the first value.</summary>
+    internal int ReadIdOrFirst(int count)
+    {
+        int id = ReadVarInt();
+        return (uint)id < (uint)count ? id : 0;
+    }
+
+    /// <summary>Reads the VarInt id of an enum with <paramref name="count"/> values, where vanilla wraps an unknown id around.</summary>
+    internal int ReadWrappedId(int count)
+    {
+        int id = ReadVarInt() % count;
+        return id < 0 ? id + count : id;
+    }
+
+    /// <summary>Reads the VarInt ordinal of an enum with <paramref name="count"/> values, where vanilla refuses an unknown ordinal.</summary>
+    internal int ReadOrdinal(int count)
+    {
+        int ordinal = ReadVarInt();
+        return (uint)ordinal < (uint)count ? ordinal : throw new ProtocolViolationException($"Enum ordinal {ordinal} is outside 0 to {count - 1}.");
     }
 }
 

@@ -109,6 +109,15 @@ public static partial class JavaGameData
         Registry<object> sounds = BuildSoundNames(protocol);
         if (sounds.Count > 0)
             builder.Add(sounds);
+        AddComponentRegistries(builder, protocol);
+
+        // The 26.4.1 game rule request names each rule by its id in this registry.
+        var gameRules = new RegistryBuilder<object>(Identifier.Minecraft("game_rule"));
+        object gameRule = new();
+        ReadIdentityTable(GameRuleDefs(protocol), (id, key) => gameRules.Add(id, key, gameRule));
+        Registry<object> rules = gameRules.Build();
+        if (rules.Count > 0)
+            builder.Add(rules);
 
         // Pre-1.14 versions resolve add_entity (SpawnObject) against a SECOND, disjoint id space. The registry is only added when the era actually has one, so its presence IS the split-id-space signal that RegistryAccess.HasSplitEntityIdSpaces reports and the entity applier routes on.
         Registry<EntityTypeDefinition> objectTypes = BuildLegacyObjectTypes(protocol);
@@ -149,11 +158,12 @@ public static partial class JavaGameData
             int flatCount = flatReader.ReadVarInt();
             IBlockMiningSource mining = BlockMiningData(protocol);
             FrozenDictionary<Identifier, IReadOnlyDictionary<DataComponentType, object>> attacks = ReadItemAttackDefaults(protocol);
+            int[] stackSizes = ReadItemStackSizes(ItemStackSizes(protocol), flatCount);
             for (int id = 0; id < flatCount; id++)
             {
                 string name = flatReader.ReadString();
                 Identifier key = Identifier.Parse(name);
-                ItemDefinition definition = new();
+                ItemDefinition definition = new(stackSizes[id]);
                 Dictionary<DataComponentType, object>? components = null;
                 if (mining.TryGetDefaultTool(key, out var tool) && tool is not null)
                     components = new Dictionary<DataComponentType, object> { [DataComponents.Tool] = tool };
@@ -185,7 +195,7 @@ public static partial class JavaGameData
             if (!Identifier.TryParse(name, out Identifier key) || !seenIds.Add(composite) || !seenKeys.Add(key))
                 continue;
 
-            items.Add(composite, key, new ItemDefinition());
+            items.Add(composite, key, new ItemDefinition(LegacyStackSize(key)));
         }
         return items.Build();
     }

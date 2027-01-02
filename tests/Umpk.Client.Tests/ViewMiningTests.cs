@@ -29,7 +29,7 @@ public sealed class ViewMiningTests
 
             ServerboundPlayerActionPacket[] actions = fixture.Packets.OfType<ServerboundPlayerActionPacket>().ToArray();
             Assert.Equal(2, actions.Length);
-            Assert.Equal(protocol == 777 ? 2 : 1, actions[1].Action);
+            Assert.Equal(protocol >= 777 ? 2 : 1, actions[1].Action);
             Assert.Equal(Fixture.Target, actions[1].Position);
             Assert.Equal((byte)Direction.Down, actions[1].Direction);
             Assert.Same(actions[1], fixture.Packets[^1]);
@@ -62,8 +62,8 @@ public sealed class ViewMiningTests
             fixture.ViewHit = BlockHitResult.FromHit(Fixture.Target, Direction.East, Fixture.Target.Center, 2);
             await fixture.TickAsync();
             ServerboundPlayerActionPacket[] actions = fixture.Packets.OfType<ServerboundPlayerActionPacket>().ToArray();
-            Assert.Equal(protocol == 777 ? 2 : 1, actions.Length);
-            if (protocol == 777)
+            Assert.Equal(protocol >= 777 ? 2 : 1, actions.Length);
+            if (protocol >= 777)
             {
                 Assert.Equal(1, actions[1].Action);
                 Assert.Equal((byte)Direction.East, actions[1].Direction);
@@ -99,7 +99,7 @@ public sealed class ViewMiningTests
 
             ServerboundPlayerActionPacket[] actions = fixture.Packets.OfType<ServerboundPlayerActionPacket>().ToArray();
             Assert.Equal(2, actions.Length);
-            Assert.Equal(protocol == 777 ? 3 : 2, actions[1].Action);
+            Assert.Equal(protocol >= 777 ? 3 : 2, actions[1].Action);
             Assert.Equal((byte)Direction.East, actions[1].Direction);
             await mining.WaitAsync(TimeSpan.FromSeconds(5));
         }

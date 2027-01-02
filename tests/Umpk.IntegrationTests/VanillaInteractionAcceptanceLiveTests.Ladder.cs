@@ -18,7 +18,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 {
     public static IEnumerable<object[]> LadderReleases()
     {
-        (string Release, int Protocol)[] rows = [("1.16", 735), ("1.17", 755), ("1.20.5", 766), ("26.3", 777)];
+        (string Release, int Protocol)[] rows = [("1.16", 735), ("1.17", 755), ("1.20.5", 766), ("26.3", 777), ("26.4", 778), ("26.4.1", 779)];
         string? selected = Environment.GetEnvironmentVariable("UMPK_LADDER_RELEASE");
         Assert.True(selected is null || rows.Any(row => row.Release == selected), "UMPK_LADDER_RELEASE must name a bound ladder release.");
         foreach ((string release, int protocol) in rows)
@@ -95,9 +95,9 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             await server.ConsoleAsync("difficulty peaceful", ct);
             foreach ((string oldName, string newName) in new[] { ("doMobSpawning", "spawn_mobs"), ("doMobLoot", "mob_drops"), ("doTileDrops", "block_drops"), ("doEntityDrops", "entity_drops") })
             {
-                string rule = protocol == 777 ? newName : oldName;
+                string rule = protocol >= 777 ? newName : oldName;
                 await server.ConsoleAsync($"gamerule {rule} false", ct);
-                string expected = protocol == 777 ? $"Game rule {rule} is currently set to false" : $"Gamerule {rule} is currently set to: false";
+                string expected = protocol >= 777 ? $"Game rule {rule} is currently set to false" : $"Gamerule {rule} is currently set to: false";
                 Assert.Equal(expected, await server.CommandAsync($"gamerule {rule}", ct));
             }
             await server.ConsoleAsync($"fill {x - 4} 99 {z - 4} {x + 4} 99 {z + 4} minecraft:stone", ct);
@@ -133,7 +133,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
 
             async Task ClearCells() => await server.ConsoleAsync($"fill {x - 4} 100 {z - 4} {x + 4} 104 {z + 4} minecraft:air", ct);
 
-            async Task NativeEntity(string condition) => Assert.Equal(protocol == 777 ? "Test passed. Count: 1" : "Test passed, count: 1", await server.CommandAsync(condition, ct));
+            async Task NativeEntity(string condition) => Assert.Equal(protocol >= 777 ? "Test passed. Count: 1" : "Test passed, count: 1", await server.CommandAsync(condition, ct));
 
             async Task NativeCount(int count) => Assert.Equal(protocol < 766 ? $"Found {count} matching items on player {Username}" : $"Found {count} matching item(s) on player {Username}", await server.CommandAsync($"clear {Username} minecraft:ladder 0", ct));
 
@@ -203,7 +203,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 int otherSlot = scene.Hand == Hand.Main ? 45 : 36;
                 await WaitAsync(client, c => c.State.Self.GameMode == GameMode.Survival && !c.State.Self.InstantBuild && c.State.Self.OnGround && PillarNear(c.State.Self.Position, self) && c.State.Inventory.GetSlot(slot).Item.Id == Identifier.Minecraft("ladder") && c.State.Inventory.GetSlot(slot).Count == 32 && c.State.Inventory.GetSlot(slot).Components.HasNoPatch && c.State.Inventory.GetSlot(otherSlot).IsEmpty, "ladder native selected hand and grounded mode", ct);
                 await NativeCount(32);
-                string handPredicate = scene.Hand == Hand.Main ? "SelectedItem:{id:\"minecraft:ladder\"}" : protocol == 777 ? "equipment:{offhand:{id:\"minecraft:ladder\"}}" : "Inventory:[{Slot:-106b,id:\"minecraft:ladder\"}]";
+                string handPredicate = scene.Hand == Hand.Main ? "SelectedItem:{id:\"minecraft:ladder\"}" : protocol >= 777 ? "equipment:{offhand:{id:\"minecraft:ladder\"}}" : "Inventory:[{Slot:-106b,id:\"minecraft:ladder\"}]";
                 await NativeEntity(FormattableString.Invariant($"execute if entity @a[name={Username},gamemode=survival,nbt={{Pos:[{self.X:R}d,{self.Y:R}d,{self.Z:R}d],OnGround:1b,{handPredicate}}}]"));
                 await Marker("execute if entity @a[name=" + Username + ",gamemode=survival]", scene.Name + "-input");
                 if (scene.Body is not null)
@@ -217,7 +217,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 await server.WriteAsync("ladder-" + scene.Name + "-inputs.json", inputs);
                 bool success = scene.Body != "plate-overlap";
                 string expectedResult = success ? "Success" : "Fail";
-                string expectedSwing = success ? protocol == 777 ? "Local" : "Packet" : "None";
+                string expectedSwing = success ? protocol >= 777 ? "Local" : "Packet" : "None";
                 int mark = capture.Mark();
                 await client.Actions.Interaction.PlaceBlockAsync(clicked, scene.Face, cursor, scene.Hand, insideBlock: false, ct: ct);
                 int count = success ? 31 : 32;
@@ -231,7 +231,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                     await NativeEntity($"execute if entity @e[type=minecraft:villager,tag={actorTag},nbt={{Age:0,NoAI:1b,NoGravity:1b}}]");
                 CapturedFrame[] segment = capture.Since(mark);
                 CapturedFrame[] actions = segment.Where(IsUseOrAnimation).ToArray();
-                int expectedPackets = success && protocol != 777 ? 2 : 1;
+                int expectedPackets = success && protocol < 777 ? 2 : 1;
                 observations.Add(new { scene.Name, scene.Face, scene.Hand, scene.Body, clicked, destination, cursor, slot, facing, resultState, nativeCount = count, inputs.prediction, expectedResult, expectedSwing, expectedPackets, observedPackets = actions.Length, actions = actions.Select(frame => new { frame.Flow, frame.WireId, packet = frame.Packet!.GetType().Name, payload = Convert.ToHexStringLower(frame.Payload), frame.Milliseconds }).ToArray() });
                 await server.WriteAsync("ladder-scenes.json", observations);
                 await server.WriteAsync("capture.json", capture.Frames);
@@ -245,7 +245,7 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
                 Assert.Equal((clicked, (int)scene.Face, (int)scene.Hand), (use.Position, use.Face, use.Hand));
                 Assert.Equal(((float)cursor.X, (float)cursor.Y, (float)cursor.Z), (use.CursorX, use.CursorY, use.CursorZ));
                 Assert.False(use.Inside || use.WorldBorderHit);
-                if (success && protocol != 777)
+                if (success && protocol < 777)
                     Assert.Equal((int)scene.Hand, Assert.IsType<ServerboundSwingPacket>(actions[1].Packet).Hand);
                 if (protocol >= 759)
                     Assert.Single(segment, frame => frame.Packet is ClientboundBlockChangedAckPacket ack && ack.Sequence == use.Sequence);

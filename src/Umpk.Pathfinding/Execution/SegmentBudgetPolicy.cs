@@ -14,7 +14,7 @@ public sealed class SegmentBudgetPolicy
 {
     /// <summary>The slack on dry land: the worst legitimate real duration over the planner's charge.</summary>
     /// <remarks>
-    /// <para><b>The worst legitimate land case is a slow floor, measured directly.</b> Soul sand and honey are speed factor 0.4, the smallest in the game (<see cref="ActionCosts.MeasuredSlowFloorSpeedFactor"/>, swept exhaustively over all 50 protocols), and a sprint over one measures 6.13501 ticks a block against stone's 3.62765. That is <b>1.691</b>, and it is what this constant is, tied to <see cref="ActionCosts.MeasuredSlowFloorCostMultiplier"/> rather than restated so the budget and the CHARGE can never drift apart: they are two consequences of one measurement.</para>
+    /// <para><b>The worst legitimate land case is a slow floor, measured directly.</b> Soul sand and honey are speed factor 0.4, the smallest in the game (<see cref="ActionCosts.MeasuredSlowFloorSpeedFactor"/>, swept exhaustively over all 52 protocols), and a sprint over one measures 6.13501 ticks a block against stone's 3.62765. That is <b>1.691</b>, and it is what this constant is, tied to <see cref="ActionCosts.MeasuredSlowFloorCostMultiplier"/> rather than restated so the budget and the CHARGE can never drift apart: they are two consequences of one measurement.</para>
     /// <para><b>Why the multiplier is 1.691 rather than 2.50.</b> The tempting <c>1 / 0.4</c> estimate assumes a 0.4 speed factor makes traversal 2.5 times slower. It does not. <c>floor speed-factor selection</c>'s result multiplies the VELOCITY inside the friction loop rather than scaling a terminal speed, so the steady state settles well above <c>factor x</c> free speed and the first-principles figure over-charged by 48 percent. The value was safe; its stated reason was not true, which is the thing this repository does not let stand.</para>
     /// <para><b>What remains for slack to cover.</b> A ground move is priced at its DESTINATION floor's factor, so a move onto soul sand is charged 1.691x and executed 1.691x and the ratio is one. What the charge cannot see is the cell the body LEAVES: <c>ApplyBlockSpeedFactor</c> scales the velocity by whichever cell the body is in on the tick, so a move OFF a slow floor onto a fast one is charged the open-ground rate and spends its first ticks at the slow one. Its bound is the whole-move 1.691 - the same number, now standing for the source floor instead of the destination. The same bound also covers a hand-built segment, whose <see cref="ExpectedTicks"/> fallback is the medium's nominal rate with no floor term at all.</para>
     /// <para><b>The approach-and-settle allowance is not in here.</b> It is additive (<see cref="FixedOverheadTicks"/>), and <see cref="MinBudgetTicks"/> floors every short segment at 40 regardless, so this ratio only reaches the answer past <c>(40 - 20) / 1.691 = 11.83</c> charged ticks - 3.32 blocks of sprint. One- and two-block land segments are bit-identical to what they were at 2.50.</para>
@@ -145,6 +145,25 @@ public sealed class SegmentBudgetPolicy
         return (int)Math.Clamp(budget, MinBudgetTicks, MaxBudgetTicks);
     }
 
+    /// <summary>The smallest factor that stretches the limits, vanilla's for an item in use. A body that an item holds in place would otherwise never run out of time.</summary>
+    private const double MinInputFactor = 0.2F;
+
+    private double _inputFactor = 1.0;
+    private double _slowedTicks;
+
+    /// <summary>Starts the clock of a new segment.</summary>
+    internal void BeginSegment() => _slowedTicks = 0.0;
+
+    /// <summary>Notes the factor that scales the movement keys in this tick. A slowed tick counts only as far as it moves the body.</summary>
+    internal void ObserveInputFactor(float factor)
+    {
+        _inputFactor = Math.Clamp(factor, MinInputFactor, 1.0);
+        _slowedTicks += 1.0 - _inputFactor;
+    }
+
+    /// <summary>Whether a segment ran out of its budget, without the time that a slowed body lost.</summary>
+    internal bool IsSpent(int ticks, int budget) => ticks - _slowedTicks > budget;
+
     /// <summary>How many consecutive stuck ticks a segment tolerates before it is declared failed.</summary>
     public int StuckTicksFor(int budget) => Math.Max(MinStuckTicks, budget / 2);
 
@@ -155,7 +174,7 @@ public sealed class SegmentBudgetPolicy
     /// <remarks>Keyed on the live <c>InWater</c> flag rather than on the segment's move type, because the two disagree exactly where it matters: <c>MoveType.Traverse</c> and <c>MoveType.Diagonal</c> are what the planner emits for a submerged bottom-walk, they are executed by <c>WalkTemplate</c>, and a land threshold applied to a body wading at 0.098 blocks a tick - or at 0.028 against a current - fires on a bot that is making perfectly good progress.</remarks>
     public double StuckMovedSquared(bool inWater)
     {
-        double speed = inWater ? _waterStuckSpeed : _landStuckSpeed;
+        double speed = (inWater ? _waterStuckSpeed : _landStuckSpeed) * _inputFactor;
         return speed * speed;
     }
 

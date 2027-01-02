@@ -31,6 +31,8 @@ public sealed class PaintingVariantLiveTests
         { "26.1", 775 },
         { "26.2", 776 },
         { "26.3", 777 },
+        { "26.4", 778 },
+        { "26.4.1", 779 },
     };
 
     [NightlyTheory]
@@ -105,7 +107,7 @@ public sealed class PaintingVariantLiveTests
     {
         Assert.Equal(ClientStatus.Playing, client.Status);
         Assert.True(
-            await WaitUntilAsync(() => client.State.Self.HasSpawned, TimeSpan.FromSeconds(30), ct),
+            await WaitUntilAsync(() => client.State.Self.IsLoaded, TimeSpan.FromSeconds(30), ct),
             $"{versionName}: never reached spawn.");
     }
 

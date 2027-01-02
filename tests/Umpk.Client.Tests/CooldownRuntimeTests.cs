@@ -40,7 +40,7 @@ public sealed class CooldownRuntimeTests
 
     public static IEnumerable<object[]> GroupCases()
     {
-        foreach (int protocol in new[] { 768, 776, 777 })
+        foreach (int protocol in new[] { 768, 776, 777, 778, 779 })
             foreach (int scene in Enumerable.Range(0, 6))
                 yield return [protocol, scene];
     }
@@ -80,7 +80,7 @@ public sealed class CooldownRuntimeTests
         Assert.Empty(harness.State.Self.ItemCooldowns);
         harness.Sent.Clear();
         await harness.Use(Direction.Up, Hand.Main);
-        Assert.Equal(scene == 2 && protocol != 777 ? 2 : 1, harness.Sent.Count);
+        Assert.Equal(scene == 2 && protocol < 777 ? 2 : 1, harness.Sent.Count);
     }
 
     private sealed class Harness : IAsyncDisposable

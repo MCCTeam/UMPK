@@ -85,19 +85,60 @@ public sealed class PathfinderCapabilityCaptureTests
         Assert.Equal(CapabilityEffect.InfiniteRemaining, effect.RemainingTicks);
     }
 
-    /// <summary>Protocols 107-404 carry no <c>minecraft:mob_effect</c> registry at all, so an effect there is present-but-unnameable. It still has to be reported, under a synthetic identifier that cannot collide with a vanilla one, rather than silently dropped.</summary>
+    /// <summary>Protocols 107-404 carry no <c>minecraft:mob_effect</c> registry. Vanilla fixed the numbers in its source (<c>MobEffect.registerEffects</c>), and the capture names the effects from those.</summary>
+    [Theory]
+    [InlineData(110, 1, "speed")]
+    [InlineData(110, 12, "fire_resistance")]
+    [InlineData(340, 3, "haste")]
+    [InlineData(340, 4, "mining_fatigue")]
+    [InlineData(340, 12, "fire_resistance")]
+    [InlineData(340, 27, "unluck")]
+    [InlineData(404, 12, "fire_resistance")]
+    [InlineData(404, 30, "dolphins_grace")]
+    public async Task AnEffectWithoutARegistry_HasItsFixedName(int protocol, int number, string name)
+    {
+        (ApplierHarness harness, PhysicsEngineHolder holder) = await BuildAsync(protocol: protocol);
+        await harness.ApplyAsync(new ClientboundUpdateMobEffectPacket(SelfEntityId, number, Amplifier: 1, Duration: 200, Flags: 0));
+
+        CapabilityEffect effect = Assert.Single(Capture(holder, protocol).Effects);
+        Assert.Equal((Identifier.Minecraft(name), number), (effect.Id, effect.NetworkId));
+        Assert.Equal(Identifier.Minecraft(name), Assert.Single(Umpk.Client.Snapshots.EffectSnapshot.Project(harness.State)).EffectId);
+    }
+
+    /// <summary>A number that vanilla never gave out, as a mod can send it, is present but unnameable. It still has to be reported, under an identifier that cannot be taken for a vanilla one.</summary>
     [Fact]
     public async Task AnUnnameableEffect_IsReportedUnderASyntheticIdentifier()
     {
         (ApplierHarness harness, PhysicsEngineHolder holder) = await BuildAsync(protocol: 340);
         await harness.ApplyAsync(new ClientboundUpdateMobEffectPacket(
-            SelfEntityId, EffectId: 12, Amplifier: 0, Duration: 200, Flags: 0));
+            SelfEntityId, EffectId: 99, Amplifier: 0, Duration: 200, Flags: 0));
 
-        PathfinderCapabilities capabilities = Capture(holder, protocol: 340);
+        CapabilityEffect effect = Assert.Single(Capture(holder, protocol: 340).Effects);
+        Assert.Equal(Identifier.Parse("umpk:unknown_effect_99"), effect.Id);
+        Assert.Equal(99, effect.NetworkId);
+    }
 
-        CapabilityEffect effect = Assert.Single(capabilities.Effects);
-        Assert.Equal(Identifier.Parse("umpk:unknown_effect_12"), effect.Id);
-        Assert.Equal(12, effect.NetworkId);
+    /// <summary>The height of a jump is that of vanilla's own arc: <c>y += v; v = (v - gravity) * 0.98</c>. Only what makes it lower counts.</summary>
+    [Theory]
+    [InlineData("jump_strength", 0.42, 1.2522, 0.6)]
+    [InlineData("jump_strength", 0.3, 0.7003182584681703, 0.6)]
+    [InlineData("jump_strength", 0.0, 0.0, 0.6)]
+    [InlineData("jump_strength", 0.9, 1.2522, 0.6)]
+    [InlineData("gravity", 0.16, 0.7677039730696672, 0.6)]
+    [InlineData("step_height", 0.25, 1.2522, 0.25)]
+    [InlineData("step_height", 1.5, 1.2522, 0.6)]
+    public async Task TheAttributes_LowerTheJumpAndTheStep(string attribute, double value, double jump, double step)
+    {
+        (ApplierHarness harness, PhysicsEngineHolder holder) = await BuildAsync(protocol: 779);
+        Assert.True(JavaGameData.Registries(779).Attributes.TryGetNetworkId(Identifier.Minecraft(attribute), out int id));
+        await harness.ApplyAsync(new ClientboundUpdateAttributesPacket(SelfEntityId, [new AttributeSnapshot(null, id, value, [])]));
+        holder.PushConditions();
+
+        PathfinderCapabilities capabilities = Capture(holder, 779);
+
+        Assert.Equal(jump, capabilities.JumpHeight, 6);
+        Assert.Equal(step, capabilities.StepHeight, 6);
+        Assert.Equal(attribute == "gravity" ? value : 0.08, capabilities.Gravity, 6);
     }
 
     // Items

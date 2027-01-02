@@ -69,6 +69,8 @@ public sealed class RemotePlayerInfoTests
     [InlineData(761)]
     [InlineData(770)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void RemovingOrClearingTrackedPlayersDropsOnlyTheirOwnedCache(int protocol)
     {
         var state = new EntityMotionState();
@@ -104,6 +106,8 @@ public sealed class RemotePlayerInfoTests
     [InlineData(760)]
     [InlineData(761)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task UnknownInfoUpdatesDoNotPopulateTheNativePlayerCache(int protocol)
     {
         Assert.True(JavaVersions.TryGetByProtocol(protocol, out var version));

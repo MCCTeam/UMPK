@@ -29,6 +29,7 @@ internal sealed partial class ItemComponentTable
         _codecByWire = codecByWire;
         _wireById = wireById;
         _codecByKey = codecByKey;
+        WritesHoverCountOfOne = !layout.UnwrappedHolders;
         ShapeToken = "components/" + WireShapeDigest.Of(DigestRows(idByWire, codecByWire, layout));
 
         _unmodeledKeyByWire = new DataComponentType?[idByWire.Length];
@@ -37,6 +38,9 @@ internal sealed partial class ItemComponentTable
                 _unmodeledKeyByWire[i] = DataComponents.Unmodeled(idByWire[i]);
 
     }
+
+    /// <summary>Whether the data form of a hovered item has its count even when it is one. True through 774.</summary>
+    internal bool WritesHoverCountOfOne { get; }
 
     /// <summary>This era's contribution to the <see cref="WireShape"/> of every codec that closes over it: the digest of its <c>(wire id, identifier, component type)</c> rows and the layout axes that decide which payload codec each row gets. Renaming a codec class cannot move it, while rebinding a packet to a neighboring era's table necessarily does.</summary>
     internal string ShapeToken { get; }
@@ -169,9 +173,13 @@ internal sealed partial class ItemComponentTable
     /// <returns>The table.</returns>
     public static ItemComponentTable V26_2() => BuildModern(ItemComponentLayout.V26_2, bindMeasuredAdventure: true, adventureForm: ItemComponentCodecs.AdventurePredicateForm.Either15);
 
-    /// <summary>Builds the 26.3 (protocol 777) component id table: its own 122-id ordering, the 26.x payload family, and the 26.1 nested-stack template form.</summary>
+    /// <summary>Builds the 26.3 (protocol 777) component id table: its own 122-id ordering, the 26.3 payload family, and the 26.1 nested-stack template form.</summary>
     /// <returns>The table.</returns>
     public static ItemComponentTable V26_3() => BuildModern(ItemComponentLayout.V26_3, bindMeasuredAdventure: true, adventureForm: ItemComponentCodecs.AdventurePredicateForm.Either15);
+
+    /// <summary>Builds the 26.4 (protocol 778) component id table: its own 123-id ordering and the 26.3 payload family with optional sounds and the split-lines tooltip flag.</summary>
+    /// <returns>The table.</returns>
+    public static ItemComponentTable V26_4() => BuildModern(ItemComponentLayout.V26_4, bindMeasuredAdventure: true, adventureForm: ItemComponentCodecs.AdventurePredicateForm.Either15);
 
     /// <summary>
     /// The three components whose payload shapes change at 1.21.9 and therefore require codecs from protocol 773 onward that differ from their 1.21.5 codecs.
@@ -250,7 +258,7 @@ internal sealed partial class ItemComponentTable
             layout.TypedEntityData ? ItemComponentCodecs.ProfileV1_21_9 : ItemComponentCodecs.Profile,
             ItemComponentCodecs.WritableBookContent,
             ItemComponentCodecs.WrittenBookContent,
-            ItemComponentCodecs.Trim,
+            layout.LatePayloads ? ItemComponentCodecs.TrimV26_3 : ItemComponentCodecs.Trim,
             ItemComponentCodecs.Tool,
             ItemComponentCodecs.PiercingWeapon,
             layout.AttributeDisplay ? ItemComponentCodecs.AttributeModifiersV26_2 : ItemComponentCodecs.AttributeModifiersV1_21_5,
@@ -265,9 +273,9 @@ internal sealed partial class ItemComponentTable
             ItemComponentCodecs.ItemModel,
             ItemComponentCodecs.TooltipStyle,
             ItemComponentCodecs.NoteBlockSound,
-            ItemComponentCodecs.PaintingVariant,
+            layout.AttributeDisplay ? ItemComponentCodecs.PaintingVariantV1_21_6 : ItemComponentCodecs.PaintingVariant,
             ItemComponentCodecs.BaseColor,
-            ItemComponentCodecs.TooltipDisplay,
+            ItemComponentCodecs.MakeTooltipDisplay(hasSplitLines: layout.OptionalSounds),
             ItemComponentCodecs.CustomModelData,
             ItemComponentCodecs.CreativeSlotLock,
             ItemComponentCodecs.Glider,
@@ -294,20 +302,21 @@ internal sealed partial class ItemComponentTable
             ItemComponentCodecs.Fireworks,
             ItemComponentCodecs.FireworkExplosion,
 
-            // These components use their era-specific codecs. The measured 770 Adventure pair is appended below; later modern tables retain the unmodeled boundary.
+            // These components use their era-specific codecs. The Adventure pair is appended below.
             ItemComponentCodecs.BannerPatterns,
             layout.TypedEntityData ? ItemComponentCodecs.BeesV1_21_9 : ItemComponentCodecs.Bees,
             ItemComponentCodecs.SuspiciousStewEffects,
             ItemComponentCodecs.LodestoneTracker,
-            ItemComponentCodecs.Consumable,
-            ItemComponentCodecs.DeathProtection,
+            layout.OptionalSounds ? ItemComponentCodecs.ConsumableV26_4 : layout.LatePayloads ? ItemComponentCodecs.ConsumableV26_3 : layout.TridentAnimation ? ItemComponentCodecs.ConsumableV1_21_11 : ItemComponentCodecs.Consumable,
+            layout.LatePayloads ? ItemComponentCodecs.DeathProtectionV26_3 : ItemComponentCodecs.DeathProtection,
             ItemComponentCodecs.Enchantable,
             ItemComponentCodecs.Repairable,
             ItemComponentCodecs.UseCooldown,
             layout.UnwrappedHolders ? ItemComponentCodecs.DamageResistantV26_1 : ItemComponentCodecs.DamageResistant,
-            layout.ShearableEquippable ? ItemComponentCodecs.EquippableV1_21_6 : ItemComponentCodecs.EquippableV1_21_5,
-            layout.UnwrappedHolders ? ItemComponentCodecs.InstrumentV26_1 : ItemComponentCodecs.InstrumentV1_21_5,
+            layout.OptionalSounds ? ItemComponentCodecs.EquippableV26_4 : layout.ShearableEquippable ? ItemComponentCodecs.EquippableV1_21_6 : ItemComponentCodecs.EquippableV1_21_5,
+            layout.LatePayloads ? ItemComponentCodecs.InstrumentV26_3 : layout.UnwrappedHolders ? ItemComponentCodecs.InstrumentV26_1 : ItemComponentCodecs.InstrumentV1_21_5,
             layout.UnwrappedHolders ? ItemComponentCodecs.JukeboxPlayableV26_1 : ItemComponentCodecs.JukeboxPlayableV1_21_5,
+            .. ItemComponentCodecs.MakeLateComponents(layout.UnwrappedHolders, paletteForm: layout.LatePayloads),
         ];
 
         if (canBreak is not null && canPlaceOn is not null)
@@ -325,13 +334,8 @@ internal sealed partial class ItemComponentTable
         var table = new ItemComponentTable(idByWire, codecByWire, wireById, codecByKey, layout);
         canBreak?.Bind(table);
         canPlaceOn?.Bind(table);
-        container.Bind(table);
-        bundle.Bind(table);
-        charged.Bind(table);
-        useRemainder.Bind(table);
-        sulfurCube.Bind(table);
-        if (potDecorations is NestedStackComponentCodec nestedPotDecorations)
-            nestedPotDecorations.Bind(table);
+        foreach (ItemComponentCodec codec in typed)
+            (codec as NestedStackComponentCodec)?.Bind(table);
 
         return table;
     }

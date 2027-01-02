@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "minecraftVersion": "26.4",
+  "protocol": 778,
+  "scenario": "login-config",
+  "frameCount": 817,
+  "clientboundCount": 817,
+  "serverboundCount": 0,
+  "recordedAtUtc": "2027-01-02T01:12:06.4146307\u002B00:00",
+  "durationMs": 7187,
+  "contentHash": "bc1c732589b5c87c305cbe37320d1babc974a355e0b51a9c2884516ad6b14cc3",
+  "notes": "login\u002Bconfiguration handshake, registry_data, tags"
+}

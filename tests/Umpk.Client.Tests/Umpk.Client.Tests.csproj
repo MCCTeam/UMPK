@@ -28,6 +28,7 @@
     <EmbeddedResource Include="Fixtures/EntityTeleport.native.json" />
     <EmbeddedResource Include="Fixtures/EntityTeleportController.native.json" />
     <EmbeddedResource Include="Fixtures/RemotePlayer.native.json" />
+    <EmbeddedResource Include="Fixtures/RidingSeats.native.tsv.gz" />
     <EmbeddedResource Include="Fixtures/ShulkerGeometry.native.json" />
     <EmbeddedResource Include="Fixtures/ShulkerGeometryEdges.native.json.gz" />
     <EmbeddedResource Include="Fixtures/PlayerEntityGeometry.native.json.gz" />
@@ -58,6 +59,7 @@
     <EmbeddedResource Include="Fixtures/LegacyTeleportInterpolation.native.json" />
     <EmbeddedResource Include="Fixtures/MappedPlayerInterpolation.native.json" />
     <EmbeddedResource Include="Fixtures/AttackCharge.native.json.gz" />
+    <EmbeddedResource Include="Fixtures/BlockTransformers.native.json" />
     <EmbeddedResource Include="Fixtures/PistonPublication.native.json.gz" />
     <ProjectReference Include="../../src/Umpk.Client/Umpk.Client.csproj" />
     <ProjectReference Include="../../src/Umpk.Data.Java/Umpk.Data.Java.csproj" />
@@ -66,5 +68,6 @@
   <ItemGroup>
     <EmbeddedResource Include="../Umpk.Physics.Tests/Fixtures/BlockCollisionGrid.native.json" Link="Fixtures/BlockCollisionGrid.native.json" />
     <EmbeddedResource Include="Fixtures/OffsetCollision.native.json" />
+    <EmbeddedResource Include="../Umpk.Physics.Tests/Fixtures/Vehicle/*.mount.tsv.gz" LogicalName="Umpk.Client.Tests.Fixtures.Vehicle.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

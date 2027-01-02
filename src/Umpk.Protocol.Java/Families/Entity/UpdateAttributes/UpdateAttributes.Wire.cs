@@ -30,7 +30,7 @@ internal static partial class EntityEquipmentCodecs
             static (ref PacketReader r, PacketCodecContext _) =>
             {
                 int id = r.ReadVarInt();
-                int count = r.ReadInt();
+                int count = ReadAttributeCount(ref r);
                 var list = new AttributeSnapshot[count];
                 for (int i = 0; i < count; i++)
                 {
@@ -162,7 +162,7 @@ internal static partial class EntityEquipmentCodecs
             static (ref PacketReader r, PacketCodecContext _) =>
             {
                 int id = r.ReadVarInt();
-                int count = r.ReadInt();
+                int count = ReadAttributeCount(ref r);
                 var list = new List<AttributeSnapshot>(count);
                 for (int i = 0; i < count; i++)
                 {
@@ -175,6 +175,9 @@ internal static partial class EntityEquipmentCodecs
 
                 return new ClientboundUpdateAttributesPacket(id, list);
             });
+
+    // Vanilla reads this list in a plain loop, where a negative count means no attributes. One entry is a key of at least one byte, a double and a modifier count.
+    private static int ReadAttributeCount(ref PacketReader r) => r.CheckCount(Math.Max(0, r.ReadInt()), 10);
 
     /// <summary>Adds this packet's timelines to the binding table.</summary>
     internal static void DeclareUpdateAttributes(PacketBindings bindings)

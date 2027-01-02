@@ -360,6 +360,20 @@ internal static partial class WitnessCatalog
     /// <summary>The same tree with 26.2's colour parser. 26.2 replaced <c>minecraft:color</c> with <c>minecraft:team_color</c> at wire id 16 and moved nothing else, so the two trees are the only thing that separates the 1.21.6 table from the 26.2 one: each names a parser the other has no id for, and each decodes the other's id 16 to the wrong parser name.</summary>
     private static object CommandsTeamColor(int protocol) => CommandTree("minecraft:team_color", 16);
 
+    /// <summary>The same shape in the 26.4 parser table, where every parser moved and the integer bounds became optional fields behind a flags byte.</summary>
+    private static object CommandsV26_4(int protocol) =>
+        new ClientboundCommandsPacket(
+            new CommandTreeData(
+                [
+                    new CommandNodeData(CommandNodeKind.Root, 0x00, [1], 0, null, null),
+                    new CommandNodeData(CommandNodeKind.Literal, 0x01, [2], 0, "witness", null),
+                    new CommandNodeData(CommandNodeKind.Argument, 0x02, [3], 0, "amount", new CommandArgumentData(24, "minecraft:integer", new IntegerArgumentProperties(1, 64), null)),
+                    new CommandNodeData(CommandNodeKind.Argument, 0x02, [4], 0, "fn", new CommandArgumentData(17, "minecraft:function", null, null)),
+                    new CommandNodeData(CommandNodeKind.Argument, 0x02, [5], 0, "who", new CommandArgumentData(59, "minecraft:uuid", null, null)),
+                    new CommandNodeData(CommandNodeKind.Argument, 0x06, [], 0, "tint", new CommandArgumentData(55, "minecraft:team_color", null, null)),
+                ],
+                0));
+
     private static object CommandTree(string colorParser, int colorId) =>
         new ClientboundCommandsPacket(
             new CommandTreeData(
@@ -584,4 +598,11 @@ internal static partial class WitnessCatalog
             EquipmentSlot.MainHand,
             new EntityItemSlot(false, 1, 2, 3, null),
             null);
+
+    /// <summary>The decoded slot list of 1.16 and later. Two slots set the continuation bit.</summary>
+    private static object SetEquipmentSlots(int protocol) =>
+        new ClientboundSetEquipmentPacket(0x1234, EquipmentSlot.MainHand, null, null)
+        {
+            Slots = [new EquipmentSlotItem(EquipmentSlot.MainHand, Sword(protocol, 1)), new EquipmentSlotItem(EquipmentSlot.Head, Stone(protocol, 1))],
+        };
 }

@@ -593,7 +593,8 @@ internal static class UiCodecShared
         Component title = shape.Text.Read(ref r);
         Component description = shape.Text.Read(ref r);
         ItemStack icon = shape.Icon.Read(ref r, ctx);
-        var frame = (AdvancementFrameType)r.ReadVarInt();
+        // From 26.3, the version that dropped the inner coordinates, vanilla reads an unknown frame as a task.
+        var frame = (AdvancementFrameType)(shape.HasDisplayCoordinates ? r.ReadVarInt() : r.ReadIdOrFirst(3));
         int flags = r.ReadInt();
         Identifier? background = (flags & 1) != 0 ? ReadIdentifier(ref r) : null;
         bool showToast = (flags & 2) != 0;

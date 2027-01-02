@@ -47,6 +47,11 @@ internal sealed class UiApplier : IApplier
                 await context.PublishAsync(new ScoreboardChanged()).ConfigureAwait(false);
                 return true;
 
+            case ClientboundLegacyDisplayObjectivePacket display:
+                context.State.Scoreboard.SetDisplay((DisplaySlot)display.Slot, string.IsNullOrEmpty(display.ObjectiveName) ? null : display.ObjectiveName);
+                await context.PublishAsync(new ScoreboardChanged()).ConfigureAwait(false);
+                return true;
+
             case ClientboundSetPlayerTeamPacket team:
                 ApplyTeam(team, context);
                 await context.PublishAsync(new TeamChanged(team.Name)).ConfigureAwait(false);
@@ -271,6 +276,7 @@ internal sealed class UiApplier : IApplier
                     team.DisplayName = p.DisplayName;
                     team.Prefix = p.Prefix;
                     team.Suffix = p.Suffix;
+                    team.Flags = (TeamFlags)p.Options & (TeamFlags.AllowFriendlyFire | TeamFlags.CanSeeFriendlyInvisibles);
                     team.NameTagVisibility = p.NameTagVisibility;
                     team.CollisionRule = p.CollisionRule;
                     team.Color = p.Color ?? -1;
@@ -468,14 +474,18 @@ internal sealed class UiApplier : IApplier
                 bars.Add(new BossBar(packet.Id, packet.Title ?? Umpk.Text.Component.Empty, packet.Progress, packet.Color, packet.Overlay, packet.Flags));
                 break;
             default:
+                // An update carries only the fields of its own operation; the packet's other fields hold defaults.
                 if (bars.TryGet(packet.Id, out BossBar? existing) && existing is not null)
+                {
+                    bool style = packet.Operation == BossEventOperation.UpdateStyle;
                     bars.Add(new BossBar(
                         packet.Id,
                         packet.Title ?? existing.Title,
                         packet.Operation == BossEventOperation.UpdateProgress ? packet.Progress : existing.Progress,
-                        packet.Color,
-                        packet.Overlay,
-                        packet.Flags));
+                        style ? packet.Color : existing.Color,
+                        style ? packet.Overlay : existing.Overlay,
+                        packet.Operation == BossEventOperation.UpdateProperties ? packet.Flags : existing.Flags));
+                }
 
                 break;
         }

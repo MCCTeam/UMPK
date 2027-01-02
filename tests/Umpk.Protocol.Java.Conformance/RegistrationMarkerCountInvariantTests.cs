@@ -23,10 +23,11 @@ public sealed class RegistrationMarkerCountInvariantTests
         _output.WriteLine($"776: implemented={i776} markers={m776} total={i776 + m776}");
 
         // Totals stay stable at 111, 236, and 256; the implemented/marker split is the invariant.
-        Assert.Equal((103, 8), (i47, m47));
-        // Tick-state and tick-step now have codecs in both modern gate protocols.
-        Assert.Equal((208, 28), (i770, m770));
-        Assert.Equal((216, 40), (i776, m776));
+        Assert.Equal((104, 7), (i47, m47));
+        // Tick-state, tick-step and the correction of a steered vehicle have codecs in both modern gate protocols.
+        Assert.Equal((209, 27), (i770, m770));
+        // Both halves of the code of conduct have codecs from 773, and the game rule pair from 775.
+        Assert.Equal((221, 35), (i776, m776));
     }
 
     private static (int Implemented, int Markers) Count(JavaVersion version)

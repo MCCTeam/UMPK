@@ -44,6 +44,8 @@ public sealed class PlayerTickReadinessBoundaryTests
     [InlineData(775)]
     [InlineData(776)]
     [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public void ConnectionLoadTrackingDoesNotHaveTheOldPlayerTimeout(int protocol)
     {
         var readiness = new MovementReadiness();

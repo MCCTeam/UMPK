@@ -15,7 +15,7 @@ internal sealed class RecipeApplier : IApplier
         {
             case ClientboundUpdateRecipesPacket update:
                 // The registry payload is opaque (nested recipe-property trees); retain it verbatim.
-                recipes.Update(update.Payload);
+                recipes.Update(update.Payload, RecipeInputs.From(update, context.Version.Version.Protocol));
                 await context.PublishAsync(new RecipesUpdated(recipes.Revision)).ConfigureAwait(false);
                 return true;
 
@@ -46,5 +46,5 @@ internal sealed class RecipeApplier : IApplier
 
     private static ValueTask PublishBookAsync(RecipeState recipes, ApplierContext context) =>
         context.PublishAsync(
-            new RecipeBookChanged(recipes.UnlockedRecipes.Count + recipes.UnlockedRecipeIds.Count, recipes.BookRevision));
+            new RecipeBookChanged(recipes.UnlockedCount, recipes.BookRevision));
 }

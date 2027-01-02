@@ -28,7 +28,7 @@ internal sealed partial class EntityGeometryState
     internal Func<Entity, bool?>? BoatPositionContext { get; set; }
 
     internal static bool IsFixedCrystal(Entity entity, int protocol)
-        => protocol is >= 769 and <= 777 && entity.Type.Id.IsMinecraft && entity.Type.Id.Path == "end_crystal";
+        => protocol is >= 769 and <= 779 && entity.Type.Id.IsMinecraft && entity.Type.Id.Path == "end_crystal";
 
 
     internal void RegisterPlacementEnvelope(Entity entity, int protocol, EntityStore entities)

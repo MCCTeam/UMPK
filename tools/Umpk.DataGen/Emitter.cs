@@ -287,6 +287,16 @@ internal sealed partial class Emitter
             string attackMember = InternItemAttackDefaults(version, attack);
             sb.AppendLine($"    public static ReadOnlySpan<byte> ItemAttackDefaults => SharedTables.{attackMember};");
         }
+        if (ItemStackSizeTable.Load(version) is { } stackSizes)
+        {
+            string stackSizesMember = InternItemStackSizes(version, stackSizes);
+            sb.AppendLine($"    public static ReadOnlySpan<byte> ItemStackSizes => SharedTables.{stackSizesMember};");
+        }
+        if (ComponentRegistryTable.IsNeeded(version))
+        {
+            string componentRegistriesMember = InternComponentRegistries(version);
+            sb.AppendLine($"    public static ReadOnlySpan<byte> ComponentRegistryNames => SharedTables.{componentRegistriesMember};");
+        }
         string interactionsMember = InternBlockInteractions(version);
         sb.AppendLine($"    public static ReadOnlySpan<byte> BlockInteractions => SharedTables.{interactionsMember};");
         if (BedFacingTable.Load(version) is not null || BedExitCellTable.Load(version) is not null)
@@ -308,7 +318,15 @@ internal sealed partial class Emitter
         // minecraft:attribute, the third such registry, and the only one carrying VALUES rather than pure identity. See InternAttributeDefs for the value join and why it is keyed by raw name.
         string attributesMember = InternAttributeDefs(version);
         sb.AppendLine($"    public static ReadOnlySpan<byte> AttributeDefs => SharedTables.{attributesMember};");
+        if (version.Registries.ContainsKey(GameRuleRegistry))
+        {
+            string gameRulesMember = InternRegistryDefs(version, GameRuleRegistry, "gamerules");
+            sb.AppendLine($"    public static ReadOnlySpan<byte> GameRuleDefs => SharedTables.{gameRulesMember};");
+        }
     }
+
+    /// <summary>The registry whose ids name the rules in the 26.4.1 game rule request. Only the protocols whose dataset carries it have a table.</summary>
+    private const string GameRuleRegistry = "minecraft:game_rule";
 
     /// <summary>Packs one registry as an identity table: <c>[VarInt count][per entry: VarInt id, string name]</c>, the same layout <see cref="InternEntities"/> uses. The dataset carries only <c>{name, id}</c> for these registries, so identity is all there is to pack; the client builds definitions at their declared defaults, which both <c>EnchantmentDefinition</c> and <c>MobEffectDefinition</c> supply.</summary>
     /// <remarks>
@@ -653,6 +671,36 @@ internal sealed partial class Emitter
         return InternBlob("itemattack", version.Protocol, stream.ToArray());
     }
 
+    private string InternItemStackSizes(VersionData version, ItemStackSizeTable table)
+    {
+        // Packed item stack sizes: [VarInt schema][VarInt runCount][per run: VarInt length, VarInt size]. The runs cover the ItemNames table in order, so their lengths add up to its item count.
+        using MemoryStream ms = new();
+        IReadOnlyList<(int Length, int Size)> runs = table.Runs(version.Items);
+        WriteVarInt(ms, 1);
+        WriteVarInt(ms, runs.Count);
+        foreach ((int length, int size) in runs)
+        {
+            WriteVarInt(ms, length);
+            WriteVarInt(ms, size);
+        }
+        return InternBlob("itemstacksizes", version.Protocol, ms.ToArray());
+    }
+
+    private string InternComponentRegistries(VersionData version)
+    {
+        // Packed registry names: [VarInt registryCount][per registry: string id, VarInt entryCount, per entry: string name]. The position of a name is its network id.
+        using MemoryStream ms = new();
+        WriteVarInt(ms, ComponentRegistryTable.RegistryNames.Count);
+        foreach (string registry in ComponentRegistryTable.RegistryNames)
+        {
+            byte[] id = Encoding.UTF8.GetBytes(registry);
+            WriteVarInt(ms, id.Length);
+            ms.Write(id);
+            ms.Write(PackStringList([.. version.Registries[registry].Select(entry => entry.Name)]));
+        }
+        return InternBlob("componentregistries", version.Protocol, ms.ToArray());
+    }
+
     /// <summary>Vanilla <c>PushReaction</c>'s own declaration order.</summary>
     private static int ReactionOrdinal(string name) => name switch
     {
@@ -882,6 +930,8 @@ internal sealed partial class Emitter
         "blockpush" => "BlockPush",
         "blockmining" => "BlockMining",
         "itemattack" => "ItemAttackDefaults",
+        "itemstacksizes" => "ItemStackSizes",
+        "componentregistries" => "ComponentRegistryNames",
         "blockinteractions" => "BlockInteractions",
         "bedinteractions" => "BedInteractions",
         "entitygeometry" => "EntityGeometry",
@@ -890,6 +940,7 @@ internal sealed partial class Emitter
         "enchantments" => "Enchantments",
         "mobeffects" => "MobEffects",
         "attributes" => "Attributes",
+        "gamerules" => "GameRules",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown shared-table kind."),
     };
 

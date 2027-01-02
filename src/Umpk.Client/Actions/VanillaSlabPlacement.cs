@@ -7,7 +7,7 @@ namespace Umpk.Client.Actions;
 /// <summary>The original flattened SlabBlock placement rules. Legacy ItemSlab prechecks have a separate unresolved mutable-box phase.</summary>
 internal readonly record struct VanillaSlabPlacement(bool Supported, bool FloatHitOffset)
 {
-    public static VanillaSlabPlacement ForProtocol(int protocol) => new(protocol is >= 393 and <= 777, protocol <= 404);
+    public static VanillaSlabPlacement ForProtocol(int protocol) => new(protocol is >= 393 and <= 779, protocol <= 404);
 
     public bool Supports(Identifier item, ItemUseOnInfo use)
         => Supported && use.Kind == ItemUseOnKind.Unknown && use.PlacedBlock == item && IsKnownSlab(item);
@@ -43,7 +43,7 @@ internal readonly record struct VanillaSlabPlacement(bool Supported, bool FloatH
         return false;
     }
 
-    // Original registrations and inherited slab rules cover these exact names on393–777. A specialized Unknown item, a suffix, or a matching property alone cannot establish native participation.
+    // Original registrations and inherited slab rules cover these exact names on393–779. A specialized Unknown item, a suffix, or a matching property alone cannot establish native participation.
     private static bool IsKnownSlab(Identifier item) => item.IsMinecraft && item.Path is
         "acacia_slab"
         or "andesite_slab"
@@ -58,6 +58,7 @@ internal readonly record struct VanillaSlabPlacement(bool Supported, bool FloatH
         or "brick_slab"
         or "brown_concrete_slab"
         or "brown_wool_slab"
+        or "calcite_slab"
         or "cherry_slab"
         or "cinnabar_brick_slab"
         or "cinnabar_slab"
@@ -99,6 +100,7 @@ internal readonly record struct VanillaSlabPlacement(bool Supported, bool FloatH
         or "orange_concrete_slab"
         or "orange_wool_slab"
         or "oxidized_cut_copper_slab"
+        or "packed_ice_brick_slab"
         or "pale_oak_slab"
         or "petrified_oak_slab"
         or "pink_concrete_slab"
@@ -106,6 +108,8 @@ internal readonly record struct VanillaSlabPlacement(bool Supported, bool FloatH
         or "polished_andesite_slab"
         or "polished_blackstone_brick_slab"
         or "polished_blackstone_slab"
+        or "polished_calcite_brick_slab"
+        or "polished_calcite_slab"
         or "polished_cinnabar_slab"
         or "polished_deepslate_slab"
         or "polished_diorite_slab"
@@ -129,6 +133,7 @@ internal readonly record struct VanillaSlabPlacement(bool Supported, bool FloatH
         or "smooth_red_sandstone_slab"
         or "smooth_sandstone_slab"
         or "smooth_stone_slab"
+        or "snow_brick_slab"
         or "spruce_slab"
         or "stone_brick_slab"
         or "stone_slab"

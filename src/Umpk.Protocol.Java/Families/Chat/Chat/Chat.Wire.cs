@@ -7,11 +7,17 @@ namespace Umpk.Protocol.Java.Codecs;
 
 public static partial class ChatCodecs
 {
-    /// <summary>1.8 serverbound chat (string, max 100 chars).</summary>
-    public static readonly PacketCodec<ServerboundLegacyChatPacket> ServerLegacyV1_8 =
+    /// <summary>1.8-1.10.2 serverbound chat (string, max 100 chars).</summary>
+    public static readonly PacketCodec<ServerboundLegacyChatPacket> ServerLegacyV1_8 = ServerLegacy(100);
+
+    /// <summary>1.11-1.18.2 serverbound chat (string, max 256 chars).</summary>
+    internal static readonly PacketCodec<ServerboundLegacyChatPacket> ServerLegacyV1_11 = ServerLegacy(256);
+
+    private static PacketCodec<ServerboundLegacyChatPacket> ServerLegacy(int maxLength) =>
         PacketCodec<ServerboundLegacyChatPacket>.Of(
-            static (ref PacketWriter w, ServerboundLegacyChatPacket p, PacketCodecContext _) => w.WriteString(p.Message, 100),
-            static (ref PacketReader r, PacketCodecContext _) => new ServerboundLegacyChatPacket(r.ReadString(100)));
+            (ref PacketWriter w, ServerboundLegacyChatPacket p, PacketCodecContext _) => w.WriteString(p.Message, maxLength),
+            (ref PacketReader r, PacketCodecContext _) => new ServerboundLegacyChatPacket(r.ReadString(maxLength)),
+            WireShape.Of("string", $"max={maxLength}"));
 
     /// <summary>1.8 clientbound chat (JSON component + position byte).</summary>
     public static readonly PacketCodec<ClientboundLegacyChatPacket> ClientLegacyV1_8 =
@@ -167,9 +173,10 @@ public static partial class ChatCodecs
             .From(JavaProtocols.V1_8, ChatCodecs.ClientLegacyV1_8)
             .From(JavaProtocols.V1_16, ChatCodecs.ClientLegacyV1_16);
 
-        // Serverbound chat uses a bare string through 1.18.2, then three signing generations: v1 at 1.19 (salt + VarInt signature + preview flag), v2 at 1.19.1 (v1 plus the last-seen entry list), v3 at 1.19.3 (nullable fixed 256-byte signature + offset/bitset ack, unchanged through 1.21.4), with the ack checksum byte added at 1.21.5.
+        // Serverbound chat uses a bare string through 1.18.2 (100 characters, 256 from 1.11), then three signing generations: v1 at 1.19 (salt + VarInt signature + preview flag), v2 at 1.19.1 (v1 plus the last-seen entry list), v3 at 1.19.3 (nullable fixed 256-byte signature + offset/bitset ack, unchanged through 1.21.4), with the ack checksum byte added at 1.21.5.
         bindings.Packet(PlayPackets.Serverbound.LegacyChat)
             .From(JavaProtocols.V1_8, ChatCodecs.ServerLegacyV1_8)
+            .From(JavaProtocols.V1_11, ChatCodecs.ServerLegacyV1_11)
             .FromAs(JavaProtocols.V1_19, PlayPackets.Serverbound.SignedChat, ChatCodecs.SignedV1_19)
             .FromAs(JavaProtocols.V1_19_1, PlayPackets.Serverbound.SignedChat, ChatCodecs.SignedV1_19_1)
             .FromAs(JavaProtocols.V1_19_3, PlayPackets.Serverbound.SignedChat, ChatCodecs.SignedV1_19_3)

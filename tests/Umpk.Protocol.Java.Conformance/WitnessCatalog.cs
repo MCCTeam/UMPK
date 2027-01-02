@@ -70,7 +70,7 @@ internal static partial class WitnessCatalog
             "minecraft:function argument whose wire id moved when 1.19.3 reshuffled the parser table. " +
             "The parser identifier became a numeric id at 1.19, the properties are read by the era's own " +
             "table, and the id shift is the only thing separating two of these bands.",
-            [Commands, CommandsTeamColor], PreferCorpus: true),
+            [Commands, CommandsTeamColor, CommandsV26_4], PreferCorpus: true),
         new WitnessedPacket(
             ProtocolPhase.Play, PacketFlow.Clientbound, "minecraft:set_cursor_item",
             "A non-empty stack, so the packet is the item era and nothing else. Every band of it is an " +
@@ -133,8 +133,9 @@ internal static partial class WitnessCatalog
             ProtocolPhase.Play, PacketFlow.Clientbound, "minecraft:set_equipment",
             "A single equipment slot carrying a non-empty legacy item. 1.16 turned the packet into a " +
             "multi-slot list with a continuation bit on the slot byte, so one slot with real contents " +
-            "is read differently on either side of that boundary.",
-            [SetEquipment], PreferCorpus: true),
+            "is read differently on either side of that boundary. The list itself separates " +
+            "the stack forms, and a stack with a component separates the component tables.",
+            [SetEquipment, SetEquipmentSlots], PreferCorpus: true),
     ];
 
     /// <summary>The packets tranche one reached for and could not finish. Each is bound, each has an authored payload, and each has a handful of adjacent bands that payload cannot separate, so they are named here rather than shipped with a witness that proves less than it looks like it proves.</summary>

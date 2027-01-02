@@ -15102,6 +15102,244 @@
         "name": "minecraft:infested",
         "id": 45
       }
+    ],
+    "minecraft:game_rule": [
+      {
+        "name": "minecraft:advance_time",
+        "id": 0
+      },
+      {
+        "name": "minecraft:advance_weather",
+        "id": 1
+      },
+      {
+        "name": "minecraft:allow_entering_nether_using_portals",
+        "id": 2
+      },
+      {
+        "name": "minecraft:block_drops",
+        "id": 3
+      },
+      {
+        "name": "minecraft:block_explosion_drop_decay",
+        "id": 4
+      },
+      {
+        "name": "minecraft:command_blocks_work",
+        "id": 5
+      },
+      {
+        "name": "minecraft:command_block_output",
+        "id": 6
+      },
+      {
+        "name": "minecraft:drowning_damage",
+        "id": 7
+      },
+      {
+        "name": "minecraft:elytra_movement_check",
+        "id": 8
+      },
+      {
+        "name": "minecraft:ender_pearls_vanish_on_death",
+        "id": 9
+      },
+      {
+        "name": "minecraft:entity_drops",
+        "id": 10
+      },
+      {
+        "name": "minecraft:fall_damage",
+        "id": 11
+      },
+      {
+        "name": "minecraft:fire_damage",
+        "id": 12
+      },
+      {
+        "name": "minecraft:fire_spread_radius_around_player",
+        "id": 13
+      },
+      {
+        "name": "minecraft:forgive_dead_players",
+        "id": 14
+      },
+      {
+        "name": "minecraft:freeze_damage",
+        "id": 15
+      },
+      {
+        "name": "minecraft:global_sound_events",
+        "id": 16
+      },
+      {
+        "name": "minecraft:immediate_respawn",
+        "id": 17
+      },
+      {
+        "name": "minecraft:keep_inventory",
+        "id": 18
+      },
+      {
+        "name": "minecraft:lava_source_conversion",
+        "id": 19
+      },
+      {
+        "name": "minecraft:limited_crafting",
+        "id": 20
+      },
+      {
+        "name": "minecraft:locator_bar",
+        "id": 21
+      },
+      {
+        "name": "minecraft:log_admin_commands",
+        "id": 22
+      },
+      {
+        "name": "minecraft:max_block_modifications",
+        "id": 23
+      },
+      {
+        "name": "minecraft:max_command_forks",
+        "id": 24
+      },
+      {
+        "name": "minecraft:max_command_sequence_length",
+        "id": 25
+      },
+      {
+        "name": "minecraft:max_entity_cramming",
+        "id": 26
+      },
+      {
+        "name": "minecraft:max_minecart_speed",
+        "id": 27
+      },
+      {
+        "name": "minecraft:max_snow_accumulation_height",
+        "id": 28
+      },
+      {
+        "name": "minecraft:mob_drops",
+        "id": 29
+      },
+      {
+        "name": "minecraft:mob_explosion_drop_decay",
+        "id": 30
+      },
+      {
+        "name": "minecraft:mob_griefing",
+        "id": 31
+      },
+      {
+        "name": "minecraft:natural_health_regeneration",
+        "id": 32
+      },
+      {
+        "name": "minecraft:player_movement_check",
+        "id": 33
+      },
+      {
+        "name": "minecraft:players_nether_portal_creative_delay",
+        "id": 34
+      },
+      {
+        "name": "minecraft:players_nether_portal_default_delay",
+        "id": 35
+      },
+      {
+        "name": "minecraft:players_sleeping_percentage",
+        "id": 36
+      },
+      {
+        "name": "minecraft:projectiles_can_break_blocks",
+        "id": 37
+      },
+      {
+        "name": "minecraft:pvp",
+        "id": 38
+      },
+      {
+        "name": "minecraft:raids",
+        "id": 39
+      },
+      {
+        "name": "minecraft:random_tick_speed",
+        "id": 40
+      },
+      {
+        "name": "minecraft:reduced_debug_info",
+        "id": 41
+      },
+      {
+        "name": "minecraft:respawn_radius",
+        "id": 42
+      },
+      {
+        "name": "minecraft:send_command_feedback",
+        "id": 43
+      },
+      {
+        "name": "minecraft:show_advancement_messages",
+        "id": 44
+      },
+      {
+        "name": "minecraft:show_death_messages",
+        "id": 45
+      },
+      {
+        "name": "minecraft:spawner_blocks_work",
+        "id": 46
+      },
+      {
+        "name": "minecraft:spawn_mobs",
+        "id": 47
+      },
+      {
+        "name": "minecraft:spawn_monsters",
+        "id": 48
+      },
+      {
+        "name": "minecraft:spawn_patrols",
+        "id": 49
+      },
+      {
+        "name": "minecraft:spawn_phantoms",
+        "id": 50
+      },
+      {
+        "name": "minecraft:spawn_wandering_traders",
+        "id": 51
+      },
+      {
+        "name": "minecraft:spawn_wardens",
+        "id": 52
+      },
+      {
+        "name": "minecraft:spectators_generate_chunks",
+        "id": 53
+      },
+      {
+        "name": "minecraft:spread_vines",
+        "id": 54
+      },
+      {
+        "name": "minecraft:tnt_explodes",
+        "id": 55
+      },
+      {
+        "name": "minecraft:tnt_explosion_drop_decay",
+        "id": 56
+      },
+      {
+        "name": "minecraft:universal_anger",
+        "id": 57
+      },
+      {
+        "name": "minecraft:water_source_conversion",
+        "id": 58
+      }
     ]
   }
 }

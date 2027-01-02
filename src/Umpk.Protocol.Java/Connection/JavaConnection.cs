@@ -175,12 +175,44 @@ public sealed class JavaConnection : IAsyncDisposable
         _frameReader.EnableDecryption(AesCfb8.Create(sharedSecret));
         _frameWriter.EnableEncryption(AesCfb8.Create(sharedSecret));
         Volatile.Write(ref _encrypted, 1);
+        ReleaseEncryptionGate();
+    }
 
+    /// <summary>Starts the 26.4+ options on the bytes this connection reads from now on. Call it only while the read loop is parked at the frame that switches them on, and release the gate afterwards with <see cref="ReleaseEncryptionGate"/> or <see cref="SetPhase"/>.</summary>
+    /// <param name="cipher">The inbound cipher, or null to leave the bytes as they are.</param>
+    /// <param name="compressionThreshold">The compression threshold, or null to leave compression as it is.</param>
+    internal void ApplyInboundOptions(AesCfb8? cipher, int? compressionThreshold)
+    {
+        if (cipher is not null)
+            _frameReader.EnableDecryption(cipher);
+
+        if (compressionThreshold is { } threshold)
+            _frameReader.EnableDecompression(threshold);
+    }
+
+    /// <summary>Starts the 26.4+ options on the bytes this connection writes from now on.</summary>
+    /// <param name="cipher">The outbound cipher, or null to leave the bytes as they are.</param>
+    /// <param name="compressionThreshold">The compression threshold, or null to leave compression as it is.</param>
+    internal void ApplyOutboundOptions(AesCfb8? cipher, int? compressionThreshold)
+    {
+        if (cipher is not null)
+        {
+            _frameWriter.EnableEncryption(cipher);
+            Volatile.Write(ref _encrypted, 1);
+        }
+
+        if (compressionThreshold is { } threshold)
+            _frameWriter.EnableCompression(threshold);
+    }
+
+    /// <summary>Releases a read loop parked at an encryption gate. The 26.4+ gate frames carry option flags, so a peer can send one that does not switch encryption on.</summary>
+    internal void ReleaseEncryptionGate()
+    {
         TaskCompletionSource? gate = Interlocked.Exchange(ref _encryptionGate, null);
         gate?.TrySetResult();
     }
 
-    /// <summary>Whether <see cref="EnableEncryption"/> has run on this connection. Encryption can be requested without session authentication on 1.20.5+; it does not determine the server's online mode.</summary>
+    /// <summary>Whether this connection encrypts the bytes it writes. Encryption can be requested without session authentication on 1.20.5+; it does not determine the server's online mode.</summary>
     public bool IsEncrypted => Volatile.Read(ref _encrypted) != 0;
 
     /// <summary>Switches inbound delivery to frame mode with the given decode filter.</summary>

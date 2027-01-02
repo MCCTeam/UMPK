@@ -31,7 +31,7 @@ public sealed class PillarPlacementSessionRuntimeTests
         ([768, 769, 770, 771, 772, 773, 774, 775, 776], "acacia_log acacia_wood bamboo_block basalt birch_log birch_wood bone_block cherry_log cherry_wood crimson_hyphae crimson_stem dark_oak_log dark_oak_wood deepslate hay_block infested_deepslate jungle_log jungle_wood mangrove_log mangrove_wood muddy_mangrove_roots oak_log oak_wood ochre_froglight pale_oak_log pale_oak_wood pearlescent_froglight polished_basalt purpur_pillar quartz_pillar spruce_log spruce_wood stripped_acacia_log stripped_acacia_wood stripped_bamboo_block stripped_birch_log stripped_birch_wood stripped_cherry_log stripped_cherry_wood stripped_crimson_hyphae stripped_crimson_stem stripped_dark_oak_log stripped_dark_oak_wood stripped_jungle_log stripped_jungle_wood stripped_mangrove_log stripped_mangrove_wood stripped_oak_log stripped_oak_wood stripped_pale_oak_log stripped_pale_oak_wood stripped_spruce_log stripped_spruce_wood stripped_warped_hyphae stripped_warped_stem verdant_froglight warped_hyphae warped_stem"),
         ([777], "acacia_log acacia_wood bamboo_block basalt birch_log birch_wood bone_block cherry_log cherry_wood crimson_hyphae crimson_stem dark_oak_log dark_oak_wood deepslate hay_block infested_deepslate jungle_log jungle_wood mangrove_log mangrove_wood muddy_mangrove_roots oak_log oak_wood ochre_froglight pale_oak_log pale_oak_wood pearlescent_froglight polished_basalt poplar_log poplar_wood purpur_pillar quartz_pillar spruce_log spruce_wood stripped_acacia_log stripped_acacia_wood stripped_bamboo_block stripped_birch_log stripped_birch_wood stripped_cherry_log stripped_cherry_wood stripped_crimson_hyphae stripped_crimson_stem stripped_dark_oak_log stripped_dark_oak_wood stripped_jungle_log stripped_jungle_wood stripped_mangrove_log stripped_mangrove_wood stripped_oak_log stripped_oak_wood stripped_pale_oak_log stripped_pale_oak_wood stripped_poplar_log stripped_poplar_wood stripped_spruce_log stripped_spruce_wood stripped_warped_hyphae stripped_warped_stem verdant_froglight warped_hyphae warped_stem"),
     ];
-    private static readonly int[] Boundaries = [47, 107, 340, 393, 404, 477, 735, 761, 766, 768, 770, 777];
+    private static readonly int[] Boundaries = [47, 107, 340, 393, 404, 477, 735, 761, 766, 768, 770, 777, 778, 779];
     private static string DefaultLog(int protocol) => protocol < 393 ? "log" : "oak_log";
     public static IEnumerable<object[]> CatalogCases() => NativeCatalog.SelectMany(group => group.Protocols.SelectMany(protocol => group.Names.Split(' ').Select(name => new object[] { protocol, name })));
     public static IEnumerable<object[]> ProtocolCases() => NativeCatalog.SelectMany(group => group.Protocols).Select(protocol => new object[] { protocol });
@@ -81,7 +81,7 @@ public sealed class PillarPlacementSessionRuntimeTests
     {
         await using Session session = await Session.Create(protocol, "stone", physics: true);
         await session.Hold(DefaultLog(protocol));
-        await AssertUse(session, BlockUsePrediction.Success(protocol == 777));
+        await AssertUse(session, BlockUsePrediction.Success(protocol >= 777));
         Assert.True(session.Client.State.World.GetBlock(Session.Target.Above()).IsAir);
         Assert.Equal(1, session.Client.State.Inventory.GetSlot(36).Count);
     }
@@ -93,7 +93,7 @@ public sealed class PillarPlacementSessionRuntimeTests
         await using Session session = await Session.Create(protocol, "stone", physics: true);
         await session.Hold(item);
         Assert.Equal(Identifier.Minecraft(item), session.Client.State.Inventory.GetSlot(36).Item.Id);
-        await AssertUse(session, BlockUsePrediction.Success(protocol == 777));
+        await AssertUse(session, BlockUsePrediction.Success(protocol >= 777));
         Assert.True(session.Client.State.World.GetBlock(Session.Target.Above()).IsAir);
         Assert.Equal(1, session.Client.State.Inventory.GetSlot(36).Count);
     }
@@ -110,7 +110,7 @@ public sealed class PillarPlacementSessionRuntimeTests
         await session.Block(destination, "air");
         Assert.Empty(await session.Barrier());
         // Native pillar placement selects the clicked face's axis; every selected axis has the same full obstruction box. The public action preserves that face for the native server write.
-        await AssertUse(session, BlockUsePrediction.Success(protocol == 777), face: face);
+        await AssertUse(session, BlockUsePrediction.Success(protocol >= 777), face: face);
         Assert.True(session.Client.State.World.GetBlock(destination).IsAir);
         Assert.Equal(1, session.Client.State.Inventory.GetSlot(36).Count);
     }
@@ -125,7 +125,7 @@ public sealed class PillarPlacementSessionRuntimeTests
         await session.Hold(DefaultLog(protocol), custom: scene == "custom-stack");
         BlockPos target = Session.Target;
         Direction face = Direction.Up;
-        BlockUsePrediction expected = BlockUsePrediction.Success(protocol == 777);
+        BlockUsePrediction expected = BlockUsePrediction.Success(protocol >= 777);
         if (scene == "neighbor-solid")
         {
             await session.Block(target.Above(), "stone");
@@ -173,11 +173,11 @@ public sealed class PillarPlacementSessionRuntimeTests
         await using Session session = await Session.Create(protocol, "stone", physics: true);
         await session.Offhand(DefaultLog(protocol));
         Assert.True(session.Client.State.Inventory.GetSlot(36).IsEmpty);
-        await AssertUse(session, BlockUsePrediction.Success(protocol == 777), hand: Hand.Off);
+        await AssertUse(session, BlockUsePrediction.Success(protocol >= 777), hand: Hand.Off);
         Assert.Equal(1, session.Client.State.Inventory.GetSlot(45).Count);
     }
 
-    public static IEnumerable<object[]> AdventureCases() => new[] { 770, 773, 774, 777 }.SelectMany(protocol => new[] { "allow", "deny", "missing", "extra-patch" }.Select(scene => new object[] { protocol, scene }));
+    public static IEnumerable<object[]> AdventureCases() => new[] { 770, 773, 774, 777, 778, 779 }.SelectMany(protocol => new[] { "allow", "deny", "missing", "extra-patch" }.Select(scene => new object[] { protocol, scene }));
 
     [Theory]
     [MemberData(nameof(AdventureCases))]
@@ -198,7 +198,7 @@ public sealed class PillarPlacementSessionRuntimeTests
         await session.Send(new ClientboundContainerSetSlotPacket(0, 4, 36, stack));
         Assert.Empty(await session.Barrier());
         Assert.Equal(stack.Item.Id, session.Client.State.Inventory.GetSlot(36).Item.Id);
-        BlockUsePrediction expected = scene == "allow" ? BlockUsePrediction.Success(protocol == 777)
+        BlockUsePrediction expected = scene == "allow" ? BlockUsePrediction.Success(protocol >= 777)
             : scene == "extra-patch" ? BlockUsePrediction.Unknown : BlockUsePrediction.Pass;
         await AssertUse(session, expected);
         Assert.Equal(1, session.Client.State.Inventory.GetSlot(36).Count);

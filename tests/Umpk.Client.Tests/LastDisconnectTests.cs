@@ -62,6 +62,28 @@ public sealed class LastDisconnectTests
         Assert.Equal(DisconnectKind.Kick, client.LastDisconnect.Kind);
     }
 
+    [Fact]
+    public async Task LastDisconnect_CarriesTheLoginKickReason()
+    {
+        using var cts = new CancellationTokenSource(Budget);
+        CancellationToken ct = cts.Token;
+
+        await using FakeJavaServer server = FakeJavaServer.Create();
+        await using UmpkClient client = Client(server);
+
+        Task connect = client.ConnectAsync(new ServerEndpoint("test", 25565), ct);
+
+        await server.NextFrameAsync(ct); // handshake
+        server.ServerConnection.SetPhase(ProtocolPhase.Login);
+        await server.NextFrameAsync(ct); // hello
+        await SendAsync(server, Version.Protocol, ProtocolPhase.Login, new ClientboundLoginDisconnectPacket(Component.Text("You are banned")), ct);
+
+        await Assert.ThrowsAsync<ConnectionClosedException>(() => connect);
+
+        Assert.Equal("You are banned", client.LastDisconnect?.Message?.ToPlainText());
+        Assert.Equal(DisconnectKind.Kick, client.LastDisconnect!.Kind);
+    }
+
     private static UmpkClient Client(FakeJavaServer server)
     {
         return new UmpkClientBuilder()

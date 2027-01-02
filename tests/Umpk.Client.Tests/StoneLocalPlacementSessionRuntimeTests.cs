@@ -13,7 +13,7 @@ using Session = Support.BlockUseSession;
 
 public sealed class StoneLocalPlacementSessionRuntimeTests
 {
-    private static readonly int[] Protocols = [766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777];
+    private static readonly int[] Protocols = [766, 767, 768, 769, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779];
     private static readonly Direction[] Faces = [Direction.Down, Direction.Up, Direction.North, Direction.South, Direction.West, Direction.East];
     public static IEnumerable<object[]> LocalCases() => Protocols.SelectMany(protocol => new[] { "main", "offhand", "creative-no-ability", "survival-infinite", "repeat-same", "repeat-two", "server-air", "server-stone" }.Select(scene => new object[] { protocol, scene }));
     public static IEnumerable<object[]> SafetyCases() => Protocols.SelectMany(protocol => new[] { "other-neighbor", "void-destination", "missing-neighbor", "custom", "clone", "no-abilities" }.Select(scene => new object[] { protocol, scene }));
@@ -260,7 +260,7 @@ public sealed class StoneLocalPlacementSessionRuntimeTests
         (int State, int Count)? expectedAtWrite = (expectedState, expectedCount);
         Assert.Equal(expectedAtWrite, atWrite);
         Assert.Equal(result, preview.Result);
-        BlockUseSwing swing = result == BlockUseResult.Success ? session.Protocol == 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
+        BlockUseSwing swing = result == BlockUseResult.Success ? session.Protocol >= 777 ? BlockUseSwing.Local : BlockUseSwing.Packet : BlockUseSwing.None;
         Assert.Equal(swing, preview.Swing);
         Assert.Equal(swing == BlockUseSwing.Packet ? 2 : 1, packets.Count);
         if (swing == BlockUseSwing.Packet) Assert.Equal((int)hand, Assert.IsType<ServerboundSwingPacket>(packets[1]).Hand);

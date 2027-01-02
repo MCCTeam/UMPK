@@ -37,6 +37,13 @@ public sealed class ServerStatusParseTests
         Assert.Equal(json, status.Json);
     }
 
+    [Theory]
+    [InlineData("""{"contact":"admin@example.test"}""", "admin@example.test")]
+    [InlineData("""{"contact":{"mail":"admin@example.test"}}""", null)]
+    [InlineData("{}", null)]
+    public void Parse_Contact_IsReadOnlyFromAString(string json, string? expected)
+        => Assert.Equal(expected, ServerStatus.Parse(json, Latency).Contact);
+
     [Fact]
     public void Parse_DescriptionAsBareString_BecomesATextComponent()
     {

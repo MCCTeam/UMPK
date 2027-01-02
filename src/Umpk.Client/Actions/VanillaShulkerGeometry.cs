@@ -1,5 +1,6 @@
 using Umpk.Client.Internal;
 using Umpk.Geometry;
+using Umpk.Physics;
 
 namespace Umpk.Client.Actions;
 
@@ -24,7 +25,7 @@ internal sealed class VanillaShulkerGeometry
     public sbyte RawPeek { get; private set; }
     public float Peek { get; private set; }
     public float PreviousPeek { get; private set; }
-    public float PhysicalPeek => .5F - VanillaTrigonometry.SinCos((.5F + Peek) * MathF.PI, _profile.WideTrigIndex).Sin * .5F;
+    public float PhysicalPeek => .5F - VanillaSineTable.SinCos((.5F + Peek) * MathF.PI, _profile.SineIndex).Sin * .5F;
     public float Width => Scale;
     public float Height => _profile.OpeningFloorDimensions && AttachFace == Direction.Down && Peek > 0
         ? (1F + Peek) * Scale
@@ -70,7 +71,7 @@ internal sealed class VanillaShulkerGeometry
 
     public bool TryOpeningPush(out Aabb region, out Vec3d movement)
     {
-        float previous = .5F - VanillaTrigonometry.SinCos((.5F + PreviousPeek) * MathF.PI, _profile.WideTrigIndex).Sin * .5F;
+        float previous = .5F - VanillaSineTable.SinCos((.5F + PreviousPeek) * MathF.PI, _profile.SineIndex).Sin * .5F;
         float current = PhysicalPeek;
         float distance = (current - previous) * Scale;
         region = default;
@@ -104,10 +105,10 @@ internal sealed class VanillaShulkerGeometry
     private static float Clamp(float value, float minimum, float maximum) => value < minimum ? minimum : Math.Min(value, maximum);
 }
 
-internal readonly record struct ShulkerGeometryProfile(bool WideTrigIndex, bool OpeningFloorDimensions)
+internal readonly record struct ShulkerGeometryProfile(SineIndex SineIndex, bool OpeningFloorDimensions)
 {
-    // 1.21.11-client-decompiled net/minecraft/util/Mth.java widens sine indexing. 26.2-client-decompiled net/minecraft/world/entity/monster/Shulker.java adds the floor-attachment dimension term, separate from the physical lid distance.
-    public static ShulkerGeometryProfile ForProtocol(int protocol) => protocol is >= 770 and <= 777
-        ? new(protocol >= 774, protocol >= 776)
+    // 1.21.11-client-decompiled net/minecraft/util/Mth.java widens sine indexing, and 26.4 rounds it. 26.2-client-decompiled net/minecraft/world/entity/monster/Shulker.java adds the floor-attachment dimension term, separate from the physical lid distance.
+    public static ShulkerGeometryProfile ForProtocol(int protocol) => protocol is >= 770 and <= 779
+        ? new(VanillaSineTable.IndexFor(protocol), protocol >= 776)
         : throw new ArgumentOutOfRangeException(nameof(protocol), "The native shulker phase profile has not been established for this protocol.");
 }

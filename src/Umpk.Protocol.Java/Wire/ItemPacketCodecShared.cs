@@ -10,6 +10,12 @@ namespace Umpk.Protocol.Java.Codecs;
 /// <summary>Shared helpers for the item/container packet codecs: the per-era component tables, the stack reader/writer plumbing (legacy / varintId / component stacks), item-cost read/write, and the per-packet era factory helpers used across the container, merchant, recipe and use-item families.</summary>
 internal static class ItemPacketCodecShared
 {
+    // Vanilla accepts at most this many changed slots in one click from 1.17.1.
+    private const int MaxChangedSlots = 128;
+
+    // The smallest offer has one byte for each of its two stacks and two flags, then the use count and its limit as ints.
+    private const int MinOfferBytes = 12;
+
     internal static ItemComponentTable Table770 => ItemStackCodecs.ComponentsV1_21_5;
 
     internal static ItemComponentTable Table776 => ItemStackCodecs.ComponentsV26_2;
@@ -35,6 +41,9 @@ internal static class ItemPacketCodecShared
     /// <summary>The protocol 777 (26.3) component era table.</summary>
     internal static ItemComponentTable Table777 { get; } = ItemComponentTable.V26_3();
 
+    /// <summary>The protocol 778 (26.4) component era table.</summary>
+    internal static ItemComponentTable Table778 { get; } = ItemComponentTable.V26_4();
+
     /// <summary>The component eras whose <c>container_click</c> still carries the FULL item stack: 768 and 769. The hashed stack arrives at 1.21.5, so these two are the tail of the full-stack timeline rather than the head of the hashed one, and the split is declared here instead of being re-derived as a protocol comparison at the bind site.</summary>
     private static (int Protocol, string Era, ItemComponentTable Table)[] PreHashedStackComponentEras { get; } =
     [
@@ -52,6 +61,7 @@ internal static class ItemPacketCodecShared
         (JavaProtocols.V26_1, nameof(Table775), Table775),
         (JavaProtocols.V26_2, nameof(Table776), Table776),
         (JavaProtocols.V26_3, nameof(Table777), Table777),
+        (JavaProtocols.V26_4, nameof(Table778), Table778),
     ];
 
     /// <summary>
@@ -67,6 +77,7 @@ internal static class ItemPacketCodecShared
     /// <item>775: its own 110-id ordering (776 inserts <c>sulfur_cube_content</c> at 78).</item>
     /// <item>776: the 111-id ordering.</item>
     /// <item>777: the 122-id ordering (thirteen components added, <c>swing_animation</c> and <c>map_color</c> removed).</item>
+    /// <item>778: its own ordering (<c>dispense_behavior</c> added), optional <c>consumable</c> and <c>equippable</c> sounds, and the <c>tooltip_display</c> split-lines flag.</item>
     /// </list>
     /// Every item-family packet that carries a component stack walks this list, so a new era is added in exactly one place instead of once per packet.
     /// <para><c>Era</c> is the table member's own name, carried as data because the binding loops need it. The codec-identity pin defaults to the call site's source expression, and inside a loop that expression reads <c>Make...(table)</c> identically on every era, so without this name the eight binds would pin as one indistinguishable token. The explicit name keeps neighbouring era tables distinct even when their call-site expressions are identical.</para>
@@ -101,7 +112,7 @@ internal static class ItemPacketCodecShared
             {
                 int id = r.ReadVarInt();
                 int state = r.ReadVarInt();
-                int count = r.ReadVarInt();
+                int count = r.ReadCount();
                 var items = new ItemStack[count];
                 try
                 {
@@ -185,7 +196,7 @@ internal static class ItemPacketCodecShared
                 short slot = r.ReadShort();
                 byte button = r.ReadByte();
                 int mode = r.ReadVarInt();
-                int changedCount = r.ReadVarInt();
+                int changedCount = r.ReadCount(3, MaxChangedSlots);
                 for (int i = 0; i < changedCount; i++)
                 {
                     _ = r.ReadShort();
@@ -225,7 +236,7 @@ internal static class ItemPacketCodecShared
                 short slot = r.ReadShort();
                 byte button = r.ReadByte();
                 int mode = r.ReadVarInt();
-                int changedCount = r.ReadVarInt();
+                int changedCount = r.ReadCount(3, MaxChangedSlots);
                 var changed = new PredictedSlot[changedCount];
                 for (int i = 0; i < changedCount; i++)
                 {
@@ -367,7 +378,7 @@ internal static class ItemPacketCodecShared
             (ref PacketReader r, PacketCodecContext c) =>
             {
                 int id = r.ReadVarInt();
-                int count = r.ReadVarInt();
+                int count = r.ReadCount(MinOfferBytes);
                 var list = new List<MerchantOffer>(count);
                 for (int i = 0; i < count; i++)
                 {
@@ -400,7 +411,7 @@ internal static class ItemPacketCodecShared
     {
         int itemId = ItemCodecPrimitives.ReadHolderId(ref reader);
         int count = reader.ReadVarInt();
-        int predicateCount = reader.ReadVarInt();
+        int predicateCount = reader.ReadCount();
         var patch = new List<DataComponentEntry>(predicateCount);
         for (int i = 0; i < predicateCount; i++)
         {
@@ -601,7 +612,7 @@ internal static class ItemPacketCodecShared
             {
                 int id = r.ReadByte();
                 int state = r.ReadVarInt();
-                int count = r.ReadVarInt();
+                int count = r.ReadCount();
                 var items = new ItemStack[count];
                 try
                 {
@@ -647,7 +658,7 @@ internal static class ItemPacketCodecShared
                 short slot = r.ReadShort();
                 byte button = r.ReadByte();
                 int mode = r.ReadVarInt();
-                int changedCount = r.ReadVarInt();
+                int changedCount = r.ReadCount(3, withStateId ? MaxChangedSlots : int.MaxValue);
                 var changed = new PredictedSlot[changedCount];
                 for (int i = 0; i < changedCount; i++)
                 {
@@ -743,7 +754,7 @@ internal static class ItemPacketCodecShared
             (ref PacketReader r, PacketCodecContext c) =>
             {
                 int id = r.ReadVarInt();
-                int count = era.LegacyList ? r.ReadByte() : r.ReadVarInt();
+                int count = era.LegacyList ? r.CheckCount(r.ReadByte(), MinOfferBytes) : r.ReadCount(MinOfferBytes);
                 var list = new List<MerchantOffer>(count);
                 for (int i = 0; i < count; i++)
                 {
@@ -811,7 +822,7 @@ internal static class ItemPacketCodecShared
             (ref PacketReader r, PacketCodecContext c) =>
             {
                 int id = r.ReadVarInt();
-                int count = r.ReadVarInt();
+                int count = r.ReadCount(MinOfferBytes);
                 var list = new List<MerchantOffer>(count);
                 for (int i = 0; i < count; i++)
                 {

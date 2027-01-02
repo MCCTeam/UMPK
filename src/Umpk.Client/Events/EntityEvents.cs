@@ -20,7 +20,7 @@ public sealed record EntityEffectApplied(int EntityId, int EffectId, int Amplifi
 /// <summary>Raised when a status effect is removed from an entity.</summary>
 public sealed record EntityEffectRemoved(int EntityId, int EffectId) : IClientEvent;
 
-/// <summary>Raised when an item entity is picked up by a collector.</summary>
+/// <summary>Raised when an item, arrow or experience orb is picked up by a collector. From 1.16 an item loses <paramref name="Amount"/> from its stack and leaves the entity store only when the stack is empty. From 1.17 an experience orb stays until the server removes it.</summary>
 public sealed record ItemPickedUp(int ItemEntityId, int CollectorEntityId, int Amount) : IClientEvent;
 
 /// <summary>Raised when an entity's passenger/vehicle graph changes.</summary>
@@ -29,7 +29,7 @@ public sealed record EntityPassengersChanged(int VehicleId) : IClientEvent;
 /// <summary>Raised when an entity plays a status event/animation.</summary>
 public sealed record EntityStatusChanged(int EntityId, sbyte EventId) : IClientEvent;
 
-/// <summary>Raised when the server requests the client look at a target (FacePlayer/LookAt).</summary>
+/// <summary>Raised when the server turns the local player toward a target (26.3+). The new rotation is already in the self state.</summary>
 public sealed record LookAtRequested(Vec3dTarget Target) : IClientEvent;
 
 /// <summary>The target of a server-requested look.</summary>

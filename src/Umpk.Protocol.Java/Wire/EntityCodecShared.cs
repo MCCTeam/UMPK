@@ -140,9 +140,9 @@ internal static class EntityCodecShared
     private static Vec3d ReadPathVec3(ref PacketReader r) =>
         new(r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
 
-    /// <summary>Writes the 26.3+ stepped relative-move deltas shared by the move packets: a VarInt properties word (step count in bits 1+, on-ground in bit 0), then bare three shorts for zero steps or one VarInt tick delay plus three shorts per step.</summary>
+    /// <summary>Writes the 26.3+ stepped relative-move deltas shared by the move packets: a VarInt properties word (step count in bits 1+, on-ground in bit 0), then bare three shorts for zero steps or one VarInt tick delay plus three shorts per step. From 26.4 a stepped body opens with the start-immediately bool, which a zero-step body does not carry; a null <paramref name="startImmediately"/> leaves it off.</summary>
     internal static void WriteSteppedDeltas(
-        ref PacketWriter w, IReadOnlyList<EntityMoveStep> steps, short dx, short dy, short dz, bool onGround)
+        ref PacketWriter w, IReadOnlyList<EntityMoveStep> steps, short dx, short dy, short dz, bool onGround, bool? startImmediately = null)
     {
         w.WriteVarInt((steps.Count << 1) | (onGround ? 1 : 0));
         if (steps.Count == 0)
@@ -150,21 +150,25 @@ internal static class EntityCodecShared
             w.WriteShort(dx);
             w.WriteShort(dy);
             w.WriteShort(dz);
+            return;
         }
-        else
-            foreach (EntityMoveStep step in steps)
-            {
-                w.WriteVarInt(step.Ticks);
-                w.WriteShort(step.DeltaX);
-                w.WriteShort(step.DeltaY);
-                w.WriteShort(step.DeltaZ);
-            }
+
+        if (startImmediately is { } start)
+            w.WriteBool(start);
+
+        foreach (EntityMoveStep step in steps)
+        {
+            w.WriteVarInt(step.Ticks);
+            w.WriteShort(step.DeltaX);
+            w.WriteShort(step.DeltaY);
+            w.WriteShort(step.DeltaZ);
+        }
     }
 
     /// <summary>Reads the 26.3+ stepped relative-move deltas, returning the steps plus the legacy mirror (the bare shorts for zero steps, the first step's deltas otherwise) and the properties on-ground bit.</summary>
     /// <exception cref="ProtocolViolationException">The step count is implausible for the remaining payload.</exception>
-    internal static (IReadOnlyList<EntityMoveStep> Steps, short Dx, short Dy, short Dz, bool OnGround) ReadSteppedDeltas(
-        ref PacketReader r)
+    internal static (IReadOnlyList<EntityMoveStep> Steps, short Dx, short Dy, short Dz, bool OnGround, bool StartImmediately) ReadSteppedDeltas(
+        ref PacketReader r, bool hasStartFlag = false)
     {
         int properties = r.ReadVarInt();
         int stepCount = properties >> 1;
@@ -174,17 +178,19 @@ internal static class EntityCodecShared
                 $"26.3 stepped-delta step count {stepCount} is implausible for {r.Remaining} remaining byte(s).");
 
         if (stepCount == 0)
-            return ([], r.ReadShort(), r.ReadShort(), r.ReadShort(), onGround);
+            return ([], r.ReadShort(), r.ReadShort(), r.ReadShort(), onGround, false);
+
+        bool startImmediately = hasStartFlag && r.ReadBool();
 
         var steps = new EntityMoveStep[stepCount];
         for (int i = 0; i < stepCount; i++)
             steps[i] = new EntityMoveStep(r.ReadVarInt(), r.ReadShort(), r.ReadShort(), r.ReadShort());
 
-        return (steps, steps[0].DeltaX, steps[0].DeltaY, steps[0].DeltaZ, onGround);
+        return (steps, steps[0].DeltaX, steps[0].DeltaY, steps[0].DeltaZ, onGround, startImmediately);
     }
 
-    /// <summary>Writes a 26.3+ entity position path: a VarInt type ordinal (0 linear, 1 stepped), then three doubles for a linear destination or a VarInt knot count and three doubles plus a VarInt tick offset per stepped knot.</summary>
-    internal static void WritePositionPath(ref PacketWriter w, EntityPositionPath path)
+    /// <summary>Writes a 26.3+ entity position path: a VarInt type ordinal (0 linear, 1 stepped), then three doubles for a linear destination or a VarInt knot count and three doubles plus a VarInt tick offset per stepped knot. From 26.4 (<paramref name="hasStartFlag"/>) the start-immediately bool follows the knots.</summary>
+    internal static void WritePositionPath(ref PacketWriter w, EntityPositionPath path, bool hasStartFlag = false)
     {
         ArgumentNullException.ThrowIfNull(path);
         switch (path)
@@ -207,6 +213,9 @@ internal static class EntityCodecShared
                     w.WriteVarInt(step.TickOffset);
                 }
 
+                if (hasStartFlag)
+                    w.WriteBool(stepped.StartImmediately);
+
                 break;
 
             default:
@@ -215,37 +224,25 @@ internal static class EntityCodecShared
         }
     }
 
-    /// <summary>Reads a 26.3+ entity position path.</summary>
-    /// <exception cref="ProtocolViolationException">The type ordinal is not a known position-path form.</exception>
-    internal static EntityPositionPath ReadPositionPath(ref PacketReader r)
+    /// <summary>Reads a 26.3+ entity position path. Vanilla reads an unknown type as the linear path.</summary>
+    /// <exception cref="ProtocolViolationException">A stepped path has no step or more steps than the payload can hold.</exception>
+    internal static EntityPositionPath ReadPositionPath(ref PacketReader r, bool hasStartFlag = false)
     {
-        int type = r.ReadVarInt();
-        switch (type)
+        if (r.ReadIdOrFirst(2) == 0)
+            return new EntityPositionPath.Linear(ReadPathVec3(ref r));
+
+        int count = r.ReadCount(25);
+        if (count == 0)
+            throw new ProtocolViolationException("A stepped position path has no step.");
+
+        var steps = new PositionPathStep[count];
+        for (int i = 0; i < count; i++)
         {
-            case 0:
-                return new EntityPositionPath.Linear(ReadPathVec3(ref r));
-
-            case 1:
-                {
-                    int count = r.ReadVarInt();
-                    if (count <= 0 || (long)count * 25 > r.Remaining)
-                        throw new ProtocolViolationException(
-                            $"26.3 entity_position_sync knot count {count} is implausible for {r.Remaining} remaining byte(s).");
-
-                    var steps = new PositionPathStep[count];
-                    for (int i = 0; i < count; i++)
-                    {
-                        Vec3d position = ReadPathVec3(ref r);
-                        steps[i] = new PositionPathStep(position, r.ReadVarInt());
-                    }
-
-                    return new EntityPositionPath.Stepped(steps);
-                }
-
-            default:
-                throw new ProtocolViolationException(
-                    $"Unknown position path type {type} in entity_position_sync.");
+            Vec3d position = ReadPathVec3(ref r);
+            steps[i] = new PositionPathStep(position, r.ReadVarInt());
         }
+
+        return new EntityPositionPath.Stepped(steps) { StartImmediately = hasStartFlag && r.ReadBool() };
     }
 
     /// <summary>The 1.20.3+ set-entity-data codec (network-NBT COMPONENT values). <paramref name="particles"/> supplies the era's particle option-shape and item-component tables; passing it is what makes a PARTICLE / PARTICLES metadata value decode structurally instead of collapsing the rest of the list into a raw tail.</summary>
@@ -255,32 +252,34 @@ internal static class EntityCodecShared
     /// <param name="items">The era's item-stack wire representation.</param>
     /// <param name="particles">The era's particle decode inputs, or null to capture particles verbatim.</param>
     /// <param name="poses">The native pose-id profile, or null for the 1.20.5 standing-fallback profile.</param>
+    /// <param name="holders">The era's painting-variant and profile decode inputs, or null to keep those values opaque.</param>
     /// <returns>The codec.</returns>
     internal static PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataModern(
         ModernMetadataTable table,
         ComponentWireEra era,
         MetadataItemEra items,
         MetadataParticleEra? particles = null,
-        MetadataPoseEra? poses = null) =>
+        MetadataPoseEra? poses = null,
+        MetadataHolderEra? holders = null) =>
         PacketCodec<ClientboundSetEntityDataPacket>.Of(
             (ref PacketWriter w, ClientboundSetEntityDataPacket p, PacketCodecContext ctx) =>
             {
                 w.WriteVarInt(p.EntityId);
                 EntityMetadataCodec.WriteModern(
                     ref w, p.Metadata, table, NbtWireFormat.JavaRootTagOrString, era,
-                    particles: particles, items: items, context: ctx, poses: poses ?? MetadataPoseEra.V1_20_5);
+                    particles: particles, items: items, context: ctx, poses: poses ?? MetadataPoseEra.V1_20_5, holders: holders);
             },
             (ref PacketReader r, PacketCodecContext ctx) =>
             {
                 int id = r.ReadVarInt();
                 var meta = EntityMetadataCodec.ReadModern(
                     ref r, table, NbtWireFormat.JavaRootTagOrString, era,
-                    particles: particles, items: items, context: ctx, poses: poses ?? MetadataPoseEra.V1_20_5);
+                    particles: particles, items: items, context: ctx, poses: poses ?? MetadataPoseEra.V1_20_5, holders: holders);
                 return new ClientboundSetEntityDataPacket(id, meta);
             },
             WireShape.Of(
                 "varint,metadata",
-                $"{table.ShapeToken},{era},{items.Form},particles={particles?.Icons.ShapeToken ?? "none"},{(poses ?? MetadataPoseEra.V1_20_5).ShapeToken}"));
+                $"{table.ShapeToken},{era},{items.Form},particles={particles?.Icons.ShapeToken ?? "none"},{(poses ?? MetadataPoseEra.V1_20_5).ShapeToken}{(holders is null ? string.Empty : "," + holders.ShapeToken)}"));
 
     /// <summary>A set_entity_data codec whose COMPONENT/OPTIONAL_COMPONENT values are JSON strings rather than network NBT.</summary>
     /// <param name="table">The era's serializer-id table.</param>

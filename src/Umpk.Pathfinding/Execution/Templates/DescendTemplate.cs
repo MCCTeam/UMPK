@@ -65,7 +65,7 @@ public sealed class DescendTemplate : IActionTemplate
         }
 
         // Climbing back up rather than descending, or timed out.
-        if (pos.Y > ExpectedStart.Y + 2.0 || _tickCount > _budget)
+        if (pos.Y > ExpectedStart.Y + 2.0 || _ctx.Budget.IsSpent(_tickCount, _budget))
         {
             output = default;
             return TemplateState.Failed;

@@ -118,7 +118,7 @@ public sealed class AscendTemplate : IActionTemplate
         _stuckTicks = movedSq < _ctx.Budget.StuckMovedSquared(physics.InWater) && movedY < 0.001 ? _stuckTicks + 1 : 0;
         _lastPos = pos;
 
-        if (_stuckTicks > _stuckLimit || _tickCount > _budget)
+        if (_stuckTicks > _stuckLimit || _ctx.Budget.IsSpent(_tickCount, _budget))
             return TemplateState.Failed;
 
         return TemplateState.InProgress;

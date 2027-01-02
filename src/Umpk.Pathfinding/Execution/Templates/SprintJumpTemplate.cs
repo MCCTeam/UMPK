@@ -162,7 +162,7 @@ public sealed class SprintJumpTemplate : IActionTemplate
         if (_leftGround && pos.Y < _segment.End.Y - 2.0 && !physics.OnGround)
             return TemplateState.Failed;
 
-        if (_tickCount > _budget)
+        if (_ctx.Budget.IsSpent(_tickCount, _budget))
             return TemplateState.Failed;
 
         return TemplateState.InProgress;

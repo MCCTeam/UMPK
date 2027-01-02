@@ -35,6 +35,9 @@ public sealed class CalculationContext
     /// </remarks>
     public bool PowderSnowWalkable { get; }
 
+    /// <summary>The ledge that the player walks up without a jump, never more than vanilla's.</summary>
+    internal double StepHeight => Math.Min(Capabilities.StepHeight, BlockSupport.PlayerStepHeight);
+
     /// <summary>Whether sprinting is allowed.</summary>
     public bool CanSprint => Options.AllowSprint;
 

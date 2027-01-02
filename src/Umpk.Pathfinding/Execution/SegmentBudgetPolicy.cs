@@ -145,6 +145,25 @@ public sealed class SegmentBudgetPolicy
         return (int)Math.Clamp(budget, MinBudgetTicks, MaxBudgetTicks);
     }
 
+    /// <summary>The smallest factor that stretches the limits, vanilla's for an item in use. A body that an item holds in place would otherwise never run out of time.</summary>
+    private const double MinInputFactor = 0.2F;
+
+    private double _inputFactor = 1.0;
+    private double _slowedTicks;
+
+    /// <summary>Starts the clock of a new segment.</summary>
+    internal void BeginSegment() => _slowedTicks = 0.0;
+
+    /// <summary>Notes the factor that scales the movement keys in this tick. A slowed tick counts only as far as it moves the body.</summary>
+    internal void ObserveInputFactor(float factor)
+    {
+        _inputFactor = Math.Clamp(factor, MinInputFactor, 1.0);
+        _slowedTicks += 1.0 - _inputFactor;
+    }
+
+    /// <summary>Whether a segment ran out of its budget, without the time that a slowed body lost.</summary>
+    internal bool IsSpent(int ticks, int budget) => ticks - _slowedTicks > budget;
+
     /// <summary>How many consecutive stuck ticks a segment tolerates before it is declared failed.</summary>
     public int StuckTicksFor(int budget) => Math.Max(MinStuckTicks, budget / 2);
 
@@ -155,7 +174,7 @@ public sealed class SegmentBudgetPolicy
     /// <remarks>Keyed on the live <c>InWater</c> flag rather than on the segment's move type, because the two disagree exactly where it matters: <c>MoveType.Traverse</c> and <c>MoveType.Diagonal</c> are what the planner emits for a submerged bottom-walk, they are executed by <c>WalkTemplate</c>, and a land threshold applied to a body wading at 0.098 blocks a tick - or at 0.028 against a current - fires on a bot that is making perfectly good progress.</remarks>
     public double StuckMovedSquared(bool inWater)
     {
-        double speed = inWater ? _waterStuckSpeed : _landStuckSpeed;
+        double speed = (inWater ? _waterStuckSpeed : _landStuckSpeed) * _inputFactor;
         return speed * speed;
     }
 

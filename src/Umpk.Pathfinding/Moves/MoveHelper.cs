@@ -567,7 +567,7 @@ public static class MoveHelper
     internal static bool IsWalkedLevelCrossing(CalculationContext ctx, int x, int y, int z, int dx, int dz)
     {
         double rise = ctx.SupportElevation(x + dx, y, z + dz) - ctx.SupportElevation(x, y, z);
-        return rise <= BlockSupport.PlayerStepHeight + ElevationEpsilon;
+        return rise <= ctx.StepHeight + ElevationEpsilon;
     }
 
     /// <summary>Whether a one-cell step from <c>(x, y, z)</c> into the cardinal neighbour at <c>(x + dx, destFeetY, z + dz)</c> is one the body WALKS - auto-stepping every shelf it meets - rather than one it has to jump or fall through.</summary>
@@ -602,7 +602,7 @@ public static class MoveHelper
                 dx,
                 dz,
                 PlayerHalfWidth,
-                BlockSupport.PlayerStepHeight,
+                ctx.StepHeight,
                 out double restElevation))
             return false;
 
@@ -759,9 +759,13 @@ public static class MoveHelper
     /// <param name="x">The takeoff cell's X.</param>
     /// <param name="feetY">The takeoff node's logical FEET cell Y.</param>
     /// <param name="z">The takeoff cell's Z.</param>
-    /// <returns>False when the floor's effective jump factor is under 1.0.</returns>
-    internal static bool CanTakeOffForAJump(CalculationContext ctx, int x, int feetY, int z)
+    /// <param name="rise">How high the feet have to come, in blocks. The distances over a gap are measured for vanilla's full arc.</param>
+    /// <returns>False when the floor's effective jump factor is under 1.0, or when the player's own jump does not reach the rise.</returns>
+    internal static bool CanTakeOffForAJump(CalculationContext ctx, int x, int feetY, int z, double rise = PathfinderCapabilities.VanillaJumpHeight)
     {
+        if (ctx.Capabilities.JumpHeight < Math.Min(rise, PathfinderCapabilities.VanillaJumpHeight))
+            return false;
+
         int here = PhysicalFeetCellY(ctx, x, feetY, z);
 
         // A body in a cobweb has no jump at all, and this is a stronger statement than the floor factors below. Cobweb contact zeroes velocity every tick the body is inside a web, so the jump impulse is discarded before the next tick's move ever sees it and no ballistic arc exists. Charging such a jump 8.8107x, as WebPenalty does for a walk, would price a move the executor cannot make at all.

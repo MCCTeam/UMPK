@@ -78,7 +78,7 @@ public sealed class ClimbTemplate : IActionTemplate
             return TemplateState.Complete;
         }
 
-        if (_tickCount > _budget)
+        if (_ctx.Budget.IsSpent(_tickCount, _budget))
         {
             output = TemplateOutput.From(MovementInput.None, yaw, pitch, _ctx, physics);
             return TemplateState.Failed;

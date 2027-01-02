@@ -1,4 +1,5 @@
 using Umpk.Game.Entities;
+using Umpk.Physics;
 
 namespace Umpk.Pathfinding.Core;
 
@@ -33,6 +34,15 @@ public sealed record PathfinderCapabilities
     /// <summary>The player's food level at capture time, 0 to 20. Meaningless unless <see cref="VitalsKnown"/>.</summary>
     /// <remarks>Carried alongside <see cref="Health"/> because it is the OTHER thing a landing policy asks about: vanilla's natural regeneration needs food 18 or more, so a bot at full health and a starving one recover from the same two points of fall damage on completely different timescales. Nothing in this repository reads it yet; it is captured with health rather than after it so the two never disagree about which tick they describe.</remarks>
     public int Food { get; init; } = 20;
+
+    /// <summary>How high a jump from flat ground lifts the feet, in blocks. A lower jump than vanilla's takes the jump moves away that it cannot make. A higher one is not used.</summary>
+    public double JumpHeight { get; init; } = VanillaJumpHeight;
+
+    /// <summary>The ledge that the player walks up without a jump, in blocks. A lower one than vanilla's turns the steps above it into jumps. A higher one is not used.</summary>
+    public double StepHeight { get; init; } = PhysicsConstants.StepHeight;
+
+    /// <summary>The height of an unmodified jump, in blocks.</summary>
+    public const double VanillaJumpHeight = 1.2522;
 
     /// <summary>The non-empty player-window slots at capture time, addressed in the 46-slot <c>InventoryMenu</c> index space (0 crafting result, 1-4 crafting grid, 5-8 armor head-first, 9-35 backpack, 36-44 hotbar, 45 offhand). Empty when <see cref="InventoryKnown"/> is false.</summary>
     public IReadOnlyList<CapabilityItem> Items { get; init; } = [];

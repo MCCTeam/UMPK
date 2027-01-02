@@ -105,7 +105,7 @@ public sealed class SwimTemplate : IActionTemplate
         _stuckTicks = movedSq < _ctx.Budget.StuckMovedSquared(inWater: true) && movedY < 0.002 ? _stuckTicks + 1 : 0;
         _lastPos = pos;
 
-        if (_stuckTicks > _stuckLimit || _tickCount > _budget)
+        if (_stuckTicks > _stuckLimit || _ctx.Budget.IsSpent(_tickCount, _budget))
             return TemplateState.Failed;
 
         return TemplateState.InProgress;

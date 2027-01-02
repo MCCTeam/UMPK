@@ -194,7 +194,7 @@ internal static class JumpFeasibility
     private static void EvaluateLevelJump(
         CalculationContext ctx, int x, int y, int z, int destX, int destZ, double floorPenalty, ref MoveResult result)
     {
-        if (!MoveHelper.CanTakeOffForAJump(ctx, x, y, z))
+        if (!MoveHelper.CanTakeOffForAJump(ctx, x, y, z, ctx.SupportElevation(destX, y, destZ) - ctx.SupportElevation(x, y, z)))
         {
             ctx.NoteSlowJumpFloorTakeoff();
             result.SetImpossible();
@@ -273,7 +273,7 @@ internal static class JumpFeasibility
         }
 
         // Past here the body has to JUMP, and a floor can take the jump away: honey's 0.5 jump factor gives an apex of 0.383852, under even the 0.6 auto-step. See MoveHelper.CanTakeOffForAJump. The walked arm above is deliberately on the other side of this gate - an auto-step needs no jump power at all, so a body on honey still walks up a slab kerb.
-        if (!MoveHelper.CanTakeOffForAJump(ctx, x, y, z))
+        if (!MoveHelper.CanTakeOffForAJump(ctx, x, y, z, ctx.SupportElevation(destX, destY, destZ) - ctx.SupportElevation(x, y, z)))
         {
             ctx.NoteSlowJumpFloorTakeoff();
             result.SetImpossible();

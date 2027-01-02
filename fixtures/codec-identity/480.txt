@@ -52,7 +52,7 @@ Play Clientbound 0x23 minecraft:level_particles WorldEffectCodecs.LevelParticles
 Play Clientbound 0x24 minecraft:light_update WorldStateCodecs.LightUpdateV1_14 read:6 shape:opaque
 Play Clientbound 0x25 minecraft:login JoinGameCodecs.V1_14 read:13 shape:opaque
 Play Clientbound 0x26 minecraft:map_item_data WorldMapCodecs.MapItemDataV1_14 read:6 shape:varint,byte,bool,bool,varint*icon,patch|json
-Play Clientbound 0x27 minecraft:merchant_offers MerchantCodecs.MerchantOffersV1_14 read:5 shape:varint,offers,varint,varint,bool|legacylist=1,demand=0,restock=0,presentid
+Play Clientbound 0x27 minecraft:merchant_offers MerchantCodecs.MerchantOffersV1_14_1 read:5 shape:varint,offers,varint,varint,bool|legacylist=1,demand=0,restock=0,presentid
 Play Clientbound 0x28 minecraft:move_entity_pos EntityMoveCodecs.MoveEntityPosV1_9 read:8 shape:opaque
 Play Clientbound 0x29 minecraft:move_entity_pos_rot EntityMoveCodecs.MoveEntityPosRotV1_9 read:10 shape:opaque
 Play Clientbound 0x2A minecraft:move_entity_rot EntityMoveCodecs.MoveEntityRot read:4 shape:opaque

@@ -2,9 +2,9 @@ using Umpk.Game.Items;
 
 namespace Umpk.Game.Inventory;
 
-/// <summary>One villager/wandering-trader offer. The <see cref="AdjustedFirstCost"/> is the price the client shows after the special-price and demand adjustments; <see cref="BaseFirstCost"/> is the unadjusted base.</summary>
-/// <param name="BaseFirstCost">The base first input cost, before special-price/demand adjustment.</param>
-/// <param name="AdjustedFirstCost">The first input cost the client shows after adjustment.</param>
+/// <summary>One villager/wandering-trader offer. <see cref="BaseFirstCost"/> is the price before the demand and the special price, and <see cref="AdjustedFirstCost"/> is the price to pay.</summary>
+/// <param name="BaseFirstCost">The first input cost as the server sent it. This is the base price, except on 1.14, which sends the adjusted price only.</param>
+/// <param name="AdjustedFirstCost">The first input cost after the special price and the demand. Servers of 1.14.1 to 1.14.3 do not send the demand, so they can charge more than this.</param>
 /// <param name="SecondCost">The optional second input cost.</param>
 /// <param name="Result">The output stack.</param>
 /// <param name="Uses">How many times the trade has been used.</param>

@@ -77,7 +77,7 @@ Play Clientbound 0x24 minecraft:light_update WorldStateCodecs.LightUpdateV1_14 s
 Play Clientbound 0x25 minecraft:login JoinGameCodecs.V1_14 src:none
 Play Clientbound 0x26 minecraft:map_item_data WorldMapCodecs.MapItemDataV1_14 src:none
 Play Clientbound 0x27 minecraft:merchant_offers MerchantCodecs.MerchantOffersV1_14 src:synth w:41 ok MerchantOffers{ContainerId=3,Offers=MerchantOffers{CanRestock=false,Experience=40,IsRegularVilla h=E7E31698
-    reject:P490(ProtocolViolationException)
+    reject:P480(AdjustedFirstCost=677E4723)
 Play Clientbound 0x28 minecraft:move_entity_pos EntityMoveCodecs.MoveEntityPosV1_9 src:none
 Play Clientbound 0x29 minecraft:move_entity_pos_rot EntityMoveCodecs.MoveEntityPosRotV1_9 src:none
 Play Clientbound 0x2A minecraft:move_entity_rot EntityMoveCodecs.MoveEntityRot src:none

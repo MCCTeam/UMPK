@@ -2,6 +2,12 @@
 
 This file records notable changes to UMPK.
 
+## 0.12.0-beta.1 - 2027-01-02
+
+### Fixed
+
+- `MerchantOffer.AdjustedFirstCost` is now the price the villager charges. It was the base price on every version, without the demand and the special price, such as the Hero of the Village discount. Servers of 1.14.1 to 1.14.3 do not send the demand, so they can charge more than this.
+
 ## 0.12.0-beta - 2027-01-02
 
 There is no 0.11 release. Plugin manifests with an upper limit below 0.12.0 need a new range.

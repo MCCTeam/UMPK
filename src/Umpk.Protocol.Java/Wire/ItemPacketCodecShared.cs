@@ -395,7 +395,7 @@ internal static class ItemPacketCodecShared
 
                     // The recorded out-of-stock boolean is intentionally not retained. When set, the decoded value forces uses to maxUses, so IsSoldOut re-emits the same boolean.
                     _ = soldOut;
-                    list.Add(new MerchantOffer(baseCost, baseCost, second, result, uses, maxUses, xp, multiplier, specialPrice, demand));
+                    list.Add(new MerchantOffer(baseCost, CurrentPrice(baseCost, multiplier, specialPrice, demand), second, result, uses, maxUses, xp, multiplier, specialPrice, demand));
                 }
 
                 int villagerLevel = r.ReadVarInt();
@@ -405,6 +405,17 @@ internal static class ItemPacketCodecShared
                 return new ClientboundMerchantOffersPacket(id, new MerchantOffers(list, villagerLevel, experience, regular, restock));
             },
             WireShape.Of("varint,varint*offer,varint,varint,bool,bool", table.ShapeToken));
+
+    /// <summary>Applies the demand and the special price to a base price, as vanilla's <c>MerchantOffer.getCostA</c> does on every version from 1.14. The price is at least one item and at most one stack.</summary>
+    private static ItemStack CurrentPrice(ItemStack baseCost, float multiplier, int specialPrice, int demand)
+    {
+        if (baseCost.IsEmpty)
+            return baseCost;
+
+        int demandPrice = Math.Max(0, (int)MathF.Floor(baseCost.Count * demand * multiplier));
+        long price = (long)baseCost.Count + demandPrice + specialPrice;
+        return baseCost.WithCount((int)Math.Clamp(price, 1, Math.Max(1, baseCost.MaxStackSize)));
+    }
 
     // ItemCost = item holder id, VarInt count, DataComponentExactPredicate (a list of typed components). The base cost is modeled as an ItemStack with those predicate components; the count is the stack count. <remarks> Every predicate component is routed through the full component codec table, matching ItemStackCodecs.ReadPatch and the WriteItemCost write path, so all table components survive decode and re-encode. </remarks> On an unknown item id the codec throws (never defaults or forwards): a trade cost with an item id outside the bound registry is a wire/registry mismatch the session cannot faithfully model. This matches ReadModernStack and is the deliberate FailConnection policy for a client build; a proxy build selects a ForwardVerbatim codec instead. An unknown live id indicates an incomplete registry dataset rather than a codec fallback case.
     internal static ItemStack ReadItemCost(ref PacketReader reader, PacketCodecContext context, ItemComponentTable table)
@@ -774,7 +785,8 @@ internal static class ItemPacketCodecShared
                     // Same IsSoldOut re-derivation as the component-era members (vanilla forces uses = maxUses on read when the bool is set, so MerchantOffer.IsSoldOut re-emits it).
                     _ = soldOut;
                     ItemStack? second = costB.IsEmpty ? null : costB;
-                    list.Add(new MerchantOffer(baseCost, baseCost, second, result, uses, maxUses, xp, multiplier, specialPrice, demand));
+                    ItemStack price = era.SendsCurrentPrice ? baseCost : CurrentPrice(baseCost, multiplier, specialPrice, demand);
+                    list.Add(new MerchantOffer(baseCost, price, second, result, uses, maxUses, xp, multiplier, specialPrice, demand));
                 }
 
                 int level = r.ReadVarInt();
@@ -837,7 +849,7 @@ internal static class ItemPacketCodecShared
                     float multiplier = r.ReadFloat();
                     int demand = r.ReadInt();
                     _ = soldOut;
-                    list.Add(new MerchantOffer(baseCost, baseCost, second, result, uses, maxUses, xp, multiplier, specialPrice, demand));
+                    list.Add(new MerchantOffer(baseCost, CurrentPrice(baseCost, multiplier, specialPrice, demand), second, result, uses, maxUses, xp, multiplier, specialPrice, demand));
                 }
 
                 int level = r.ReadVarInt();

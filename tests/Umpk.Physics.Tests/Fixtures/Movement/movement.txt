@@ -486,3 +486,107 @@ fill -3 100 -3 3 100 22 minecraft:water
 fill -3 101 -3 3 101 22 minecraft:stone
 start 0.5 100 0.5 0 0
 ticks 30 WP
+scenario crawl_tunnel
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 101 -3 3 101 22 minecraft:stone
+start 0.5 100 0.5 0 0
+ticks 15 W
+ticks 10 WN
+ticks 10 WJ
+ticks 10
+scenario crawl_out_of_a_tunnel
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 101 -3 3 101 2 minecraft:stone
+start 0.5 100 0.5 0 0
+ticks 60 W
+scenario swim_into_a_crawl
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 -3 101 22 minecraft:stone
+fill 3 100 -3 3 101 22 minecraft:stone
+fill -2 100 -3 2 100 4 minecraft:water
+fill -3 101 -3 3 101 22 minecraft:stone
+start 0.5 100 -1.5 0 0
+ticks 50 WP
+scenario low_gravity_walk_and_jump
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:gravity 0.02
+start 0.5 100 0.5 0 0
+ticks 10 W
+ticks 60 WJ
+scenario high_gravity_fall
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:gravity 0.3
+start 0.5 110 0.5 0 0
+ticks 40 W
+ticks 20 WJ
+scenario no_gravity
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:gravity 0
+start 0.5 100 0.5 0 0
+ticks 20 WJ
+scenario negative_gravity
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:gravity -0.05
+start 0.5 100 0.5 0 0
+ticks 30 W
+scenario slow_falling_keeps_a_lower_gravity
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:gravity 0.004
+effect minecraft:slow_falling 0
+start 0.5 104 0.5 0 0
+ticks 40 W
+scenario high_gravity_bounce_on_slime
+fill -3 99 -3 3 99 22 minecraft:slime_block
+attribute minecraft:gravity 0.16
+start 0.5 106 0.5 0 0
+ticks 80
+scenario low_gravity_in_water
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 -3 3 104 22 minecraft:water
+attribute minecraft:gravity 0.02
+start 0.5 103 0.5 0 0
+ticks 40
+ticks 20 W
+scenario jump_strength
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:jump_strength 0.9
+start 0.5 100 0.5 0 0
+ticks 5 W
+ticks 60 WJ
+scenario jump_strength_with_jump_boost
+fill -3 99 -3 3 99 22 minecraft:honey_block
+attribute minecraft:jump_strength 0.7
+effect minecraft:jump_boost 1
+start 0.5 99.9375 0.5 0 0
+ticks 40 J
+scenario no_jump_strength
+fill -3 99 -3 3 99 22 minecraft:stone
+attribute minecraft:jump_strength 0
+start 0.5 100 0.5 0 0
+ticks 20 WPJ
+scenario step_height_walks_up_blocks
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 3 3 100 22 minecraft:stone
+fill -3 101 6 3 102 22 minecraft:stone
+attribute minecraft:step_height 1.1
+start 0.5 100 0.5 0 0
+ticks 60 W
+scenario step_height_zero
+fill -3 99 -3 3 99 22 minecraft:stone
+fill -3 100 3 3 100 22 minecraft:smooth_stone_slab
+attribute minecraft:step_height 0
+start 0.5 100 0.5 0 0
+ticks 30 W
+scenario step_height_deepens_the_edge_guard
+fill -3 98 -3 3 98 22 minecraft:stone
+fill -3 99 -3 3 99 3 minecraft:stone
+attribute minecraft:step_height 1.2
+start 0.5 100 0.5 0 0
+ticks 110 WN
+scenario step_height_zero_guards_a_slab
+fill -3 98 -3 3 98 22 minecraft:stone
+fill -3 99 -3 3 99 22 minecraft:smooth_stone_slab
+fill -3 99 -3 3 99 3 minecraft:stone
+attribute minecraft:step_height 0
+start 0.5 100 0.5 0 0
+ticks 110 WN

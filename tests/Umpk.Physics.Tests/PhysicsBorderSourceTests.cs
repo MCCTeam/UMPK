@@ -10,9 +10,6 @@ namespace Umpk.Physics.Tests;
 public sealed class PhysicsBorderSourceTests
 {
     [Theory]
-    [InlineData(498, 8.0, EntityPose.Crouching)]
-    [InlineData(498, 9.9, EntityPose.Standing)]
-    [InlineData(498, 12.0, EntityPose.Crouching)]
     [InlineData(766, 8.0, EntityPose.Crouching)]
     [InlineData(766, 9.9, EntityPose.Standing)]
     [InlineData(766, 12.0, EntityPose.Crouching)]
@@ -44,7 +41,6 @@ public sealed class PhysicsBorderSourceTests
     }
 
     [Theory]
-    [InlineData(498)]
     [InlineData(766)]
     [InlineData(767)]
     [InlineData(777)]

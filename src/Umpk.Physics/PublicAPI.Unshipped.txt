@@ -402,3 +402,12 @@ Umpk.Physics.PhysicsConditions.HasWeaving.get -> bool
 Umpk.Physics.PhysicsConditions.HasWeaving.init -> void
 Umpk.Physics.PhysicsProfile.Movement.get -> Umpk.Physics.MovementRules!
 Umpk.Physics.PhysicsProfile.Movement.init -> void
+Umpk.Physics.IPhysicsWorldView.Border.get -> Umpk.Game.World.WorldBorderState?
+Umpk.Physics.PhysicsConditions.Gravity.get -> double?
+Umpk.Physics.PhysicsConditions.Gravity.init -> void
+Umpk.Physics.PhysicsConditions.JumpStrength.get -> float?
+Umpk.Physics.PhysicsConditions.JumpStrength.init -> void
+Umpk.Physics.PhysicsConditions.StepHeight.get -> float?
+Umpk.Physics.PhysicsConditions.StepHeight.init -> void
+Umpk.Physics.PhysicsConditions.HasBlindness.get -> bool
+Umpk.Physics.PhysicsConditions.HasBlindness.init -> void

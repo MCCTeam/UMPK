@@ -1020,3 +1020,4 @@ Umpk.Pathfinding.Core.PathDiagnostics.FloatingTakeoffsRefused.init -> void
 Umpk.Pathfinding.PlanningWorldView.CollisionQueryEra.get -> Umpk.Physics.BlockCollisionQueryEra
 Umpk.Pathfinding.PlanningWorldView.GetCollisionGrid(Umpk.Game.Blocks.BlockState state) -> Umpk.Game.Blocks.BlockCollisionGrid?
 Umpk.Pathfinding.PlanningWorldView.WithCollisionQueryEra(Umpk.Physics.BlockCollisionQueryEra collisionEra) -> Umpk.Pathfinding.PlanningWorldView!
+Umpk.Pathfinding.PlanningWorldView.Border.get -> Umpk.Game.World.WorldBorderState?

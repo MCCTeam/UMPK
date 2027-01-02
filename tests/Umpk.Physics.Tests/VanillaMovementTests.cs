@@ -100,6 +100,9 @@ public sealed class VanillaMovementTests
         "minecraft:bounciness" => conditions with { Bounciness = value },
         "minecraft:air_drag_modifier" => conditions with { AirDragModifier = (float)value },
         "minecraft:friction_modifier" => conditions with { FrictionModifier = (float)value },
+        "minecraft:gravity" => conditions with { Gravity = value },
+        "minecraft:jump_strength" => conditions with { JumpStrength = (float)value },
+        "minecraft:step_height" => conditions with { StepHeight = (float)value },
         _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),
     };
 
@@ -107,6 +110,7 @@ public sealed class VanillaMovementTests
     {
         "minecraft:slow_falling" => conditions with { HasSlowFalling = true },
         "minecraft:levitation" => conditions with { HasLevitation = true, LevitationAmplifier = amplifier },
+        "minecraft:jump_boost" => conditions with { HasJumpBoost = true, JumpBoostAmplifier = amplifier },
         "minecraft:weaving" => conditions with { HasWeaving = true },
         "minecraft:dolphins_grace" => conditions with { HasDolphinsGrace = true },
         _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),

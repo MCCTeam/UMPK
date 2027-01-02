@@ -247,16 +247,26 @@ public sealed class SelfAttributeApplierTests
         Assert.Equal(0.1, attributes.Value(MovementSpeed, fallback: -1), 10);
     }
 
-    /// <summary>47-578 carry no <c>minecraft:attribute</c> registry, so nothing on the wire can be resolved to a definition. That is UNKNOWN, not NONE, and the seeds are absent because there is no registry to seed from - the consumer's own fallback is the right answer there.</summary>
-    [Fact]
-    public async Task ProtocolWithoutAnAttributeRegistry_IsUnknown()
+    /// <summary>1.8 through 1.15.2 name their attributes by string and have no registry. The player still has them on the client from the start (1.15.2 <c>LivingEntity.registerAttributes</c>), and <c>update_attributes</c> sets them.</summary>
+    [Theory]
+    [InlineData(47)]
+    [InlineData(340)]
+    [InlineData(578)]
+    public async Task ProtocolWithoutAnAttributeRegistry_HasTheAttributesOfTheOldPlayer(int protocol)
     {
-        ApplierHarness harness = await JoinedAsync(47);
+        ApplierHarness harness = await JoinedAsync(protocol);
 
         SelfAttributes attributes = harness.State.Self.Attributes;
-        Assert.False(attributes.Known);
-        Assert.Equal(0, attributes.Map.Count);
-        Assert.Equal(0.1, attributes.Value(MovementSpeed, fallback: 0.1), 10);
+        Assert.True(attributes.Known);
+        Assert.Empty(attributes.ServerStated);
+        Assert.Equal(0.1, attributes.Value(MovementSpeed, fallback: -1), 10);
+        Assert.Equal(20, attributes.Value(Identifier.Minecraft("max_health"), fallback: -1), 10);
+        Assert.Equal(-1, attributes.Value(Identifier.Minecraft("step_height"), fallback: -1), 10);
+
+        await harness.ApplyAsync(Attributes(SelfEntityId, new AttributeSnapshot("generic.movementSpeed", 0, 0.2, []), new AttributeSnapshot("modded.unknown", 0, 3, [])));
+
+        Assert.Equal(0.2, attributes.Value(MovementSpeed, fallback: -1), 10);
+        Assert.Equal([MovementSpeed], attributes.ServerStated);
     }
 
     // Respawn

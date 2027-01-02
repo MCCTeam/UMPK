@@ -75,7 +75,7 @@ Three required members. `CollectEntityColliders` is a default interface method w
 
 `MovementInput` is a record struct of booleans: `Forward`, `Back`, `Left`, `Right`, `Jump`, `Sneak`, `Sprint`, `AutoJump`. `MovementInput.None` is `default`, and `AutoJump` is off unless you set it.
 
-Game state that is not movement input goes in separately, as `PhysicsConditions`: game mode, creative flight, the movement-speed attribute, jump boost, slow falling, levitation, dolphin's grace, elytra state, and whether the dimension is ultrawarm. `PhysicsConditions.Default` is survival mode with a movement speed of 0.1.
+Game state that is not movement input goes in separately, as `PhysicsConditions`: game mode, creative flight, the movement-speed attribute, jump boost, slow falling, levitation, dolphin's grace, blindness, elytra state, the gravity, jump-strength and step-height attributes of 1.20.5 and later, and whether the dimension is ultrawarm. `PhysicsConditions.Default` is survival mode with a movement speed of 0.1.
 
 A minimal loop:
 
@@ -123,7 +123,7 @@ public static PlanningWorldView Capture(
     World world, IBlockShapeSource shapes, BlockPos a, BlockPos b, int margin = 16);
 ```
 
-`PlanningWorldView` implements `IPhysicsWorldView`, so the same object serves the planner and the executor's physics context. That is the tidy part of this design.
+`PlanningWorldView` implements `IPhysicsWorldView`, so the same object serves the planner and the executor's physics context. That is the tidy part of this design. It keeps the world border at the size it had at the capture. The planner does not route from inside the border to outside, and a goal beyond it fails at once.
 
 ```csharp
 public static PathResult FindPath(
@@ -203,7 +203,7 @@ await client.Actions.Movement.NavigateAsync(new GoalNear(100, 64, -40, range: 3)
 
 Both methods forward to `client.Navigation`, which you can call directly if you prefer. `MoveToAsync` completes when the player is in the target block, or in the closest block the planner can finish in; it throws when no path exists at all. A request that stays inside one block skips planning and walks the fraction directly, which is worth knowing because the naive version of that reported an arrival without moving.
 
-The connected client has one movement clock: the session tick. Navigation publishes the requested input for that tick, physics steps at most once, and one reporter emits changed input, resolved sprint state, and at most one appropriate position/rotation/status packet. Protocol 47 (Minecraft 1.8.x) publishes its legacy status-only movement packet even while stationary; protocol 107 and later elide a fully unchanged tick. Every era still refreshes absolute position after 20 ticks. The legacy cadence matters because 1.8 servers advance duration actions such as eating and drinking from movement-packet handling. Planning and interaction waits do not run a second timer; idle physics continues on the session tick while those waits are outstanding. Sneak and sprint requests therefore persist until explicitly changed, while `Self.Sprinting` reflects the state physics could actually apply (food, collision, water and ability rules included).
+The connected client has one movement clock: the session tick. Navigation publishes the requested input for that tick, physics steps at most once, and one reporter emits changed input, resolved sprint state, and at most one appropriate position/rotation/status packet. Protocol 47 (Minecraft 1.8.x) publishes its legacy status-only movement packet even while stationary; protocol 107 and later elide a fully unchanged tick. Every era still refreshes absolute position after 20 ticks. The legacy cadence matters because 1.8 servers advance duration actions such as eating and drinking from movement-packet handling. Planning and interaction waits do not run a second timer; idle physics continues on the session tick while those waits are outstanding. Sneak and sprint requests therefore persist until explicitly changed, while `Self.Sprinting` reflects the state physics could actually apply (food, collision, water, blindness and ability rules included). From 1.13 a sprint ends in water that does not cover the eyes, and a swim ends when the forward key is released off the ground.
 
 The rest of `MovementActions` is manual control that does not involve the planner: `LookAtAsync`, `SetRotationAsync`, `SetSneakingAsync`, `SetSprintingAsync`, `SwingArmAsync`, `LeaveBedAsync` and `SendPositionAsync`. The 26.3 server disconnects a client that sends two positions in one client tick, so on 26.3 `SendPositionAsync` only records a request and the session tick sends the position. Earlier versions send it at once.
 

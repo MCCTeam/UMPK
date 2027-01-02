@@ -279,6 +279,9 @@ public sealed class FixtureWorld
     public FixtureWorld FallingColumn(int x, int y, int z, int height)
         => Fill(x, y, z, x, y + height - 1, z, WaterAtLevel(8));
 
+    /// <summary>Replaces the world border.</summary>
+    public void SetBorder(Umpk.Game.World.WorldBorderState border) => _world.SetBorder(border);
+
     /// <summary>Captures a planning view over the bounding box of two positions plus a margin.</summary>
     public PlanningWorldView Capture(BlockPos a, BlockPos b, int margin = 8)
         => PlanningWorldView.Capture(_world, _shapes, a, b, margin);

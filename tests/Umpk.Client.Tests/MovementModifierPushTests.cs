@@ -14,7 +14,7 @@ using Xunit;
 
 namespace Umpk.Client.Tests;
 
-/// <summary>The movement attributes that 26.2 added, and the weaving effect, reach the physics conditions from the server's own packets.</summary>
+/// <summary>The movement attributes beyond the speed, and the weaving and blindness effects, reach the physics conditions from the server's own packets.</summary>
 public sealed class MovementModifierPushTests
 {
     private const int SelfEntityId = 1;
@@ -65,6 +65,79 @@ public sealed class MovementModifierPushTests
             Assert.True(JavaGameData.Registries(protocol).Attributes.TryGetNetworkId(Identifier.Minecraft(name), out int id));
             return new AttributeSnapshot(null, id, value, []);
         }
+    }
+
+    /// <summary>1.20.5 made gravity, jump strength and step height attributes of every living entity. Before, 1.16 and later register a <c>horse.jump_strength</c> that is not the player's.</summary>
+    [Theory]
+    [InlineData(47, false)]
+    [InlineData(578, false)]
+    [InlineData(735, false)]
+    [InlineData(765, false)]
+    [InlineData(766, true)]
+    [InlineData(767, true)]
+    [InlineData(768, true)]
+    [InlineData(779, true)]
+    public async Task GravityJumpAndStep_ReachTheEngine(int protocol, bool carried)
+    {
+        (ApplierHarness harness, PhysicsEngineHolder holder) = Build(protocol);
+        harness.State.Self.Attributes.SeedPlayerDefaults(JavaGameData.Registries(protocol), known: true);
+        holder.PushConditions();
+        PhysicsConditions conditions = holder.EngineConditions!.Value;
+
+        Assert.Equal(carried ? 0.08 : null, conditions.Gravity);
+        Assert.Equal(carried ? 0.42F : null, conditions.JumpStrength);
+        Assert.Equal(carried ? 0.6F : null, conditions.StepHeight);
+        if (!carried)
+        {
+            Assert.False(harness.State.Self.Attributes.Map.Contains(Identifier.Minecraft("jump_strength")));
+            return;
+        }
+
+        string prefix = protocol < 768 ? "generic." : "";
+        await harness.ApplyAsync(new ClientboundUpdateAttributesPacket(
+            SelfEntityId, [Attribute("gravity", -0.05), Attribute("jump_strength", 0.9), Attribute("step_height", 1.1)]));
+        holder.PushConditions();
+
+        conditions = holder.EngineConditions!.Value;
+        Assert.Equal(-0.05, conditions.Gravity);
+        Assert.Equal(0.9F, conditions.JumpStrength);
+        Assert.Equal(1.1F, conditions.StepHeight);
+
+        AttributeSnapshot Attribute(string name, double value)
+        {
+            Assert.True(JavaGameData.Registries(protocol).Attributes.TryGetNetworkId(Identifier.Minecraft(prefix + name), out int id));
+            return new AttributeSnapshot(null, id, value, []);
+        }
+    }
+
+    /// <summary>Slowness VII takes the whole speed away, and vanilla then holds the player in place (<c>RangedAttribute.sanitizeValue</c> stops at 0).</summary>
+    [Theory]
+    [InlineData(47, "generic.movementSpeed")]
+    [InlineData(754, "minecraft:generic.movement_speed")]
+    public async Task ASpeedOfZero_StaysZero(int protocol, string name)
+    {
+        (ApplierHarness harness, PhysicsEngineHolder holder) = Build(protocol);
+
+        await harness.ApplyAsync(new ClientboundUpdateAttributesPacket(
+            SelfEntityId, [new AttributeSnapshot(name, 0, 0.1F, [new AttributeModifierEntry(Guid.Parse("7107DE5E-7CE8-4030-940E-514C1F160890"), null, -1.05, 2)])]));
+        holder.PushConditions();
+
+        Assert.Equal(0F, holder.EngineConditions!.Value.BaseMovementSpeedAttribute);
+    }
+
+    [Theory]
+    [InlineData(47, 15)]
+    [InlineData(340, 15)]
+    [InlineData(763, 15)]
+    [InlineData(779, 14)]
+    public async Task Blindness_ReachesTheEngine(int protocol, int effectId)
+    {
+        (ApplierHarness harness, PhysicsEngineHolder holder) = Build(protocol);
+
+        await harness.ApplyAsync(new ClientboundUpdateMobEffectPacket(SelfEntityId, effectId, 0, 600, 0));
+        holder.PushConditions();
+
+        Assert.True(holder.EngineConditions!.Value.HasBlindness);
     }
 
     [Theory]

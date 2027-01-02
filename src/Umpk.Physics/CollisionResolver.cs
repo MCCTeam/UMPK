@@ -1,4 +1,5 @@
 using Umpk.Game.Blocks;
+using Umpk.Game.World;
 using Umpk.Geometry;
 
 namespace Umpk.Physics;
@@ -57,7 +58,7 @@ internal static class CollisionResolver
         return resolved;
     }
 
-    private const int StepHeightCap = 16;
+    private const int StepHeightCap = 64;
 
     private static Vec3d CollideWithShapes(Vec3d movement, in Aabb entityBox, ColliderBuffer colliders)
     {
@@ -108,6 +109,8 @@ internal static class CollisionResolver
         result.Clear();
         CollectBlockColliders(world, searchBox, entityBottom, in body, result, stopAfterFirst: false);
         world.CollectEntityColliders(searchBox, result);
+        if (body is { Border: { } mover, SourcePosition: { } source } && world.Border is { } border)
+            BorderCollision.AppendTo(result, border, in mover, source, searchBox);
     }
 
     private static void CollectBlockColliders(
@@ -120,13 +123,28 @@ internal static class CollisionResolver
         int minBZ = (int)Math.Floor(searchBox.MinZ - PhysicsConstants.CollisionEpsilon) - 1;
         int maxBZ = (int)Math.Floor(searchBox.MaxZ + PhysicsConstants.CollisionEpsilon) + 1;
 
+        WorldBorderState? stoneBorder = body.Border is { Rule: BorderRule.StoneCells } ? world.Border : null;
+        bool stoneCells = BorderCollision.HasStoneCells(stoneBorder, in body);
+
         for (int bx = minBX; bx <= maxBX; bx++)
         {
             for (int bz = minBZ; bz <= maxBZ; bz++)
             {
+                bool beyond = stoneCells && BorderCollision.IsBeyond(stoneBorder!, bx, bz);
                 for (int by = minBY; by <= maxBY; by++)
                 {
-                    if (CollectCellColliders(world, new BlockPos(bx, by, bz), searchBox, entityBottom, in body, result, stopAfterFirst) && stopAfterFirst)
+                    if (beyond)
+                    {
+                        var stone = new Aabb(bx, by, bz, bx + 1.0, by + 1.0, bz + 1.0);
+                        if (!stone.Intersects(searchBox))
+                            continue;
+
+                        result.Add(stone);
+                        if (stopAfterFirst)
+                            return;
+                    }
+
+                    else if (CollectCellColliders(world, new BlockPos(bx, by, bz), searchBox, entityBottom, in body, result, stopAfterFirst) && stopAfterFirst)
                         return;
 
                 }
@@ -269,6 +287,11 @@ internal static class CollisionResolver
         if (scratch.Count != 0)
             return false;
 
-        return body.SourcePosition is not { } source || !world.CollidesWithBorder(box, source);
+        if (body.SourcePosition is not { } source)
+            return true;
+
+        return body.Border is { } mover && world.Border is { } border
+            ? !BorderCollision.Blocks(border, in mover, source, box)
+            : !world.CollidesWithBorder(box, source);
     }
 }

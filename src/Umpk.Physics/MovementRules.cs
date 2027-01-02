@@ -68,8 +68,23 @@ public sealed record MovementRules
     /// <summary>Whether a swimming or flying body keeps its full input while sneak is held, and a low ceiling slows a body that does not hold it (from 1.14).</summary>
     internal bool PoseSelectsInputSlowdown { get; private init; }
 
+    /// <summary>Whether a held sneak key slows the input in every pose, a swim included (through 1.14.4).</summary>
+    internal bool SneakKeyAlwaysSlowsInput { get; private init; }
+
+    /// <summary>What starts and ends a sprint.</summary>
+    internal SprintRule Sprint { get; private init; }
+
+    /// <summary>Whether the sprint decision reads the eyes of the previous tick (from 1.16).</summary>
+    internal bool SprintReadsPreviousEyes { get; private init; }
+
+    /// <summary>Whether a wall that the body only grazes leaves the sprint on (from 1.18).</summary>
+    internal bool GrazingKeepsSprint { get; private init; }
+
     /// <summary>How a body with leather boots climbs powder snow.</summary>
     internal PowderSnowClimbRule PowderSnowClimb { get; private init; }
+
+    /// <summary>When the world border is part of the collision shapes around a body.</summary>
+    internal BorderRule Border { get; private init; }
 
     /// <summary>The rules of the reference modern protocol, 770 (1.21.5).</summary>
     internal static MovementRules Modern { get; } = ForProtocol(770);
@@ -123,11 +138,30 @@ public sealed record MovementRules
             _ => FaceSupportRule.SupportShapeWithHoney,
         },
         PoseSelectsInputSlowdown = protocol >= 477,
+        SneakKeyAlwaysSlowsInput = protocol < 573,
+        Sprint = protocol switch
+        {
+            < 393 => SprintRule.OnFoot,
+            < 477 => SprintRule.FullInput,
+            < 769 => SprintRule.FullInputToStart,
+            < 770 => SprintRule.NotWhileSlowed,
+            < 774 => SprintRule.ForwardKey,
+            _ => SprintRule.ForwardKeyOrFlight,
+        },
+        SprintReadsPreviousEyes = protocol >= 735,
+        GrazingKeepsSprint = protocol >= 757,
         PowderSnowClimb = protocol switch
         {
             < 755 => PowderSnowClimbRule.None,
             < 770 => PowderSnowClimbRule.FeetCell,
             _ => PowderSnowClimbRule.PreviousContact,
+        },
+        Border = protocol switch
+        {
+            < 477 => BorderRule.StoneCells,
+            < 757 => BorderRule.UnlessTouching,
+            < 767 => BorderRule.WhenNear,
+            _ => BorderRule.WhenNearInclusive,
         },
     };
 }
@@ -190,6 +224,28 @@ internal enum FaceSupportRule
     SupportShapeWithHoney,
 }
 
+/// <summary>What starts and ends a sprint. Hunger and a wall end it in every release.</summary>
+internal enum SprintRule
+{
+    /// <summary>Protocols through 340: it needs at least 0.8 of the forward input, so a sneak ends it. Water does not matter.</summary>
+    OnFoot,
+
+    /// <summary>Protocols 393 through 404: as <see cref="OnFoot"/>, and water that does not cover the eyes ends it. A swim keeps it on the ground or while sneak is held, and ends it out of the water.</summary>
+    FullInput,
+
+    /// <summary>Protocols 477 through 768: as <see cref="FullInput"/>, but any forward input keeps it, and under water any starts it.</summary>
+    FullInputToStart,
+
+    /// <summary>Protocol 769: as <see cref="FullInputToStart"/>, and a crouch or a crawl ends it.</summary>
+    NotWhileSlowed,
+
+    /// <summary>Protocols 770 through 773: the forward key starts and keeps it. A crouch or a crawl prevents the start and does not end it.</summary>
+    ForwardKey,
+
+    /// <summary>Protocols 774+: as <see cref="ForwardKey"/>, and a flying body also sprints through shallow water.</summary>
+    ForwardKeyOrFlight,
+}
+
 /// <summary>How a body with leather boots climbs powder snow.</summary>
 internal enum PowderSnowClimbRule
 {
@@ -201,4 +257,20 @@ internal enum PowderSnowClimbRule
 
     /// <summary>Protocols 770+: the body touched powder snow in the previous tick.</summary>
     PreviousContact,
+}
+
+/// <summary>When the world border is part of the collision shapes around a body.</summary>
+internal enum BorderRule
+{
+    /// <summary>Protocols through 404: for a body that counts as inside, every cell beyond the edge is a full stone block.</summary>
+    StoneCells,
+
+    /// <summary>Protocols 477 through 756: the border shape is solid until the body itself reaches into it.</summary>
+    UnlessTouching,
+
+    /// <summary>Protocols 757 through 766: the border shape is solid for every body close to it, also from up to a block outside.</summary>
+    WhenNear,
+
+    /// <summary>Protocols 767+: as <see cref="WhenNear"/>, with the lower edges included.</summary>
+    WhenNearInclusive,
 }

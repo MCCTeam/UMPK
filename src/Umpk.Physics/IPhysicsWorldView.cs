@@ -1,4 +1,5 @@
 using Umpk.Game.Blocks;
+using Umpk.Game.World;
 using Umpk.Geometry;
 
 namespace Umpk.Physics;
@@ -21,7 +22,10 @@ public interface IPhysicsWorldView
     /// <summary>Whether the chunk containing the given position is loaded (vanilla off-world fall behavior).</summary>
     bool IsChunkLoaded(BlockPos pos);
 
-    /// <summary>Whether the proposed box collides with the world border for the source's current position. The view owns the border's era and settings. Views without a border return false.</summary>
+    /// <summary>The world border that stops the player, or null when this view has none. The engine reads the edges again for each move, so a moving border takes effect at once.</summary>
+    WorldBorderState? Border => null;
+
+    /// <summary>Whether the proposed box collides with the world border for the source's current position. The view owns the border's era and settings. Views without a border return false. The player engine asks this only when <see cref="Border"/> is null.</summary>
     bool CollidesWithBorder(in Aabb box, Vec3d sourcePosition) => false;
 
     /// <summary>Appends the hard hitboxes of nearby entities (boats, shulkers) that overlap <paramref name="region"/> into <paramref name="into"/>. The default implementation adds nothing; hosts with entity tracking override it. Colliders are in world coordinates.</summary>

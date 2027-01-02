@@ -24,7 +24,7 @@ namespace Umpk.Client.Tests;
 /// </list>
 /// <para>The swim latch opens by itself. A <c>Jump</c>-holding body floats until its eye clears the surface, and a released <c>Sprint</c> or leaving the water ends the swim. The only thing that can pin a swimmer below that line is a lid within 0.2 of the surface - and a lid that low also excludes a 1.8-tall standing body, so there is no air under it to breathe either. The equilibrium is therefore not a pose bug; it is a sealed bore, where drowning is the correct outcome and no input bit can change it.</para>
 /// <para><see cref="ASealedLid_DrownsWhicheverWaySprintIsSet"/> reproduces BOTH of them in ONE geometry: <c>y=101.40 eye=101.80 pose=Swimming</c> for the sprinting arm and <c>y=100.20 eye=101.82 pose=Standing</c> for the released arm. In the same fixture, both drown.</para>
-/// <para>Every row drives the controller EXACTLY as <c>PhysicsEngineHolder.TickNavigation</c>'s <c>LifeSafetyAction.Surfacing</c> branch does - <c>SetRotation</c> from the controller's own pitch step, then <c>Step</c> with the controller's own input - so nothing here restates the controller in the test's own words.</para>
+/// <para>Every row drives the controller EXACTLY as <c>PhysicsEngineHolder.TickNavigation</c>'s <c>LifeSafetyAction.Surfacing</c> branch does - <c>SetRotation</c> from the controller's own yaw and pitch, then <c>Step</c> with the controller's own input - so nothing here restates the controller in the test's own words.</para>
 /// </remarks>
 public sealed class SurfacingDrainTests
 {
@@ -118,6 +118,39 @@ public sealed class SurfacingDrainTests
         Assert.Equal(AirSupplyRule.TotalAirSupply, held.EndAir);
     }
 
+    /// <summary>The ascent holds <c>Forward</c>, without which vanilla never swims, and still climbs in place at the rate the breath model charges, from any place in the cell and with any yaw.</summary>
+    [Theory]
+    [InlineData(0.5, 0.5, 0F)]
+    [InlineData(0.2, 0.5, 90F)]
+    [InlineData(0.8, 0.8, 180F)]
+    [InlineData(0.05, 0.95, 250F)]
+    public void TheAscentStaysInItsColumn(double x, double z, float yaw)
+    {
+        PlayerPhysics engine = Engine(collarHeight: 2, radius: 3);
+        engine.Reset(new Vec3d(ColumnX + x, BedY, z), yaw, 0f);
+        int ticks = 0;
+        while (engine.State.Position.Y < SurfaceY - 1)
+        {
+            (MovementInput input, float nextYaw, float pitch) = SurfacingController.Next(engine.State);
+            Assert.True(input is { Forward: true, Sprint: true, Jump: true, Sneak: false });
+            engine.SetRotation(nextYaw, pitch);
+            engine.Step(input);
+            ticks++;
+            Assert.Equal(ColumnX, (int)Math.Floor(engine.State.Position.X));
+            Assert.Equal(0, (int)Math.Floor(engine.State.Position.Z));
+            Assert.True(ticks < 100, "the climb stalled");
+            if (ticks > 18)
+            {
+                Assert.InRange(engine.State.Position.X, ColumnX + 0.4, ColumnX + 0.6);
+                Assert.InRange(engine.State.Position.Z, 0.4, 0.6);
+            }
+        }
+
+        double charged = ((SurfaceY - 1 - BedY) * Umpk.Pathfinding.Core.BreathModel.AscendTicksPerBlockSprintAware) + Umpk.Pathfinding.Core.BreathModel.ReactionTicks;
+        _output.WriteLine($"{ticks} ticks, charged {charged:F1}");
+        Assert.True(ticks <= charged, $"{ticks} ticks against {charged:F1}");
+    }
+
     /// <summary>What one held ascent did to the body and to its lung.</summary>
     private readonly record struct Ascent(
         int StartAir, int EndAir, int MinAir, double EndY, double EndEyeY, EntityPose EndPose, int GainingTicks)
@@ -161,8 +194,8 @@ public sealed class SurfacingDrainTests
         return new Ascent(ArrivalAir, air, min, end.Position.Y, end.EyePosition.Y, end.Pose, gaining);
     }
 
-    /// <summary>A 1x1 water shaft in a stone casing whose top water cell is <see cref="SurfaceY"/>, with <paramref name="collarHeight"/> cells of air above it and a stone lid closing over those. Zero is the sealed lid; one or more is a reachable opening.</summary>
-    private static PlayerPhysics Engine(int collarHeight)
+    /// <summary>A water shaft of <c>2 * radius + 1</c> cells a side, 1x1 by default, in a stone casing whose top water cell is <see cref="SurfaceY"/>, with <paramref name="collarHeight"/> cells of air above it and a stone lid closing over those. Zero is the sealed lid; one or more is a reachable opening.</summary>
+    private static PlayerPhysics Engine(int collarHeight, int radius = 0)
     {
         Assert.True(JavaVersions.TryGetByProtocol(Protocol, out JavaVersion? version));
         Registry<BlockDefinition> blocks = JavaGameData.Registries(Protocol).Blocks;
@@ -180,13 +213,10 @@ public sealed class SurfacingDrainTests
         for (int x = ColumnX - 4; x <= ColumnX + 4; x++)
             for (int y = BedY - 2; y <= SurfaceY + 8; y++)
                 for (int z = -4; z <= 4; z++)
-                    world.SetBlockStateId(new BlockPos(x, y, z), stoneState);
-
-        for (int y = BedY; y <= SurfaceY; y++)
-            world.SetBlockStateId(new BlockPos(ColumnX, y, 0), waterState);
-
-        for (int y = SurfaceY + 1; y <= SurfaceY + collarHeight; y++)
-            world.SetBlockStateId(new BlockPos(ColumnX, y, 0), 0);
+                {
+                    bool open = Math.Abs(x - ColumnX) <= radius && Math.Abs(z) <= radius && y >= BedY && y <= SurfaceY + collarHeight;
+                    world.SetBlockStateId(new BlockPos(x, y, z), !open ? stoneState : y <= SurfaceY ? waterState : 0);
+                }
 
         IBlockShapeSource shapes = JavaGameData.BlockShapes(Protocol);
         var engine = new PlayerPhysics(new WorldPhysicsView(world, shapes, Umpk.Game.World.WorldBorderState.ContainmentEraForProtocol(Protocol)), PhysicsProfile.ForProtocol(Protocol));

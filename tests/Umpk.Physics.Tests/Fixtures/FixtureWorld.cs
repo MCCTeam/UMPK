@@ -1,4 +1,5 @@
 using Umpk.Game.Blocks;
+using Umpk.Game.World;
 using Umpk.Geometry;
 
 namespace Umpk.Physics.Tests.Fixtures;
@@ -36,6 +37,9 @@ public sealed class FixtureWorld : IPhysicsWorldView
 
     /// <summary>All positions are loaded by default; set to false to test unloaded-chunk fall drift.</summary>
     public bool AllChunksLoaded { get; set; } = true;
+
+    /// <summary>The world border, or null for a world without one.</summary>
+    public WorldBorderState? Border { get; set; }
 
     /// <summary>Places one block.</summary>
     public FixtureWorld Set(int x, int y, int z, BlockKind kind)

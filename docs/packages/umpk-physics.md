@@ -21,11 +21,11 @@ It handles ground and air travel, water and lava, creative flight, elytra glidin
 
 `MovementInput` is the button state: `Forward`, `Back`, `Left`, `Right`, `Jump`, `Sneak`, `Sprint`, `AutoJump`. `MovementInput.None` is the neutral one.
 
-`PhysicsConditions` is everything the engine cannot work out for itself and the host must push in: `MovementSpeedAttribute`, `FlyingSpeed`, `GameMode`, `MayFly`, `CreativeFlying`, `ElytraEquipped`, `ElytraFlying`, `HasJumpBoost` and its amplifier, `HasLevitation`, `HasSlowFalling`, `HasDolphinsGrace`, `HasWeaving`, `WaterMovementEfficiency`, `Bounciness`, `AirDragModifier`, `FrictionModifier` and `UltraWarmDimension`. `PhysicsConditions.Default` is survival with vanilla defaults.
+`PhysicsConditions` is everything the engine cannot work out for itself and the host must push in: `MovementSpeedAttribute`, `FlyingSpeed`, `GameMode`, `MayFly`, `CreativeFlying`, `ElytraEquipped`, `ElytraFlying`, `HasJumpBoost` and its amplifier, `HasLevitation`, `HasSlowFalling`, `HasDolphinsGrace`, `HasWeaving`, `WaterMovementEfficiency`, `Bounciness`, `AirDragModifier`, `FrictionModifier`, `Gravity`, `JumpStrength`, `StepHeight`, `HasBlindness` and `UltraWarmDimension`. `PhysicsConditions.Default` is survival with vanilla defaults.
 
-`PhysicsProfile` is the era. `FluidMovement`, `WaterTravel`, `WaterClimbBumpAvailable`, `ElytraAvailable`, `SwimPoseAvailable`, `CrawlPoseAvailable`, `PoseDimensions`, `PositionSend` and `Movement`, plus the derived `Width`, `StandingHeight`, `CrouchHeight` and `SwimHeight`. `Movement` is a `MovementRules` value: bounce, fall distance, block contact, swim state and falling-fluid rules that the dataset has no field for. Set it with `MovementRules.ForProtocol(protocol)` when you build a profile from dataset features; without it the 1.21.5 rules apply.
+`PhysicsProfile` is the era. `FluidMovement`, `WaterTravel`, `WaterClimbBumpAvailable`, `ElytraAvailable`, `SwimPoseAvailable`, `CrawlPoseAvailable`, `PoseDimensions`, `PositionSend` and `Movement`, plus the derived `Width`, `StandingHeight`, `CrouchHeight` and `SwimHeight`. `Movement` is a `MovementRules` value: bounce, fall distance, block contact, world border, sprint, swim state and falling-fluid rules that the dataset has no field for. Set it with `MovementRules.ForProtocol(protocol)` when you build a profile from dataset features; without it the 1.21.5 rules apply.
 
-`IPhysicsWorldView` is the world seam: `GetBlock`, `GetCollisionShapes`, `IsChunkLoaded` and `CollectEntityColliders`.
+`IPhysicsWorldView` is the world seam: `GetBlock`, `GetCollisionShapes`, `IsChunkLoaded`, `CollectEntityColliders` and `Border`. When `Border` is set, the player stops at the world border as vanilla does on that version.
 
 `PhysicsSimulator` is the stateless form. `Run` applies a span of inputs to a starting state and returns the end state. `PredictLanding` holds one input and reports where and when the player lands.
 
@@ -90,7 +90,7 @@ PhysicsProfile profile = PhysicsProfile.FromFeatures(
 
 Following from that: `FluidMovementEra.Legacy` is never selected in production. The axis exists and the engine honours it, but no supported protocol asks for it. `WaterTravelEra` is the axis that really changes at 1.13, at the protocol 340 to 393 boundary: the horizontal water slow-down gains a sprinting arm and the flat vertical sink is replaced by a fluid-falling adjustment.
 
-`MovementInput.Sprint` does not make you 30 percent faster on its own. The sprint modifier is a server side attribute modifier, and `PhysicsConditions.MovementSpeedAttribute` is the fully resolved value including sprint, speed and slowness. The engine applies the attribute directly. If you set `Sprint = true` and leave the attribute at its default 0.1, you get the air-control and sprint-jump parts of sprinting without the speed. The host owns resolving that attribute.
+`MovementInput.Sprint` does not make you 30 percent faster on its own. The sprint modifier is a server side attribute modifier, and `PhysicsConditions.MovementSpeedAttribute` is the fully resolved value including sprint, speed and slowness. The engine applies the attribute directly. If you set `Sprint = true` and leave the attribute at its default 0.1, you get the air-control and sprint-jump parts of sprinting without the speed. The host owns resolving that attribute. `Step` also takes `Sprint` as given: vanilla does not let a player start to sprint without the forward key, and ends a sprint in shallow water from 1.13. `Umpk.Client` applies those rules before it steps the engine.
 
 `PhysicsConditions` is pushed on change, not per tick. Refresh it when abilities, effects, game mode or equipment change. Rebuilding it every tick works but is wasted effort.
 

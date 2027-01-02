@@ -178,7 +178,8 @@ public sealed class AStarPathFinder
                 0.0,
                 new PathDiagnostics { NodesExplored = 0, ElapsedMilliseconds = 0 });
 
-        if (!IsGoalReachableFootPosition(ctx, goal))
+        if (!IsGoalReachableFootPosition(ctx, goal)
+            || goal is GoalBlock target && LeavesBorder(ctx, startX, startZ, target.X, target.Z))
             return PathResult.Fail(new PathDiagnostics { NodesExplored = 0, ElapsedMilliseconds = 0 });
 
         var openSet = new BinaryHeapOpenSet(4096);
@@ -266,6 +267,9 @@ public sealed class AStarPathFinder
                     int nx = emitted.DestX;
                     int ny = emitted.DestY;
                     int nz = emitted.DestZ;
+
+                    if (LeavesBorder(ctx, current.X, current.Z, nx, nz))
+                        continue;
 
                     // A body standing off centre may leave only by the arm that reasoned about where it stands. Every other family - the jump arcs, the descends, the climbs, the swims - derived its feasibility for a CENTRED body and none of it has been re-derived for one that is not, so admitting them here would be a route the executor cannot walk rather than a conservative refusal. Free on every existing plan: nothing is ever off centre without a bamboo post beside it.
                     if (!emitted.Squeezed
@@ -592,6 +596,10 @@ public sealed class AStarPathFinder
         path.Reverse();
         return path;
     }
+
+    /// <summary>Whether a step goes from inside the world border to outside. The inside is convex, so its two ends decide. A player already outside may walk anywhere.</summary>
+    private static bool LeavesBorder(CalculationContext ctx, int fromX, int fromZ, int toX, int toZ) =>
+        !ctx.World.IsInsideBorder(toX, toZ) && ctx.World.IsInsideBorder(fromX, fromZ);
 
     private static bool IsGoalReachableFootPosition(CalculationContext ctx, IGoal goal)
     {

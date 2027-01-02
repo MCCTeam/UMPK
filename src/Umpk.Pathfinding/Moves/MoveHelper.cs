@@ -689,7 +689,7 @@ public static class MoveHelper
         => !state.IsDefault && (state.Block.Id == SlimeBlockId || state.Block.Id == LegacySlimeBlockId);
 
     /// <summary>An UPWARD bubble column, i.e. one whose <c>drag</c> property is false - the state a SOUL SAND base produces.</summary>
-    /// <remarks>The property read must succeed. A source that cannot resolve <c>drag</c> answers false here and the cell is priced as ordinary water, which is the conservative direction and is what every pre-flattening era gets for free - bubble columns arrive with the flattening, so no such era has one at all. A downward column deliberately never answers true because its downdraft is unmodelled. Pricing a descent through one at a lift rate the engine does not produce would be a plan the executor cannot walk.</remarks>
+    /// <remarks>The property read must succeed. A source that cannot resolve <c>drag</c> answers false here and the cell is priced as ordinary water, which is the conservative direction and is what every pre-flattening era gets for free - bubble columns arrive with the flattening, so no such era has one at all. A downward column never answers true: it pulls the body down, so it lifts nothing, and a descent through one is priced as ordinary water, which is slower than the body really sinks.</remarks>
     /// <param name="state">The state to test.</param>
     /// <returns>True for a column that lifts.</returns>
     public static bool IsUpwardBubbleColumn(BlockState state)

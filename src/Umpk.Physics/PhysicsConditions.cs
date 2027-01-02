@@ -104,6 +104,18 @@ public readonly record struct PhysicsConditions
     /// <summary>The friction modifier attribute, which scales the slowdown that the block underfoot causes. Null is the default of 1.</summary>
     public float? FrictionModifier { get; init; }
 
+    /// <summary>The gravity attribute: how much vertical speed a body loses per tick. Null is the default of 0.08.</summary>
+    public double? Gravity { get; init; }
+
+    /// <summary>The jump strength attribute: the vertical speed of a jump before the block underfoot and the jump boost effect. Null is the default of 0.42.</summary>
+    public float? JumpStrength { get; init; }
+
+    /// <summary>The step height attribute: the highest edge a body on the ground walks up without a jump. A sneaking body also stays on an edge with a deeper drop than this. Null is the default of 0.6.</summary>
+    public float? StepHeight { get; init; }
+
+    /// <summary>Whether the blindness effect is present. It keeps the player from sprinting.</summary>
+    public bool HasBlindness { get; init; }
+
     /// <summary>Whether the weaving effect is present. It makes cobwebs slow the body less.</summary>
     public bool HasWeaving { get; init; }
 

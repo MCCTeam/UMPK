@@ -39,6 +39,8 @@ internal sealed class WorldPhysicsView(Umpk.Game.World.World world, IBlockShapeS
 
     public bool IsChunkLoaded(BlockPos pos) => entityContext is { } context ? context.Membership.HasColumn(pos) : _world.GetColumn(pos) is not null;
 
+    public WorldBorderState? Border => _world.Border;
+
     public bool CollidesWithBorder(in Aabb box, Vec3d sourcePosition) =>
         _world.Border.CollidesWith(box, sourcePosition, _borderEra);
 

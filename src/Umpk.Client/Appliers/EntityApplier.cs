@@ -725,7 +725,7 @@ internal sealed class EntityApplier : IApplier
     /// <remarks>
     /// <list type="bullet">
     /// <item><description>
-    /// 47-578 send a camelCase, unnamespaced key (<c>"generic.movementSpeed"</c>), and no protocol in that band carries a <c>minecraft:attribute</c> registry to resolve it against. Unresolvable by design; the snapshot is skipped and <c>SelfAttributes.Known</c> is false for those sessions.
+    /// 47-578 send a camelCase, unnamespaced key (<c>"generic.movementSpeed"</c>), and no protocol in that band carries a <c>minecraft:attribute</c> registry. <see cref="LegacyAttributes"/> holds vanilla's definitions.
     /// </description></item>
     /// <item><description>
     /// 735-765 send a <c>ResourceLocation</c> string, which is a direct registry lookup by the RAW name the registry is keyed by.
@@ -741,9 +741,11 @@ internal sealed class EntityApplier : IApplier
         out RegistryEntry<Game.Registries.AttributeDefinition> attribute)
     {
         if (snapshot.LegacyKey is { Length: > 0 } key)
-            return Identifier.TryParse(key, out Identifier id)
-                ? registries.Attributes.TryGet(id, out attribute)
-                : Fail(out attribute);
+            return registries.Attributes.Count == 0
+                ? LegacyAttributes.TryGet(key, out attribute)
+                : Identifier.TryParse(key, out Identifier id)
+                    ? registries.Attributes.TryGet(id, out attribute)
+                    : Fail(out attribute);
 
         return registries.Attributes.TryGet(snapshot.ModernId, out attribute);
 

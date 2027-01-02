@@ -304,12 +304,8 @@ public sealed class LifeSafetySupervisorTests
 
     /// <summary>A surfacing that has climbed to air must refill the lung before it hands the navigator back, or the replan the navigator makes next is priced against the empty lung the climb finished on and is refused on the spot.</summary>
     /// <remarks>
-    /// <para>A body can reach the air cell while its 0.6-wide box still overlaps a neighboring lid cell. In that position, the lid prevents the eye from leaving the water. <see cref="SurfacingController"/> is a vertical CLIMB and deliberately presses nothing lateral ("in a shaft lateral drift is a wall"), so it cannot centre a body on a one-cell hole, and its latched <c>Sprint</c> holds the swimming pose whose eye sits at <c>+0.4</c> instead of <c>+1.62</c>. The scheduled pause at the previous bell, on the same geometry, filled the lung completely - <c>air 162 -&gt; 300</c> - because <c>PhysicsEngineHolder.BreathHoldInput</c> steers to the cell centre and never presses <c>Sprint</c>.</para>
-    /// <para>The fixture sweeps offsets across the bell column. The box clears the neighboring lid cell only between 0.3 and 0.7:</para>
-    /// <code>
-    /// offset 0.20  y=71.400 pose=Swimming   air 20 -&gt; 0     80 ticks, bought nothing offset 0.25  y=71.400 pose=Swimming   air 20 -&gt; 0     80 ticks, bought nothing offset 0.30  y=71.500 pose=Crouching  air 20 -&gt; 265   79 ticks offset 0.50  y=71.500 pose=Crouching  air 20 -&gt; 265   79 ticks offset 0.70  y=71.500 pose=Crouching  air 20 -&gt; 265   79 ticks offset 0.75  y=71.400 pose=Swimming   air 20 -&gt; 0     80 ticks, bought nothing offset 0.80  y=71.400 pose=Swimming   air 20 -&gt; 0     80 ticks, bought nothing
-    /// </code>
-    /// <para><c>y=71.400</c> is <c>SurfacingDrainTests.ASealedLid_DrownsWhicheverWaySprintIsSet</c>'s measured result. A body one tenth of a block off center remains under the lid even with air over its head. The <c>0.50</c> case is the centered control.</para>
+    /// <para>A body can reach the air cell while its 0.6-wide box still overlaps a neighboring lid cell. In that position the lid prevents the eye from leaving the water: a swimmer stops at <c>y=71.400</c>, <c>SurfacingDrainTests.ASealedLid_DrownsWhicheverWaySprintIsSet</c>'s measured result. The box clears the neighboring lid cell only between 0.3 and 0.7, so the offsets on both sides need the ascent and the hold after it to center the body. The <c>0.50</c> case is the centered control.</para>
+    /// <para>The sprint keys go through the vanilla sprint decision here, so an ascent that does not hold <c>Forward</c> never swims, stands under the lid at <c>y=70.200</c> and buys no air.</para>
     /// <para>The assertion is the one the navigator actually depends on: after the release, the plan the navigator would make on its very next line must not be refused on breath.</para>
     /// </remarks>
     [Theory]
@@ -800,7 +796,7 @@ public sealed class LifeSafetySupervisorTests
     }
 
     /// <summary>The other half of #69: a hold that cannot buy air must never start.</summary>
-    /// <remarks><see cref="SurfacingController"/> holds <c>Jump</c> and <c>Sprint</c> with the pitch straight up, so a surfacing is a vertical climb and nothing else. Under a motion-blocking lid that climb reaches no air at all, which is precisely what <see cref="BreathEscape.Unknown"/> says, and the hold then runs to <see cref="LifeSafetySupervisor.MaxSurfacingTicks"/> having achieved nothing, releases, and hands the navigator a replan that returns the same route. That loop is guaranteed to exhaust <c>NavigationBudget.MaxSurfacingRecoveries</c> and is what killed the bot on E19. The class comment already promises "an escape the model cannot see NEVER fires the trip"; it was honoured only on the fallback arm, never on the route arm.</remarks>
+    /// <remarks><see cref="SurfacingController"/> holds <c>Jump</c>, <c>Forward</c> and <c>Sprint</c> with the pitch straight up and the body in its column, so a surfacing is a vertical climb and nothing else. Under a motion-blocking lid that climb reaches no air at all, which is precisely what <see cref="BreathEscape.Unknown"/> says, and the hold then runs to <see cref="LifeSafetySupervisor.MaxSurfacingTicks"/> having achieved nothing, releases, and hands the navigator a replan that returns the same route. That loop is guaranteed to exhaust <c>NavigationBudget.MaxSurfacingRecoveries</c> and is what killed the bot on E19. The class comment already promises "an escape the model cannot see NEVER fires the trip"; it was honoured only on the fallback arm, never on the route arm.</remarks>
     [Fact]
     public async Task Surfacing_NeverStartsWhereTheClimbCanReachNoAir()
     {

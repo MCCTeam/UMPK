@@ -485,11 +485,11 @@ internal sealed class ConnectionApplier : IApplier
     }
 
     /// <summary>Re-seeds the existing local attribute policy on login and respawn. The measured scale transfer is applied separately after this reset.</summary>
-    /// <remarks>Attribute observability still requires entity tracking and the session attribute registry. Other attribute transfer rules retain their existing policy here.</remarks>
+    /// <remarks>Attribute observability still requires entity tracking. Other attribute transfer rules retain their existing policy here.</remarks>
     private static void SeedSelfAttributes(ApplierContext context)
     {
         Game.Registries.RegistryAccess? registries = context.State.Registries;
-        bool known = context.State.EntitiesOrNull is not null && registries is { Attributes.Count: > 0 };
+        bool known = context.State.EntitiesOrNull is not null && registries is not null;
         context.State.Self.Attributes.SeedPlayerDefaults(registries, known);
     }
 

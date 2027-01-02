@@ -153,24 +153,7 @@ public sealed class WorldBorderState
     /// <summary>Tests the border's native voxel collision against a proposed box. A missing source has no border collision; proximity uses the source's current position and the proposed box's horizontal size.</summary>
     public bool CollidesWith(in Aabb box, Vec3d? sourcePosition, WorldBorderContainmentEra era)
     {
-        if (sourcePosition is not { } source)
-            return false;
-
-        double maximumSize = Math.Max(Math.Max(Math.Abs(box.XSize), Math.Abs(box.ZSize)), 1.0);
-        // Preserve the native distance getter's order, including separate clock samples for a moving millisecond border.
-        double negativeZ = source.Z - MinZ;
-        double positiveZ = MaxZ - source.Z;
-        double negativeX = source.X - MinX;
-        double positiveX = MaxX - source.X;
-        double distance = Math.Min(Math.Min(Math.Min(negativeX, positiveX), negativeZ), positiveZ);
-        if (!(distance < maximumSize * 2.0))
-            return false;
-
-        // 1.20.6-client-decompiled net/minecraft/world/level/border/WorldBorder.java uses strict minimum edges; 1.21-client-decompiled net/minecraft/world/level/border/WorldBorder.java makes them inclusive.
-        bool close = era == WorldBorderContainmentEra.Legacy
-            ? source.X > MinX - maximumSize && source.X < MaxX + maximumSize && source.Z > MinZ - maximumSize && source.Z < MaxZ + maximumSize
-            : source.X >= MinX - maximumSize && source.X < MaxX + maximumSize && source.Z >= MinZ - maximumSize && source.Z < MaxZ + maximumSize;
-        if (!close)
+        if (sourcePosition is not { } source || !IsNear(box, source, era))
             return false;
 
         double minX = Math.Floor(MinX);
@@ -188,6 +171,25 @@ public sealed class WorldBorderState
         return minX == maxX || minZ == maxZ
             || box.MinX < minX - epsilon || maxX < box.MaxX - epsilon
             || box.MinZ < minZ - epsilon || maxZ < box.MaxZ - epsilon;
+    }
+
+    /// <summary>Whether the border shape takes part in a collision query of a body at <paramref name="source"/> with the given box (from 1.18): the body is closer to the edge than twice the larger horizontal size of the box, and not farther outside than once that size. A size below one block counts as one.</summary>
+    public bool IsNear(in Aabb box, Vec3d source, WorldBorderContainmentEra era)
+    {
+        double maximumSize = Math.Max(Math.Max(Math.Abs(box.XSize), Math.Abs(box.ZSize)), 1.0);
+        // Preserve the native distance getter's order, including separate clock samples for a moving millisecond border.
+        double negativeZ = source.Z - MinZ;
+        double positiveZ = MaxZ - source.Z;
+        double negativeX = source.X - MinX;
+        double positiveX = MaxX - source.X;
+        double distance = Math.Min(Math.Min(Math.Min(negativeX, positiveX), negativeZ), positiveZ);
+        if (!(distance < maximumSize * 2.0))
+            return false;
+
+        // 1.20.6-client-decompiled net/minecraft/world/level/border/WorldBorder.java uses strict minimum edges; 1.21-client-decompiled net/minecraft/world/level/border/WorldBorder.java makes them inclusive.
+        return era == WorldBorderContainmentEra.Legacy
+            ? source.X > MinX - maximumSize && source.X < MaxX + maximumSize && source.Z > MinZ - maximumSize && source.Z < MaxZ + maximumSize
+            : source.X >= MinX - maximumSize && source.X < MaxX + maximumSize && source.Z >= MinZ - maximumSize && source.Z < MaxZ + maximumSize;
     }
 
     private double ClampEdge(double value)

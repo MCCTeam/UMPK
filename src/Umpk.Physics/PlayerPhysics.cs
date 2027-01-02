@@ -133,6 +133,8 @@ public sealed class PlayerPhysics : IPistonPushTarget
         _sneaking = false;
         _noJumpDelay = 0;
         _wasGliding = false;
+        _outsideBorder = false;
+        _grazedWall = false;
         _bouncedThisTick = false;
         _lastLandingFallDistance = 0;
         ResetContacts();
@@ -218,6 +220,8 @@ public sealed class PlayerPhysics : IPistonPushTarget
         _noJumpDelay = 0;
         _bouncedThisTick = false;
         _lastLandingFallDistance = 0;
+        _outsideBorder = false;
+        _grazedWall = false;
         _wasGliding = state.IsGliding;
         ResetContacts();
     }
@@ -291,7 +295,12 @@ public sealed class PlayerPhysics : IPistonPushTarget
     }
 
     /// <summary>Runs one 20-TPS physics tick in compatibility order: environment sensing, pose update, tiny velocity zeroing, input mapping, jump handling, travel, and collision.</summary>
-    public StepResult Step(in MovementInput input)
+    public StepResult Step(in MovementInput input) => Advance(input, decidesSprint: false, maySprint: true);
+
+    /// <summary>Advances one tick for a player who holds these keys. <see cref="MovementInput.Sprint"/> is the sprint key here, and the release's own rule decides whether the body sprints; <see cref="PhysicsState.IsSprinting"/> reports it. <paramref name="maySprint"/> is the part that the engine cannot see: enough food, or the ability to fly.</summary>
+    internal StepResult StepKeys(in MovementInput keys, bool maySprint) => Advance(keys, decidesSprint: true, maySprint);
+
+    private StepResult Advance(MovementInput input, bool decidesSprint, bool maySprint)
     {
         EntityPose poseBefore = _pose;
         bool onGroundBefore = _onGround;
@@ -300,6 +309,9 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
         _lastLandingFallDistance = 0;
         UpdateEnvironment();
+        if (decidesSprint)
+            input = input with { Sprint = input.Sprint && maySprint && DecidesToSprint(input) };
+
         MapInput(input);
         if (_bodyDimensions is not null)
             // Input still owns the public pose report; the host's exact body remains authoritative and needs no modern prospective-fit query.
@@ -368,6 +380,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
     private double _waterHeight;
     private double _lavaHeight;
     private bool _eyeInWater;
+    private bool _eyesWereInWater;
 
     // Accumulated fluid current for this tick: one running sum and cell count per fluid. It is summed during the same cell scan that measures the heights, then applied by ApplyFluidPushing.
     private Vec3d _waterFlow;
@@ -379,6 +392,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
     {
         MovementRules rules = _profile.Movement;
         bool eyesWereInWater = _eyeInWater;
+        _eyesWereInWater = eyesWereInWater;
         SenseFluids();
         _inWater = _waterHeight > 0.0;
         _isUnderWater = _eyeInWater && _inWater;
@@ -808,7 +822,18 @@ public sealed class PlayerPhysics : IPistonPushTarget
     /// <summary>The entity half of vanilla's <c>collision-context construction</c>, rebuilt per query because every field of it changes within a tick: the sneak flag is written by the travel input, the fall distance by the previous move's resolution.</summary>
     /// <remarks><c>PowderSnowWalkable</c> comes off the pushed conditions rather than being derived here, because "leather boots in the feet slot" is an inventory read and the engine reads no game state of its own. See <see cref="PhysicsConditions.PowderSnowWalkable"/>.</remarks>
     private BodyCollisionContext Body =>
-        new(_sneaking, _fallDistance, _conditions.PowderSnowWalkable, _position);
+        new(_sneaking, _fallDistance, _conditions.PowderSnowWalkable, _position, new BorderBody(_profile.Movement.Border, BoundingBox, ReadOutsideBorder()));
+
+    /// <summary>The state from <see cref="BorderCollision.CountsAsOutside"/>. Each collision query renews it from the position, and a second query at the same position gives the same answer.</summary>
+    private bool ReadOutsideBorder()
+    {
+        if (_profile.Movement.Border == BorderRule.StoneCells)
+            _outsideBorder = _world.Border is { } border && BorderCollision.CountsAsOutside(border, _position, _outsideBorder);
+
+        return _outsideBorder;
+    }
+
+    private bool _outsideBorder;
 
     private double HeightForPose(EntityPose pose) => pose switch
     {
@@ -898,11 +923,70 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
     }
 
-    /// <summary>Whether this tick's input moves the body at the crouching speed: a held sneak on foot, or a crouch that the ceiling forces.</summary>
+    /// <summary>Whether a player who holds the sprint key sprints this tick. The swim state is already this tick's; the wall and the ground are the last tick's.</summary>
+    private bool DecidesToSprint(in MovementInput keys)
+    {
+        MovementRules rules = _profile.Movement;
+        SprintRule rule = rules.Sprint;
+        bool forward = keys.Forward && !keys.Back;
+        bool slowed = SlowsInput(keys.Sneak);
+        bool underWater = rules.SprintReadsPreviousEyes ? _eyesWereInWater : _eyeInWater;
+        bool fullInput = forward && (!slowed || _conditions.SneakingSpeedFactor >= FullSprintInput);
+        bool inShallowWater = rule != SprintRule.OnFoot && _inWater && !underWater
+            && (rule != SprintRule.ForwardKeyOrFlight || !_conditions.CreativeFlying);
+
+        if (!_sprinting)
+        {
+            bool enoughInput = rule >= SprintRule.ForwardKey || rule >= SprintRule.FullInputToStart && underWater ? forward : fullInput;
+            bool hampered = rule >= SprintRule.NotWhileSlowed && !underWater && (slowed || _conditions.ElytraFlying);
+            if (!enoughInput || hampered || inShallowWater || _conditions.HasBlindness)
+                return false;
+        }
+
+        if (rule >= SprintRule.NotWhileSlowed && _conditions.HasBlindness)
+            return false;
+
+        if (rule == SprintRule.NotWhileSlowed && (slowed || _conditions.ElytraFlying))
+            return false;
+
+        bool keepsInput = rule >= SprintRule.FullInputToStart ? forward : fullInput;
+        if (_swimming)
+            return _inWater && (keepsInput || _onGround || keys.Sneak);
+
+        return keepsInput && !inShallowWater && (!_horizontalCollision || _grazedWall);
+    }
+
+    /// <summary>The forward input that counts as walking at full speed.</summary>
+    private const float FullSprintInput = 0.8F;
+
+    /// <summary>Whether the last move ran into a wall at less than eight degrees.</summary>
+    private bool _grazedWall;
+
+    private bool GrazesWall(Vec3d resolved)
+    {
+        float yaw = _yaw * (MathF.PI / 180.0F);
+        double sin = MathF.Sin(yaw);
+        double cos = MathF.Cos(yaw);
+        double wantedX = _xxa * cos - _zza * sin;
+        double wantedZ = _zza * cos + _xxa * sin;
+        double wantedSqr = wantedX * wantedX + wantedZ * wantedZ;
+        double movedSqr = resolved.X * resolved.X + resolved.Z * resolved.Z;
+        if (wantedSqr < 1.0E-5F || movedSqr < 1.0E-5F)
+            return false;
+
+        return Math.Acos((wantedX * resolved.X + wantedZ * resolved.Z) / Math.Sqrt(wantedSqr * movedSqr)) < 0.13962634F;
+    }
+
+    /// <summary>Whether this tick's input moves the body at the crouching speed: a held sneak on foot, a crouch that the ceiling forces, or a crawl.</summary>
     private bool SlowsInput(bool sneak)
     {
-        if (!_profile.Movement.PoseSelectsInputSlowdown || _bodyDimensions is not null)
+        MovementRules rules = _profile.Movement;
+        if (sneak && rules.SneakKeyAlwaysSlowsInput || !rules.PoseSelectsInputSlowdown || _bodyDimensions is not null)
             return sneak;
+
+        // A crawl is the swimming pose out of water.
+        if (_pose == EntityPose.Swimming && !_inWater)
+            return true;
 
         if (_conditions.CreativeFlying || _swimming)
             return false;
@@ -985,7 +1069,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
     private float GetJumpPower()
     {
         float blockJumpFactor = GetBlockJumpFactor();
-        float power = PhysicsConstants.BaseJumpPower * blockJumpFactor;
+        float power = (_conditions.JumpStrength ?? PhysicsConstants.BaseJumpPower) * blockJumpFactor;
         if (_conditions.HasJumpBoost)
             power += PhysicsConstants.JumpBoostPerLevel * (_conditions.JumpBoostAmplifier + 1);
 
@@ -1397,7 +1481,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
         Aabb box = BoundingBox;
         Vec3d resolved = CollisionResolver.Collide(
-            _world, box, movement, _onGround, Body, PhysicsConstants.StepHeight, _colliders, _stepColliders);
+            _world, box, movement, _onGround, Body, _conditions.StepHeight ?? PhysicsConstants.StepHeight, _colliders, _stepColliders);
 
         Vec3d from = _position;
         double resolvedLenSqr = resolved.LengthSqr();
@@ -1412,6 +1496,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
         bool blockedX = !MthEqual(movement.X, resolved.X);
         bool blockedZ = !MthEqual(movement.Z, resolved.Z);
         _horizontalCollision = blockedX || blockedZ;
+        _grazedWall = _horizontalCollision && _profile.Movement.GrazingKeepsSprint && GrazesWall(resolved);
         _verticalCollision = movement.Y != resolved.Y;
         _verticalCollisionBelow = _verticalCollision && movement.Y < 0.0;
         _onGround = _verticalCollisionBelow;
@@ -1682,7 +1767,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
             return movement;
 
         double step = PhysicsConstants.EdgeBackoffStep;
-        double maxDownStep = PhysicsConstants.StepHeight;
+        double maxDownStep = _conditions.StepHeight ?? PhysicsConstants.StepHeight;
         double dx = movement.X;
         double dz = movement.Z;
         double stepX = Math.Sign(dx) * step;
@@ -1977,7 +2062,7 @@ public sealed class PlayerPhysics : IPistonPushTarget
 
     private double GetEffectiveGravity()
     {
-        double gravity = PhysicsConstants.DefaultGravity;
+        double gravity = _conditions.Gravity ?? PhysicsConstants.DefaultGravity;
         if (_conditions.HasSlowFalling && _velocity.Y <= 0.0)
             return Math.Min(gravity, PhysicsConstants.SlowFallingCap);
 

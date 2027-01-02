@@ -710,7 +710,7 @@ public sealed class UmpkClient : IAsyncDisposable
         {
             if (ReadPayloadOffers(item.Frame) is { } offers)
                 await _scheduler.InvokeAsync(
-                    () => State.Inventory.OpenWindowId == offers.ContainerId
+                    () => State.InventoryOrNull?.OpenWindowId == offers.ContainerId
                         ? ApplyOnLoopAsync(offers, item.Frame.WireId, item.Frame.Payload.Length)
                         : ValueTask.CompletedTask,
                     ct).ConfigureAwait(false);

@@ -16,7 +16,7 @@ internal static class ScriptedServer
 {
     public static JavaVersion Version => JavaVersions.V1_21_11;
 
-    public static UmpkClient BuildClient(FakeJavaServer server, GameProfile? profile = null, JavaVersion? version = null, Action<ClientPolicies>? policies = null, TimeSpan? connectTimeout = null) => new UmpkClientBuilder()
+    public static UmpkClient BuildClient(FakeJavaServer server, GameProfile? profile = null, JavaVersion? version = null, Action<ClientPolicies>? policies = null, TimeSpan? connectTimeout = null, Action<ClientFeatures>? features = null) => new UmpkClientBuilder()
         .UseVersion(version ?? Version)
         .UseProfile(profile ?? new GameProfile(Guid.NewGuid(), "Tester"))
         .UseConnectionFactory(new PipeConnectionFactory(server.ClientPipe))
@@ -27,6 +27,7 @@ internal static class ScriptedServer
         {
             f.Physics = false;
             f.Pathfinding = false;
+            features?.Invoke(f);
         })
         .Build();
 

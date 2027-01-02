@@ -193,6 +193,27 @@ public sealed class LegacyMenuActionTests
         Assert.Single(Tag(closed.Result).GetList("StoredEnchantments")!);
     }
 
+    [Theory]
+    [InlineData(47, "MC|TrList", LegacyOffers)]
+    [InlineData(404, "minecraft:trader_list", PresentIdOffers)]
+    public async Task OffersWithoutTheInventoryFeature_LeaveTheSessionOpen(int protocol, string channel, string body)
+    {
+        Assert.True(JavaVersions.TryGetByProtocol(protocol, out JavaVersion? version));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using FakeJavaServer server = FakeJavaServer.Create();
+        await using UmpkClient client = ScriptedServer.BuildClient(server, version: version, features: static features => features.Inventory = false);
+        Task connect = client.ConnectAsync(new ServerEndpoint("test", 25565), timeout.Token);
+        await ScriptedServer.DriveToPlayAsync(server, version!, timeout.Token);
+        await connect;
+
+        await server.SendFrameAsync(new WireIndex(version!).ClientboundPlay(Identifier.Minecraft("custom_payload")), Payload(channel, body), timeout.Token);
+        await ScriptedServer.SendAsync(server, version!.Protocol, ProtocolPhase.Play, new ClientboundSetHealthPacket(7F, 20, 5F), timeout.Token);
+        while (client.LastDisconnect is null && await client.InvokeAsync(static c => c.State.Self.Health, timeout.Token) != 7F)
+            await Task.Delay(5, timeout.Token);
+
+        Assert.Null(client.LastDisconnect);
+    }
+
     /// <summary>Through 1.13.2 the server sends the contents of a merchant window before the packet that opens it, so neither this client nor a vanilla one can use them. The window still shows the player's slots, which the client already has.</summary>
     [Theory]
     [InlineData(47)]

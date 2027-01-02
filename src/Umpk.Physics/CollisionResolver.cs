@@ -185,6 +185,15 @@ internal static class CollisionResolver
         IPhysicsWorldView world, BlockPos pos, in Aabb searchBox, double entityBottom, in BodyCollisionContext body, ColliderBuffer result, bool stopAfterFirst)
     {
         BlockState block = world.GetBlock(pos);
+        if (body.StandsOnLava && LavaCollision.SurfaceOf(world, block, pos, entityBottom) is { } surface)
+        {
+            if (!surface.Intersects(searchBox))
+                return false;
+
+            result.Add(surface);
+            return true;
+        }
+
         if (world.CollisionQueryEra != BlockCollisionQueryEra.BoundingBoxes && world.GetCollisionGrid(block) is { } grid)
         {
             Vec3d offset = grid.OffsetAt(pos);

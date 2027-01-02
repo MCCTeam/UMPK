@@ -149,7 +149,7 @@ internal sealed class MovementReporter(ClientSessionServices services)
         _lastHorizontalCollision = state.HorizontalCollision;
     }
 
-    /// <summary>Publishes one tick of a ride as <c>LocalPlayer.tick</c> does for a passenger: the rotation and, through 1.21.1, the steer input on every tick; from 1.21.2 the input flags when they change. A steered boat reports its paddles before and a steered vehicle its place after them. No position, sprint or status packet leaves, and the ordinary movement baselines keep their values for the time after the ride.</summary>
+    /// <summary>Publishes one tick of a ride as <c>LocalPlayer.tick</c> does for a passenger: the rotation and, through 1.21.1, the steer input on every tick; from 1.21.2 the input flags when they change. A steered boat reports its paddles before and a steered vehicle its place after them. The sprint follows from 1.19.3. No position or status packet leaves, and the ordinary movement baselines keep their values for the time after the ride.</summary>
     /// <remarks>The ground and collision flags are false. The original client takes them from a fall that it discards when it seats the player again, and the server does not read them from a passenger.</remarks>
     internal async ValueTask ReportRidingAsync(bool sendPosition, Func<object, string, ValueTask<bool>> send)
     {
@@ -174,6 +174,9 @@ internal sealed class MovementReporter(ClientSessionServices services)
 
         if (sendPosition && Rider.VehiclePlace is { } place)
             await send(place, "move_vehicle").ConfigureAwait(false);
+
+        if (Rider.Sprints is { } sprints)
+            await ReportSprintAsync(sprints, send).ConfigureAwait(false);
     }
 
     private async ValueTask ReportInputAsync(MovementInput input, Func<object, string, ValueTask<bool>> send)

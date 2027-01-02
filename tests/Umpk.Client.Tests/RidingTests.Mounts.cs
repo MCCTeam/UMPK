@@ -114,11 +114,16 @@ public sealed partial class RidingTests
     [InlineData(754, "pig", true, null)]
     [InlineData(779, "pig", true, null)]
     [InlineData(779, "pig", false, "carrot_on_a_stick")]
-    [InlineData(754, "strider", true, "warped_fungus_on_a_stick")]
-    [InlineData(779, "strider", true, "warped_fungus_on_a_stick")]
-    [InlineData(779, "camel", true, null)]
-    [InlineData(779, "happy_ghast", true, null)]
-    [InlineData(779, "nautilus", true, null)]
+    [InlineData(754, "strider", false, "warped_fungus_on_a_stick")]
+    [InlineData(754, "strider", true, "carrot_on_a_stick")]
+    [InlineData(779, "strider", false, "warped_fungus_on_a_stick")]
+    [InlineData(779, "strider", true, null)]
+    [InlineData(761, "camel", true, null)]
+    [InlineData(762, "camel", false, null)]
+    [InlineData(779, "camel", false, null)]
+    [InlineData(779, "camel_husk", false, null)]
+    [InlineData(779, "happy_ghast", false, null)]
+    [InlineData(779, "nautilus", false, null)]
     [InlineData(779, "llama", true, null)]
     public async Task AnAnimalThatIsNotSimulatedSendsNoPlace(int protocol, string type, bool saddled, string? held)
     {
@@ -208,6 +213,93 @@ public sealed partial class RidingTests
         Assert.True(horse.Position.Z > s_start.Z + 4);
     }
 
+    /// <summary><c>Entity.canCollideWith</c>: an animal meets a boat, a shulker and a happy ghast that keeps still, and runs through every other entity. It steps onto what is no higher than a block.</summary>
+    [Theory]
+    [InlineData(754, "boat", 0.5625)]
+    [InlineData(754, "shulker", 1)]
+    [InlineData(754, "pig", 0)]
+    [InlineData(779, "oak_boat", 0.5625)]
+    [InlineData(779, "shulker", 1)]
+    [InlineData(779, "horse", 0)]
+    [InlineData(779, "minecart", 0)]
+    [InlineData(779, "happy_ghast", 0)]
+    [InlineData(779, "still_happy_ghast", 4)]
+    public async Task ASteeredHorseMeetsSolidEntities(int protocol, string type, double height)
+    {
+        await using BlockUseSession session = await AnimalAsync(protocol, "horse");
+        Entity horse = session.Client.State.Entities.Get(VehicleId)!;
+        bool still = type.StartsWith("still_", StringComparison.Ordinal);
+        Vec3d place = s_start.Add(0, 0, 5);
+        await SpawnAsync(session, protocol, still ? type["still_".Length..] : type, OtherId, place);
+        if (still)
+            await session.Send(new ClientboundSetEntityDataPacket(OtherId, new EntityMetadataList([new(RidingProfile.OwnIndex(protocol) + 1, MetadataValue.Boolean(true))], [])));
+        await session.Barrier();
+        Entity other = session.Client.State.Entities.Get(OtherId)!;
+        await session.Client.Actions.Movement.SteerVehicleAsync(s_forward, session.Token);
+        double highest = 0;
+        for (int tick = 0; tick < 20; tick++)
+        {
+            await TickAsync(session);
+            other.Position = place;
+            highest = Math.Max(highest, horse.Position.Y - s_start.Y);
+        }
+
+        if (height > 1)
+            Assert.Equal(place.Z - height / 2 - 1.3964844F / 2, horse.Position.Z, 4);
+        else
+            Assert.True(horse.Position.Z > place.Z);
+        Assert.Equal(height > 1 ? 0 : height, highest, 4);
+    }
+
+    /// <summary><c>LocalPlayer</c> reports the sprint after the place of its vehicle from 1.19.3. Through 1.21.3 a sprint lasts while the player rides ahead, and in 1.19.3 it can even start on a horse. From 1.21.4 it ends on everything but a camel.</summary>
+    [Theory]
+    [InlineData(760, "horse", null, null)]
+    [InlineData(761, "horse", 3, 4)]
+    [InlineData(762, "horse", null, 4)]
+    [InlineData(768, "horse", null, 4)]
+    [InlineData(761, "boat", 3, 4)]
+    [InlineData(767, "boat", null, 4)]
+    public async Task ASprintLastsWhileThePlayerRidesAhead(int protocol, string type, int? start, int? stop)
+    {
+        await using BlockUseSession session = type == "boat" ? await BoatAsync(protocol) : await AnimalAsync(protocol, type);
+        await session.Client.Actions.Movement.SteerVehicleAsync(new MovementInput { Forward = true, Sprint = true }, session.Token);
+        AssertSprint(await TickAsync(session, 3), start);
+
+        session.Client.State.Self.Sprinting = true;
+        AssertSprint(await TickAsync(session, 3), null);
+        await session.Client.Actions.Movement.SteerVehicleAsync(MovementInput.None, session.Token);
+        AssertSprint(await TickAsync(session, 3), stop);
+
+        void AssertSprint(List<IPacket> packets, int? action)
+        {
+            if (action is null)
+            {
+                Assert.DoesNotContain(packets, packet => packet is ServerboundPlayerCommandPacket);
+                return;
+            }
+
+            int place = packets.FindIndex(packet => packet is ServerboundMoveVehiclePacket);
+            Assert.Equal(new ServerboundPlayerCommandPacket(session.Client.State.Self.EntityId, action.Value, 0), packets[place + 1]);
+            Assert.Single(packets.OfType<ServerboundPlayerCommandPacket>());
+        }
+    }
+
+    /// <summary>From 1.21.4 a player that sprinted onto a horse or a boat stops with the first tick that it steers.</summary>
+    [Theory]
+    [InlineData(769, "horse", 4)]
+    [InlineData(779, "horse", 2)]
+    [InlineData(779, "boat", 2)]
+    public async Task ASprintEndsOnAVehicleThatCannotSprint(int protocol, string type, int stop)
+    {
+        await using BlockUseSession session = type == "boat" ? await BoatAsync(protocol) : await AnimalAsync(protocol, type);
+        await session.Client.Actions.Movement.SteerVehicleAsync(new MovementInput { Forward = true, Sprint = true }, session.Token);
+        session.Client.State.Self.Sprinting = true;
+        List<IPacket> packets = await TickAsync(session);
+        int place = packets.FindIndex(packet => packet is ServerboundMoveVehiclePacket);
+        Assert.Equal(new ServerboundPlayerCommandPacket(session.Client.State.Self.EntityId, stop, 0), packets[place + 1]);
+        Assert.DoesNotContain(await TickAsync(session, 5), packet => packet is ServerboundPlayerCommandPacket);
+    }
+
     /// <summary>The server's movement packets do not move a steered horse. A correction does, the client answers it, and the horse walks on from there.</summary>
     [Theory]
     [InlineData(754)]
@@ -263,8 +355,25 @@ public sealed partial class RidingTests
 
     private static string[] AnimalPackets(int protocol) => [.. SteeringPackets(protocol).Where(name => name != "paddle_boat")];
 
-    private static ClientboundSetEntityDataPacket HorseFlags(int protocol, sbyte flags) =>
-        new(VehicleId, new EntityMetadataList([new(RidingProfile.BabyIndex(protocol) + (protocol >= 775 ? 2 : 1), MetadataValue.Byte(flags))], []));
+    private static ClientboundSetEntityDataPacket HorseFlags(int protocol, sbyte flags) => Metadata(protocol, 0, MetadataValue.Byte(flags));
+
+    /// <summary>A value of the metadata that the type of the animal adds.</summary>
+    private static ClientboundSetEntityDataPacket Metadata(int protocol, int own, MetadataValue value) =>
+        new(VehicleId, new EntityMetadataList([new(RidingProfile.OwnIndex(protocol) + own, value)], []));
+
+    private static async Task TimeAsync(BlockUseSession session, long gameTime)
+    {
+        await session.Send(new ClientboundSetTimePacket(gameTime, 0, false, []));
+        await session.Barrier();
+    }
+
+    private static async Task<List<IPacket>> TickAsync(BlockUseSession session, int ticks)
+    {
+        var packets = new List<IPacket>();
+        for (int tick = 0; tick < ticks; tick++)
+            packets.AddRange(await TickAsync(session));
+        return packets;
+    }
 
     /// <summary>An animal on a stone floor with the player on it and its keys released.</summary>
     private static async Task<BlockUseSession> AnimalAsync(int protocol, string type, bool saddled = true, string? held = null, bool attributes = true, bool mount = true)
@@ -280,14 +389,17 @@ public sealed partial class RidingTests
         RegistryAccess registries = session.Client.State.Registries!;
         if (attributes)
             await session.Send(new ClientboundUpdateAttributesPacket(VehicleId, [Attribute("movement_speed", 0.25), .. type == "pig" ? Array.Empty<AttributeSnapshot>() : [Attribute("jump_strength", 0.7)]]));
+        if (type.EndsWith("nautilus", StringComparison.Ordinal))
+            await session.Send(HorseFlags(protocol, 0x04));
         if (protocol >= 770)
         {
+            bool ghast = type == "happy_ghast";
             if (saddled)
-                await session.Send(new ClientboundSetEquipmentPacket(VehicleId, EquipmentSlot.MainHand, null, null) { Slots = [new EquipmentSlotItem(EquipmentSlot.Saddle, new ItemStack(registries.Items[Identifier.Minecraft("saddle")], 1))] });
+                await session.Send(new ClientboundSetEquipmentPacket(VehicleId, EquipmentSlot.MainHand, null, null) { Slots = [new EquipmentSlotItem(ghast ? EquipmentSlot.Body : EquipmentSlot.Saddle, new ItemStack(registries.Items[Identifier.Minecraft(ghast ? "white_harness" : "saddle")], 1))] });
         }
-        else if (type == "pig")
-            await session.Send(new ClientboundSetEntityDataPacket(VehicleId, new EntityMetadataList([new(RidingProfile.BabyIndex(protocol) + 1, MetadataValue.Boolean(saddled))], [])));
-        else if (type.EndsWith("horse", StringComparison.Ordinal))
+        else if (type is "pig" or "strider")
+            await session.Send(Metadata(protocol, type == "pig" ? 0 : 2, MetadataValue.Boolean(saddled)));
+        else if (type.EndsWith("horse", StringComparison.Ordinal) || type == "camel")
             await session.Send(HorseFlags(protocol, (sbyte)(saddled ? 0x06 : 0x02)));
 
         if (mount)

@@ -35,6 +35,9 @@ internal sealed class VehicleDriver
     /// <summary>The paddles of the last tick, or null while the player steers no boat.</summary>
     public ServerboundPaddleBoatPacket? Paddles => _body is BoatPhysics boat ? new ServerboundPaddleBoatPacket(boat.LeftPaddle, boat.RightPaddle) : null;
 
+    /// <summary>Whether the steered animal stands on its hind legs, or null while the player steers no animal.</summary>
+    public bool? Rears => (_body as MountPhysics)?.Reared;
+
     /// <summary>The charge of the jump that the player released in the last tick, or null. It is given out once.</summary>
     public int? TakeReleasedJump()
     {
@@ -53,6 +56,10 @@ internal sealed class VehicleDriver
 
     public void Reset()
     {
+        // The original game stops a boat that nobody here controls in every tick.
+        if (_body is BoatPhysics && _steered is { } left)
+            left.Velocity = Vec3d.Zero;
+
         _steered = null;
         _body = null;
         _world = null;
@@ -60,8 +67,11 @@ internal sealed class VehicleDriver
     }
 
     /// <summary>Runs one tick of the steered vehicle.</summary>
+    /// <param name="physics">The engine of the player, whose world view the vehicle shares.</param>
+    /// <param name="keys">The keys of the rider.</param>
+    /// <param name="gameTime">The game time of this tick.</param>
     /// <returns>The vehicle when it moved.</returns>
-    public Entity? Tick(PhysicsEngineHolder physics, MovementInput keys)
+    public Entity? Tick(PhysicsEngineHolder physics, MovementInput keys, long gameTime)
     {
         if (_services.State.EntityMotion.SteeredVehicle is not { } vehicle)
         {
@@ -87,9 +97,13 @@ internal sealed class VehicleDriver
         else if (body is MountPhysics mount)
         {
             SelfState self = _services.State.Self;
-            _mounts.Observe(vehicle, mount, ultraWarm);
-            _releasedJump = mount.Step(keys, self.Yaw);
-            vehicle.Pitch = self.Pitch * 0.5F;
+            _mounts.Observe(vehicle, mount, ultraWarm, gameTime);
+            mount.SetSprinting(self.Sprinting);
+            bool turns = !mount.RefusesToMove;
+            _releasedJump = mount.Step(keys, self.Yaw, self.Pitch);
+            _mounts.KeepPose(vehicle, mount);
+            if (turns)
+                vehicle.Pitch = self.Pitch * 0.5F;
             vehicle.HeadYaw = mount.Yaw;
         }
 
@@ -108,7 +122,9 @@ internal sealed class VehicleDriver
         {
             if (RidingProfile.IsBoat(vehicle))
             {
-                body = new BoatPhysics(new VehicleWorldView(world, vehicle, _services.State), _physics, _rules);
+                if (!ReferenceEquals(vehicle, _steered))
+                    vehicle.Velocity = Vec3d.Zero;
+                body = new BoatPhysics(new VehicleWorldView(world, vehicle, _services.State, _services.Version.Version.Protocol), _physics, _rules);
                 body.Reset(vehicle.Position, vehicle.Yaw);
             }
             else

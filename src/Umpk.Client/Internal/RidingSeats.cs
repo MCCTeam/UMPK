@@ -3,7 +3,7 @@ using System.Collections.Frozen;
 namespace Umpk.Client.Internal;
 
 /// <summary>Where a player sits on each vehicle: the offset from the vehicle's position to the player's feet, with the vehicle looking south.</summary>
-/// <remarks>Measured by mounting a player on every entity type of the original clients from 1.14.4 to 26.4.1; earlier values come from the offsets and heights in the decompiled 1.8.9 to 1.13.2 clients. Through 1.20.1 vanilla adds a riding height of the vehicle and one of the player, and from 1.20.2 it joins two attachment points.</remarks>
+/// <remarks>Measured by mounting a player on every entity type of the original clients from 1.14.4 to 26.4.1; earlier values come from the offsets and heights in the decompiled 1.8.9 to 1.13.2 clients. Through 1.20.1 vanilla adds a riding height of the vehicle and one of the player, and from 1.20.2 it joins two attachment points. <see cref="SeatMotion"/> adds what the pose of the vehicle changes.</remarks>
 internal static class RidingSeats
 {
     private static readonly FrozenDictionary<string, Seat[]> s_seats = Create();
@@ -57,8 +57,8 @@ internal static class RidingSeats
         Add("bogged parched", At(0, 1.39));
         Add("breeze", At(0, 1.1), At(766, 1.17));
         Add("breeze_wind_charge wind_charge", At(0, -0.2875));
-        Add("camel", At(0, 1.425, 0.5, 0.4875, 0.5), At(762, 0.195, 0.5, -0.1275, 0.5), At(764, 0.17, 0.5, -0.2535, 0.225), At(775, 0.17, 0.5, -0.138, 0.3), At(776, 0.17, 0.5, -0.03175, 0.3));
-        Add("camel_husk", At(0, 0.17, 0.5, -0.2535, 0.225), At(775, 0.17, 0.5));
+        Add("camel", At(0, 1.425, 0.5, 0.4875, 0.5), At(762, 1.425, 0.5, 0.426, 0.5), At(764, 1.4, 0.5, 0.3, 0.225), At(775, 1.4, 0.5, 0.6, 0.3), At(776, 1.4, 0.5, 0.70625, 0.3));
+        Add("camel_husk", At(0, 1.4, 0.5, 0.3, 0.225), At(775, 1.4, 0.5));
         Add("cat", At(0, 0.175, 0, -0.0875, 0), At(764, -0.0875, 0, -0.34375, 0), At(776, -0.0875, 0, -0.2875, 0));
         Add("chest_boat", At(0, -0.45, 0.15), At(764, -0.4125, 0.15));
         Add("chest_minecart command_block_minecart furnace_minecart hopper_minecart minecart spawner_minecart tnt_minecart", At(0, -0.35), At(764, -0.4125));

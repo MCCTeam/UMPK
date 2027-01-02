@@ -320,8 +320,9 @@ public final class VehicleRecorder {
         throw new IllegalArgumentException(id);
     }
 
-    static void saddle(Object mount) throws Exception {
+    static void saddle(Object mount, String kind) throws Exception {
         String slots = "net.minecraft.world.entity.EquipmentSlot";
+        if (kind.equals("happy_ghast")) { method(LIVING, "setItemSlot", slots + "," + STACK).invoke(mount, MiningDump.field(slots, "BODY"), item("minecraft:white_harness")); return; }
         boolean isHorse = cls(horse()).isInstance(mount);
         if (isHorse) method(horse(), "setFlag", "int,boolean").invoke(mount, 2, true);
         if (PushDump.fieldN2O.getOrDefault(slots, Collections.emptyMap()).containsKey("SADDLE") || Arrays.stream(cls(slots).getEnumConstants()).anyMatch(slot -> ((Enum<?>) slot).name().equals("SADDLE"))) {
@@ -329,9 +330,17 @@ public final class VehicleRecorder {
             return;
         }
         if (isHorse) { method(horse(), "setFlag", "int,boolean").invoke(mount, 4, true); return; }
-        Object data = PushDump.field(E, "entityData").get(mount);
-        method("net.minecraft.network.syncher.SynchedEntityData", "set", "net.minecraft.network.syncher.EntityDataAccessor,java.lang.Object").invoke(data, MiningDump.field(pig(), "DATA_SADDLE_ID"), true);
+        sync(mount, "DATA_SADDLE_ID", true);
     }
+
+    /** Sets a value as the server does: the class that declares the accessor is found by name. */
+    static void sync(Object entity, String accessor, Object value) throws Exception {
+        method("net.minecraft.network.syncher.SynchedEntityData", "set", "net.minecraft.network.syncher.EntityDataAccessor,java.lang.Object").invoke(PushDump.field(E, "entityData").get(entity), field(entity, accessor).get(null), value);
+    }
+
+    static final String STICKS = "pig carrot_on_a_stick strider warped_fungus_on_a_stick";
+    static long time;
+    static void clock(long now) { time = now; EntityPlacementProbe.worldValues.put("getGameTime", now); }
 
     /** Leaves the input of a rider as its own tick does, by the rules of KeyboardInput and LocalPlayer. */
     static void hold(String keys) throws Exception {
@@ -346,6 +355,7 @@ public final class VehicleRecorder {
         }
         PushDump.field(LIVING, "xxa").setFloat(localPlayer, left);
         PushDump.field(LIVING, "zza").setFloat(localPlayer, forward);
+        PushDump.field(LIVING, "jumping").setBoolean(localPlayer, keys.contains("J"));
     }
 
     static Object mount(String[] p, Object world) throws Exception {
@@ -353,15 +363,30 @@ public final class VehicleRecorder {
         if (mount == null) return null;
         place(mount, Double.parseDouble(p[2]), Double.parseDouble(p[3]), Double.parseDouble(p[4]), Float.parseFloat(p[5]));
         method(E, "setSilent", "boolean").invoke(mount, true);
-        setAttribute(mount, "MOVEMENT_SPEED", Double.parseDouble(p[6]));
-        if (!p[1].equals("pig")) setAttribute(mount, "JUMP_STRENGTH", Double.parseDouble(p[7]));
-        saddle(mount);
+        PushDump.field(E, "firstTick").setBoolean(mount, false);
+        clock(1000);
+        setAttribute(mount, p[1].equals("happy_ghast") ? "FLYING_SPEED" : "MOVEMENT_SPEED", Double.parseDouble(p[6]));
+        if (cls(horse()).isInstance(mount)) setAttribute(mount, "JUMP_STRENGTH", Double.parseDouble(p[7]));
+        if (MiningDump.clsOrNull("net.minecraft.world.entity.TamableAnimal") != null && cls("net.minecraft.world.entity.TamableAnimal").isInstance(mount)) call(mount, "setTame", "boolean,boolean").invoke(mount, true, false);
+        saddle(mount, p[1]);
         localPlayer = EntityPlacementProbe.player(world);
         place(localPlayer, Double.parseDouble(p[2]), Double.parseDouble(p[3]), Double.parseDouble(p[4]), Float.parseFloat(p[5]));
-        if (p[1].equals("pig")) callAny(LIVING, "setItemInHand", localPlayer, new String[] {"net.minecraft.world.InteractionHand," + STACK}, MiningDump.field("net.minecraft.world.InteractionHand", "MAIN_HAND"), item("minecraft:carrot_on_a_stick"));
+        int stick = Arrays.asList(STICKS.split(" ")).indexOf(p[1]);
+        if (stick >= 0) callAny(LIVING, "setItemInHand", localPlayer, new String[] {"net.minecraft.world.InteractionHand," + STACK}, MiningDump.field("net.minecraft.world.InteractionHand", "MAIN_HAND"), item("minecraft:" + STICKS.split(" ")[stick + 1]));
         ride(mount, Collections.singletonList(localPlayer));
         hold("-");
         return mount;
+    }
+
+    /** The synchronized value behind an accessor, or null for an entity without it. */
+    static Object accessor(Object entity, String name) throws Exception {
+        Field accessor = field(entity, name);
+        return accessor == null ? null : method("net.minecraft.network.syncher.SynchedEntityData", "get", "net.minecraft.network.syncher.EntityDataAccessor").invoke(PushDump.field(E, "entityData").get(entity), accessor.get(null));
+    }
+
+    static void pitch(Object entity, float value) throws Exception {
+        Method set = MiningDump.optional(E, "setXRot", "float");
+        if (set != null) set.invoke(entity, value); else PushDump.field(E, "xRot").setFloat(entity, value);
     }
 
     static boolean standing(Object mount) throws Exception { return cls(horse()).isInstance(mount) && (Boolean) method(horse(), "isStanding", "").invoke(mount); }
@@ -373,7 +398,12 @@ public final class VehicleRecorder {
         // Through 1.19.2 the random ambient sound also makes a horse stand on its hind legs. A recording has no random part, so no sound is due.
         PushDump.field("net.minecraft.world.entity.Mob", "ambientSoundTime").setInt(mount, -80);
         method(E, "tick", "").invoke(mount);
-        remember(localPlayer);
+        List<String> seats = new ArrayList<>();
+        for (Object rider : (List<?>) method(E, "getPassengers", "").invoke(mount)) {
+            remember(rider);
+            call(mount, "positionRider", E).invoke(mount, rider);
+            for (String axis : new String[] {"x", "y", "z"}) seats.add(text(coordinate(rider, axis)));
+        }
         hold(keys);
         Object velocity = method(E, "getDeltaMovement", "").invoke(mount);
         List<String> row = new ArrayList<>(Arrays.asList("tick", keys));
@@ -383,7 +413,13 @@ public final class VehicleRecorder {
         Method ground = MiningDump.optional(E, "onGround", "");
         row.add(flag(ground != null ? ground.invoke(mount) : PushDump.field(E, "onGround").get(mount)));
         row.add(flag(standing(mount)));
+        Object pose = accessor(mount, "LAST_POSE_CHANGE_TICK"), cooldown = get(mount, "dashCooldown"), cold = accessor(mount, "DATA_SUFFOCATING");
+        row.add(pose == null ? "-" : text(pose));
+        row.add(cooldown == null ? "-" : text(cooldown));
+        row.add(cold == null ? "-" : flag(cold));
+        row.addAll(seats);
         lines.add(String.join("\t", row));
+        clock(time + 1);
     }
 
     static Map<String, Object> elements(Object registry) throws Exception {
@@ -514,12 +550,24 @@ public final class VehicleRecorder {
                     lines.add(String.join("\t", p) + "\t" + text((float) (PushDump.field(BOX, "maxX").getDouble(body) - PushDump.field(BOX, "minX").getDouble(body))) + "\t" + text((float) (PushDump.field(BOX, "maxY").getDouble(body) - PushDump.field(BOX, "minY").getDouble(body))));
                     break;
                 }
-                case "look": turn(localPlayer, Float.parseFloat(p[1])); lines.add(String.join("\t", p)); break;
-                case "jump": method(horse(), "onPlayerJump", "int").invoke(vehicle, Integer.parseInt(p[1])); lines.add(String.join("\t", p)); break;
+                case "look": turn(localPlayer, Float.parseFloat(p[1])); if (p.length > 2) pitch(localPlayer, Float.parseFloat(p[2])); lines.add(String.join("\t", p)); break;
+                case "jump": call(vehicle, "onPlayerJump", "int").invoke(vehicle, Integer.parseInt(p[1])); lines.add(String.join("\t", p)); break;
                 case "stand": method(horse(), "setFlag", "int,boolean").invoke(vehicle, 32, p[1].equals("1")); lines.add(String.join("\t", p)); break;
-                case "boost": {
-                    method("net.minecraft.network.syncher.SynchedEntityData", "set", "net.minecraft.network.syncher.EntityDataAccessor,java.lang.Object").invoke(PushDump.field(E, "entityData").get(vehicle), MiningDump.field(pig(), "DATA_BOOST_TIME"), Integer.parseInt(p[1]));
-                    lines.add(String.join("\t", p));
+                case "boost": sync(vehicle, "DATA_BOOST_TIME", Integer.parseInt(p[1])); lines.add(String.join("\t", p)); break;
+                case "sprint": call(localPlayer, "setSprinting", "boolean").invoke(localPlayer, p[1].equals("1")); lines.add(String.join("\t", p)); break;
+                case "dash": sync(vehicle, "DASH", p[1].equals("1")); lines.add(String.join("\t", p)); break;
+                case "sit": {
+                    long since = time - Long.parseLong(p[2]);
+                    boolean sits = p[1].equals("1");
+                    method(E, "setPose", "net.minecraft.world.entity.Pose").invoke(vehicle, MiningDump.field("net.minecraft.world.entity.Pose", sits ? "SITTING" : "STANDING"));
+                    sync(vehicle, "LAST_POSE_CHANGE_TICK", sits ? -since : since);
+                    lines.add("pose\t" + (sits ? -since : since));
+                    break;
+                }
+                case "rider": {
+                    List<Object> riders = new ArrayList<>((List<?>) method(E, "getPassengers", "").invoke(vehicle));
+                    riders.add(EntityPlacementProbe.player(world));
+                    ride(vehicle, riders);
                     break;
                 }
                 default: throw new IllegalArgumentException(line);

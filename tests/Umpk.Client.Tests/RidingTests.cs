@@ -45,7 +45,7 @@ public sealed partial class RidingTests
             vehicle.Yaw = yaw;
             if (baby)
                 vehicle.Metadata.Set(type == "piglin" && protocol >= 751 ? RidingProfile.BabyIndex(protocol) + 1 : RidingProfile.BabyIndex(protocol), MetadataValue.Boolean(true));
-            Vec3d actual = RidingProfile.ForProtocol(protocol).SeatOffset(vehicle, index, index + 1, riderScale: 1);
+            Vec3d actual = RidingProfile.ForProtocol(protocol).SeatOffset(vehicle, index, index + 1, riderScale: 1, new SeatMotion(protocol).Shift(vehicle, index, gameTime: 0));
             if (actual.Subtract(expected).Length() > 2.1E-4)
                 failures.Add($"{line}: {actual}");
 
@@ -550,14 +550,15 @@ public sealed partial class RidingTests
         return session;
     }
 
-    private static async Task SpawnAsync(BlockUseSession session, int protocol, string type, int entityId = VehicleId)
+    private static async Task SpawnAsync(BlockUseSession session, int protocol, string type, int entityId = VehicleId, Vec3d? place = null)
     {
+        Vec3d at = place ?? s_start;
         RegistryAccess registries = JavaGameData.Registries(protocol);
         bool isObject = type.EndsWith("boat", StringComparison.Ordinal) || type.EndsWith("minecart", StringComparison.Ordinal);
         int id = (isObject ? registries.LegacyObjectTypes ?? registries.EntityTypes : registries.EntityTypes)[Identifier.Minecraft(type)].NetworkId;
         IPacket spawn = isObject || protocol >= 759
-            ? new ClientboundAddEntityPacket(entityId, new Guid(entityId, 0, 0, new byte[8]), id, s_start.X, s_start.Y, s_start.Z, 0, 0, 0, 0, 0, 0, 0, null)
-            : new ClientboundAddMobPacket(entityId, id, s_start.X, s_start.Y, s_start.Z, 0, 0, 0, 0, 0, 0, new EntityMetadataList([], []));
+            ? new ClientboundAddEntityPacket(entityId, new Guid(entityId, 0, 0, new byte[8]), id, at.X, at.Y, at.Z, 0, 0, 0, 0, 0, 0, 0, null)
+            : new ClientboundAddMobPacket(entityId, id, at.X, at.Y, at.Z, 0, 0, 0, 0, 0, 0, new EntityMetadataList([], []));
         await session.Send(spawn);
         await session.Barrier();
     }

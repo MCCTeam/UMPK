@@ -122,6 +122,7 @@ public sealed class VanillaBoatTests
         Back = keys.Contains('S'),
         Left = keys.Contains('A'),
         Right = keys.Contains('D'),
+        Jump = keys.Contains('J'),
     };
 
     private static string[] Read(string version)

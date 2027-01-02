@@ -9,7 +9,7 @@ namespace Umpk.Client.Internal;
 internal static class VanillaEntityBodyEstimate
 {
     // The largest naturally spawned slime and magma cube: size 4 times the .52 base.
-    private const float NaturalSlime = 2.08F;
+    internal const float NaturalSlime = 2.08F;
     private const int InteractionWidthIndex = 8, InteractionHeightIndex = 9;
     private static readonly Identifier s_scale = Identifier.Minecraft("scale");
 

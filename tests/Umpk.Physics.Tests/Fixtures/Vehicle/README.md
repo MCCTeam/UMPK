@@ -28,6 +28,8 @@ Fields are separated by tabs.
 | `mount` | type, position, yaw, movement speed, jump strength, width, height |
 | `look`, `jump`, `stand`, `boost` | the player's yaw, the charge of a released jump, whether the server lets the horse stand on its hind legs, the length of a pig's boost |
 | `tick` of a boat | keys, position, velocity, yaw, turn of this tick, on ground, status, paddles, yaw of the rider, position of the rider |
-| `tick` of an animal | keys, position, velocity, yaw, on ground, standing on its hind legs |
+| `sprint`, `dash`, `sit` | whether the player sprints, whether the server reports a dash, whether the camel sits and since how many ticks |
+| `rider` | another player behind the others |
+| `tick` of an animal | keys, position, velocity, yaw, on ground, standing on its hind legs, the tick of a camel's last change of pose, the ticks until the next dash, whether a strider is cold, position of each rider; `-` where the animal has no such state |
 
-Keys are `W` `S` `A` `D` and `-` for none.
+Keys are `W` `S` `A` `D` `J` and `-` for none. `J` is the jump key of a happy ghast. The game time of a recording starts at 1000.

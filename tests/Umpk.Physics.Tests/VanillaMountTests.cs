@@ -14,12 +14,13 @@ public sealed class VanillaMountTests
 
     private static readonly Dictionary<string, string[]> Files = VanillaBoatTests.Recordings.Values.Distinct().ToDictionary(version => version, Read);
 
+    /// <summary>Every recorded ride except the camel of 1.19.3, which is an experiment there, keeps its pose in other metadata and is not steered.</summary>
     public static TheoryData<int, string> Scenarios()
     {
         var data = new TheoryData<int, string>();
         foreach ((int protocol, string version) in VanillaBoatTests.Recordings)
             foreach (string line in Files[version])
-                if (line.StartsWith("scenario\t", StringComparison.Ordinal))
+                if (line.StartsWith("scenario\t", StringComparison.Ordinal) && !(protocol == 761 && line.Contains("camel_", StringComparison.Ordinal)))
                     data.Add(protocol, line["scenario\t".Length..]);
 
         return data;
@@ -33,6 +34,8 @@ public sealed class VanillaMountTests
         RecordedWorld world = RecordedWorld.Create(RecordedWorld.ReadTable(lines));
         MountPhysics? mount = null;
         float look = 0F;
+        float pitch = 0F;
+        long now = 1000;
         int tick = 0;
         foreach (string line in lines.Skip(Array.IndexOf(lines, "scenario\t" + scenario) + 1).TakeWhile(line => !line.StartsWith("scenario\t", StringComparison.Ordinal)))
         {
@@ -43,17 +46,19 @@ public sealed class VanillaMountTests
                     world.Fill(new BlockPos(Int(1), Int(2), Int(3)), new BlockPos(Int(4), Int(5), Int(6)), parts[7]);
                     break;
                 case "mount":
-                    MountKind kind = parts[1] switch { "pig" => MountKind.Pig, "skeleton_horse" => MountKind.SkeletonHorse, _ => MountKind.Horse };
+                    MountKind kind = parts[1] switch { "pig" => MountKind.Pig, "skeleton_horse" => MountKind.SkeletonHorse, "strider" => MountKind.Strider, "camel" or "camel_husk" => MountKind.Camel, "nautilus" or "zombie_nautilus" => MountKind.Nautilus, "happy_ghast" => MountKind.HappyGhast, _ => MountKind.Horse };
                     mount = new MountPhysics(world, PhysicsProfile.ForProtocol(protocol), MountRules.ForProtocol(protocol), kind, (float)Number(8), (float)Number(9));
-                    mount.SetAttributes(new MountAttributes(Number(6), Number(7)));
+                    mount.SetAttributes(new MountAttributes(Number(6), Number(7), StepHeight: kind == MountKind.Camel ? 1.5 : 1.0));
                     look = (float)Number(5);
                     mount.Reset(Vector(2), look);
+                    mount.SetPose(0, now);
                     break;
                 case "velocity":
                     mount!.SetVelocity(Vector(1));
                     break;
                 case "look":
                     look = (float)Number(1);
+                    pitch = parts.Length > 2 ? (float)Number(2) : pitch;
                     break;
                 case "jump":
                     mount!.Jump(Int(1));
@@ -64,12 +69,23 @@ public sealed class VanillaMountTests
                 case "boost":
                     mount!.Boost(Int(1));
                     break;
+                case "sprint":
+                    mount!.SetSprinting(Int(1) == 1);
+                    break;
+                case "dash":
+                    mount!.ObserveDash();
+                    break;
+                case "pose":
+                    mount!.SetPose(Int(1), now);
+                    break;
                 case "tick":
                     tick++;
-                    mount!.Step(VanillaBoatTests.Keys(parts[1]), look);
+                    now++;
+                    mount!.Step(VanillaBoatTests.Keys(parts[1]), look, pitch);
                     Assert.True(
-                        VanillaBoatTests.Near(mount.Position, Vector(2), Tolerance) && VanillaBoatTests.Near(mount.Velocity, Vector(5), Tolerance) && mount.Yaw == (float)Number(8) && mount.OnGround == (Int(9) == 1) && mount.Standing == (Int(10) == 1),
-                        string.Create(CultureInfo.InvariantCulture, $"tick {tick} ({parts[1]})\n vanilla {string.Join(' ', parts[2..11])}\n engine  {mount.Position} {mount.Velocity} {mount.Yaw} {mount.OnGround} {mount.Standing}"));
+                        VanillaBoatTests.Near(mount.Position, Vector(2), Tolerance) && VanillaBoatTests.Near(mount.Velocity, Vector(5), Tolerance) && mount.Yaw == (float)Number(8) && mount.OnGround == (Int(9) == 1) && mount.Standing == (Int(10) == 1)
+                            && (parts[11] == "-" || mount.PoseChangedAt == Int(11)) && (parts[12] == "-" || mount.DashCooldown == Int(12)) && (parts[13] == "-" || mount.Cold == (Int(13) == 1)),
+                        string.Create(CultureInfo.InvariantCulture, $"tick {tick} ({parts[1]})\n vanilla {string.Join(' ', parts[2..14])}\n engine  {mount.Position.X} {mount.Position.Y} {mount.Position.Z} {mount.Velocity.X} {mount.Velocity.Y} {mount.Velocity.Z} {mount.Yaw} {mount.OnGround} {mount.Standing} {mount.PoseChangedAt} {mount.DashCooldown} {mount.Cold}"));
                     break;
                 default:
                     Assert.Fail($"unknown line {line}");

@@ -68,5 +68,6 @@
   <ItemGroup>
     <EmbeddedResource Include="../Umpk.Physics.Tests/Fixtures/BlockCollisionGrid.native.json" Link="Fixtures/BlockCollisionGrid.native.json" />
     <EmbeddedResource Include="Fixtures/OffsetCollision.native.json" />
+    <EmbeddedResource Include="../Umpk.Physics.Tests/Fixtures/Vehicle/*.mount.tsv.gz" LogicalName="Umpk.Client.Tests.Fixtures.Vehicle.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

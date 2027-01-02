@@ -501,7 +501,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
         _lavaFlowCells = 0;
 
         // A flying player is not pushed by a current.
-        bool pushedByFluid = !_conditions.CreativeFlying;
+        bool pushedByFluid = !_conditions.CreativeFlying && _vehicle is not { IgnoresCurrents: true };
 
         // The fluid interaction box is the bounding box deflated by 0.001.
         Aabb box = BoundingBox.Deflate(
@@ -605,7 +605,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
         return (state.IsFluid && !IsLava(state)) || state.IsWaterlogged;
     }
 
-    private static bool IsLava(BlockState state)
+    internal static bool IsLava(BlockState state)
     {
         if (state.IsDefault || !state.IsFluid)
             return false;
@@ -768,7 +768,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
     private static bool IsMeltingIce(BlockState state) =>
         !state.IsDefault && state.Block.Id.Path is "ice" or "frosted_ice" or "brittle_ice";
 
-    private static bool IsSource(BlockState state) =>
+    internal static bool IsSource(BlockState state) =>
         state.IsWaterlogged || !state.TryGetProperty("level", out string level) || level == "0";
 
     private bool HasFullUnderside(BlockState state)
@@ -832,7 +832,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
     /// <summary>The entity half of vanilla's <c>collision-context construction</c>, rebuilt per query because every field of it changes within a tick: the sneak flag is written by the travel input, the fall distance by the previous move's resolution.</summary>
     /// <remarks><c>PowderSnowWalkable</c> comes off the pushed conditions rather than being derived here, because "leather boots in the feet slot" is an inventory read and the engine reads no game state of its own. See <see cref="PhysicsConditions.PowderSnowWalkable"/>.</remarks>
     private BodyCollisionContext Body =>
-        new(_sneaking, _fallDistance, _conditions.PowderSnowWalkable, _position, new BorderBody(_profile.Movement.Border, BoundingBox, ReadOutsideBorder()));
+        new(_sneaking, _fallDistance, _conditions.PowderSnowWalkable, _position, new BorderBody(_profile.Movement.Border, BoundingBox, ReadOutsideBorder()), _vehicle is { StandsOnLava: true });
 
     /// <summary>The state from <see cref="BorderCollision.CountsAsOutside"/>. Each collision query renews it from the position, and a second query at the same position gives the same answer.</summary>
     private bool ReadOutsideBorder()
@@ -1445,11 +1445,13 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
 
     }
 
-    private Vec3d LookAngle()
+    private Vec3d LookAngle() => LookAngle(_yaw, _pitch);
+
+    private Vec3d LookAngle(float yawDegrees, float pitchDegrees)
     {
         SineIndex index = _profile.Movement.SineIndex;
-        float yaw = -_yaw * DegreesToRadians;
-        float pitch = _pitch * DegreesToRadians;
+        float yaw = -yawDegrees * DegreesToRadians;
+        float pitch = pitchDegrees * DegreesToRadians;
         if (_profile.Movement.LookTurnsHalfway)
         {
             (float turnedSin, float turnedCos) = VanillaSineTable.SinCos(yaw - MathF.PI, index);
@@ -1542,7 +1544,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
         }
 
         UpdateSupportingBlock(resolved);
-        if (!_inWater && rules.FluidRecheck != FluidRecheck.None && _vehicle is not { Living: false })
+        if (!_inWater && rules.FluidRecheck != FluidRecheck.None && SensesFluidsAgain)
             SenseFluidsAfterMove(rules.FluidRecheck == FluidRecheck.WaterAndLava);
 
         if (rules.FallDistance == FallDistanceRule.ExcludesLandingMove)
@@ -2249,6 +2251,14 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
         if (_conditions.CreativeFlying || _conditions.ElytraFlying && _profile.ElytraAvailable)
             return;
 
+        float factor = GetBlockSpeedFactor();
+        if (factor != 1.0f)
+            _velocity = _velocity.Multiply(factor, 1.0, factor);
+
+    }
+
+    private float GetBlockSpeedFactor()
+    {
         BlockState here = BlockAtFeet();
         float factor = here.IsDefault ? 1.0f : here.SpeedFactor;
 
@@ -2269,9 +2279,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
         if (efficiency > 0.0f)
             factor += efficiency * (1.0f - factor);
 
-        if (factor != 1.0f)
-            _velocity = _velocity.Multiply(factor, 1.0, factor);
-
+        return factor;
     }
 
     private static bool IsOpenWater(BlockState state) =>

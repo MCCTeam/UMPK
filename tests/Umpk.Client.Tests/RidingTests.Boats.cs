@@ -1,8 +1,10 @@
+using Umpk.Client.Internal;
 using Umpk.Client.Tests.Support;
 using Umpk.Game.Entities;
 using Umpk.Geometry;
 using Umpk.Physics;
 using Umpk.Protocol.Java;
+using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Packets;
 using Xunit;
 
@@ -231,6 +233,69 @@ public sealed partial class RidingTests
             Assert.InRange(boat.Position.Z, s_start.Z + 0.5, s_start.Z + 2.4);
         else
             Assert.True(boat.Position.Z > s_start.Z + 3);
+    }
+
+    /// <summary>A boat has the exact box of what it meets: a slime by its size, a young animal by its age.</summary>
+    [Theory]
+    [InlineData(754, "slime", 1, 0.2601)]
+    [InlineData(779, "slime", 1, 0.26)]
+    [InlineData(779, "slime", 4, 1.04)]
+    [InlineData(754, "pig", 0, 0.45)]
+    [InlineData(754, "pig", -1, 0.225)]
+    [InlineData(779, "pig", -1, 0.225)]
+    [InlineData(754, "goat", 0, 0.45)]
+    [InlineData(754, "strider", -1, 0.225)]
+    [InlineData(762, "camel", -1, 0.3825)]
+    [InlineData(779, "oak_boat", 0, 0.6875)]
+    [InlineData(754, "boat", 0, 0.6875)]
+    public async Task ABoatMeetsTheExactBoxes(int protocol, string type, int sizeOrAge, double halfWidth)
+    {
+        if (type == "goat")
+            protocol = 755;
+
+        await using BlockUseSession session = await BoatAsync(protocol);
+        Entity boat = session.Client.State.Entities.Get(VehicleId)!;
+        await SpawnAsync(session, protocol, type, OtherId);
+        Entity other = session.Client.State.Entities.Get(OtherId)!;
+        if (sizeOrAge > 0)
+            await session.Send(new ClientboundSetEntityDataPacket(OtherId, new EntityMetadataList([new(protocol >= 776 ? 18 : RidingProfile.BabyIndex(protocol), MetadataValue.VarInt(sizeOrAge))], [])));
+        else if (sizeOrAge < 0)
+            await session.Send(new ClientboundSetEntityDataPacket(OtherId, new EntityMetadataList([new(RidingProfile.BabyIndex(protocol), MetadataValue.Boolean(true))], [])));
+        await session.Barrier();
+        other.Position = s_start.Add(0, 0, 3);
+        await session.Client.Actions.Movement.SteerVehicleAsync(s_forward, session.Token);
+        for (int tick = 0; tick < 40; tick++)
+        {
+            await TickAsync(session);
+            other.Position = s_start.Add(0, 0, 3);
+        }
+
+        Assert.Equal(other.Position.Z - halfWidth - 1.375 / 2, boat.Position.Z, 4);
+    }
+
+    /// <summary><c>AbstractBoat.tick</c> stops a boat that nobody here controls, so a new ride starts at rest.</summary>
+    [Theory]
+    [InlineData(498)]
+    [InlineData(754)]
+    [InlineData(779)]
+    public async Task ABoatIsAtRestWhenThePlayerBoardsItAgain(int protocol)
+    {
+        await using BlockUseSession session = await BoatAsync(protocol);
+        Entity boat = session.Client.State.Entities.Get(VehicleId)!;
+        await session.Client.Actions.Movement.SteerVehicleAsync(s_forward, session.Token);
+        await TickAsync(session, 10);
+        Assert.True(boat.Velocity.Z > 0.05);
+
+        await DismountFromServerAsync(session, protocol);
+        await TickAsync(session);
+        Assert.Equal(Vec3d.Zero, boat.Velocity);
+
+        boat.Velocity = new Vec3d(0.3, 0, 0);
+        Vec3d here = boat.Position;
+        await MountAsync(session, protocol);
+        await TickAsync(session, 3);
+        Assert.Equal(here.X, boat.Position.X, 9);
+        Assert.Equal(here.Z, boat.Position.Z, 9);
     }
 
     /// <summary>From 26.3 the events that end a bubble column act on the client's boat.</summary>

@@ -218,7 +218,16 @@ await client.Actions.Movement.SteerVehicleAsync(new MovementInput { Forward = tr
 await client.Actions.Movement.DismountAsync(ct);                                            // sneaks, and completes after the server took the player off
 ```
 
-The server reads the held keys for a vehicle that it moves itself: a minecart at rest starts to roll when its rider holds forward. The client itself moves a boat or raft, a saddled horse, donkey, mule, skeleton horse or zombie horse, and a saddled pig whose rider holds a carrot on a stick, as the original client does when the player has the front seat: it simulates the tick, reports the place with `move_vehicle` and takes over a correction from the server. A boat turns with left and right. An animal follows the player's yaw, so turn it with `SetRotationAsync`; a pig walks ahead without any key. Hold `Jump` to charge a horse's jump and release it to jump. Animals need 1.16 or later and boats 1.9 or later, because UMPK has no proven rules or no speed for earlier ones. A camel, strider, nautilus, happy ghast or other ridden animal stays where the server puts it. Both calls throw `InvalidOperationException` when the player rides nothing. Turn with `SetRotationAsync` as on foot; a boat keeps the yaw within 105 degrees of its own.
+The server reads the held keys for a vehicle that it moves itself: a minecart at rest starts to roll when its rider holds forward. The client itself moves a boat or raft and the animals of the table below, as the original client does when the player has the front seat: it simulates the tick, reports the place with `move_vehicle` and takes over a correction from the server. A boat turns with left and right. An animal follows the player's yaw, so turn it with `SetRotationAsync`. Boats need 1.9 or later and animals 1.16 or later, because UMPK has no proven rules or no speed for earlier ones. Both calls throw `InvalidOperationException` when the player rides nothing. Turn with `SetRotationAsync` as on foot; a boat keeps the yaw within 105 degrees of its own.
+
+| Animal | Needs | Keys |
+|---|---|---|
+| Horse, donkey, mule, skeleton horse, zombie horse | Saddle | Hold `Jump` to charge a jump and release it to jump. |
+| Pig | Saddle, carrot on a stick in a hand | Walks ahead without a key. `UseItemAsync` gives it a boost. |
+| Strider | Saddle, warped fungus on a stick in a hand | Walks ahead without a key, also on lava. It is slow away from warm ground. `UseItemAsync` gives it a boost. |
+| Camel (1.19.4), camel husk (1.21.11) | Saddle | `Sprint` makes it run. Hold and release `Jump` to dash; the next dash takes 55 ticks. A sitting camel stands up when its rider holds `Forward`, and walks once it stands. |
+| Nautilus, zombie nautilus (1.21.11) | Saddle, tame | Swims where the player looks. Hold and release `Jump` to dash; the next dash takes 40 ticks. |
+| Happy ghast (1.21.6) | Harness | Flies where the player looks, and up with `Jump`. It keeps still while a player stands on it and shortly after that. |
 
 Both navigation methods take a movement lease and throw `InvalidOperationException` with a message naming the current owner if something else holds it. The only public way to acquire a lease yourself is `ClientPluginContext.TryAcquireMovement(reason)` from inside a plugin.
 

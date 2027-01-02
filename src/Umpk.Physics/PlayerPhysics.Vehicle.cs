@@ -33,6 +33,12 @@ internal sealed record VehicleBody
     /// <summary>Whether flowing lava pushes the body (from 1.16).</summary>
     public bool LavaCurrentsPush { get; init; } = true;
 
+    /// <summary>Whether the body is in lava when its box reaches a lava block below its surface after a move, and not when it dips into the lava at the start of a tick (1.16 and 1.16.1).</summary>
+    public bool FeelsLavaByTouch { get; init; }
+
+    /// <summary>Whether the body senses the fluids again after each move, for the releases that do so.</summary>
+    public bool SensesFluidsAfterMove { get; init; } = true;
+
     /// <summary>Whether a slime block slows the body that stands on it. Through 1.14.4 only an entity that makes step sounds is slowed.</summary>
     public bool SlimeSlows { get; init; } = true;
 
@@ -41,6 +47,12 @@ internal sealed record VehicleBody
 
     /// <summary>Whether the body rises in water that is deep enough to swim in (from 1.21.11, for the animals that the game lists).</summary>
     public bool FloatsInWater { get; init; }
+
+    /// <summary>Whether lava carries the body, as it does a strider.</summary>
+    public bool StandsOnLava { get; init; }
+
+    /// <summary>Whether water and lava flow past the body without a push.</summary>
+    public bool IgnoresCurrents { get; init; }
 
     /// <summary>How an angle selects a sine.</summary>
     public SineIndex SineIndex { get; init; }
@@ -55,6 +67,7 @@ public sealed partial class PlayerPhysics
 
     private VehicleBody? _vehicle;
     private float _vehicleAirSpeed;
+    private bool _touchedLava;
 
     private double BounceShare => _vehicle is { Living: false } ? LifelessBounce : 1.0;
 
@@ -77,7 +90,13 @@ public sealed partial class PlayerPhysics
     internal void PlaceVehicle(Vec3d position) => _position = position;
 
     /// <summary>Senses the fluids around a vehicle and lets their currents push it.</summary>
-    internal void BeginVehicleTick() => UpdateEnvironment();
+    internal void BeginVehicleTick()
+    {
+        bool touchedLava = _touchedLava;
+        UpdateEnvironment();
+        if (_vehicle is { FeelsLavaByTouch: true })
+            _inLava = touchedLava;
+    }
 
     /// <summary>Moves a vehicle by its velocity.</summary>
     /// <returns>The vertical speed the move started with, which is zero for a body that a block held.</returns>
@@ -100,11 +119,7 @@ public sealed partial class PlayerPhysics
     /// <summary>Throws a ridden animal up, and ahead when it walks forward.</summary>
     internal void JumpWithRider(double strength, float charge, float yaw, bool forward)
     {
-        double lift = strength * charge * GetBlockJumpFactor();
-        if (_conditions.HasJumpBoost)
-            lift += PhysicsConstants.JumpBoostPerLevel * (_conditions.JumpBoostAmplifier + 1);
-
-        _velocity = new Vec3d(_velocity.X, lift, _velocity.Z);
+        _velocity = new Vec3d(_velocity.X, JumpLift(strength, charge), _velocity.Z);
         if (!forward)
             return;
 
@@ -119,11 +134,82 @@ public sealed partial class PlayerPhysics
         _conditions = _conditions with { BaseMovementSpeedAttribute = speed };
         _vehicleAirSpeed = airSpeed;
         bool inWater = _inWater;
+        if (_vehicle is { StandsOnLava: true } && IsLava(BlockAtFeet()))
+        {
+            TravelInAir(input);
+            return;
+        }
+
         Travel(input);
         if (inWater && _vehicle is { FloatsInWater: true } && _waterHeight > PhysicsConstants.FluidJumpThreshold)
             _velocity = _velocity.Add(0.0, PhysicsConstants.FluidJumpImpulse, 0.0);
 
     }
+
+    /// <summary>Moves a ridden animal that swims or flies where it looks: no gravity, and the same drag along every axis.</summary>
+    internal void GlideWithRider(Vec3d input, float yaw, float speed, double drag)
+    {
+        _yaw = yaw;
+        MoveRelative(speed, input);
+        Move(_velocity);
+        _velocity = _velocity.Scale(drag);
+    }
+
+    /// <summary>Whether the body touched water when its tick began.</summary>
+    internal bool InWater => _inWater;
+
+    /// <summary>Whether the body touched lava when its tick began.</summary>
+    internal bool InLava => _inLava;
+
+    /// <summary>The share of its speed that the ground leaves to the body.</summary>
+    internal float GroundSpeedFactor => GetBlockSpeedFactor();
+
+    /// <summary>The direction of a look.</summary>
+    internal Vec3d Look(float yaw, float pitch) => LookAngle(yaw, pitch);
+
+    /// <summary>The upward speed of a jump with this strength.</summary>
+    internal double JumpLift(double strength, float charge)
+    {
+        double lift = strength * charge * GetBlockJumpFactor();
+        return _conditions.HasJumpBoost ? lift + PhysicsConstants.JumpBoostPerLevel * (_conditions.JumpBoostAmplifier + 1) : lift;
+    }
+
+    /// <summary>Whether a strider is warm here: it is in lava, or the block a fifth of a block below its feet is lava.</summary>
+    internal bool IsWarmedByLava() =>
+        _lavaHeight > 0.0 || IsLava(BlockAtFeet()) || IsLava(_world.GetBlock(GroundPosition(EffectProbeDepth)));
+
+    /// <summary>Lets lava carry a strider after its move: it stands on the surface, or rises to it.</summary>
+    internal void RiseInLava()
+    {
+        if (_vehicle is { FeelsLavaByTouch: true })
+            _inLava = _touchedLava = TouchesLavaCell();
+
+        if (!_inLava)
+            return;
+
+        if (LavaCollision.Carries(_world, BlockPos.Containing(_position.X, _position.Y, _position.Z), _position.Y))
+            _onGround = true;
+        else
+            _velocity = _velocity.Scale(0.5).Add(0.0, 0.05, 0.0);
+    }
+
+    private bool TouchesLavaCell()
+    {
+        CellRange cells = CellRange.Of(BoundingBox, _profile.Movement.BlockContactInset);
+        for (int x = cells.MinX; x <= cells.MaxX; x++)
+            for (int y = cells.MinY; y <= cells.MaxY; y++)
+                for (int z = cells.MinZ; z <= cells.MaxZ; z++)
+                {
+                    BlockState state = _world.GetBlock(new BlockPos(x, y, z));
+                    if (IsLava(state) && _position.Y < (float)(y + FluidHeight(state, x, y, z, water: false)))
+                        return true;
+                }
+
+        return false;
+    }
+
+    /// <summary>Whether a body that is out of water senses the fluids again after this move. A strider in lava does not.</summary>
+    private bool SensesFluidsAgain => _vehicle is not { Living: false } and not { SensesFluidsAfterMove: false } && !(_vehicle is { StandsOnLava: true } && _inLava);
 
     /// <summary>Lets the blocks on the way of the last move act on a vehicle, for releases that do this after the move.</summary>
     internal void TouchBlocksAfterMove()

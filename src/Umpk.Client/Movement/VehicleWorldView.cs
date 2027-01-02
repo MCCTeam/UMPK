@@ -1,16 +1,27 @@
 using Umpk.Client.Internal;
 using Umpk.Client.State;
+using Umpk.Data.Java;
 using Umpk.Game.Blocks;
 using Umpk.Game.Entities;
+using Umpk.Game.Registries;
 using Umpk.Geometry;
 using Umpk.Physics;
 
 namespace Umpk.Client.Movement;
 
-/// <summary>The world as a steered boat meets it: the blocks of the player's view, and the entities that stop a boat.</summary>
-/// <remarks><c>AbstractBoat.canCollideWith</c> takes every entity that is solid or can be pushed, except the riders. The box of an entity without a measured one is its usual size at its reported position.</remarks>
-internal sealed class VehicleWorldView(IPhysicsWorldView world, Entity vehicle, ClientState state) : IPhysicsWorldView
+/// <summary>The world as a steered vehicle meets it: the blocks of the player's view, and the entities that stop the vehicle.</summary>
+/// <remarks>
+/// <para><c>Entity.canCollideWith</c> takes every solid entity: boats, shulkers and a happy ghast that keeps still. <c>AbstractBoat.canCollideWith</c> also takes what can be pushed. The riders of the vehicle never count.</para>
+/// <para>The box of an entity without a measured one has the size of its type at its reported position. A young one has half of that, which most types have through 1.21.11.</para>
+/// </remarks>
+internal sealed class VehicleWorldView(IPhysicsWorldView world, Entity vehicle, ClientState state, int protocol) : IPhysicsWorldView
 {
+    private const float BoatWidth = 1.375F, BoatHeight = 0.5625F;
+
+    private readonly RidingProfile _profile = RidingProfile.ForProtocol(protocol);
+    private readonly IEntityGeometrySource _geometry = JavaGameData.EntityGeometryData(protocol);
+    private readonly bool _boat = RidingProfile.IsBoat(vehicle);
+
     // EntityGetter.getEntityCollisions grows its query by this much.
     private const double QueryMargin = 1.0E-7;
 
@@ -34,18 +45,52 @@ internal sealed class VehicleWorldView(IPhysicsWorldView world, Entity vehicle, 
         Aabb query = region.Inflate(QueryMargin);
         foreach (Entity other in entities.All)
         {
-            if (!StopsBoat(other))
+            if (ReferenceEquals(VanillaEntityBodyEstimate.Root(other), vehicle) || !IsSolid(other) && !(_boat && IsPushable(other)))
                 continue;
 
-            Aabb body = VanillaEntityBodyEstimate.Body(other);
+            Aabb body = Body(other);
             if (query.Intersects(body))
                 into.Add(body);
         }
     }
 
-    private bool StopsBoat(Entity other)
+    private bool IsSolid(Entity other) => RidingProfile.IsBoat(other) || other.Type.Id.IsMinecraft && other.Type.Id.Path switch
     {
-        if (ReferenceEquals(VanillaEntityBodyEstimate.Root(other), vehicle) || other.Type.Id.IsMinecraft && IsIntangible(other.Type.Id.Path))
+        "shulker" => true,
+        "happy_ghast" => !_profile.IsYoung(other) && (RidingProfile.KeepsStill(other, protocol) || vehicle.Type.Id == other.Type.Id && other.Passengers.Count > 0),
+        _ => false,
+    };
+
+    private Aabb Body(Entity other)
+    {
+        EntityGeometryState measured = state.EntityGeometry;
+        if (measured.TryGet(other, _geometry, out Aabb box, out _, protocol))
+            return box;
+
+        Vec3d at = other.Position;
+        if (measured.TryGetDimensions(other, out EntityGeometryDimensions size))
+            return Aabb.OfSize(at.X, at.Y, at.Z, size.Width, size.Height);
+        if (RidingProfile.IsBoat(other))
+            return Aabb.OfSize(at.X, at.Y, at.Z, BoatWidth, BoatHeight);
+
+        Aabb usual = VanillaEntityBodyEstimate.Body(other);
+        double share = other.Type.Id.IsMinecraft && other.Type.Id.Path is "slime" or "magma_cube" ? _profile.SlimeSize(other) * _profile.SlimeEdge / VanillaEntityBodyEstimate.NaturalSlime
+            : _profile.IsYoung(other) ? YoungShare(other.Type.Id.Path) : 1.0;
+        return share == 1.0 ? usual : Aabb.OfSize(at.X, at.Y, at.Z, (float)((usual.MaxX - usual.MinX) * share), (float)((usual.MaxY - usual.MinY) * share));
+    }
+
+    private static double YoungShare(string path) => path switch
+    {
+        "camel" => 0.45,
+        "dolphin" => 0.65,
+        "turtle" => 0.3,
+        "happy_ghast" => 0.2375,
+        _ => 0.5,
+    };
+
+    private static bool IsPushable(Entity other)
+    {
+        if (other.Type.Id.IsMinecraft && IsIntangible(other.Type.Id.Path))
             return false;
 
         // A ridden horse cannot be pushed.

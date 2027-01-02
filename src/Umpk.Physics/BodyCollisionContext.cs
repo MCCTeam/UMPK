@@ -12,12 +12,14 @@ namespace Umpk.Physics;
 /// <param name="PowderSnowWalkable">Whether the body can walk on powder snow, resolved by the host. See <see cref="PhysicsConditions.PowderSnowWalkable"/>.</param>
 /// <param name="SourcePosition">The current source position for border queries, or null for a context without a source.</param>
 /// <param name="Border">How the world border stops this body, or null for a body that only asks the view about the border.</param>
+/// <param name="StandsOnLava">Whether lava carries the body, as it does a strider. See <see cref="LavaCollision"/>.</param>
 internal readonly record struct BodyCollisionContext(
     bool Descending,
     double FallDistance,
     bool PowderSnowWalkable,
     Vec3d? SourcePosition = null,
-    BorderBody? Border = null)
+    BorderBody? Border = null,
+    bool StandsOnLava = false)
 {
     /// <summary>A grounded, bare-footed body: every context-dependent shape answers its default.</summary>
     public static BodyCollisionContext Neutral => default;

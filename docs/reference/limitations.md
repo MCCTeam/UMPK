@@ -142,8 +142,9 @@ These parts of the vanilla client have no equivalent here. The client keeps the 
 
 - Title packets of 1.9 to 1.16.5 are recognized but not decoded, because several actions share one packet there.
 - Number formats of scoreboard objectives are decoded but not applied to a score.
-- The seat of a rider ignores the pose of the vehicle: a rearing horse, a sitting camel, the bobbing of a strider, the size of a phantom, and a vehicle that itself rides another.
-- The client steers boats from 1.9, and saddled horses, donkeys, mules, skeleton horses, zombie horses and pigs from 1.16. Under a player that steers them, striders, camels, nautiluses and happy ghasts do not move, and neither do the animals of 1.9 to 1.15.2.
+- The seat of a rider ignores the size of a phantom and a vehicle that itself rides another. The bobbing of a strider starts with the ride.
+- The client steers boats from 1.9, and from 1.16 every saddled animal that the original client moves. The animals of 1.9 to 1.15.2 and the camel of the 1.19.3 experiment do not move under a player that steers them.
+- A player on foot does not stand on a happy ghast, and a player that rides through shallow water keeps its sprint.
 - A route planned over a gap does not know that a jump boost raises the player, and a diagonal step down from a standing start can report a failure after the player has landed.
 - The position of a remote entity is the one that the server reported last. Vanilla draws it there over several ticks.
 - The particles of an entity on 1.20.5 to 1.21.1 stay raw bytes, together with every metadata value behind them in the same packet.

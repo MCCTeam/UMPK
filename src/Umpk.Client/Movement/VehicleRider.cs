@@ -16,10 +16,11 @@ internal sealed class VehicleRider(ClientSessionServices services)
     private const float DefaultSneakingSpeed = 0.3F;
     private const byte JumpFlag = 0x01, SneakFlag = 0x02;
 
-    private static readonly Identifier s_scale = Identifier.Minecraft("scale");
+    private static readonly Identifier s_scale = Identifier.Minecraft("scale"), s_blindness = Identifier.Minecraft("blindness");
 
     private readonly RidingProfile _profile = RidingProfile.ForProtocol(services.Version.Version.Protocol);
     private readonly VehicleDriver _driver = new(services);
+    private readonly SeatMotion _motion = new(services.Version.Version.Protocol);
     private Entity? _seated;
     private Entity? _steered;
     private MovementInput _held;
@@ -27,6 +28,8 @@ internal sealed class VehicleRider(ClientSessionServices services)
     private TaskCompletionSource? _onFoot;
     private int _dismounts;
     private bool _sneakedBeforeDismount;
+    private long _gameTime;
+    private long? _serverTime;
 
     private SelfState Self => services.State.Self;
 
@@ -57,6 +60,27 @@ internal sealed class VehicleRider(ClientSessionServices services)
             return held with { Sneak = held.Sneak || Self.Sneaking, Sprint = held.Sprint || Self.SprintRequested };
         }
     }
+
+    /// <summary>Whether the player sprints on the vehicle that it steers, or null when the client does not say. Only a camel can sprint. As on foot, the sprint lasts until the forward key goes up, but hunger does not end it.</summary>
+    public bool? Sprints
+    {
+        get
+        {
+            if (!_profile.ReportsSprint || VehiclePlace is null || Self.Vehicle is not { } vehicle)
+                return null;
+
+            MovementInput input = Input;
+            if (!input.Forward || input.Back)
+                return false;
+
+            bool willing = _profile.SprintsOnEveryVehicle || vehicle.Type.Id.IsMinecraft && vehicle.Type.Id.Path is "camel" or "camel_husk";
+            return Self.Sprinting
+                ? !_profile.SprintNeedsWillingVehicle || willing && !IsBlind()
+                : willing && input.Sprint && !IsBlind();
+        }
+    }
+
+    private bool IsBlind() => Self.ActiveEffects.Count > 0 && services.State.Registries is { } registries && registries.MobEffects.TryGetNetworkId(s_blindness, out int id) && Self.ActiveEffects.ContainsKey(id);
 
     /// <summary>Holds keys for the current vehicle only.</summary>
     public void Hold(MovementInput input)
@@ -93,6 +117,8 @@ internal sealed class VehicleRider(ClientSessionServices services)
     public void Reset()
     {
         _driver.Reset();
+        _motion.Reset();
+        _serverTime = null;
         _seated = null;
         _steered = null;
         _sneakedLastTick = false;
@@ -110,11 +136,29 @@ internal sealed class VehicleRider(ClientSessionServices services)
         if (_profile.HorseTurnsNewRider && Self.Vehicle is { } vehicle && !ReferenceEquals(vehicle, _seated) && RidingProfile.IsHorseLike(vehicle))
             (Self.Yaw, Self.Pitch) = (vehicle.Yaw, vehicle.Pitch);
 
-        return _driver.Tick(physics, Input);
+        ReadClock();
+        return _driver.Tick(physics, Input, _gameTime);
     }
 
     /// <summary>Puts the player into its seat after the entities of this tick have moved, as <c>Entity.rideTick</c> does: no velocity, and the position of the vehicle plus the seat.</summary>
     public void TakeSeat(PhysicsEngineHolder physics)
+    {
+        ReadClock();
+        Sit(physics);
+        if (services.State.WorldTicks.RunsNormally)
+            _gameTime++;
+    }
+
+    /// <summary>Follows the game time of the server, which sends it about once per second. In between each tick counts one.</summary>
+    private void ReadClock()
+    {
+        if (services.State.WorldOrNull is not { } world || world.WorldAge == _serverTime)
+            return;
+
+        _serverTime = _gameTime = world.WorldAge;
+    }
+
+    private void Sit(PhysicsEngineHolder physics)
     {
         if (Self.Vehicle is not { } vehicle)
         {
@@ -127,12 +171,14 @@ internal sealed class VehicleRider(ClientSessionServices services)
         {
             _seated = vehicle;
             _sneakedLastTick = false;
+            _motion.Reset();
             if (_profile.BoatTurnsNewRider && RidingProfile.IsBoat(vehicle))
                 Self.Yaw = vehicle.Yaw;
         }
 
         (int index, int riders) = services.State.EntityMotion.LocalSeat;
-        Self.Position = vehicle.Position.Add(_profile.SeatOffset(vehicle, index, riders, Self.Attributes.Value(s_scale, 1.0)));
+        _motion.Tick(vehicle, _driver.Rears ?? RidingProfile.IsRearing(vehicle, _profile.Protocol));
+        Self.Position = vehicle.Position.Add(_profile.SeatOffset(vehicle, index, riders, Self.Attributes.Value(s_scale, 1.0), _motion.Shift(vehicle, index, _gameTime)));
         Self.Velocity = Vec3d.Zero;
         Self.OnGround = false;
         float yaw = Self.Yaw;

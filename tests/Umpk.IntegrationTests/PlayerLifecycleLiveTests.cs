@@ -20,7 +20,7 @@ namespace Umpk.IntegrationTests;
 [Collection(LiveServerCollection.Name)]
 public sealed class PlayerLifecycleLiveTests(ITestOutputHelper output)
 {
-    private const int BasePort = 25_610;
+    private const int BasePort = 25_850;
 
     private static readonly (string Release, int Protocol)[] Releases =
     [
@@ -58,7 +58,8 @@ public sealed class PlayerLifecycleLiveTests(ITestOutputHelper output)
         new("sleep", 0, null, r => r.SleepAsync()),
         new("eat", 0, null, r => r.EatAsync()),
         new("drink-milk", 0, null, r => r.DrinkAsync()),
-        new("shoot-bow", int.MaxValue, "no public action releases a used item, so a bow cannot be shot", _ => Task.CompletedTask),
+        new("shoot-bow-walking", 0, null, r => r.ShootWhileWalkingAsync()),
+        new("eat-walking", 0, null, r => r.EatWhileWalkingAsync()),
         new("spectator-teleport", 0, null, r => r.SpectatorTeleportAsync()),
         new("command-block", 393, "UpdateCommandBlockAsync is 1.13+; older releases use a plugin channel", r => r.CommandBlockAsync()),
         new("speed-effect", 0, null, r => r.SpeedAsync()),
@@ -583,12 +584,51 @@ public sealed class PlayerLifecycleLiveTests(ITestOutputHelper output)
             }
         }
 
-        private async Task<TimeSpan> TimedRun()
+        /// <summary>A drawn bow leaves a fifth of the walking speed and no sprint, so six blocks take about seven seconds. The shot proves that the server had the bow drawn all the way.</summary>
+        public async Task ShootWhileWalkingAsync()
+        {
+            TimeSpan plain = await TimedRun(6.5);
+            await TeleportAsync(Home);
+            await Console($"give {Name} bow 1");
+            await Console($"give {Name} arrow 4");
+            await Until(c => c.State.Inventory.GetSlot(36).Count == 1 && c.State.Inventory.GetSlot(37).Count == 4, "client holds the bow and the arrows");
+            await Task.Delay(500, ct);
+            await Client.Actions.Interaction.UseItemAsync(ct: ct);
+            TimeSpan drawn = await TimedRun(6.5, seconds: 30);
+            await Client.Actions.Interaction.ReleaseUseItemAsync(ct);
+            await Until(c => c.State.Inventory.GetSlot(37).Count == 3, "one arrow shot");
+            await TeleportAsync(Home);
+            TimeSpan released = await TimedRun(6.5);
+            Note = $"plain={plain.TotalSeconds:0.00}s drawn={drawn.TotalSeconds:0.00}s released={released.TotalSeconds:0.00}s";
+            Assert.True(drawn.TotalSeconds is > 5 and < 12 && released < plain * 1.5, Note);
+        }
+
+        /// <summary>The server alone knows that a meal starts, and it lasts 32 ticks. The walk is slow for that long and quick afterwards.</summary>
+        public async Task EatWhileWalkingAsync()
+        {
+            TimeSpan plain = await TimedRun(6.5);
+            await TeleportAsync(Home);
+            await Console($"difficulty {(protocol < 477 ? "2" : "normal")}");
+            // An earlier meal can have left a full saturation, which drains first.
+            await Console(Modern ? $"effect give {Name} hunger 20 255" : $"effect {Name} {(protocol < 315 ? "17" : "minecraft:hunger")} 20 255");
+            await Until(c => c.State.Self.Food < 16, "hunger drained", 30);
+            await Console(Modern ? $"effect clear {Name}" : $"effect {Name} clear");
+            await Console($"give {Name} cooked_beef 4");
+            await HoldingAsync();
+            await Task.Delay(1000, ct);
+            await Client.Actions.Interaction.UseItemAsync(ct: ct);
+            TimeSpan eating = await TimedRun(6.5);
+            await Until(c => c.State.Inventory.GetSlot(36).Count == 3, "one beef eaten");
+            Note = $"plain={plain.TotalSeconds:0.00}s eating={eating.TotalSeconds:0.00}s";
+            Assert.True((eating - plain).TotalSeconds is > 0.8 and < 3, Note);
+        }
+
+        private async Task<TimeSpan> TimedRun(double x = 20.5, int seconds = 15)
         {
             int mark = _packets.Count;
             var watch = Stopwatch.StartNew();
-            var target = new Vec3d(20.5, Floor, 0.5);
-            await WalkTo(target);
+            var target = new Vec3d(x, Floor, 0.5);
+            await WalkTo(target, seconds);
             watch.Stop();
             await Task.Delay(500, ct);
             AssertNoCorrection(mark);

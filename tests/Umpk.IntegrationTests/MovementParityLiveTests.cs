@@ -14,6 +14,7 @@ namespace Umpk.IntegrationTests;
 public sealed class MovementParityLiveTests
 {
     private const string Username = "UmpkMoveTest";
+    private const int GamePort = 25_610;
     private readonly ITestOutputHelper _output;
 
     public MovementParityLiveTests(ITestOutputHelper output) => _output = output;
@@ -40,7 +41,7 @@ public sealed class MovementParityLiveTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         CancellationToken ct = timeout.Token;
         await using LocalServer server = await LocalServer.StartAsync(
-            serverDir, JavaRuntimes.ForProtocol(protocol), TimeSpan.FromMinutes(3), ct);
+            serverDir, JavaRuntimes.ForProtocol(protocol), TimeSpan.FromMinutes(3), ct, GamePort, GamePort + 1);
         var logs = new CapturingLoggerFactory();
         await using UmpkClient client = Build(version!, protocol, logs);
 
@@ -61,7 +62,7 @@ public sealed class MovementParityLiveTests
                 Interlocked.Increment(ref movementFrames);
         };
 
-        await client.ConnectAsync(new ServerEndpoint("127.0.0.1", LocalServer.Port), ct);
+        await client.ConnectAsync(new ServerEndpoint("127.0.0.1", GamePort), ct);
         Assert.True(await client.Spawned.WaitAsync(ct));
         Assert.True(
             await WaitUntilAsync(() => client.State.IsLocalChunkLoaded, TimeSpan.FromSeconds(30), ct),

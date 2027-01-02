@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Threading;
 using Umpk.Game.Blocks;
@@ -19,7 +20,8 @@ public sealed class World
     private readonly ConcurrentDictionary<ChunkPos, ChunkColumn> _columns = new();
     private readonly IBlockDataSource _blockData;
     private readonly Registry<BiomeDefinition> _biomes;
-    private readonly ConcurrentDictionary<BlockPos, NbtCompound> _blockEntityNbt = new();
+    // By column, so that a chunk frame touches only its own block entities.
+    private readonly ConcurrentDictionary<ChunkPos, ConcurrentDictionary<BlockPos, NbtCompound>> _blockEntityNbt = new();
 
     private WorldBorderState _border = WorldBorderState.Default;
     private long _worldAge;
@@ -61,8 +63,7 @@ public sealed class World
     public IReadOnlyCollection<ChunkColumn> LoadedColumns => (IReadOnlyCollection<ChunkColumn>)_columns.Values;
 
     /// <summary>Latest raw block-entity payloads for loaded positions.</summary>
-    public IReadOnlyCollection<KeyValuePair<BlockPos, NbtCompound>> BlockEntityNbt =>
-        (IReadOnlyCollection<KeyValuePair<BlockPos, NbtCompound>>)_blockEntityNbt;
+    public IReadOnlyCollection<KeyValuePair<BlockPos, NbtCompound>> BlockEntityNbt => new BlockEntityNbtView(_blockEntityNbt);
 
     /// <summary>Replaces the world border state. Session-loop only.</summary>
     public void SetBorder(WorldBorderState border)
@@ -106,21 +107,22 @@ public sealed class World
 
     /// <summary>Gets the latest raw block-entity payload for a loaded position, if one was received.</summary>
     public NbtCompound? GetBlockEntityNbt(BlockPos pos) =>
-        _blockEntityNbt.TryGetValue(pos, out NbtCompound? nbt) ? nbt : null;
+        _blockEntityNbt.TryGetValue(ChunkPos.Containing(pos), out var column) && column.TryGetValue(pos, out NbtCompound? nbt) ? nbt : null;
 
     /// <summary>Stores a raw block-entity payload. Session-loop only.</summary>
     public void SetBlockEntityNbt(BlockPos pos, NbtCompound nbt)
     {
         ArgumentNullException.ThrowIfNull(nbt);
-        _blockEntityNbt[pos] = nbt;
+        _blockEntityNbt.GetOrAdd(ChunkPos.Containing(pos), static _ => new())[pos] = nbt;
     }
 
     /// <summary>Removes cached block-entity payloads belonging to an unloaded column. Session-loop only.</summary>
-    public void RemoveBlockEntityNbt(ChunkPos chunk)
-    {
-        foreach (BlockPos position in _blockEntityNbt.Keys.Where(position => ChunkPos.Containing(position) == chunk))
-            _blockEntityNbt.TryRemove(position, out _);
+    public void RemoveBlockEntityNbt(ChunkPos chunk) => _blockEntityNbt.TryRemove(chunk, out _);
 
+    private void RemoveBlockEntityNbt(BlockPos pos)
+    {
+        if (_blockEntityNbt.TryGetValue(ChunkPos.Containing(pos), out var column))
+            column.TryRemove(pos, out _);
     }
 
     /// <summary>Loads (or replaces) a column at a chunk position, returning a fresh empty column ready for section installs. Session-loop only.</summary>
@@ -163,8 +165,9 @@ public sealed class World
             if (bound.GetSection(i) is { } section)
                 existing.SetSection(i, section);
 
-        foreach (BlockPos position in _blockEntityNbt.Keys.Where(position => ChunkPos.Containing(position) == bound.Position && bound.GetSectionForY(position.Y) is not null))
-            _blockEntityNbt.TryRemove(position, out _);
+        if (_blockEntityNbt.TryGetValue(bound.Position, out var payloads))
+            foreach (BlockPos position in payloads.Keys.Where(position => bound.GetSectionForY(position.Y) is not null))
+                payloads.TryRemove(position, out _);
 
         foreach (BlockEntityData data in existing.BlockEntities.Where(data => bound.GetSectionForY(data.Position.Y) is not null))
             existing.RemoveBlockEntity(data.Position);
@@ -194,10 +197,10 @@ public sealed class World
     public void SetBlockStateId(BlockPos pos, int stateId)
     {
         ChunkColumn column = GetColumn(pos) ?? LoadColumn(ChunkPos.Containing(pos));
-        if ((_blockEntityNbt.ContainsKey(pos) || column.GetBlockEntity(pos) is not null)
+        if ((GetBlockEntityNbt(pos) is not null || column.GetBlockEntity(pos) is not null)
             && !KeepsBlockEntity(column.GetBlockStateId(pos.X, pos.Y, pos.Z), stateId))
         {
-            _blockEntityNbt.TryRemove(pos, out _);
+            RemoveBlockEntityNbt(pos);
             column.RemoveBlockEntity(pos);
         }
 
@@ -368,5 +371,20 @@ public sealed class World
             results[i] = hits[i].Pos;
 
         return results;
+    }
+
+    /// <summary>The payloads of all columns, read in place.</summary>
+    private sealed class BlockEntityNbtView(ConcurrentDictionary<ChunkPos, ConcurrentDictionary<BlockPos, NbtCompound>> columns) : IReadOnlyCollection<KeyValuePair<BlockPos, NbtCompound>>
+    {
+        public int Count => columns.Sum(static column => column.Value.Count);
+
+        public IEnumerator<KeyValuePair<BlockPos, NbtCompound>> GetEnumerator()
+        {
+            foreach (var column in columns)
+                foreach (var payload in column.Value)
+                    yield return payload;
+        }
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }

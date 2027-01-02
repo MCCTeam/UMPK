@@ -165,6 +165,7 @@ internal static class ModernHardCollisionProfile
             "camel_husk" or "nautilus" or "parched" or "zombie_nautilus" => protocol >= 774,
             "sulfur_cube" => protocol >= 776,
             "cushion" => protocol >= 777,
+            "frostbite" or "ice_ball" => protocol >= 778,
             _ => false,
         };
     }

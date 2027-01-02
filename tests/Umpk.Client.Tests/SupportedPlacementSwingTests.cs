@@ -19,7 +19,7 @@ namespace Umpk.Client.Tests;
 /// <summary>Placement swings for block items whose result depends on neighbor support. The live placement matrix checks the same rules against vanilla servers.</summary>
 public sealed class SupportedPlacementSwingTests
 {
-    private static readonly int[] ModernProtocols = [498, 578, 754, 765, 774, 776];
+    private static readonly int[] ModernProtocols = [498, 578, 754, 765, 774, 776, 777, 778, 779];
 
     public static IEnumerable<object[]> ItemsOnStone()
     {
@@ -72,7 +72,7 @@ public sealed class SupportedPlacementSwingTests
             ("oak_sign", "oak_door", Direction.North, true),
             ("torch", "oak_fence_gate", Direction.Up, true),
             ("snow", "stone", Direction.Up, true),
-            ("snow", "packed_ice", Direction.Up, false),
+            ("snow", "ice", Direction.Up, false),
             ("snow", "oak_leaves", Direction.Up, true),
             ("sea_lantern", "stone", Direction.North, true),
         ];
@@ -139,6 +139,21 @@ public sealed class SupportedPlacementSwingTests
     [InlineData(735, "bell", "oak_fence", Direction.Down, true)]
     [InlineData(736, "brown_mushroom", "crimson_nylium", Direction.Up, false)]
     [InlineData(751, "brown_mushroom", "crimson_nylium", Direction.Up, true)]
+    [InlineData(777, "brown_mushroom", "stone", Direction.Up, false)]
+    [InlineData(778, "brown_mushroom", "stone", Direction.Up, true)]
+    [InlineData(778, "red_mushroom", "oak_fence", Direction.Up, true)]
+    [InlineData(778, "red_mushroom", "oak_leaves", Direction.Up, false)]
+    [InlineData(777, "snow", "packed_ice", Direction.Up, false)]
+    [InlineData(778, "snow", "packed_ice", Direction.Up, true)]
+    [InlineData(777, "lever", "honey_block", Direction.North, false)]
+    [InlineData(778, "lever", "honey_block", Direction.North, true)]
+    [InlineData(778, "ice_crystal", "stone", Direction.North, true)]
+    [InlineData(778, "ice_crystal", "oak_fence", Direction.North, false)]
+    [InlineData(777, "jukebox", "stone", Direction.North, true)]
+    [InlineData(778, "jukebox", "stone", Direction.North, true)]
+    [InlineData(776, "cactus_flower", "farmland", Direction.Up, true)]
+    [InlineData(778, "cactus_flower", "cactus", Direction.Up, true)]
+    [InlineData(776, "warped_fungus", "mycelium", Direction.Up, true)]
     public async Task SupportRulesChangeAtTheirNativeVersion(int protocol, string item, string clicked, Direction face, bool swings)
     {
         await using var scene = new Scene(protocol, item);
@@ -167,13 +182,38 @@ public sealed class SupportedPlacementSwingTests
     [InlineData(755)]
     [InlineData(774)]
     [InlineData(776)]
-    public async Task DripstonePlacesOnTheFloorAndOnTheCeiling(int protocol)
+    [InlineData(778, "icicle")]
+    [InlineData(779, "icicle")]
+    public async Task DripstonePlacesOnTheFloorAndOnTheCeiling(int protocol, string item = "pointed_dripstone")
     {
         foreach ((Direction face, bool swings) in new[] { (Direction.Up, true), (Direction.Down, true), (Direction.North, false) })
         {
-            await using var scene = new Scene(protocol, "pointed_dripstone");
+            await using var scene = new Scene(protocol, item);
             Assert.Equal(swings, await scene.PlaceAsync(scene.Target, face));
         }
+    }
+
+    [Theory]
+    [InlineData(755, "pointed_dripstone", "up", true)]
+    [InlineData(755, "pointed_dripstone", "down", false)]
+    [InlineData(778, "icicle", "up", true)]
+    [InlineData(778, "icicle", "down", false)]
+    public async Task ASpeleothemExtendsAColumnThatPointsTheSameWay(int protocol, string item, string tip, bool swings)
+    {
+        await using var scene = new Scene(protocol, item);
+        scene.Set(scene.Target, item, state => state.TryGetProperty("vertical_direction", out string direction) && direction == tip && state.TryGetProperty("thickness", out string thickness) && thickness == "tip");
+
+        Assert.Equal(swings, await scene.PlaceAsync(scene.Target, Direction.Up));
+    }
+
+    [Theory]
+    [InlineData(776)]
+    [InlineData(777)]
+    public async Task AMushroomOnOrdinaryGroundKeepsAnUnknownResultBeforeTheLightRuleEnds(int protocol)
+    {
+        await using var scene = new Scene(protocol, "red_mushroom");
+
+        Assert.Equal(BlockUseResult.Unknown, (await scene.PredictAsync(scene.Target, Direction.Up)).Result);
     }
 
     [Theory]
@@ -266,8 +306,22 @@ public sealed class SupportedPlacementSwingTests
             _state.World.SetBlockStateId(position, definition.DefaultStateId);
         }
 
-        public Task<bool> PlaceAsync(BlockPos clicked, Direction face)
-            => _scheduler.InvokeAsync(() => _actions.PredictBlockUse(clicked, face, new Vec3d(.5 + face.StepX() * .5, .5 + face.StepY() * .5, .5 + face.StepZ() * .5), Hand.Main).Swing != BlockUseSwing.None, _lifetime.Token);
+        public void Set(BlockPos position, string block, Func<BlockState, bool> matches)
+        {
+            Assert.True(_state.Registries!.Blocks.TryGetValue(Identifier.Minecraft(block), out BlockDefinition? definition), block);
+            for (int state = definition.MinStateId; state <= definition.MaxStateId; state++)
+            {
+                _state.World.SetBlockStateId(position, state);
+                if (matches(_state.World.GetBlock(position)))
+                    return;
+            }
+            Assert.Fail("No state of " + block + " matches.");
+        }
+
+        public async Task<bool> PlaceAsync(BlockPos clicked, Direction face) => (await PredictAsync(clicked, face)).Swing != BlockUseSwing.None;
+
+        public Task<BlockUsePrediction> PredictAsync(BlockPos clicked, Direction face)
+            => _scheduler.InvokeAsync(() => _actions.PredictBlockUse(clicked, face, new Vec3d(.5 + face.StepX() * .5, .5 + face.StepY() * .5, .5 + face.StepZ() * .5), Hand.Main), _lifetime.Token);
 
         public async ValueTask DisposeAsync()
         {

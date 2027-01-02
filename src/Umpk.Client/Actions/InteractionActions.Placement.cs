@@ -344,7 +344,7 @@ public sealed partial class InteractionActions
             return PredictSupportedPlacement(supported, supportedUse.PlacedBlock);
         if (!VanillaPillarPlacement.SupportsStack(_services.Version.Version.Protocol, item))
             return BlockUsePrediction.Unknown;
-        if (VanillaHoneycombUse.TryPredict(_services.Version.Version.Protocol, item.Item.Id, clicked, out BlockUsePrediction waxUse))
+        if (VanillaHoneycombUse.TryPredict(_services.Version.Version.Protocol, item.Item.Id, clicked, _blockProfile.UseSwingIsLocal, out BlockUsePrediction waxUse))
             return _services.State.EntityMembership.HasColumn(position) ? waxUse : BlockUsePrediction.Unknown;
         if (!data.TryGetItem(item.Item.Id, out ItemUseOnInfo use))
             return BlockUsePrediction.Unknown;
@@ -614,7 +614,7 @@ public sealed partial class InteractionActions
                     return null;
                 string path = state.Block.Id.Path;
                 // Snow has its own lists: some full blocks do not carry it, and some blocks without a full support face do.
-                if (item.Item.Id.Path is "snow" or "snow_layer" && path is "ice" or "packed_ice" or "barrier")
+                if (item.Item.Id.Path is "snow" or "snow_layer" && VanillaSupportShape.RejectsSnowLayer(protocol, path))
                     return false;
                 if (item.Item.Id.Path is "snow" or "snow_layer" && (VanillaSupportShape.IsLeaves(path) || path is "honey_block"))
                     return true;
@@ -695,6 +695,13 @@ public sealed partial class InteractionActions
                         return Above(SupportFace.Full);
                     case PlacementSupport.FullBelowOrAbove:
                         return Either(Below(SupportFace.Full), Above(SupportFace.Full));
+                    case PlacementSupport.CactusFlower:
+                        return TryNeighbor(destination.Below(), out below) && below.Block.Id.IsMinecraft && below.Block.Id.Path is "cactus" or "farmland" ? true : Below(SupportFace.Center);
+                    case PlacementSupport.Speleothem:
+                        return Either(Either(Below(SupportFace.Full), Above(SupportFace.Full)), Either(Extends(destination.Below(), "up"), Extends(destination.Above(), "down")));
+                    case PlacementSupport.DimMushroom:
+                        // Other ground carries a mushroom only in the dark, and received light does not prove the value that the server reads.
+                        return IsSoil() is false && TryNeighbor(destination.Below(), out below) && Below(SupportFace.Full) is not false ? null : IsSoil();
                     case PlacementSupport.CenterAbove:
                         return previous.IsAir ? Above(SupportFace.Center) : null;
                     case PlacementSupport.FullAtClickedFace:
@@ -744,6 +751,10 @@ public sealed partial class InteractionActions
                         return null;
                 }
             }
+
+            // A speleothem continues a column of its own block whose tip points the same way.
+            bool? Extends(BlockPos cell, string tip)
+                => !TryNeighbor(cell, out BlockState state) ? null : IsPlacedBlock(state) && state.TryGetProperty("vertical_direction", out string direction) && direction == tip;
 
             bool? IsSoil() => TryNeighbor(destination.Below(), out BlockState ground)
                 ? VanillaPlacementSoil.Accepts(protocol, rule.Soil, ground, _services.State.RegistryTags) && (rule.Soil != PlacementSoil.Bamboo || previous.IsAir) : null;

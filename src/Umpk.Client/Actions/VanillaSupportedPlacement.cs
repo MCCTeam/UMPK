@@ -27,6 +27,9 @@ internal enum PlacementSupport
     FullAbove,
     FullBelowOrAbove,
     CenterAbove,
+    CactusFlower,
+    Speleothem,
+    DimMushroom,
     FullAtClickedFace,
     SolidAtClickedFace,
     Bell,
@@ -49,9 +52,12 @@ internal enum PlacementEnvelope
     Tall,
 }
 
-/// <summary>Placement of block items whose result depends on neighbor support, on a second cell or on the collision envelope. The rules follow the original block classes from 1.8 through 26.3. An item outside this table keeps the unknown result.</summary>
+/// <summary>Placement of block items whose result depends on neighbor support, on a second cell or on the collision envelope. The rules follow the original block classes from 1.8 through 26.4. An item outside this table keeps the unknown result.</summary>
 internal readonly record struct VanillaSupportedPlacement(PlacementSupport Support, PlacementEnvelope Envelope)
 {
+    private const int MushroomCenterSupportIntroduced = 778;
+    private const int JukeboxPlaylistModeIntroduced = 778;
+
     /// <summary>The placed block also needs a replaceable cell above.</summary>
     public bool NeedsCellAbove { get; init; }
     /// <summary>The placed block also needs a replaceable cell in the horizontal view direction.</summary>
@@ -72,7 +78,7 @@ internal readonly record struct VanillaSupportedPlacement(PlacementSupport Suppo
         rule = default;
         if (!item.IsMinecraft || protocol is < 47 or > 779)
             return false;
-        VanillaSupportedPlacement? found = protocol < 393 ? Legacy(protocol, item.Path) : Modern(item.Path);
+        VanillaSupportedPlacement? found = protocol < 393 ? Legacy(protocol, item.Path) : Modern(protocol, item.Path);
         rule = found.GetValueOrDefault();
         return found is not null;
     }
@@ -85,7 +91,7 @@ internal readonly record struct VanillaSupportedPlacement(PlacementSupport Suppo
     private static VanillaSupportedPlacement On(PlacementSupport support, PlacementEnvelope envelope = PlacementEnvelope.Empty) => new(support, envelope);
     private static VanillaSupportedPlacement Plant(PlacementSoil soil) => new(PlacementSupport.Soil, PlacementEnvelope.Empty) { Soil = soil };
 
-    private static VanillaSupportedPlacement? Modern(string path)
+    private static VanillaSupportedPlacement? Modern(int protocol, string path)
     {
         switch (path)
         {
@@ -131,12 +137,12 @@ internal readonly record struct VanillaSupportedPlacement(PlacementSupport Suppo
                 return On(PlacementSupport.FullAbove);
             case "twisting_vines":
                 return On(PlacementSupport.FullBelow);
-            case "pointed_dripstone" or "sulfur_spike":
+            case "pointed_dripstone" or "sulfur_spike" or "icicle":
                 // The tip points away from the first valid support, and both vertical directions are tried.
-                return On(PlacementSupport.FullBelowOrAbove, PlacementEnvelope.Cell);
+                return On(PlacementSupport.Speleothem, PlacementEnvelope.Cell);
             case "spore_blossom":
                 return On(PlacementSupport.CenterAbove);
-            case "small_amethyst_bud" or "medium_amethyst_bud" or "large_amethyst_bud" or "amethyst_cluster":
+            case "small_amethyst_bud" or "medium_amethyst_bud" or "large_amethyst_bud" or "amethyst_cluster" or "ice_crystal":
                 return On(PlacementSupport.FullAtClickedFace, PlacementEnvelope.Cell);
             case "scaffolding":
                 return On(PlacementSupport.FullBelow, PlacementEnvelope.Cell);
@@ -147,7 +153,10 @@ internal readonly record struct VanillaSupportedPlacement(PlacementSupport Suppo
             case "cactus":
                 return On(PlacementSupport.OpenSidesOnSoil, PlacementEnvelope.Cell) with { Soil = PlacementSoil.Cactus };
             case "cactus_flower":
-                return On(PlacementSupport.CenterBelow);
+                return On(PlacementSupport.CactusFlower);
+            case "jukebox" when protocol >= JukeboxPlaylistModeIntroduced:
+                // The placement state reads only the redstone signal at the destination, which changes no collision shape.
+                return On(PlacementSupport.None, PlacementEnvelope.Cell);
             case "chorus_flower":
                 return On(PlacementSupport.OpenSidesOnSoil, PlacementEnvelope.Cell) with { Soil = PlacementSoil.Chorus };
             case "chorus_plant":
@@ -166,14 +175,16 @@ internal readonly record struct VanillaSupportedPlacement(PlacementSupport Suppo
                 return Plant(PlacementSoil.DryVegetation);
             case "wither_rose":
                 return Plant(PlacementSoil.WitherRose);
-            case "crimson_fungus" or "warped_fungus" or "crimson_roots" or "warped_roots" or "nether_sprouts":
+            case "crimson_fungus" or "warped_fungus":
+                return Plant(PlacementSoil.Fungus);
+            case "crimson_roots" or "warped_roots" or "nether_sprouts":
                 return Plant(PlacementSoil.NetherVegetation);
             case "azalea" or "flowering_azalea":
                 return Plant(PlacementSoil.ClayVegetation) with { Envelope = PlacementEnvelope.Cell };
             case "mangrove_propagule":
                 return Plant(PlacementSoil.ClayVegetation);
             case "brown_mushroom" or "red_mushroom":
-                return Plant(PlacementSoil.Mushroom);
+                return protocol >= MushroomCenterSupportIntroduced ? On(PlacementSupport.CenterBelow) : On(PlacementSupport.DimMushroom) with { Soil = PlacementSoil.Mushroom };
             case "bamboo":
                 return Plant(PlacementSoil.Bamboo) with { Envelope = PlacementEnvelope.Cell };
             case "grass" or "short_grass" or "fern" or "sweet_berry_bush" or "sweet_berries" or "dandelion" or "golden_dandelion" or "poppy" or "blue_orchid" or "allium" or "azure_bluet"
@@ -255,7 +266,7 @@ internal readonly record struct VanillaSupportedPlacement(PlacementSupport Suppo
             case "deadbush":
                 return Plant(PlacementSoil.DryVegetation);
             case "brown_mushroom" or "red_mushroom":
-                return Plant(PlacementSoil.Mushroom);
+                return On(PlacementSupport.DimMushroom) with { Soil = PlacementSoil.Mushroom };
             case "cactus":
                 return On(PlacementSupport.OpenSidesOnSoil, PlacementEnvelope.Cell) with { Soil = PlacementSoil.Cactus };
             case "chorus_flower":
@@ -321,6 +332,7 @@ internal enum PlacementSoil
     Vegetation,
     DryVegetation,
     WitherRose,
+    Fungus,
     NetherVegetation,
     ClayVegetation,
     Mushroom,

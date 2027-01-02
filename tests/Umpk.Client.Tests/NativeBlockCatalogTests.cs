@@ -3,6 +3,7 @@ using Umpk.Data.Java;
 using Umpk.Game.Blocks;
 using Umpk.Game.Registries;
 using Umpk.Geometry;
+using Umpk.Pathfinding.Core;
 using Xunit;
 
 namespace Umpk.Client.Tests;
@@ -39,5 +40,30 @@ public sealed class NativeBlockCatalogTests
                     differences.Add($"{entry.Id}/{stateId}");
             }
         Assert.Empty(differences);
+    }
+
+    /// <summary>The 26.4 icicle shares the landing damage of pointed dripstone, and the sulfur spike of the same block family does not.</summary>
+    [Theory]
+    [InlineData(777, "sulfur_spike", "up", "tip", 0.0, 1.0)]
+    [InlineData(778, "sulfur_spike", "up", "tip", 0.0, 1.0)]
+    [InlineData(778, "pointed_dripstone", "up", "tip", 2.5, 2.0)]
+    [InlineData(778, "icicle", "up", "tip", 2.5, 2.0)]
+    [InlineData(778, "icicle", "down", "tip", 0.0, 1.0)]
+    [InlineData(778, "icicle", "up", "base", 0.0, 1.0)]
+    [InlineData(779, "icicle", "up", "tip", 2.5, 2.0)]
+    public void ImpactFor_FollowsTheSpeleothemsOfTheNativeCatalog(int protocol, string block, string direction, string thickness, double bonus, double multiplier)
+    {
+        var source = new RegistryBlockDataSource(JavaGameData.Registries(protocol).Blocks, isLegacy: false);
+        BlockDefinition definition = JavaGameData.Registries(protocol).Blocks[Identifier.Minecraft(block)].Value;
+        int states = 0;
+        for (int id = definition.MinStateId; id <= definition.MaxStateId; id++)
+        {
+            var state = new BlockState(source, id);
+            if (!state.TryGetProperty("vertical_direction", out string stateDirection) || stateDirection != direction || !state.TryGetProperty("thickness", out string stateThickness) || stateThickness != thickness)
+                continue;
+            states++;
+            Assert.Equal(new FallDamageModel.LandingImpact(bonus, multiplier), FallDamageModel.ImpactFor(state));
+        }
+        Assert.NotEqual(0, states);
     }
 }

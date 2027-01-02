@@ -56,6 +56,8 @@ public sealed class ModernHardCollisionClassificationTests
             ("zombie_nautilus", 774),
             ("sulfur_cube", 776),
             ("cushion", 777),
+            ("frostbite", 778),
+            ("ice_ball", 778),
         })
         {
             yield return [first - 1, name, false];

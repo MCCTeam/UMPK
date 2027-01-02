@@ -34,8 +34,8 @@ public static class FallDamageModel
 
     /// <summary>The distance bonus and multiplier a landing block imposes.</summary>
     /// <remarks>
-    /// <para><b>The stalagmite.</b> An upward pointed-dripstone tip adds 2.5 to distance and uses a 2.0 multiplier. Every other state of the block is an ordinary landing. Standing on a stalagmite is free and walking past one is free; the danger is entirely the arrival velocity. That is why the block is priced here and is deliberately NOT in <c>MoveHelper.HazardBlocks</c>: a blanket ban would turn every dripstone-cave ceiling into a wall, because <c>CanWalkThrough</c> asks <c>IsHazard</c> before the <c>BlocksMotion</c> arm.</para>
-    /// <para><b>Era, and the 26.x rename.</b> Matched on the registry id plus two property reads, so a pre-flattening source falls straight through to the default, which is correct: no protocol below 755 has the block. In 26.2 <c>minecraft:sulfur_spike</c> joined the same collision-offset family but remained an ordinary landing, so it must not be added here. The two blocks DO share the collision-offset family; the two families are not the same set.</para>
+    /// <para><b>The stalagmite.</b> An upward pointed-dripstone or icicle tip adds 2.5 to distance and uses a 2.0 multiplier. Every other state of the block is an ordinary landing. Standing on a stalagmite is free and walking past one is free; the danger is entirely the arrival velocity. That is why the block is priced here and is deliberately NOT in <c>MoveHelper.HazardBlocks</c>: a blanket ban would turn every dripstone-cave ceiling into a wall, because <c>CanWalkThrough</c> asks <c>IsHazard</c> before the <c>BlocksMotion</c> arm.</para>
+    /// <para><b>Era, and the 26.x rename.</b> Matched on the registry id plus two property reads, so a pre-flattening source falls straight through to the default, which is correct: no protocol below 755 has dripstone and none below 778 has the icicle. In 26.2 <c>minecraft:sulfur_spike</c> joined the same collision-offset family but remained an ordinary landing, so it must not be added here. Dripstone and the sulfur spike DO share the collision-offset family; the two families are not the same set.</para>
     /// </remarks>
     /// <param name="landing">The block the body comes to rest on.</param>
     /// <returns>The bonus and multiplier; <c>(0.0, 1.0)</c> for an ordinary floor.</returns>
@@ -51,7 +51,7 @@ public static class FallDamageModel
         if (id == HayBlockId)
             return new LandingImpact(0.0, HayMultiplier);
 
-        if (id == PointedDripstoneId
+        if ((id == PointedDripstoneId || id == IcicleId)
             && landing.TryGetProperty("vertical_direction", out string direction)
             && direction == "up"
             && landing.TryGetProperty("thickness", out string thickness)
@@ -119,4 +119,6 @@ public static class FallDamageModel
     private static readonly Identifier HayBlockId = Identifier.Minecraft("hay_block");
 
     private static readonly Identifier PointedDripstoneId = Identifier.Minecraft("pointed_dripstone");
+
+    private static readonly Identifier IcicleId = Identifier.Minecraft("icicle");
 }

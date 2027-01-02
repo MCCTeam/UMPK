@@ -52,6 +52,7 @@ internal static class Descriptor
     public static ReadOnlySpan<byte> BlockAttrs => SharedTables.BlockAttributesV47;
     public static ReadOnlySpan<byte> BlockPush => SharedTables.BlockPushV47;
     public static ReadOnlySpan<byte> BlockMining => SharedTables.BlockMiningV47;
+    public static ReadOnlySpan<byte> ItemStackSizes => SharedTables.ItemStackSizesV770;
     public static ReadOnlySpan<byte> BlockInteractions => SharedTables.BlockInteractionsV47;
     public static ReadOnlySpan<byte> EntityGeometry => SharedTables.EntityGeometryV47;
     public static ReadOnlySpan<byte> BlockTargeting => SharedTables.BlockTargetingV47;

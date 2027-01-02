@@ -470,6 +470,14 @@ internal sealed partial class Emitter
             sb.AppendLine(CultureInfo.InvariantCulture, $"        {version.Protocol} => global::Umpk.Data.Java.V{version.Protocol}.Descriptor.ItemAttackDefaults,");
         sb.AppendLine("        _ => default,");
         sb.AppendLine("    };");
+        sb.AppendLine();
+        sb.AppendLine("    /// <summary>The packed default stack sizes for a flattened protocol, or an empty span for the pre-flattening protocols, which have no measurement.</summary>");
+        sb.AppendLine("    private static ReadOnlySpan<byte> ItemStackSizes(int protocol) => protocol switch");
+        sb.AppendLine("    {");
+        foreach (VersionData version in versions.Where(version => ItemStackSizeTable.Load(version) is not null))
+            sb.AppendLine(CultureInfo.InvariantCulture, $"        {version.Protocol} => global::Umpk.Data.Java.V{version.Protocol}.Descriptor.ItemStackSizes,");
+        sb.AppendLine("        _ => default,");
+        sb.AppendLine("    };");
         sb.AppendLine("}");
 
         Add("JavaGameData.Dispatch.g.cs", sb.ToString());

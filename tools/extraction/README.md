@@ -151,6 +151,18 @@ python3 tools/extraction/extract_item_attack.py --measurements /absolute/fresh-i
 
 The extractor verifies the maintained helper hash and report hashes, reads protocol identifiers from the verified client jars, requires every registered item and rejects differing protocol aliases. Canonical nulls mean measured component absence. Generated prototypes preserve the native sound holders and minimum charge while allowing stack patches to remove or override them. These measurements do not execute input handling or establish attack-charge tick order.
 
+## Item stack sizes
+
+`measure_item_stack_sizes.py` reads the default maximum stack size of every registered item through the native item accessor, for every flattened release (1.13 and later) in `data/java/versions.json`. It measures the client jar and the server jar, checks the artifact hashes and class origins, compares each size with the item's default stack, and stops on a difference. Releases without published mappings (1.13 through 1.14.3) get their accessor names from that release's own decompiled source, through the only item property that defaults to 64. One Java process with a 1 GiB heap runs at a time.
+
+```bash
+python3 tools/extraction/measure_item_stack_sizes.py --official "$MINECRAFT_OFFICIAL_ROOT" --measurements /absolute/fresh-stack-size-run
+python3 tools/extraction/extract_item_stack_sizes.py --official "$MINECRAFT_OFFICIAL_ROOT" --measurements /absolute/fresh-stack-size-run --data data/java
+python3 -m unittest discover -s tools/extraction -p 'test_*item_stack_sizes.py'
+```
+
+Use `--versions <release> ...` for a smaller run. The extractor accepts several measurement directories. It requires every release of each dataset it writes, and equal results for releases that share a dataset. `item-stack-sizes.json` lists only the items that do not stack to 64, and `item_count` records how many items were measured. `verify` fails when a flattened protocol has no such file, because every item would then stack to 64. Pre-flattening protocols have no measurement.
+
 ## 26.4 and 26.4.1
 
 The `data/java/778/` dataset serves protocols 778 (26.4) and 779 (26.4.1). Both releases were extracted and measured separately, and the results were equal. Several measurers look for one dataset directory per protocol, so a full-catalogue run needs a temporary `779` copy of the `778` directory. `extract_mapped_farm_geometry.py` still stops at protocol 777, and `shape_extractor.py --native-slab-refs` is specific to 26.3.

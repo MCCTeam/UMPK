@@ -287,6 +287,11 @@ internal sealed partial class Emitter
             string attackMember = InternItemAttackDefaults(version, attack);
             sb.AppendLine($"    public static ReadOnlySpan<byte> ItemAttackDefaults => SharedTables.{attackMember};");
         }
+        if (ItemStackSizeTable.Load(version) is { } stackSizes)
+        {
+            string stackSizesMember = InternItemStackSizes(version, stackSizes);
+            sb.AppendLine($"    public static ReadOnlySpan<byte> ItemStackSizes => SharedTables.{stackSizesMember};");
+        }
         string interactionsMember = InternBlockInteractions(version);
         sb.AppendLine($"    public static ReadOnlySpan<byte> BlockInteractions => SharedTables.{interactionsMember};");
         if (BedFacingTable.Load(version) is not null || BedExitCellTable.Load(version) is not null)
@@ -653,6 +658,21 @@ internal sealed partial class Emitter
         return InternBlob("itemattack", version.Protocol, stream.ToArray());
     }
 
+    private string InternItemStackSizes(VersionData version, ItemStackSizeTable table)
+    {
+        // Packed item stack sizes: [VarInt schema][VarInt runCount][per run: VarInt length, VarInt size]. The runs cover the ItemNames table in order, so their lengths add up to its item count.
+        using MemoryStream ms = new();
+        IReadOnlyList<(int Length, int Size)> runs = table.Runs(version.Items);
+        WriteVarInt(ms, 1);
+        WriteVarInt(ms, runs.Count);
+        foreach ((int length, int size) in runs)
+        {
+            WriteVarInt(ms, length);
+            WriteVarInt(ms, size);
+        }
+        return InternBlob("itemstacksizes", version.Protocol, ms.ToArray());
+    }
+
     /// <summary>Vanilla <c>PushReaction</c>'s own declaration order.</summary>
     private static int ReactionOrdinal(string name) => name switch
     {
@@ -882,6 +902,7 @@ internal sealed partial class Emitter
         "blockpush" => "BlockPush",
         "blockmining" => "BlockMining",
         "itemattack" => "ItemAttackDefaults",
+        "itemstacksizes" => "ItemStackSizes",
         "blockinteractions" => "BlockInteractions",
         "bedinteractions" => "BedInteractions",
         "entitygeometry" => "EntityGeometry",

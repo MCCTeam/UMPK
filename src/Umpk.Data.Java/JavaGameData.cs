@@ -149,11 +149,12 @@ public static partial class JavaGameData
             int flatCount = flatReader.ReadVarInt();
             IBlockMiningSource mining = BlockMiningData(protocol);
             FrozenDictionary<Identifier, IReadOnlyDictionary<DataComponentType, object>> attacks = ReadItemAttackDefaults(protocol);
+            int[] stackSizes = ReadItemStackSizes(ItemStackSizes(protocol), flatCount);
             for (int id = 0; id < flatCount; id++)
             {
                 string name = flatReader.ReadString();
                 Identifier key = Identifier.Parse(name);
-                ItemDefinition definition = new();
+                ItemDefinition definition = new(stackSizes[id]);
                 Dictionary<DataComponentType, object>? components = null;
                 if (mining.TryGetDefaultTool(key, out var tool) && tool is not null)
                     components = new Dictionary<DataComponentType, object> { [DataComponents.Tool] = tool };

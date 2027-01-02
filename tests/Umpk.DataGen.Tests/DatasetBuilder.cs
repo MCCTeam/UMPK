@@ -127,6 +127,13 @@ internal sealed class DatasetBuilder : IDisposable
     {
         WriteJson($"{dir}/packets.json", Packets("V1_21_5"));
         WriteJson($"{dir}/items.json", ModernRegistry("minecraft:air", "minecraft:stone"));
+        WriteJson($"{dir}/item-stack-sizes.json", new JsonObject
+        {
+            ["schema"] = 1,
+            ["default"] = 64,
+            ["item_count"] = 2,
+            ["items"] = new JsonObject(),
+        });
         WriteJson($"{dir}/components.json", new JsonObject
         {
             ["entries"] = new JsonArray

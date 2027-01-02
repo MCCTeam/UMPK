@@ -464,7 +464,14 @@ public sealed class UmpkClient : IAsyncDisposable
             // Whatever a host claimed while this client was Created. An empty collection preserves the driver's default "not understood" response.
             LoginQueries = LoginQueries,
             Cookies = Cookies,
-            AcceptCodeOfConduct = _settings.Policies.CodeOfConduct.Decide,
+            // A person can need longer to read the text than a connect may take, so the decision stops the connect clock.
+            AcceptCodeOfConduct = async (text, token) =>
+            {
+                connectTimeout.CancelAfter(Timeout.InfiniteTimeSpan);
+                bool accepted = await _settings.Policies.CodeOfConduct.Decide(text, token).ConfigureAwait(false);
+                connectTimeout.CancelAfter(_settings.Options.ConnectTimeout);
+                return accepted;
+            },
             TransferIntent = transferIntent,
             BeforePlay = CommitConfigurationRegistriesAsync,
             // Only reaches the wire on a version that HAS a configuration phase. The pre-1.20.2 eras announce the brand in play instead, which is done below once play is live.

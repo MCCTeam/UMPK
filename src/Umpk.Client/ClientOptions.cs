@@ -20,7 +20,7 @@ public sealed class ClientOptions
     /// <summary>How long an action's protocol round trip may wait before failing.</summary>
     public TimeSpan ActionTimeout { get; set; } = TimeSpan.FromSeconds(15);
 
-    /// <summary>How long <see cref="UmpkClient.ConnectAsync"/> may run before failing.</summary>
+    /// <summary>How long <see cref="UmpkClient.ConnectAsync"/> may run before failing. The time that <see cref="ClientPolicies.CodeOfConduct"/> takes to decide does not count, and the limit starts again after the decision.</summary>
     public TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>How long the session may go without a single inbound frame before the connection is declared lost. Zero or less switches the backstop off. The default matches the standard client's 30-second read timeout. This is safe against a healthy quiet server because the server keep-alives every 15 seconds, including during a <c>/tick freeze</c>. A timeout surfaces as <see cref="Events.Disconnected"/> carrying <see cref="Umpk.Protocol.Java.CloseReason.IdleTimeout"/>, so a reconnect policy classifies it as a transport fault, not a kick.</summary>

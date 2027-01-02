@@ -131,7 +131,7 @@ The default code of conduct policy is `CodeOfConductPolicy.Decline`. A 1.21.9 or
     async (text, ct) => await AskTheUserAsync(text, ct)))
 ```
 
-The client keeps the connection alive while the callback waits.
+The client keeps the connection alive while the callback waits, and `ClientOptions.ConnectTimeout` does not run.
 
 `Stream<TEvent>` without an explicit capacity uses `ClientOptions.DefaultStreamCapacity` and `StreamFullPolicy.DropOldest`. A slow consumer silently loses the oldest events, and a `StreamLagged` event tells you it happened. Pass `StreamFullPolicy.Throw` if losing events is worse than failing.
 

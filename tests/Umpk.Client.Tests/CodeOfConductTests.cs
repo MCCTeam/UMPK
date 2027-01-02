@@ -106,6 +106,34 @@ public sealed class CodeOfConductTests
     }
 
     [Fact]
+    public async Task TheTimeOfTheDecisionDoesNotCountAsConnectTime()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        JavaVersion version = Version(778);
+        await using FakeJavaServer server = FakeJavaServer.Create();
+        var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        TimeSpan connectTimeout = TimeSpan.FromSeconds(3);
+        await using UmpkClient client = ScriptedServer.BuildClient(server, version: version, connectTimeout: connectTimeout, policies: policies => policies.CodeOfConduct = new((_, _) =>
+        {
+            asked.SetResult();
+            return new(decision.Task);
+        }));
+
+        Task connect = client.ConnectAsync(Endpoint, cts.Token);
+        await EnterConfigurationAsync(server, version, cts.Token);
+        await AskAsync(server, version, cts.Token);
+        await asked.Task.WaitAsync(cts.Token);
+        await Task.Delay(connectTimeout + TimeSpan.FromSeconds(1), cts.Token);
+        Assert.False(connect.IsCompleted);
+        decision.SetResult(true);
+        await NextAsync(server, version, ConfigurationPackets.Serverbound.AcceptCodeOfConduct, cts.Token);
+
+        // The limit applies again after the answer: this server never ends the phase.
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connect.WaitAsync(connectTimeout + TimeSpan.FromSeconds(10), cts.Token));
+    }
+
+    [Fact]
     public async Task AServerThatLeavesCancelsAnOpenDecision()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));

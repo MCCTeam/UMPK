@@ -41,6 +41,9 @@ public sealed record PathfinderCapabilities
     /// <summary>The ledge that the player walks up without a jump, in blocks. A lower one than vanilla's turns the steps above it into jumps. A higher one is not used.</summary>
     public double StepHeight { get; init; } = PhysicsConstants.StepHeight;
 
+    /// <summary>The gravity that pulls the player, in blocks per tick squared. A stronger one than vanilla's takes the two-block descents away that it cuts short. A weaker one is not used.</summary>
+    public double Gravity { get; init; } = PhysicsConstants.DefaultGravity;
+
     /// <summary>The height of an unmodified jump, in blocks.</summary>
     public const double VanillaJumpHeight = 1.2522;
 

@@ -214,7 +214,7 @@ public sealed class PathExecutor
     /// <returns>What to press in this tick, and whether the route ended.</returns>
     public PathExecutorTick Tick(in PhysicsState physics, float inputFactor)
     {
-        _ctx.Budget.ObserveInputFactor(inputFactor);
+        _ctx.ObserveInputFactor(inputFactor);
         _totalTicks++;
 
         bool deviation = CheckDeviation(physics) | CheckCrossTrack(physics);

@@ -5,6 +5,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,10 +18,12 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.*;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -43,6 +46,14 @@ public final class Sim {
         @Override public boolean causeFallDamage(double distance, float modifier, DamageSource source) { return false; }
         // A landing ends with this reset. Blocks scale the distance that they pass to causeFallDamage, so it is read here.
         @Override public void resetFallDistance() { if (onGround() && fallDistance > 0) landed = fallDistance; super.resetFallDistance(); }
+        // A gliding client keeps the glide until the server's answer, also on the ground.
+        boolean glides;
+        @Override protected boolean canGlide() { return glides; }
+        void glide(boolean on) {
+            glides = on;
+            setItemSlot(EquipmentSlot.CHEST, on ? new ItemStack(Items.ELYTRA) : ItemStack.EMPTY);
+            setSharedFlag(7, on);
+        }
         // Frost is a server-side speed attribute, not part of the movement step.
         @Override public boolean canFreeze() { return false; }
         @Override public boolean isShiftKeyDown() { return sneak; }
@@ -121,7 +132,13 @@ public final class Sim {
         out.append(String.join(",", flags)).append('\t');
         List<String> shapes = new ArrayList<>();
         for (AABB b : boxes) shapes.add(b.minX + " " + b.minY + " " + b.minZ + " " + b.maxX + " " + b.maxY + " " + b.maxZ);
-        return out.append(String.join(";", shapes)).toString();
+        out.append(String.join(";", shapes));
+        for (Direction.Axis axis : Direction.Axis.values()) {
+            List<String> planes = new ArrayList<>();
+            for (double plane : state.getCollisionShape(level, pos).getCoords(axis)) planes.add(Double.toString(plane));
+            out.append('\t').append(String.join(" ", planes));
+        }
+        return out.toString();
     }
 
     static void run(MinecraftServer server, Path input, Path output) throws Exception {
@@ -159,6 +176,8 @@ public final class Sim {
                     Field firstTick = net.minecraft.world.entity.Entity.class.getDeclaredField("firstTick"); firstTick.setAccessible(true); firstTick.set(bot, false);
                     out.add(String.join("\t", p));
                 }
+                case "look" -> { bot.setYRot(Float.parseFloat(p[1])); bot.setXRot(Float.parseFloat(p[2])); out.add(String.join("\t", p)); }
+                case "glide" -> { bot.glide(p[1].equals("on")); out.add(String.join("\t", p)); }
                 case "fly" -> { bot.getAbilities().mayfly = true; bot.getAbilities().flying = true; out.add("fly"); }
                 case "use" -> {
                     UseEffects effects = p[1].equals("-") ? new UseEffects(true, false, 1.0F) : new ItemStack(BuiltInRegistries.ITEM.get(Identifier.parse(p[1])).orElseThrow()).getOrDefault(DataComponents.USE_EFFECTS, UseEffects.DEFAULT);

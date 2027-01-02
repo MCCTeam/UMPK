@@ -783,7 +783,7 @@ internal sealed class EntityApplier : IApplier
     {
         entry = null;
         Game.Registries.RegistryAccess? registries = context.State.Registries;
-        if (registries is not null && registries.MobEffects.TryGet(effectId, out RegistryEntry<Game.Registries.MobEffectDefinition> resolved))
+        if (registries is not null && MobEffectNumbers.TryGetEntry(registries, effectId, out RegistryEntry<Game.Registries.MobEffectDefinition> resolved))
             entry = resolved;
 
     }

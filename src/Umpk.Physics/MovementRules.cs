@@ -35,8 +35,20 @@ public sealed record MovementRules
     /// <summary>Whether a move of a block or more loses its fall distance when the feet pass through water or a block that breaks a fall (1.18.2 through 26.3).</summary>
     internal bool FallResetsAlongMove { get; private init; }
 
+    /// <summary>How many blocks of such a move count (8 from 1.21.9).</summary>
+    internal double FallResetReach { get; private init; }
+
+    /// <summary>How a slow glide limits the fall distance.</summary>
+    internal GlideFallRule GlideFall { get; private init; }
+
     /// <summary>What a landing bounces on.</summary>
     internal BounceRule Bounce { get; private init; }
+
+    /// <summary>Whether a landing at exactly the speed of one tick of gravity bounces (26.2). Later it needs more.</summary>
+    internal bool BouncesAtGravity { get; private init; }
+
+    /// <summary>Whether the height of a fluid is a float (from 1.13).</summary>
+    internal bool FluidHeightIsFloat { get; private init; }
 
     /// <summary>Whether soul sand slows a body once for each cell it overlaps (through 1.14.4). Later the block under the feet scales the velocity at the end of every move.</summary>
     internal bool SoulSandSlowsOnContact { get; private init; }
@@ -155,12 +167,21 @@ public sealed record MovementRules
             _ => FallDistanceRule.EndOfTick,
         },
         FallResetsAlongMove = protocol is >= 758 and < 778,
+        FallResetReach = protocol < 773 ? double.PositiveInfinity : 8.0,
+        GlideFall = protocol switch
+        {
+            < 761 => GlideFallRule.SetsToOne,
+            < 768 => GlideFallRule.CapsAtOne,
+            _ => GlideFallRule.CapsBeforeTravel,
+        },
         Bounce = protocol switch
         {
             < 335 => BounceRule.Slime,
             < 776 => BounceRule.SlimeAndBeds,
             _ => BounceRule.Restitution,
         },
+        BouncesAtGravity = protocol == 776,
+        FluidHeightIsFloat = protocol >= 393,
         SoulSandSlowsOnContact = protocol < 573,
         GroundProbeDepth = protocol switch
         {
@@ -247,6 +268,19 @@ internal enum FallDistanceRule
 
     /// <summary>Protocols 778+: the tick's whole descent counts once, after block contact, scaled by the fluid the body touched.</summary>
     EndOfTick,
+}
+
+/// <summary>How a glide that sinks slower than half a block a tick limits the fall distance.</summary>
+internal enum GlideFallRule
+{
+    /// <summary>Protocols through 760: the glide sets it to 1, also when it was shorter.</summary>
+    SetsToOne,
+
+    /// <summary>Protocols 761 through 767: the glide cuts a longer one to 1.</summary>
+    CapsAtOne,
+
+    /// <summary>Protocols 768+: as <see cref="CapsAtOne"/>, before the travel, so in a fluid as well.</summary>
+    CapsBeforeTravel,
 }
 
 /// <summary>What a landing bounces on.</summary>

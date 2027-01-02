@@ -157,7 +157,7 @@ public sealed class DescendTemplate : IActionTemplate
         foreach (MovementInput candidate in candidates)
         {
             LandingPrediction prediction = PhysicsSimulator.PredictLanding(
-                start, _ctx.Conditions, _ctx.World, _ctx.Profile, candidate, budget);
+                start, _ctx.LandingConditions, _ctx.World, _ctx.Profile, candidate, budget);
             double errX = prediction.LandingPosition.X - ExpectedEnd.X;
             double errZ = prediction.LandingPosition.Z - ExpectedEnd.Z;
             double error = (errX * errX) + (errZ * errZ);

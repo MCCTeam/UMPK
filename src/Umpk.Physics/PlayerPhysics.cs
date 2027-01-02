@@ -324,6 +324,9 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
         HandleJumping();
 
         var travelInput = new Vec3d(_xxa, _yya, _zza);
+        if (glidingNow && _profile.Movement.GlideFall == GlideFallRule.CapsBeforeTravel)
+            LimitGlideFall();
+
         if (_conditions.HasSlowFalling || _conditions.HasLevitation || _conditions.CreativeFlying)
             _fallDistance = 0.0;
 
@@ -543,7 +546,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
                         fluidTop = y + 1.0;
 
                     else
-                        fluidTop = y + FluidOwnHeight(state);
+                        fluidTop = y + FluidOwnHeight(state, rules.FluidHeightIsFloat);
 
                     if (fluidTop < box.MinY)
                         continue;
@@ -577,7 +580,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
     }
 
     // Fluid own-height is amount / 9. The block "level" property maps to fluid amount as follows: level 0 is a source with amount 8; levels 1-7 are flowing (amount 8 - level), levels 8+ = falling (amount 8). Waterlogged states carry a full water source. States without a parsable level default to a source.
-    private static double FluidOwnHeight(BlockState state)
+    private static double FluidOwnHeight(BlockState state, bool single = true)
     {
         int amount = 8;
         if (state.IsFluid && state.TryGetProperty("level", out string level)
@@ -589,7 +592,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
                 _ => 8,
             };
 
-        return amount * PhysicsConstants.FluidHeightPerAmount;
+        return single ? amount / 9F : amount * PhysicsConstants.FluidHeightPerAmount;
     }
 
     private static bool IsWater(BlockState state)
@@ -617,7 +620,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
     /// <summary>One cell's contribution to the accumulated current: the cell's flow vector, scaled by the running fluid depth while that depth is under 0.4.</summary>
     private Vec3d ScaledFlow(int x, int y, int z, BlockState state, bool water, double runningHeight)
     {
-        Vec3d flow = GetFlow(_world, x, y, z, state, water, _profile.Movement.FaceSupport);
+        Vec3d flow = GetFlow(_world, x, y, z, state, water, _profile.Movement);
         return runningHeight < PhysicsConstants.FluidPushDepthScaleThreshold ? flow.Scale(runningHeight) : flow;
     }
 
@@ -675,14 +678,15 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(profile);
         BlockState state = world.GetBlock(pos);
-        return IsWater(state) ? GetFlow(world, pos.X, pos.Y, pos.Z, state, water: true, profile.Movement.FaceSupport) : Vec3d.Zero;
+        return IsWater(state) ? GetFlow(world, pos.X, pos.Y, pos.Z, state, water: true, profile.Movement) : Vec3d.Zero;
     }
 
     /// <summary>Computes the horizontal gradient of this fluid's own height against its four horizontal neighbours, plus a strong downward term for a FALLING fluid running against a solid face, normalized.</summary>
     /// <remarks>See <see cref="BlockFaceSupport"/> for what counts as a solid face. Only a falling fluid asks.</remarks>
-    private static Vec3d GetFlow(IPhysicsWorldView world, int x, int y, int z, BlockState state, bool water, FaceSupportRule support)
+    private static Vec3d GetFlow(IPhysicsWorldView world, int x, int y, int z, BlockState state, bool water, MovementRules rules)
     {
-        double ownHeight = FluidOwnHeight(state);
+        bool single = rules.FluidHeightIsFloat;
+        double ownHeight = FluidOwnHeight(state, single);
         double dx = 0.0;
         double dz = 0.0;
 
@@ -693,7 +697,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
             if (!AffectsFlow(neighbour, water))
                 continue;
 
-            double neighbourHeight = IsSameFluid(neighbour, water) ? FluidOwnHeight(neighbour) : 0.0;
+            double neighbourHeight = IsSameFluid(neighbour, water) ? FluidOwnHeight(neighbour, single) : 0.0;
             double delta = 0.0;
             if (neighbourHeight == 0.0)
             {
@@ -702,15 +706,15 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
                     BlockState below = world.GetBlock(new BlockPos(neighbourPos.X, neighbourPos.Y - 1, neighbourPos.Z));
                     if (AffectsFlow(below, water) && IsSameFluid(below, water))
                     {
-                        double belowHeight = FluidOwnHeight(below);
+                        double belowHeight = FluidOwnHeight(below, single);
                         if (belowHeight > 0.0)
-                            delta = ownHeight - (belowHeight - PhysicsConstants.FluidBelowNeighbourOffset);
+                            delta = Rounded(ownHeight - Rounded(belowHeight - PhysicsConstants.FluidBelowNeighbourOffset));
 
                     }
                 }
             }
             else
-                delta = ownHeight - neighbourHeight;
+                delta = Rounded(ownHeight - neighbourHeight);
 
             if (delta != 0.0)
             {
@@ -724,8 +728,8 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
             foreach ((int stepX, int stepZ) in HorizontalSteps)
             {
                 var side = new BlockPos(x + stepX, y, z + stepZ);
-                if (IsSolidFace(world, side, stepX, stepZ, water, support)
-                    || IsSolidFace(world, new BlockPos(side.X, side.Y + 1, side.Z), stepX, stepZ, water, support))
+                if (IsSolidFace(world, side, stepX, stepZ, water, rules.FaceSupport)
+                    || IsSolidFace(world, new BlockPos(side.X, side.Y + 1, side.Z), stepX, stepZ, water, rules.FaceSupport))
                 {
                     flow = flow.Normalize().Add(0.0, PhysicsConstants.FluidFallingFlowDownward, 0.0);
                     break;
@@ -733,6 +737,8 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
             }
 
         return flow.Normalize();
+
+        double Rounded(double height) => single ? (float)height : height;
     }
 
     /// <summary>A neighbour affects flow when it holds no fluid at all or the SAME fluid. A water cell beside lava is not part of the water's gradient.</summary>
@@ -927,7 +933,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
             _velocity = _velocity.Add(0, (input.Jump ? lift : 0.0) - (input.Sneak ? lift : 0.0), 0);
         }
         else if (input.Sneak && _inWater && _profile.SwimPoseAvailable)
-            _velocity = _velocity.Add(0, -DescendImpulse, 0);
+            _velocity = _velocity.Add(0, -PhysicsConstants.WaterDescendImpulse, 0);
 
     }
 
@@ -1004,9 +1010,6 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
 
         return sneak || _pose == EntityPose.Crouching && !CanFitWithPose(EntityPose.Standing);
     }
-
-    /// <summary>The downward impulse of one tick of sneak in water, widened from the game's float.</summary>
-    private const double DescendImpulse = 0.04F;
 
     // Jump
 
@@ -1394,6 +1397,9 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
     // Fall-flying movement
     private void TravelFallFlying()
     {
+        if (_profile.Movement.GlideFall != GlideFallRule.CapsBeforeTravel)
+            LimitGlideFall();
+
         Vec3d movement = _velocity;
         double moveHorLength = Math.Sqrt(movement.HorizontalDistanceSqr());
 
@@ -1429,6 +1435,13 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
 
         _velocity = movement;
         Move(_velocity);
+    }
+
+    private void LimitGlideFall()
+    {
+        if (_velocity.Y > -0.5 && (_fallDistance > 1.0 || _profile.Movement.GlideFall == GlideFallRule.SetsToOne))
+            _fallDistance = 1.0;
+
     }
 
     private Vec3d LookAngle()
@@ -1522,7 +1535,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
             _moveStart = from;
             _lastMove = resolved;
             _movedY += _position.Y - from.Y;
-            if (rules.FallResetsAlongMove && _fallDistance != 0.0 && resolvedLenSqr >= 1.0 && PathBreaksFall(from, _position))
+            if (rules.FallResetsAlongMove && _fallDistance != 0.0 && resolvedLenSqr >= 1.0 && PathBreaksFall(from, from.Add(resolved.Scale(Math.Min(1.0, rules.FallResetReach / Math.Sqrt(resolvedLenSqr))))))
                 _fallDistance = 0.0;
 
         }
@@ -1666,7 +1679,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
         delta == 0.0 ? double.PositiveInfinity : ((delta > 0.0 ? cell + 1 : cell) - start) / delta;
 
     private double FluidHeight(BlockState state, int x, int y, int z, bool water) =>
-        IsSameFluid(_world.GetBlock(new BlockPos(x, y + 1, z)), water) ? 1.0 : FluidOwnHeight(state);
+        IsSameFluid(_world.GetBlock(new BlockPos(x, y + 1, z)), water) ? 1.0 : FluidOwnHeight(state, _profile.Movement.FluidHeightIsFloat);
 
     /// <summary>The fall-damage-resetting block tag: every climbable, sweet berry bushes and cobwebs.</summary>
     private static bool BreaksFall(BlockState state) =>
@@ -1698,7 +1711,7 @@ public sealed partial class PlayerPhysics : IPistonPushTarget
             double gravity = GetEffectiveGravity();
             double restitution = own;
             if (_verticalCollisionBelow)
-                restitution = -current.Y <= gravity || _sneaking || SuppressesBounce(effectBlock)
+                restitution = (_profile.Movement.BouncesAtGravity ? -current.Y < gravity : -current.Y <= gravity) || _sneaking || SuppressesBounce(effectBlock)
                     ? 0.0
                     : Math.Max(own, BounceRestitution(effectBlock) * BounceShare);
 

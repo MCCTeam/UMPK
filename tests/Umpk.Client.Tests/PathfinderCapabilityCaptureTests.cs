@@ -138,6 +138,7 @@ public sealed class PathfinderCapabilityCaptureTests
 
         Assert.Equal(jump, capabilities.JumpHeight, 6);
         Assert.Equal(step, capabilities.StepHeight, 6);
+        Assert.Equal(attribute == "gravity" ? value : 0.08, capabilities.Gravity, 6);
     }
 
     // Items

@@ -66,6 +66,20 @@ internal static class MobEffectNumbers
         "health_boost", "absorption", "saturation", "glowing", "levitation", "luck", "unluck", "slow_falling", "conduit_power", "dolphins_grace",
     ];
 
+    private static readonly Registry<MobEffectDefinition> s_fixedRegistry = BuildFixed();
+
+    private static Registry<MobEffectDefinition> BuildFixed()
+    {
+        var effects = new RegistryBuilder<MobEffectDefinition>(RegistryIds.MobEffect);
+        for (int i = 0; i < s_fixed.Length; i++)
+            effects.Add(i + 1, Identifier.Minecraft(s_fixed[i]), new MobEffectDefinition());
+
+        return effects.Build();
+    }
+
+    public static bool TryGetEntry(RegistryAccess registries, int number, out RegistryEntry<MobEffectDefinition> effect) =>
+        (registries.MobEffects.Count > 0 ? registries.MobEffects : s_fixedRegistry).TryGet(number, out effect);
+
     public static bool TryGetNumber(RegistryAccess registries, Identifier effect, out int number)
     {
         if (registries.MobEffects.Count > 0)

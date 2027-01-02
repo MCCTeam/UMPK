@@ -530,7 +530,7 @@ internal sealed class PhysicsEngineHolder
 
         // An item in use slows the walk for a moment, and the plan is for the whole way.
         PhysicsConditions conditions = _engine.Conditions with { ItemUseSpeedFactor = null, ItemUseAllowsSprint = false };
-        capabilities = capabilities with { JumpHeight = JumpHeight(conditions), StepHeight = Math.Min(conditions.StepHeight ?? PhysicsConstants.StepHeight, PhysicsConstants.StepHeight) };
+        capabilities = capabilities with { JumpHeight = JumpHeight(conditions), StepHeight = Math.Min(conditions.StepHeight ?? PhysicsConstants.StepHeight, PhysicsConstants.StepHeight), Gravity = conditions.Gravity ?? PhysicsConstants.DefaultGravity };
 
         return new PlanCapture(
             planning, start, goal, conditions, _services.State.Self.AirSupply, capabilities);

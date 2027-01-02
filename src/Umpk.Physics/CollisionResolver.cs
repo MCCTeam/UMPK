@@ -4,7 +4,7 @@ using Umpk.Geometry;
 
 namespace Umpk.Physics;
 
-/// <summary>AABB collision detection against the block world plus optional entity colliders. It preserves Y-first axis ordering and the game's 1e-5 blocked-axis epsilon), restructured to take an <see cref="IPhysicsWorldView"/> seam and reusable <see cref="ColliderBuffer"/>s so the steady-state tick allocates nothing.</summary>
+/// <summary>AABB collision detection against the block world plus optional entity colliders. It preserves vanilla's axis order and its exact test for a blocked axis, and takes an <see cref="IPhysicsWorldView"/> seam and reusable <see cref="ColliderBuffer"/>s, so that the steady-state tick allocates nothing.</summary>
 internal static class CollisionResolver
 {
     /// <summary>Resolves <paramref name="movement"/> with full collision detection including step-up. <paramref name="colliders"/> and <paramref name="stepColliders"/> are scratch buffers owned by the caller.</summary>
@@ -27,8 +27,8 @@ internal static class CollisionResolver
         CollectColliders(world, entityBox.ExpandTowards(movement), entityBottom, in body, colliders);
         Vec3d resolved = CollideWithShapes(movement, entityBox, colliders);
 
-        bool blockedX = Math.Abs(movement.X - resolved.X) > PhysicsConstants.BlockedAxisEpsilon;
-        bool blockedZ = Math.Abs(movement.Z - resolved.Z) > PhysicsConstants.BlockedAxisEpsilon;
+        bool blockedX = movement.X != resolved.X;
+        bool blockedZ = movement.Z != resolved.Z;
         bool blockedY = movement.Y != resolved.Y;
         bool hitGroundDuringMove = blockedY && movement.Y < 0.0;
 
@@ -85,7 +85,7 @@ internal static class CollisionResolver
         return step.Add(CollideWithShapes(down, raised, colliders));
     }
 
-    private const int StepHeightCap = 64;
+    private const int StepHeightCap = 256;
 
     private static Vec3d CollideWithShapes(Vec3d movement, in Aabb entityBox, ColliderBuffer colliders)
     {
@@ -193,6 +193,8 @@ internal static class CollisionResolver
 
             foreach (Aabb box in grid.Boxes)
                 result.Add(box.Move(offset).Move(pos.X, pos.Y, pos.Z));
+            foreach (double plane in grid.YCoordinates)
+                result.AddPlane(plane + pos.Y);
             return true;
         }
 
@@ -267,6 +269,9 @@ internal static class CollisionResolver
             AddHeight(colliders[i].MinY, in stepBase, into);
             AddHeight(colliders[i].MaxY, in stepBase, into);
         }
+
+        foreach (double plane in colliders.Planes)
+            AddHeight(plane, in stepBase, into);
 
         void AddHeight(double edge, in Aabb stepBase, Span<float> into)
         {

@@ -27,13 +27,15 @@ public sealed class MovementRulesTests
     private const string Berries = "minecraft:sweet_berry_bush[age=1]";
     private const string PowderSnow = "minecraft:powder_snow";
     private const string Web = "minecraft:cobweb";
+    private const string Slime = "minecraft:slime_block";
+    private const string Slab = "minecraft:test_slab";
 
     private static readonly RecordedWorld.Table Blocks = RecordedWorld.ReadTable(
     [
         Solid(Stone), Solid(Ice, friction: "0.98"), Solid(PackedIce, friction: "0.98"), Solid(BrittleIce, friction: "0.98"), Solid(Leaves),
         Solid(SoulSand, "0 0 0 1 0.875 1", speed: "0.4"), Solid(Honey, "0.0625 0 0.0625 0.9375 0.9375 0.9375", speed: "0.4"),
         Solid(Snow, "0 0 0 1 0.875 1"), Solid(TwoSlabs, "0 0 0 1 0.5 1;0 0.5 0 1 1 1"),
-        Solid(Bed, "0 0 0 1 0.5625 1"), Solid(StrawBed, "0 0 0 1 0.5625 1"), Solid(Mushroom, "0 0 0 1 0.5 1"),
+        Solid(Bed, "0 0 0 1 0.5625 1"), Solid(StrawBed, "0 0 0 1 0.5625 1"), Solid(Mushroom, "0 0 0 1 0.5 1"), Solid(Slime), Solid(Slab, "0 0 0 1 0.5 1"),
         Open(Water, "fluid"), Open(FallingWater, "fluid"), Open(Lava, "fluid"), Open(Berries, ""), Open(PowderSnow, ""), Open(Web, ""),
     ]);
 
@@ -331,6 +333,106 @@ public sealed class MovementRulesTests
             engine.Step(MovementInput.None);
             return engine;
         }
+    }
+
+    /// <summary>A move of a block or more loses its fall distance in water on the way. From 1.21.9 only the first eight blocks of the way count.</summary>
+    [Theory]
+    [InlineData(757, 65, false)]
+    [InlineData(758, 65, true)]
+    [InlineData(758, 59, true)]
+    [InlineData(772, 59, true)]
+    [InlineData(773, 65, true)]
+    [InlineData(773, 59, false)]
+    [InlineData(777, 59, false)]
+    public void AFastFall_LosesItsDistanceInWaterOnTheWay(int protocol, int waterY, bool lost)
+    {
+        RecordedWorld world = RecordedWorld.Create(Blocks);
+        world.Fill(new BlockPos(-2, waterY, -2), new BlockPos(2, waterY, 2), Water);
+        PlayerPhysics engine = At(world, protocol, 70.0);
+        for (int i = 0; i < 3; i++)
+            engine.Step(MovementInput.None);
+
+        double before = engine.State.FallDistance;
+        engine.SetVelocity(new Vec3d(0.0, -14.0, 0.0));
+
+        Assert.Equal(lost ? 14.0 : before + 14.0, engine.Step(MovementInput.None).State.FallDistance, 5);
+    }
+
+    /// <summary>A body that rests on slime without air drag presses on it with exactly one tick of gravity. Only 26.2 lets it bounce.</summary>
+    [Theory]
+    [InlineData(776, 0.0)]
+    [InlineData(777, -0.08)]
+    [InlineData(778, -0.08)]
+    public void ABodyAtRestOnSlime_BouncesOnlyIn776(int protocol, double speed)
+    {
+        PlayerPhysics engine = Over(Slime, protocol, feet: 65.0);
+        engine.SetConditions(PhysicsConditions.Default with { AirDragModifier = 0F });
+        Assert.Equal(-0.08, engine.Step(MovementInput.None).State.Velocity.Y);
+
+        Assert.Equal(speed, engine.Step(MovementInput.None).State.Velocity.Y);
+    }
+
+    /// <summary>A step starts as soon as a wall takes any part of the move, however small.</summary>
+    [Theory]
+    [InlineData(47)]
+    [InlineData(404)]
+    [InlineData(477)]
+    [InlineData(766)]
+    [InlineData(767)]
+    [InlineData(779)]
+    public void AStep_StartsWithTheSmallestLostDistance(int protocol)
+    {
+        RecordedWorld world = RecordedWorld.Create(Blocks);
+        world.Fill(new BlockPos(-3, 64, -3), new BlockPos(3, 64, 3), Stone);
+        world.Fill(new BlockPos(-3, 65, 1), new BlockPos(3, 65, 3), Slab);
+        PlayerPhysics engine = At(world, protocol, 65.0, 1.0 - (0.6F / 2.0) - (0.1 - 5.0E-6));
+        engine.Step(MovementInput.None);
+        engine.SetVelocity(new Vec3d(0.0, -0.0784, 0.1));
+
+        Assert.Equal(65.5, engine.Step(MovementInput.None).State.Position.Y, 9);
+    }
+
+    /// <summary>A glide that sinks slower than half a block a tick holds the fall distance at 1. Through 1.19.2 it also raises a shorter one to 1, and from 1.21.2 it holds the distance in a fluid too.</summary>
+    [Theory]
+    [InlineData(107, 5.0, -0.3, null, 1.0)]
+    [InlineData(107, 5.0, -0.6, null, 5.0)]
+    [InlineData(107, 0.25, -0.3, null, 1.0)]
+    [InlineData(760, 0.25, -0.3, null, 1.0)]
+    [InlineData(761, 0.25, -0.3, null, 0.25)]
+    [InlineData(761, 5.0, -0.3, null, 1.0)]
+    [InlineData(767, 8.0, -0.3, Lava, 4.0)]
+    [InlineData(768, 8.0, -0.3, Lava, 1.0)]
+    [InlineData(777, 5.0, -0.3, null, 1.0)]
+    [InlineData(779, 5.0, -0.3, null, 1.0)]
+    [InlineData(779, 5.0, -0.6, null, 5.0)]
+    public void ASlowGlide_HoldsTheFallDistance(int protocol, double fallen, double speed, string? fluid, double held)
+    {
+        RecordedWorld world = RecordedWorld.Create(Blocks);
+        if (fluid is not null)
+            world.Fill(new BlockPos(-2, 60, -2), new BlockPos(2, 75, 2), fluid);
+
+        var start = new PhysicsState { Position = new Vec3d(0.5, 65.0, 0.5), Velocity = new Vec3d(0.0, speed, 0.0), FallDistance = fallen };
+        PhysicsConditions conditions = PhysicsConditions.Default with { ElytraEquipped = true, ElytraFlying = true };
+        PhysicsState end = PhysicsSimulator.Run(start, conditions, world, PhysicsProfile.ForProtocol(protocol), [MovementInput.None]);
+
+        Assert.Equal(held + (start.Position.Y - end.Position.Y), end.FallDistance, 6);
+    }
+
+    /// <summary>The drag of a glide is a float, which is not exactly its decimal value.</summary>
+    [Theory]
+    [InlineData(107)]
+    [InlineData(770)]
+    [InlineData(779)]
+    public void AGlide_SlowsByTheFloatDrag(int protocol)
+    {
+        var start = new PhysicsState { Position = new Vec3d(0.5, 65.0, 0.5), Velocity = new Vec3d(0.0, 0.0, 1.0) };
+        PhysicsConditions conditions = PhysicsConditions.Default with { ElytraEquipped = true, ElytraFlying = true };
+        PhysicsState end = PhysicsSimulator.Run(start, conditions, RecordedWorld.Create(Blocks), PhysicsProfile.ForProtocol(protocol), [MovementInput.None]);
+
+        double sink = 0.08 * (-1.0 + 0.75);
+        double gain = sink * -0.1;
+        Assert.Equal((sink + gain) * 0.98F, end.Velocity.Y, 12);
+        Assert.Equal((1.0 + gain + ((1.0 - (1.0 + gain)) * 0.1)) * 0.99F, end.Velocity.Z, 12);
     }
 
     private static PlayerPhysics Over(string block, int protocol, double feet)

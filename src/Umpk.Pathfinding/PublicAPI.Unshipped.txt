@@ -1024,6 +1024,8 @@ Umpk.Pathfinding.PlanningWorldView.WithCollisionQueryEra(Umpk.Physics.BlockColli
 Umpk.Pathfinding.PlanningWorldView.Border.get -> Umpk.Game.World.WorldBorderState?
 Umpk.Pathfinding.Core.PathfinderCapabilities.JumpHeight.get -> double
 Umpk.Pathfinding.Core.PathfinderCapabilities.JumpHeight.init -> void
+Umpk.Pathfinding.Core.PathfinderCapabilities.Gravity.get -> double
+Umpk.Pathfinding.Core.PathfinderCapabilities.Gravity.init -> void
 Umpk.Pathfinding.Core.PathfinderCapabilities.StepHeight.get -> double
 Umpk.Pathfinding.Core.PathfinderCapabilities.StepHeight.init -> void
 const Umpk.Pathfinding.Core.PathfinderCapabilities.VanillaJumpHeight = 1.2522 -> double

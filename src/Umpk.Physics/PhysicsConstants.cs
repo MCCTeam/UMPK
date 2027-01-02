@@ -100,10 +100,10 @@ public static class PhysicsConstants
     public const double LegacyWaterSink = 0.02;
 
     /// <summary>Upward impulse when jumping in a fluid.</summary>
-    public const double FluidJumpImpulse = 0.04;
+    public const double FluidJumpImpulse = 0.04F;
 
     /// <summary>Downward impulse when descending in water (goDownInWater).</summary>
-    public const double WaterDescendImpulse = 0.04;
+    public const double WaterDescendImpulse = 0.04F;
 
     /// <summary>The fluid depth at or below which a jump is a full ground jump instead of the liquid impulse (0.4 when the eye height is at least 0.4, otherwise 0).</summary>
     public const double FluidJumpThreshold = 0.4;
@@ -164,7 +164,7 @@ public static class PhysicsConstants
     public const double LavaShallowDamping = 0.5;
 
     /// <summary>Lava vertical damping in shallow lava.</summary>
-    public const double LavaShallowVerticalDamping = 0.8;
+    public const double LavaShallowVerticalDamping = 0.8F;
 
     /// <summary>Lava scale in deep lava.</summary>
     public const double LavaDeepScale = 0.5;
@@ -205,7 +205,7 @@ public static class PhysicsConstants
     public const double CollisionEpsilon = 1.0E-7;
 
     /// <summary>Blocked-axis comparison epsilon.</summary>
-    public const double BlockedAxisEpsilon = 1.0E-5;
+    public const double BlockedAxisEpsilon = 1.0E-5F;
 
     // Blocks containing the body
 
@@ -250,10 +250,10 @@ public static class PhysicsConstants
     // Elytra
 
     /// <summary>Elytra horizontal drag per tick.</summary>
-    public const double ElytraHorizontalDrag = 0.99;
+    public const double ElytraHorizontalDrag = 0.99F;
 
     /// <summary>Elytra vertical drag per tick.</summary>
-    public const double ElytraVerticalDrag = 0.98;
+    public const double ElytraVerticalDrag = 0.98F;
 
     // Sneak edge back-off
 

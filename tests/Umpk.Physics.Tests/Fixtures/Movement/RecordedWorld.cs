@@ -37,12 +37,18 @@ public sealed class RecordedWorld : IPhysicsWorldView
     public ReadOnlySpan<Aabb> GetCollisionShapes(BlockState state) => _table.ShapeOf(state.StateId);
 
     /// <inheritdoc/>
+    public BlockCollisionQueryEra CollisionQueryEra => _table.HasGrids ? BlockCollisionQueryEra.Modern : BlockCollisionQueryEra.BoundingBoxes;
+
+    /// <inheritdoc/>
+    public BlockCollisionGrid? GetCollisionGrid(BlockState state) => _table.GridOf(state.StateId);
+
+    /// <inheritdoc/>
     public bool IsChunkLoaded(BlockPos pos) => true;
 
     /// <summary>The recorded block states. State 0 is air.</summary>
     public sealed class Table : IBlockDataSource
     {
-        private readonly List<Row> _rows = [new("air", [], 0.6F, 1F, 1F, BlockFlags.Air, [])];
+        private readonly List<Row> _rows = [new("air", [], 0.6F, 1F, 1F, BlockFlags.Air, [], null)];
         private readonly Dictionary<string, int> _ids = new(StringComparer.Ordinal) { ["minecraft:air"] = 0 };
 
         internal Table(IEnumerable<string> lines)
@@ -71,7 +77,7 @@ public sealed class RecordedWorld : IPhysicsWorldView
 
                 Aabb[] shape = [.. parts[6].Split(';', StringSplitOptions.RemoveEmptyEntries).Select(ReadBox)];
                 _ids.Add(parts[1], _rows.Count);
-                _rows.Add(new Row(name[0]["minecraft:".Length..], properties, Number(parts[2]), Number(parts[3]), Number(parts[4]), flags, shape));
+                _rows.Add(new Row(name[0]["minecraft:".Length..], properties, Number(parts[2]), Number(parts[3]), Number(parts[4]), flags, shape, parts.Length > 7 ? ReadGrid(name[0], parts, shape) : null));
             }
 
             string[] paths = [.. _rows.Select(row => row.Path).Distinct()];
@@ -82,6 +88,27 @@ public sealed class RecordedWorld : IPhysicsWorldView
                 paths.Select((_, i) => new BlockDefinition(i, i, i)).ToArray());
             _blockIds = [.. _rows.Select(row => Array.IndexOf(paths, row.Path))];
 
+            static BlockCollisionGrid? ReadGrid(string block, string[] parts, Aabb[] boxes)
+            {
+                // The shape of these two depends on the body, so a session has no grid for them.
+                if (block is "minecraft:scaffolding" or "minecraft:powder_snow")
+                    return null;
+
+                double[] x = Planes(parts[7]), y = Planes(parts[8]), z = Planes(parts[9]);
+                var cells = new List<int>();
+                for (int i = 0; i < (x.Length - 1) * (y.Length - 1) * (z.Length - 1); i++)
+                {
+                    int planeZ = i % (z.Length - 1), planeXy = i / (z.Length - 1), planeY = planeXy % (y.Length - 1), planeX = planeXy / (y.Length - 1);
+                    double middleX = (x[planeX] + x[planeX + 1]) / 2.0, middleY = (y[planeY] + y[planeY + 1]) / 2.0, middleZ = (z[planeZ] + z[planeZ + 1]) / 2.0;
+                    if (boxes.Any(box => box.MinX < middleX && middleX < box.MaxX && box.MinY < middleY && middleY < box.MaxY && box.MinZ < middleZ && middleZ < box.MaxZ))
+                        cells.Add(i);
+                }
+
+                bool fullBlock = boxes is [{ MinX: 0.0, MinY: 0.0, MinZ: 0.0, MaxX: 1.0, MaxY: 1.0, MaxZ: 1.0 }] && cells.Count == 1;
+                return boxes.Length == 0 ? new BlockCollisionGrid([], [], [], [], []) : new BlockCollisionGrid(x, y, z, cells.ToArray(), boxes, fullBlock);
+            }
+
+            static double[] Planes(string text) => [.. text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(part => double.Parse(part, CultureInfo.InvariantCulture))];
             static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
             static Aabb ReadBox(string text)
             {
@@ -91,6 +118,10 @@ public sealed class RecordedWorld : IPhysicsWorldView
         }
 
         private readonly int[] _blockIds;
+
+        internal bool HasGrids => _rows.Any(row => row.Grid is not null);
+
+        internal BlockCollisionGrid? GridOf(int stateId) => _rows[stateId].Grid;
 
         internal int IdOf(string state) => _ids[state];
 
@@ -150,6 +181,6 @@ public sealed class RecordedWorld : IPhysicsWorldView
         /// <inheritdoc/>
         public int EncodeLegacy(int blockId, int meta) => (blockId << 4) | meta;
 
-        private sealed record Row(string Path, Dictionary<string, string> Properties, float Friction, float SpeedFactor, float JumpFactor, BlockFlags Flags, Aabb[] Shape);
+        private sealed record Row(string Path, Dictionary<string, string> Properties, float Friction, float SpeedFactor, float JumpFactor, BlockFlags Flags, Aabb[] Shape, BlockCollisionGrid? Grid);
     }
 }

@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Umpk.Pathfinding.Tests;
 
-/// <summary>A player whose jump or step is lower than vanilla's gets no route that needs the full one, and a player that an item slows still walks a route to its end.</summary>
+/// <summary>A player whose jump or step is lower than vanilla's, or whose gravity is stronger, gets no route that needs the full arc, and a player that an item slows still walks a route to its end.</summary>
 public sealed class LoweredMovementTests
 {
     private const int FloorY = 64;
@@ -104,6 +104,67 @@ public sealed class LoweredMovementTests
         (PathExecutorState state, int ticks) = Walk(view, result, factor, factor, blocked: true);
         Assert.Equal(PathExecutorState.Failed, state);
         Assert.InRange(ticks, 1, 400);
+    }
+
+    /// <summary>A floor that ends at the start and goes on two blocks away and <paramref name="drop"/> blocks lower.</summary>
+    private static FixtureWorld LowerFloor(int drop)
+    {
+        var world = new FixtureWorld();
+        world.Floor(-5, 0, -1, 1, FloorY);
+        world.Floor(2, 8, -1, 1, FloorY - drop);
+        return world;
+    }
+
+    /// <summary>Strong gravity pulls a sprinting body down before it crosses the gap. The limits are those of a body that starts to sprint at the ledge.</summary>
+    [Theory]
+    [InlineData(1, 0.08, true)]
+    [InlineData(1, 0.34, true)]
+    [InlineData(1, 0.35, false)]
+    [InlineData(2, 0.49, true)]
+    [InlineData(2, 0.5, false)]
+    [InlineData(3, 0.6, true)]
+    [InlineData(3, 0.61, false)]
+    public void ATwoBlockDescent_IsPlannedOnlyWhereTheBodyCrossesTheGap(int drop, double gravity, bool crosses)
+    {
+        var goal = new BlockPos(5, FloorY + 1 - drop, 0);
+        PlanningWorldView view = LowerFloor(drop).Capture(Start, goal, margin: 8);
+        // Gravity this strong also lowers the jump to less than a block, so no jump replaces the descent.
+        PathResult Plan(double planned) => PathPlanner.FindPath(
+            view, PathfinderOptions.Default, Start, new GoalBlock(goal), capabilities: PathfinderCapabilities.None with { Gravity = planned, JumpHeight = 0.5 });
+        PathResult route = Plan(0.08);
+        var context = new PathExecutionContext(view, Profile, PhysicsConditions.Default with { Gravity = gravity });
+        var driver = new ExecutionDriver(context, PathSegmentBuilder.FromPath(route.Path, view, PathfinderOptions.Default), new Vec3d(0.5, FloorY + 1, 0.5));
+
+        Assert.Equal(crosses ? PathExecutorState.Complete : PathExecutorState.Failed, driver.Run());
+        Assert.Equal(crosses ? PathStatus.Success : PathStatus.Failed, Plan(gravity).Status);
+    }
+
+    /// <summary>A body that uses an item steers its fall with a fifth of its strength. The landing prediction knows that, and the body comes down in the middle of the block.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void AnItemInUse_IsPartOfTheLandingPrediction(int drop)
+    {
+        var world = new FixtureWorld();
+        world.Floor(-5, 0, -1, 1, FloorY);
+        world.Floor(1, 1, 0, 0, FloorY - drop);
+        (PathResult result, PlanningWorldView view) = Plan(world, new BlockPos(1, FloorY + 1 - drop, 0), PathfinderCapabilities.VanillaJumpHeight, 0.6);
+        IReadOnlyList<PathSegment> segments = PathSegmentBuilder.FromPath(result.Path, view, PathfinderOptions.Default);
+        var executor = new PathExecutor(new PathExecutionContext(view, Profile, PhysicsConditions.Default), segments);
+        var engine = new PlayerPhysics(view, Profile);
+        engine.SetConditions(PhysicsConditions.Default with { ItemUseSpeedFactor = 0.2F });
+        engine.Reset(segments[0].Start, 0F, 0F);
+        engine.Step(MovementInput.None);
+
+        for (int tick = 0; tick < 400 && !(engine.State.OnGround && engine.State.Position.Y < FloorY + 1); tick++)
+        {
+            TemplateOutput output = executor.Tick(engine.State, 0.2F).Output;
+            engine.SetRotation(output.TargetYaw, output.TargetPitch);
+            engine.Step(output.Input);
+        }
+
+        Assert.Equal(FloorY + 1 - drop, engine.State.Position.Y);
+        Assert.InRange(engine.State.Position.X, 1.49, 1.51);
     }
 
     private static (PathExecutorState State, int Ticks) Walk(PlanningWorldView view, PathResult result, float factor, float reported, bool blocked)

@@ -84,6 +84,8 @@ public sealed partial class PacketSurfaceLiveTests(ITestOutputHelper output)
     {
         await using Session session = await Session.StartAsync(release, protocol, output);
         var checks = new List<(string, Func<Session, Task>)> { ("registered painting", RegisteredPaintingAsync) };
+        if (protocol >= 775)
+            checks.Add(("game rules", GameRulesAsync));
         if (protocol <= 769)
             checks.Add(("inline painting", InlinePaintingAsync));
         if (protocol >= 773)

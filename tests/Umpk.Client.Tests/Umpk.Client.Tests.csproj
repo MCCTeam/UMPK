@@ -28,6 +28,7 @@
     <EmbeddedResource Include="Fixtures/EntityTeleport.native.json" />
     <EmbeddedResource Include="Fixtures/EntityTeleportController.native.json" />
     <EmbeddedResource Include="Fixtures/RemotePlayer.native.json" />
+    <EmbeddedResource Include="Fixtures/RidingSeats.native.tsv.gz" />
     <EmbeddedResource Include="Fixtures/ShulkerGeometry.native.json" />
     <EmbeddedResource Include="Fixtures/ShulkerGeometryEdges.native.json.gz" />
     <EmbeddedResource Include="Fixtures/PlayerEntityGeometry.native.json.gz" />

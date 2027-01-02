@@ -68,6 +68,7 @@ internal sealed partial class EntityMotionState
 
     private bool _localMountUnresolved;
     private Entity? _localMountVehicle;
+    private int[] _localMountBefore = [];
 
     /// <summary>The bounded interaction picker cannot reconstruct the local rider's native position or shared-root filtering.</summary>
     public bool IsLocalMountUnresolved => _localMountUnresolved;
@@ -75,12 +76,29 @@ internal sealed partial class EntityMotionState
     /// <summary>The entity that the local player rides, when it is tracked.</summary>
     public Entity? LocalMount => _localMountVehicle;
 
+    /// <summary>The local player's place among the tracked riders of its vehicle, and their number.</summary>
+    public (int Index, int Riders) LocalSeat
+    {
+        get
+        {
+            if (_localMountVehicle is not { } vehicle)
+                return (0, 0);
+
+            int before = 0;
+            foreach (Entity rider in vehicle.Passengers)
+                if (_localMountBefore.Contains(rider.Id))
+                    before++;
+            return (before, vehicle.Passengers.Count + 1);
+        }
+    }
+
     public void ObserveLocalPassengers(int selfId, int vehicleId, IReadOnlyList<int> passengerIds, Entity? vehicle = null)
     {
         if (passengerIds.Contains(selfId))
         {
             _localMountUnresolved = true;
             _localMountVehicle = vehicle;
+            _localMountBefore = [.. passengerIds.TakeWhile(id => id != selfId)];
         }
         else if (vehicle is not null && vehicle.Id == vehicleId && ReferenceEquals(vehicle, _localMountVehicle))
         {
@@ -95,6 +113,7 @@ internal sealed partial class EntityMotionState
             return;
         _localMountUnresolved = destinationId != -1;
         _localMountVehicle = vehicle;
+        _localMountBefore = [];
     }
 
     public static bool UsesLegacyMountTraversal(int protocol) => RemotePlayerProfile.ForProtocol(protocol).LegacyMounts;

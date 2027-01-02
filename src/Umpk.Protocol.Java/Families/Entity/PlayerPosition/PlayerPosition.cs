@@ -27,6 +27,9 @@ public sealed record ClientboundPlayerPositionPacket(
     int? TeleportId,
     PositionMoveRotation? ModernValues) : IPacket
 {
+    /// <summary>Whether the client takes the player off its vehicle before it applies the position. Only the 1.17 to 1.19.3 wire carries this flag.</summary>
+    public bool DismountVehicle { get; init; }
+
     /// <inheritdoc />
     public PacketType Type => EntityPackets.Clientbound.PlayerPosition;
 }

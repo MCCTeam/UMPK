@@ -998,7 +998,9 @@ public sealed class UmpkClient : IAsyncDisposable
             _physics?.TickAirSupply();
 
             bool movementFree = _leases.CurrentOwner is null;
-            if (controlsSelf && _physics is { } physics)
+            if (_physics is not null && State.Self.Vehicle is not null)
+                _navigator?.RefuseWhileRiding();
+            else if (controlsSelf && _physics is { } physics)
             {
                 long beforeStep = physics.StepSequence;
                 bool navigationActive = _navigator?.HasActiveOperation == true;
@@ -1027,6 +1029,10 @@ public sealed class UmpkClient : IAsyncDisposable
             if (State.WorldTicks.RunsNormally)
                 State.EntityGeometry.TickLivingDimensions(State.EntitiesOrNull, State.WorldOrNull, includeShulkers: false);
             State.EntityGeometry.RefreshFixedPositions(State.EntitiesOrNull);
+
+            // A passenger ticks right after its vehicle.
+            if (_physics is { } seated)
+                _movementReporter.Rider.TakeSeat(seated);
             if (changedVehicles is not null)
                 foreach (int vehicleId in changedVehicles)
                     await _eventBus.PublishAsync(new EntityPassengersChanged(vehicleId)).ConfigureAwait(false);
@@ -1041,7 +1047,12 @@ public sealed class UmpkClient : IAsyncDisposable
             if (reportsAfterBlockEntities)
                 _physics?.TickPistons();
 
-            if (controlsSelf && _sink is not null && _physics?.EngineState is { } engineState)
+            if (_physics is not null && State.Self.Vehicle is not null)
+            {
+                if (_sink is not null)
+                    await _movementReporter.ReportRidingAsync(_settings.Options.AutoSendPosition, SendMovementTickPacketAsync).ConfigureAwait(false);
+            }
+            else if (controlsSelf && _sink is not null && _physics?.EngineState is { } engineState)
             {
                 // SelfState is the integration boundary: explicit rotation and a lease owner's raw position updates intentionally do not mutate the physics engine. Collision and actual sprint remain engine-owned; the server-visible pose comes from tracked self state.
                 engineState = engineState with
@@ -1063,6 +1074,8 @@ public sealed class UmpkClient : IAsyncDisposable
                 _physics?.TickPistons();
 
         }
+
+        _movementReporter.Rider.EndTick();
 
         // ClientLevel.tick follows entities and block entities. Border animation is world state, so it respects freeze/step and does not publish a packet-change event.
         if (State.WorldDimension is not null)

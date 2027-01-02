@@ -27,6 +27,9 @@ internal sealed class MovementReporter(ClientSessionServices services)
     private int _positionReminder;
     private volatile bool _positionRequested;
 
+    /// <summary>The local player's ride, whose packets replace the ordinary movement packets.</summary>
+    internal VehicleRider Rider { get; } = new(services);
+
     // 26.2 LocalPlayer.tick sends position during the entity phase; 26.3 Minecraft.tick calls LocalPlayer.sendChanges after tickBlockEntities.
     internal bool ReportsAfterBlockEntities => services.Version.Version.Protocol >= BlockEntityPublicationMinProtocol;
 
@@ -45,7 +48,11 @@ internal sealed class MovementReporter(ClientSessionServices services)
         _inputPrimed = true;
         _legacyShift = false;
         _positionReminder = 0;
+        Rider.Reset();
     }
+
+    /// <summary>Records a successful explicit shift command, which 1.21.2 to 1.21.5 send next to the input flags.</summary>
+    internal void RecordExplicitShift(bool sneaking) => _legacyShift = sneaking;
 
     /// <summary>Records a successful explicit input send without touching movement cadence.</summary>
     internal void RecordExplicitInput(MovementInput input)
@@ -142,9 +149,33 @@ internal sealed class MovementReporter(ClientSessionServices services)
         _lastHorizontalCollision = state.HorizontalCollision;
     }
 
+    /// <summary>Publishes one tick of a ride as <c>LocalPlayer.tick</c> does for a passenger: the rotation and, through 1.21.1, the steer input on every tick; from 1.21.2 the input flags when they change. No position, sprint or status packet leaves, and the ordinary movement baselines keep their values for the time after the ride.</summary>
+    /// <remarks>The ground and collision flags are false. The original client takes them from a fall that it discards when it seats the player again, and the server does not read them from a passenger.</remarks>
+    internal async ValueTask ReportRidingAsync(bool sendRotation, Func<object, string, ValueTask<bool>> send)
+    {
+        ArgumentNullException.ThrowIfNull(send);
+
+        SelfState self = services.State.Self;
+        bool steers = services.Wire.CanSendPlay(EntityPackets.Serverbound.SteerVehicle);
+        if (!steers)
+            await ReportInputAsync(Rider.Input, send).ConfigureAwait(false);
+
+        if (sendRotation)
+            await send(new ServerboundMovePlayerRotPacket(self.Yaw, self.Pitch, OnGround: false, HorizontalCollision: false), "move_player").ConfigureAwait(false);
+
+        if (steers)
+            await send(Rider.Steer(Rider.Input), "player_input").ConfigureAwait(false);
+    }
+
     private async ValueTask ReportInputAsync(MovementInput input, Func<object, string, ValueTask<bool>> send)
     {
         int protocol = services.Version.Version.Protocol;
+
+        // Before the shift key moved to player_input it was itself an entity action. Follow the held key, not the engine's crouching collision pose. 1.21.2 to 1.21.5 send both, this one first.
+        if (protocol < NoShiftPlayerCommandMinProtocol && input.Sneak != _legacyShift
+            && await send(new ServerboundPlayerCommandPacket(services.State.Self.EntityId, input.Sneak ? 0 : 1, 0), "player_command:shift").ConfigureAwait(false))
+            _legacyShift = input.Sneak;
+
         if (protocol >= InputFlagsMinProtocol && services.Wire.CanSendPlay(EntityPackets.Serverbound.PlayerInput))
         {
             if (_inputPrimed && input == _lastInput)
@@ -159,22 +190,6 @@ internal sealed class MovementReporter(ClientSessionServices services)
                 return;
             _lastInput = input;
             _inputPrimed = true;
-            return;
-        }
-
-        // Before the shift key moved to player_input it was itself an entity action. Follow the held key, not the engine's crouching collision pose.
-        if (protocol < NoShiftPlayerCommandMinProtocol && input.Sneak != _legacyShift)
-        {
-            bool sent = await send(
-                    new ServerboundPlayerCommandPacket(
-                        services.State.Self.EntityId,
-                        input.Sneak ? 0 : 1,
-                        0),
-                    "player_command:shift")
-                .ConfigureAwait(false);
-            if (!sent)
-                return;
-            _legacyShift = input.Sneak;
         }
     }
 

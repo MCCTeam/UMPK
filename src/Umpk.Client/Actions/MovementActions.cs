@@ -131,9 +131,14 @@ public sealed class MovementActions
     public async Task SetSneakingAsync(bool sneaking, CancellationToken ct = default)
     {
         Self.Sneaking = sneaking;
+
+        // A passenger's shift key is part of the steer packet, which the session tick sends.
+        if (_reporter.Rider.IsRiding && _services.State.Features.Physics && _services.Wire.CanSendPlay(EntityPackets.Serverbound.SteerVehicle))
+            return;
+
         if (ShiftTravelsOnPlayerInput)
         {
-            await SendPlayerInputAsync(ct).ConfigureAwait(false);
+            await SendPlayerInputAsync(ManualInput(), ct).ConfigureAwait(false);
             _reporter.RecordExplicitInput(ManualInput());
             return;
         }
@@ -142,7 +147,68 @@ public sealed class MovementActions
             new ServerboundPlayerCommandPacket(
                 Self.EntityId, sneaking ? LegacyPressShiftKeyAction : LegacyReleaseShiftKeyAction, 0),
             ct).ConfigureAwait(false);
-        _reporter.RecordExplicitInput(ManualInput());
+
+        // 1.21.2 to 1.21.5 also carry the key in the input flags, which the session tick sends when they differ.
+        if (InputFlagsAvailable)
+            _reporter.RecordExplicitShift(sneaking);
+        else
+            _reporter.RecordExplicitInput(ManualInput());
+    }
+
+    /// <summary>Holds these keys while the player rides. The server reads them for a vehicle that it moves itself, such as a minecart that a rider pushes forward.</summary>
+    /// <remarks>The session tick sends them in the form of the version: a steer packet on every tick through 1.21.1, and the input flags on a change from 1.21.2. They stay held until the next call, and the end of the ride releases them. Sneak leaves the vehicle; <see cref="DismountAsync"/> does that and waits for the server. A vehicle that the original client simulates itself, such as a boat, does not move with this input.</remarks>
+    /// <param name="input">The keys to hold. <see cref="MovementInput.None"/> releases all of them.</param>
+    /// <param name="ct">Cancels the request before it runs.</param>
+    /// <exception cref="InvalidOperationException">The player rides no vehicle that the client tracks.</exception>
+    /// <exception cref="FeatureDisabledException">The physics feature is off, so the session tick sends no movement.</exception>
+    public Task SteerVehicleAsync(MovementInput input, CancellationToken ct = default)
+    {
+        RequirePhysics();
+        return OnLoopAsync(() => _reporter.Rider.Hold(input), ct);
+    }
+
+    /// <summary>Gets off the vehicle as a player does: presses sneak, waits until the server takes the player off, and releases the key one tick later.</summary>
+    /// <remarks>The server decides when and where the player gets off. Cancel the token to give up; the key is then released and the player stays on the vehicle.</remarks>
+    /// <param name="ct">Stops waiting.</param>
+    /// <exception cref="InvalidOperationException">The player rides no vehicle that the client tracks.</exception>
+    /// <exception cref="FeatureDisabledException">The physics feature is off, so the session tick sends no movement.</exception>
+    public async Task DismountAsync(CancellationToken ct = default)
+    {
+        RequirePhysics();
+        Task onFoot = Task.CompletedTask;
+
+        // Only the key changes here. The session tick sends it in the form of the version.
+        await OnLoopAsync(
+            () =>
+            {
+                onFoot = _reporter.Rider.WaitUntilOnFoot();
+                Self.Sneaking = true;
+            },
+            ct).ConfigureAwait(false);
+        try
+        {
+            await onFoot.WaitAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            Self.Sneaking = false;
+        }
+    }
+
+    private void RequirePhysics()
+    {
+        if (!_services.State.Features.Physics)
+            throw new FeatureDisabledException("Physics");
+    }
+
+    private Task OnLoopAsync(Action action, CancellationToken ct)
+    {
+        if (!_services.Scheduler.IsCurrent)
+            return _services.InvokeOnLoopResult(() => { action(); return true; }, ct);
+
+        ct.ThrowIfCancellationRequested();
+        action();
+        return Task.CompletedTask;
     }
 
     /// <summary>Toggles the held sprint key and immediately publishes it where the era has input flags.</summary>
@@ -159,7 +225,7 @@ public sealed class MovementActions
 
         if (InputFlagsAvailable)
         {
-            await SendPlayerInputAsync(ct).ConfigureAwait(false);
+            await SendPlayerInputAsync(ManualInput(), ct).ConfigureAwait(false);
             _reporter.RecordExplicitInput(ManualInput());
         }
     }
@@ -173,19 +239,15 @@ public sealed class MovementActions
                 0),
             ct).AsTask();
 
-    /// <summary>Sends the 1.21.2+ <c>player_input</c> flags record for the client's current input intent. Only the two states this surface owns are ever set; the directional and jump bits are the walk intent, which the physics engine drives frame by frame and which is not a toggle here. Bit layout is <c>Input.STREAM_CODEC</c>.</summary>
-    private ValueTask SendPlayerInputAsync(CancellationToken ct)
+    /// <summary>Sends the 1.21.2+ <c>player_input</c> flags record for the client's current input intent. On foot only the two states this surface owns are set; the directional and jump bits are the walk intent, which the physics engine drives frame by frame and which is not a toggle here. A passenger keeps the keys of <see cref="SteerVehicleAsync"/>. Bit layout is <c>Input.STREAM_CODEC</c>.</summary>
+    private ValueTask SendPlayerInputAsync(MovementInput input, CancellationToken ct)
         => _sink.SendAsync(
             new ServerboundPlayerInputPacket(
-                Forward: false, Backward: false, Left: false, Right: false, Jump: false,
-                Shift: Self.Sneaking, Sprint: Self.SprintRequested),
+                Forward: input.Forward, Backward: input.Back, Left: input.Left, Right: input.Right, Jump: input.Jump,
+                Shift: input.Sneak, Sprint: input.Sprint),
             ct);
 
-    private MovementInput ManualInput() => new()
-    {
-        Sneak = Self.Sneaking,
-        Sprint = Self.SprintRequested,
-    };
+    private MovementInput ManualInput() => _reporter.Rider.Input;
 
     /// <summary>Swings the main arm.</summary>
     /// <remarks>Same 26.3 punch split as <see cref="InteractionActions.SwingAsync"/>: the handless punch when the session binds it, the hand-carrying swing otherwise. Reads the bound outbound table, never a protocol number.</remarks>

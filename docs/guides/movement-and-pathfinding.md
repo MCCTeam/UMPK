@@ -207,6 +207,17 @@ The connected client has one movement clock: the session tick. Navigation publis
 
 The rest of `MovementActions` is manual control that does not involve the planner: `LookAtAsync`, `SetRotationAsync`, `SetSneakingAsync`, `SetSprintingAsync`, `SwingArmAsync`, `LeaveBedAsync` and `SendPositionAsync`. The 26.3 server disconnects a client that sends two positions in one client tick, so on 26.3 `SendPositionAsync` only records a request and the session tick sends the position. Earlier versions send it at once.
 
+### Riding
+
+While `Self.Vehicle` is set, physics does not step and navigation ends with an `InvalidOperationException`. After the entities of each tick have moved, the client puts the player into the seat that the original client of that version uses, and sends what its `LocalPlayer` sends for a passenger: the rotation on every tick, with the steer packet on every tick through 1.21.1, or with the input flags on a change from 1.21.2. Free movement starts again at the position that the server sends for the dismount.
+
+```csharp
+await client.Actions.Movement.SteerVehicleAsync(new MovementInput { Forward = true }, ct);   // held until the next call or the end of the ride
+await client.Actions.Movement.DismountAsync(ct);                                            // sneaks, and completes after the server took the player off
+```
+
+The server reads the held keys for a vehicle that it moves itself: a minecart at rest starts to roll when its rider holds forward. A vehicle that the original client simulates, such as a boat or a saddled horse, stays where the server puts it, because UMPK does not simulate vehicles. Both calls throw `InvalidOperationException` when the player rides nothing. Turn with `SetRotationAsync` as on foot; a boat keeps the yaw within 105 degrees of its own.
+
 Both navigation methods take a movement lease and throw `InvalidOperationException` with a message naming the current owner if something else holds it. The only public way to acquire a lease yourself is `ClientPluginContext.TryAcquireMovement(reason)` from inside a plugin.
 
 Pathfinding is a client feature, and features imply each other: pathfinding implies physics, physics implies terrain. Turning terrain off through `ClientFeatures` turns off all three, and `client.Navigation` then throws `FeatureDisabledException`.

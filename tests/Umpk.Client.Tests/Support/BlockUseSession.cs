@@ -48,7 +48,7 @@ internal sealed class BlockUseSession : IAsyncDisposable
     internal CancellationToken Token => _budget.Token;
     private PacketCodecContext Context => new(Client.State.Registries!, IConnectionCodecState.Empty);
 
-    private BlockUseSession(int protocol, bool physics, bool featureFlags, bool observeWrites, ISessionScheduler? scheduler, IReadOnlyList<IPacket>? configurationPackets, Action<UmpkClient, PacketReceived>? observePackets)
+    private BlockUseSession(int protocol, bool physics, bool featureFlags, bool observeWrites, ISessionScheduler? scheduler, IReadOnlyList<IPacket>? configurationPackets, Action<UmpkClient, PacketReceived>? observePackets, bool pathfinding)
     {
         _protocol = protocol;
         _initialConfigurationPackets = configurationPackets is null ? [] : [.. configurationPackets];
@@ -60,7 +60,7 @@ internal sealed class BlockUseSession : IAsyncDisposable
             .UseProfile(new GameProfile(RequestedId, "DoorSession"))
             .UseConnectionFactory(_connections)
             .UseStaticRegistries(JavaGameData.Registries(protocol)).UseTickSource(Ticks)
-            .ConfigureFeatures(features => { features.Physics = physics; features.Pathfinding = false; });
+            .ConfigureFeatures(features => { features.Physics = physics; features.Pathfinding = pathfinding; });
         if (scheduler is not null)
             builder.UseScheduler(scheduler);
         Client = builder.Build();
@@ -75,9 +75,9 @@ internal sealed class BlockUseSession : IAsyncDisposable
         });
     }
 
-    internal static async Task<BlockUseSession> Create(int protocol, string block, bool terrain = true, bool physics = false, bool featureFlags = true, bool observeWrites = false, ISessionScheduler? scheduler = null, IReadOnlyList<IPacket>? configurationPackets = null, Action<UmpkClient, PacketReceived>? observePackets = null)
+    internal static async Task<BlockUseSession> Create(int protocol, string block, bool terrain = true, bool physics = false, bool featureFlags = true, bool observeWrites = false, ISessionScheduler? scheduler = null, IReadOnlyList<IPacket>? configurationPackets = null, Action<UmpkClient, PacketReceived>? observePackets = null, bool pathfinding = false)
     {
-        var session = new BlockUseSession(protocol, physics, featureFlags, observeWrites, scheduler, configurationPackets, observePackets);
+        var session = new BlockUseSession(protocol, physics, featureFlags, observeWrites, scheduler, configurationPackets, observePackets, pathfinding);
         try
         {
             await Task.WhenAll(session.Client.ConnectAsync(new ServerEndpoint("test", 25565), session.Token), session.DriveToPlay());

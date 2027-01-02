@@ -217,11 +217,22 @@ internal sealed class SelfApplier : IApplier
     {
         SelfState self = context.State.Self;
         int flags = pos.RelativeFlags;
+        RidingProfile riding = RidingProfile.ForProtocol(context.Version.Version.Protocol);
+        Entity? left = riding.PositionPacketDismounts || pos.DismountVehicle ? self.Vehicle : null;
+        if (left is not null)
+            context.State.EntityMotion.ResetLocalMount();
+        bool moves = riding.PositionPacketMovesPassenger || self.Vehicle is null;
 
         double x, y, z;
         float yaw, pitch;
         Vec3d velocity;
-        if (pos.ModernValues is { } modern)
+        if (!moves)
+        {
+            // A passenger keeps its seat and confirms the packet with the position that it has.
+            (x, y, z) = (self.Position.X, self.Position.Y, self.Position.Z);
+            (yaw, pitch, velocity) = (self.Yaw, self.Pitch, self.Velocity);
+        }
+        else if (pos.ModernValues is { } modern)
         {
             var source = new PositionMoveRotation(self.Position, self.Velocity, self.Yaw, self.Pitch);
             PositionMoveRotation destination = EntityTeleportProfile.ForProtocol(context.Version.Version.Protocol).Resolve(source, modern, flags);
@@ -250,11 +261,14 @@ internal sealed class SelfApplier : IApplier
         self.Yaw = yaw;
         self.Pitch = pitch;
         self.HasSpawned = true;
-        context.State.EntityMotion.ObserveLocalPushPosition(context.Version.Version.Protocol, self.Position, (flags & (RelativeX | RelativeY | RelativeZ)) == 0);
-        context.State.EntityMotion.ObserveShulkerSelfCorrection((flags & (RelativeX | RelativeY | RelativeZ)) == 0);
+        if (moves)
+        {
+            context.State.EntityMotion.ObserveLocalPushPosition(context.Version.Version.Protocol, self.Position, (flags & (RelativeX | RelativeY | RelativeZ)) == 0);
+            context.State.EntityMotion.ObserveShulkerSelfCorrection((flags & (RelativeX | RelativeY | RelativeZ)) == 0);
 
-        // Re-seed the physics engine at the absolute position resolved above (never at the raw packet fields, which may be relative offsets). The engine steps from its own position and syncs the result back into SelfState every tick, so without this the teleport survives less than one tick and the client reports the engine's stale position instead of the server's. The resolved velocity rides along, so a teleport that hands the client momentum keeps it.
-        context.PhysicsPositionDirty();
+            // Re-seed the physics engine at the absolute position resolved above (never at the raw packet fields, which may be relative offsets). The engine steps from its own position and syncs the result back into SelfState every tick, so without this the teleport survives less than one tick and the client reports the engine's stale position instead of the server's. The resolved velocity rides along, so a teleport that hands the client momentum keeps it.
+            context.PhysicsPositionDirty();
+        }
 
         bool acceptCarriesDestination = pos.TeleportId.HasValue && AcceptCarriesDestination(context.Wire);
         if (pos.TeleportId is { } teleportId)
@@ -284,7 +298,10 @@ internal sealed class SelfApplier : IApplier
         if (BlockInteractionProfile.ForProtocol(context.Version.Version.Protocol).TeleportStopsDestroying)
             await context.StopBlockDestruction(ct).ConfigureAwait(false);
 
-        await context.PublishAsync(new PositionCorrected(self.Position, yaw, pitch)).ConfigureAwait(false);
+        if (left is not null)
+            await context.PublishAsync(new EntityPassengersChanged(left.Id)).ConfigureAwait(false);
+        if (moves)
+            await context.PublishAsync(new PositionCorrected(self.Position, yaw, pitch)).ConfigureAwait(false);
     }
 
     /// <summary>Whether the session's bound accept_teleportation codec carries the echoed destination (26.3+: VarInt id, three doubles, two floats). Reads the bound codec's wire shape off the outbound table, never a protocol number: a rewording of either shape token flips the echo the wrong way, and the 770-era applier test (both packets) plus the 777-era applier test (accept only) pin both sides loudly.</summary>

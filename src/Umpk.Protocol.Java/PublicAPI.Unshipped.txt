@@ -8996,3 +8996,5 @@ static Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket.operator ==(Umpk.
 static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.SetGameRule -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundSetGameRulePacket!>!
 Umpk.Protocol.Java.Packets.ChunkBlockEntity.BlockEntityType.get -> int?
 Umpk.Protocol.Java.Packets.ChunkBlockEntity.BlockEntityType.init -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerPositionPacket.DismountVehicle.get -> bool
+Umpk.Protocol.Java.Packets.ClientboundPlayerPositionPacket.DismountVehicle.init -> void

@@ -87,6 +87,36 @@ public sealed class PlayerPositionRelativeFlagsTests
         Assert.Throws<ProtocolViolationException>(() => bound.Encode(overflows));
     }
 
+    /// <summary>1.17 to 1.19.3 end the frame with the order to leave the vehicle. The neighbouring versions have no such byte.</summary>
+    [Theory]
+    [InlineData(754, null)]
+    [InlineData(755, true)]
+    [InlineData(755, false)]
+    [InlineData(758, true)]
+    [InlineData(761, true)]
+    [InlineData(761, false)]
+    [InlineData(762, null)]
+    public void TheDismountFlagRoundTripsWhereTheWireCarriesIt(int protocol, bool? dismount)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+        var w = new PacketWriter(buffer);
+        w.WriteDouble(1);
+        w.WriteDouble(64);
+        w.WriteDouble(-3);
+        w.WriteFloat(90);
+        w.WriteFloat(12);
+        w.WriteByte(0x1F);
+        w.WriteVarInt(7);
+        if (dismount is { } flag)
+            w.WriteBool(flag);
+        byte[] frame = buffer.WrittenSpan.ToArray();
+
+        BoundPacketCodec bound = BoundCodec.At(protocol, PacketFlow.Clientbound, PlayerPosition);
+        var decoded = Assert.IsType<ClientboundPlayerPositionPacket>(bound.DecodeFrame(frame));
+        Assert.Equal(dismount ?? false, decoded.DismountVehicle);
+        Assert.Equal(frame, bound.Encode(decoded));
+    }
+
     /// <summary>A 1.21.2+ <c>player_position</c> frame: VarInt teleport id, then Vec3 position, Vec3 delta movement, float yRot, float xRot, then the relative bitset as a big-endian int.</summary>
     private static byte[] BuildModernFrame(int relatives)
     {

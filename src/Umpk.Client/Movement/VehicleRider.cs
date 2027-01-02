@@ -1,0 +1,126 @@
+using Umpk.Client.Internal;
+using Umpk.Client.Navigation;
+using Umpk.Client.State;
+using Umpk.Game.Entities;
+using Umpk.Geometry;
+using Umpk.Physics;
+using Umpk.Protocol.Java.Packets;
+
+namespace Umpk.Client.Movement;
+
+/// <summary>The local player as a passenger: it keeps the player in the seat, holds the keys of the ride and ends a requested dismount. Runs on the session loop.</summary>
+internal sealed class VehicleRider(ClientSessionServices services)
+{
+    // LivingEntity.aiStep scales the input before LocalPlayer reports it.
+    private const float InputScale = 0.98F;
+    private const float DefaultSneakingSpeed = 0.3F;
+    private const byte JumpFlag = 0x01, SneakFlag = 0x02;
+
+    private static readonly Identifier s_scale = Identifier.Minecraft("scale");
+
+    private readonly RidingProfile _profile = RidingProfile.ForProtocol(services.Version.Version.Protocol);
+    private Entity? _seated;
+    private Entity? _steered;
+    private MovementInput _held;
+    private bool _sneakedLastTick;
+    private TaskCompletionSource? _onFoot;
+
+    private SelfState Self => services.State.Self;
+
+    /// <summary>Whether the local player rides a tracked vehicle.</summary>
+    public bool IsRiding => Self.Vehicle is not null;
+
+    /// <summary>The keys of this ride together with the sneak and sprint states of the movement actions.</summary>
+    public MovementInput Input
+    {
+        get
+        {
+            MovementInput held = Self.Vehicle is { } vehicle && ReferenceEquals(vehicle, _steered) ? _held : MovementInput.None;
+            return held with { Sneak = held.Sneak || Self.Sneaking, Sprint = held.Sprint || Self.SprintRequested };
+        }
+    }
+
+    /// <summary>Holds keys for the current vehicle only.</summary>
+    public void Hold(MovementInput input)
+    {
+        _steered = Self.Vehicle ?? throw NoVehicle();
+        _held = input;
+    }
+
+    /// <summary>Completes at the end of the first tick on foot, so that the server sees the sneak key there before its release.</summary>
+    public Task WaitUntilOnFoot()
+    {
+        if (!IsRiding)
+            throw NoVehicle();
+        _onFoot ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        return _onFoot.Task;
+    }
+
+    public void Reset()
+    {
+        _seated = null;
+        _steered = null;
+        _sneakedLastTick = false;
+        _onFoot?.TrySetCanceled();
+        _onFoot = null;
+    }
+
+    /// <summary>Puts the player into its seat after the entities of this tick have moved, as <c>Entity.rideTick</c> does: no velocity, and the position of the vehicle plus the seat.</summary>
+    public void TakeSeat(PhysicsEngineHolder physics)
+    {
+        if (Self.Vehicle is not { } vehicle)
+        {
+            _seated = null;
+            _steered = null;
+            return;
+        }
+
+        if (!ReferenceEquals(vehicle, _seated))
+        {
+            _seated = vehicle;
+            _sneakedLastTick = false;
+            if (_profile.BoatTurnsNewRider && RidingProfile.IsBoat(vehicle))
+                Self.Yaw = vehicle.Yaw;
+        }
+
+        (int index, int riders) = services.State.EntityMotion.LocalSeat;
+        Self.Position = vehicle.Position.Add(_profile.SeatOffset(vehicle, index, riders, Self.Attributes.Value(s_scale, 1.0)));
+        Self.Velocity = Vec3d.Zero;
+        Self.OnGround = false;
+        Self.Yaw = _profile.LimitYaw(vehicle, Self.Yaw);
+
+        // The engine does not step while the player rides. It keeps the seat as its position, so that the first free step starts there.
+        physics.ResyncPosition();
+    }
+
+    /// <summary>Ends a tick after its packets left. Once that tick was on foot, the dismount is over.</summary>
+    public void EndTick()
+    {
+        if (_onFoot is not { } waiting || IsRiding)
+            return;
+
+        _onFoot = null;
+        waiting.TrySetResult();
+    }
+
+    /// <summary>The steer packet that 1.8 to 1.21.1 send on every tick of a ride.</summary>
+    public ServerboundSteerVehiclePacket Steer(MovementInput input)
+    {
+        bool slowed = _profile.Sneaking switch
+        {
+            SneakSlowdown.AtOnce => input.Sneak,
+            SneakSlowdown.NextTick => _sneakedLastTick,
+            _ => false,
+        };
+        _sneakedLastTick = input.Sneak;
+        float scale = slowed ? DefaultSneakingSpeed * InputScale : InputScale;
+        return new ServerboundSteerVehiclePacket(
+            Axis(input.Left, input.Right) * scale,
+            Axis(input.Forward, input.Back) * scale,
+            (byte)((input.Jump ? JumpFlag : 0) | (input.Sneak ? SneakFlag : 0)));
+    }
+
+    private static int Axis(bool positive, bool negative) => (positive ? 1 : 0) - (negative ? 1 : 0);
+
+    private static InvalidOperationException NoVehicle() => new("The player rides no vehicle.");
+}

@@ -2567,3 +2567,5 @@ Umpk.Client.Snapshots.EntitySnapshot.LeashHolderId.init -> void
 Umpk.Client.Snapshots.SelfSnapshot.VehicleId.get -> int?
 Umpk.Client.Snapshots.SelfSnapshot.VehicleId.init -> void
 Umpk.Client.State.SelfState.Vehicle.get -> Umpk.Game.Entities.Entity?
+Umpk.Client.Actions.MovementActions.DismountAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Umpk.Client.Actions.MovementActions.SteerVehicleAsync(Umpk.Physics.MovementInput input, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

@@ -25,6 +25,7 @@ public sealed class Navigator
     {
         internal abstract bool Execute(PhysicsEngineHolder physics);
         internal abstract void Cancel();
+        internal abstract void Fail(Exception exception);
     }
 
     private sealed class ApproachTick(Vec3d target, double tolerance, TaskCompletionSource<bool> completion)
@@ -48,6 +49,7 @@ public sealed class Navigator
         }
 
         internal override void Cancel() => completion.TrySetCanceled();
+        internal override void Fail(Exception exception) => completion.TrySetException(exception);
     }
 
     private sealed class RouteTick(PathExecutor executor, TaskCompletionSource<NavigationTickOutcome> completion)
@@ -71,6 +73,7 @@ public sealed class Navigator
         }
 
         internal override void Cancel() => completion.TrySetCanceled();
+        internal override void Fail(Exception exception) => completion.TrySetException(exception);
     }
 
     internal Navigator(
@@ -100,6 +103,15 @@ public sealed class Navigator
         _pendingTick = null;
         return pending?.Execute(_physics) == true;
     }
+
+    /// <summary>Ends the operation of a player that rides: its feet do not touch the route, and the vehicle moves it.</summary>
+    internal void RefuseWhileRiding()
+    {
+        _pendingTick?.Fail(Riding());
+        _pendingTick = null;
+    }
+
+    private static InvalidOperationException Riding() => new("The player rides a vehicle and cannot walk. Dismount first.");
 
     /// <summary>Clears a controller request that belonged to the departing connection.</summary>
     internal void ResetSession()
@@ -544,7 +556,7 @@ public sealed class Navigator
     private async Task<PlannedRoute?> PlanOnLoopAsync(IGoal goal, PathfinderOptions options, CancellationToken ct)
     {
         // Capture the planning region on the session loop (the only step consistency requires), then run the A* search on the thread pool so a long or failed search never stalls the loop.
-        PlanCapture? capture = await _services.InvokeOnLoopResult(() => _physics.CapturePlan(goal), ct).ConfigureAwait(false);
+        PlanCapture? capture = await _services.InvokeOnLoopResult(() => _services.State.Self.Vehicle is null ? _physics.CapturePlan(goal) : throw Riding(), ct).ConfigureAwait(false);
         if (capture is null)
             return null;
 

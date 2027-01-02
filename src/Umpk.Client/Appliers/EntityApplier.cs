@@ -317,7 +317,9 @@ internal sealed class EntityApplier : IApplier
                     if (LegacyFallingBlockProfile.UsesVoxelCollisionQuery(context.Version.Version.Protocol))
                         context.State.EntityMembership.InvalidateFallingRegistration(linkedActor);
                 }
+                Entity? leftVehicle = context.State.EntityMotion.LocalMount;
                 context.State.EntityMotion.ObserveLocalLegacyMount(context.State.Self.EntityId, link.SourceId, link.DestId, link.LegacyLeash, store.Get(link.DestId));
+                StepOffLegacyVehicle(leftVehicle, context);
                 context.State.EntityMotion.ObserveLeash(store, context.Version.Version.Protocol, context.State.Self.EntityId, link);
                 context.State.EntityMotion.ObserveLegacyLink(store, context.State.EntityGeometry, context.Version.Version.Protocol, context.State.Self.EntityId, link);
                 if (EntityMotionState.UsesLegacyMountTraversal(context.Version.Version.Protocol) && link.LegacyLeash == false)
@@ -839,6 +841,16 @@ internal sealed class EntityApplier : IApplier
         store.SetPassengers(vehicle, passengers);
         foreach (Entity passenger in mounts)
             context.State.EntityGeometry.ObserveMount(passenger);
+    }
+
+    /// <summary>1.8 puts the local player on top of the vehicle that it leaves. The server's own position follows.</summary>
+    private static void StepOffLegacyVehicle(Entity? left, ApplierContext context)
+    {
+        RidingProfile riding = RidingProfile.ForProtocol(context.Version.Version.Protocol);
+        if (left is null || !riding.StepsOnTopOfVehicle || context.State.EntityMotion.LocalMount is not null)
+            return;
+        context.State.Self.Position = riding.OnTopOf(left);
+        context.PhysicsPositionDirty();
     }
 
     private static void InvalidateFallingMount(Entity entity, ApplierContext context)

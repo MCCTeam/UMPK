@@ -160,7 +160,7 @@ That is the pattern for the whole entity event family. The event tells you what 
 
 `Self` is not an `Entity`. It is a separate `SelfState` with its own shape, because the local player has state no other entity has: `Health`, `Food`, `Saturation`, `ExperienceLevel`, `GameMode`, `MayFly`, `Flying`, `InstantBuild`, `Invulnerable`, `WalkingSpeed`, `FlyingSpeed`, `HeldSlot`, `ViewDistance`, `SimulationDistance`, `LastDeathLocation`, `EnforcesSecureChat`, `CameraEntityId`, `Vehicle`, `PermissionLevel`, `ActiveEffects` and `ItemCooldowns`, alongside the usual `Position`, `Velocity`, `Yaw`, `Pitch`, `OnGround`, `Sneaking` and `Sprinting`.
 
-`Vehicle` is the tracked entity that the local player rides, or null. `EntityPassengersChanged` reports a change, with the id of the vehicle. The vehicle's `Passengers` does not list the local player. `LastDeathLocation` comes from the last join or respawn packet (1.19+), so it changes after the respawn and not at the moment of death.
+`Vehicle` is the tracked entity that the local player rides, or null. `EntityPassengersChanged` reports a change, with the id of the vehicle. The vehicle's `Passengers` does not list the local player. With the physics feature on, `Position` follows the vehicle; see [Riding](movement-and-pathfinding.md#riding). `LastDeathLocation` comes from the last join or respawn packet (1.19+), so it changes after the respawn and not at the moment of death.
 
 Its events are `HealthChanged`, `ExperienceChanged`, `GameModeChanged`, `AbilitiesChanged`, `HeldSlotChanged`, `PositionCorrected`, `PredictionCorrected`, `Died`, `Respawned` and `ItemCooldownChanged`.
 

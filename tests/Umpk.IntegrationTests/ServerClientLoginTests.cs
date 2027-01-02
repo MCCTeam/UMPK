@@ -8,7 +8,7 @@ using Xunit;
 namespace Umpk.IntegrationTests;
 
 /// <summary>
-/// End-to-end login validation over in-memory pipes: the UMPK client login driver (<see cref="JavaClientLogin"/>) against the UMPK server login driver (<see cref="JavaServerLogin"/>), both offline and full online-mode (real AES-CFB8 encryption on both legs, with a fake <see cref="ISessionAuthenticator"/>/<see cref="IServerSessionVerifier"/> pair). Run on the modern 1.21.5 which has the configuration phase, and 26.2 for the session-id era.
+/// End-to-end login validation over in-memory pipes: the UMPK client login driver (<see cref="JavaClientLogin"/>) against the UMPK server login driver (<see cref="JavaServerLogin"/>), both offline and full online-mode (real AES-CFB8 encryption on both legs, with a fake <see cref="ISessionAuthenticator"/>/<see cref="IServerSessionVerifier"/> pair). Run on 1.21.5, which has the configuration phase, on 26.2 and 26.3 for the session-id era, and on 26.4 and 26.4.1, which agree on the keys with X25519 and switch encryption and compression on behind later packets.
 ///
 /// Compression is enabled here (threshold 64, plus a threshold-0 edge case that compresses every frame): the read loop parks at the set-compression frame boundary until the driver enables compression, so the next frame is read with the compressed reader even over a zero-latency in-memory pipe. If that gate regressed, login_finished (the first compressed frame) would decode with the uncompressed reader and the login would fault. Encryption, enabled at the same protocol position, is exercised alongside.
 /// </summary>
@@ -40,6 +40,12 @@ public class ServerClientLoginTests
     [InlineData(770, 0)]
     [InlineData(776, 64)]
     [InlineData(776, 0)]
+    [InlineData(777, 64)]
+    [InlineData(777, 0)]
+    [InlineData(778, 64)]
+    [InlineData(778, 0)]
+    [InlineData(779, 64)]
+    [InlineData(779, 0)]
     // Protocols 759 and 760 reach login_finished directly because they predate the configuration phase.
     [InlineData(759, 64)]
     [InlineData(760, 64)]
@@ -98,6 +104,12 @@ public class ServerClientLoginTests
     [InlineData(770, 0)]
     [InlineData(776, 64)]
     [InlineData(776, 0)]
+    [InlineData(777, 64)]
+    [InlineData(777, 0)]
+    [InlineData(778, 64)]
+    [InlineData(778, 0)]
+    [InlineData(779, 64)]
+    [InlineData(779, 0)]
     // Protocols 759/760 changed the ServerboundKeyPacket wire shape (see LoginCodecs.KeyV1_19) even on the path with NO profile key attached (this client sets neither ProfileKey nor ProfileCertificates below), because the era wraps the field in an Either UNCONDITIONALLY. This is the first time 759/760 runs through the full JavaClientLogin<->JavaServerLogin online-mode driver pair; it proves the new codec's plain/"left" branch still completes a real encrypted login end to end. The signed-challenge ("a profile key WAS presented") branch is not exercised here: JavaServerLogin has no profile-key/signed-challenge validation of its own to drive against (out of scope for this client/server integration); that branch is proven by the pinned-frame wire tests, the ProfileKeyChallenge sign/verify round trip, and the live vanilla-server run.
     [InlineData(759, 64)]
     [InlineData(760, 64)]

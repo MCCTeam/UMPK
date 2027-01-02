@@ -37,6 +37,9 @@ public class RealSocketLoginTests
     [Theory]
     [InlineData(770)]
     [InlineData(776)]
+    [InlineData(777)]
+    [InlineData(778)]
+    [InlineData(779)]
     public async Task Online_OverLoopbackTcp_BothReachPlay(int protocol)
     {
         Assert.True(JavaVersions.TryGetByProtocol(protocol, out JavaVersion version));

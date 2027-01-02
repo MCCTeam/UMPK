@@ -52,6 +52,8 @@ public sealed class LocalServer : IAsyncDisposable
     /// <param name="port">The isolated server listener port.</param>
     /// <param name="rconPort">The matching reserved RCON port, even though RCON is disabled here.</param>
     /// <param name="prepare">Edits the cloned directory before the boot, for a test that needs its own seed or player data. Receives the directory.</param>
+    /// <param name="properties">Server properties that replace the harness defaults, for a test that needs for example <c>online-mode</c> or compression.</param>
+    /// <param name="jvmArguments">Extra JVM arguments, placed before <c>-jar</c>.</param>
     public static async Task<LocalServer> StartAsync(
         string sourceServerDir,
         string? javaExe = null,
@@ -59,7 +61,9 @@ public sealed class LocalServer : IAsyncDisposable
         CancellationToken ct = default,
         int port = Port,
         int rconPort = RconPort,
-        Action<string>? prepare = null)
+        Action<string>? prepare = null,
+        IReadOnlyDictionary<string, string>? properties = null,
+        IReadOnlyList<string>? jvmArguments = null)
     {
         ArgumentNullException.ThrowIfNull(sourceServerDir);
         if (!Directory.Exists(sourceServerDir))
@@ -69,7 +73,7 @@ public sealed class LocalServer : IAsyncDisposable
         string workDir = Path.Combine(Path.GetTempPath(), "umpk-itest-" + Guid.NewGuid().ToString("N"));
         CopyDirectory(sourceServerDir, workDir);
         prepare?.Invoke(workDir);
-        RewriteServerProperties(workDir, port, rconPort);
+        RewriteServerProperties(workDir, port, rconPort, properties);
         File.WriteAllText(Path.Combine(workDir, "eula.txt"), "eula=true\n");
 
         // The feature tests do not need world datapacks. Removing them from the copy avoids loading a pack whose format is incompatible with the selected server version.
@@ -102,6 +106,9 @@ public sealed class LocalServer : IAsyncDisposable
             UseShellExecute = false,
         };
         psi.ArgumentList.Add("-Xmx1G");
+        foreach (string argument in jvmArguments ?? [])
+            psi.ArgumentList.Add(argument);
+
         psi.ArgumentList.Add("-jar");
         psi.ArgumentList.Add("server.jar");
         psi.ArgumentList.Add("nogui");
@@ -217,7 +224,7 @@ public sealed class LocalServer : IAsyncDisposable
         }
     }
 
-    private static void RewriteServerProperties(string workDir, int port, int rconPort)
+    private static void RewriteServerProperties(string workDir, int port, int rconPort, IReadOnlyDictionary<string, string>? properties)
     {
         string path = Path.Combine(workDir, "server.properties");
         var lines = File.Exists(path) ? new List<string>(File.ReadAllLines(path)) : [];
@@ -240,6 +247,9 @@ public sealed class LocalServer : IAsyncDisposable
             // Disable packet compression so the login flow never hits the set_compression negotiation window; the harness records/asserts pre-decode frames either way, and this keeps the login handshake deterministic across 1.8 / 1.21.5 / 26.2.
             ["network-compression-threshold"] = "-1",
         };
+
+        foreach ((string key, string value) in properties ?? new Dictionary<string, string>())
+            overrides[key] = value;
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < lines.Count; i++)

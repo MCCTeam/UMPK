@@ -72,6 +72,9 @@ public sealed class BundledPacketApplicationTests
     [InlineData(764)] // 1.20.2
     [InlineData(770)] // 1.21.5
     [InlineData(776)] // 26.2
+    [InlineData(777)] // 26.3
+    [InlineData(778)] // 26.4
+    [InlineData(779)] // 26.4.1
     public async Task BundledAddEntity_ReachesTheEntityStore_InOrder_InOneLoopTurn(int protocol)
     {
         Assert.True(JavaVersions.TryGetByProtocol(protocol, out JavaVersion? version));

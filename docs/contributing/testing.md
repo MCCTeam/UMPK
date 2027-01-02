@@ -16,7 +16,7 @@ Counts below are the baseline totals in `engineering/testcounts/expected_counts.
 | Suite | Baseline total | Covers |
 | --- | --- | --- |
 | `Umpk.Protocol.Java.Tests` | 8,963 | codecs, framing, login and encryption, chat signing, command trees |
-| `Umpk.Client.Tests` | 44,978 | appliers, client state, navigation, physics profile conformance |
+| `Umpk.Client.Tests` | 44,983 | appliers, client state, navigation, physics profile conformance |
 | `Umpk.Data.Java.Tests` | 2,796 | the generated tables and the dataset they came from |
 | `Umpk.Pathfinding.Tests` | 1,093 | the planner and its execution templates |
 | `Umpk.Protocol.Java.Conformance` | 928 | corpus replay, the pins, the marker allowlist |

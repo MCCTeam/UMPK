@@ -82,6 +82,12 @@ python3 tools/extraction/shape_extractor.py --native-slab-refs \
 python3 -m unittest discover -s tools/extraction -p test_native_slab_shape_refs.py
 ```
 
+The other blocks that the curated table leaves out take the boxes of the protocol's own `block-collision-grids.json`. Run this step after the grids are extracted. It appends rows and shapes, keeps every existing reference and pool index, and records the block list and the measurement hash in the provenance. A release whose references still list `unmatched_blocks` fails `BlockShapeTableTests`. Add `--check` to reconstruct without writing:
+
+```bash
+python3 tools/extraction/shape_extractor.py --measured-refs 778 --data data/java
+```
+
 ## Entity and world lifetime source audit
 
 From the repository root, audit the official client trees for same-dimension respawn retention and duplicate-ID entity replacement:

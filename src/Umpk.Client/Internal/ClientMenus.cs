@@ -44,7 +44,7 @@ internal static class ClientMenus
         GrindsAnyEnchantedBook = protocol < JavaProtocols.V1_20_5,
         StonecutterKeepsAll = protocol < JavaProtocols.V1_15,
         MapsByComponent = protocol >= JavaProtocols.V1_21_2,
-        CartographyTakesPlainly = protocol >= JavaProtocols.V1_16,
+        CartographyTakesPlainly = protocol >= JavaProtocols.V1_16_2,
         TagsLoomItems = protocol >= JavaProtocols.V26_1,
         SmithsWithTemplate = protocol >= JavaProtocols.V1_19_4,
         RenameKeepsAddition = protocol >= JavaProtocols.V1_21_2,

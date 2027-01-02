@@ -103,7 +103,7 @@ Play Serverbound 0x0E minecraft:container_click codec
 Play Serverbound 0x0F minecraft:transaction codec
 Play Serverbound 0x10 minecraft:creative_inventory_action codec
 Play Serverbound 0x11 minecraft:container_button_click codec
-Play Serverbound 0x12 minecraft:sign_update marker
+Play Serverbound 0x12 minecraft:sign_update codec
 Play Serverbound 0x13 minecraft:abilities codec
 Play Serverbound 0x14 minecraft:tab_complete codec
 Play Serverbound 0x15 minecraft:client_information codec

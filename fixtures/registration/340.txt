@@ -109,7 +109,7 @@ Play Serverbound 0x0E minecraft:move_player_pos_rot codec
 Play Serverbound 0x0F minecraft:move_player_rot codec
 Play Serverbound 0x10 minecraft:move_vehicle codec
 Play Serverbound 0x11 minecraft:paddle_boat codec
-Play Serverbound 0x12 minecraft:place_recipe marker
+Play Serverbound 0x12 minecraft:place_recipe codec
 Play Serverbound 0x13 minecraft:abilities codec
 Play Serverbound 0x14 minecraft:player_action codec
 Play Serverbound 0x15 minecraft:player_command codec

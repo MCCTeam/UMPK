@@ -297,7 +297,7 @@ Play          Serverbound minecraft:pick_item                              393-7
 Play          Serverbound minecraft:pick_item_from_block                   769- UseItemCodecs.PickItemFromBlockModern
 Play          Serverbound minecraft:pick_item_from_entity                  769- UseItemCodecs.PickItemFromEntityModern
 Play          Serverbound minecraft:ping_request                           764- UiMiscCodecs.ServerPingRequestV1_20_2
-Play          Serverbound minecraft:place_recipe                           338-340 marker | 393-767 RecipeCodecs.PlaceRecipeByNameV1_13 | 768- RecipeCodecs.PlaceRecipeModern
+Play          Serverbound minecraft:place_recipe                           338-340 RecipeCodecs.PlaceRecipeV1_12_1 | 393-767 RecipeCodecs.PlaceRecipeByNameV1_13 | 768- RecipeCodecs.PlaceRecipeModern
 Play          Serverbound minecraft:player_abilities                       477- UiMiscCodecs.ServerPlayerAbilitiesV1_14
 Play          Serverbound minecraft:player_action                          47 EntityServerboundCodecs.PlayerActionV1_8 | 107-404 EntityServerboundCodecs.PlayerActionV1_9 | 477-758 EntityServerboundCodecs.PlayerActionV1_14 | 759- EntityServerboundCodecs.PlayerActionV1_19
 Play          Serverbound minecraft:player_command                         47- EntityServerboundCodecs.PlayerCommand
@@ -323,7 +323,7 @@ Play          Serverbound minecraft:set_game_rule                          775-7
 Play          Serverbound minecraft:set_jigsaw_block                       477-776 marker | 777- WorldBlockCodecs.SetJigsawBlockV26_3
 Play          Serverbound minecraft:set_structure_block                    393-776 marker | 777- WorldBlockCodecs.SetStructureBlockV26_3
 Play          Serverbound minecraft:set_test_block                         770-776 marker | 777- WorldBlockCodecs.SetTestBlockV26_3
-Play          Serverbound minecraft:sign_update                            47 marker | 107-404 UiMiscCodecs.SignUpdateV1_9 | 477-762 UiMiscCodecs.SignUpdateV1_14 | 763-776 UiMiscCodecs.SignUpdateV1_20 | 777- UiMiscCodecs.SignUpdateV26_3
+Play          Serverbound minecraft:sign_update                            47 UiMiscCodecs.SignUpdateV1_8 | 107-404 UiMiscCodecs.SignUpdateV1_9 | 477-762 UiMiscCodecs.SignUpdateV1_14 | 763-776 UiMiscCodecs.SignUpdateV1_20 | 777- UiMiscCodecs.SignUpdateV26_3
 Play          Serverbound minecraft:spectate_entity                        775 marker
 Play          Serverbound minecraft:spectator_action                       776 marker | 777- EntityServerboundCodecs.SpectatorActionV26_3
 Play          Serverbound minecraft:steer_vehicle                          47 EntityServerboundCodecs.SteerVehicleV1_8 | 107-767 EntityServerboundCodecs.SteerVehicleV1_8 via:minecraft:player_input

@@ -103,7 +103,7 @@ Play Serverbound 0x0E minecraft:container_click ContainerCodecs.ContainerClickV1
 Play Serverbound 0x0F minecraft:transaction ContainerCodecs.TransactionServerV1_8 read:4 shape:opaque
 Play Serverbound 0x10 minecraft:creative_inventory_action ContainerCodecs.CreativeSlotV1_8 read:8 shape:opaque
 Play Serverbound 0x11 minecraft:container_button_click ContainerCodecs.ContainerButtonClickV1_8 read:2 shape:opaque
-Play Serverbound 0x12 minecraft:sign_update marker n/a shape:opaque
+Play Serverbound 0x12 minecraft:sign_update UiMiscCodecs.SignUpdateV1_8 fault:ProtocolViolationException shape:pos,json,json,json,json
 Play Serverbound 0x13 minecraft:abilities UiMiscCodecs.ServerLegacyAbilitiesV1_8 read:9 shape:opaque
 Play Serverbound 0x14 minecraft:tab_complete CommandSuggestionCodecs.ServerLegacyTabCompleteV1_8 read:2 shape:opaque
 Play Serverbound 0x15 minecraft:client_information PlayClientInformationCodecs.V1_8 read:5 shape:opaque

@@ -524,7 +524,7 @@ public class WorldCodecTests
     public void SoundEntity_RoundTrips()
     {
         var p = new ClientboundSoundEntityPacket(new SoundEventHolder(50, null, null), Source: 1, EntityId: 999, Volume: 1.0f, Pitch: 0.8f, Seed: 3L);
-        Assert.Equal(p, CodecRoundTrip.Cycle(WorldEffectCodecs.SoundEntityV1_14, p));
+        Assert.Equal(p, CodecRoundTrip.Cycle(WorldEffectCodecs.SoundEntityV1_19_3, p));
     }
 
     [Fact]

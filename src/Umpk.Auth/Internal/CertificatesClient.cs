@@ -11,11 +11,13 @@ internal sealed class CertificatesClient
 
     private readonly AuthHttpClient _http;
     private readonly Uri? _yggdrasilBaseUrl;
+    private readonly IReadOnlyDictionary<string, string>? _headers;
 
-    public CertificatesClient(AuthHttpClient http, Uri? yggdrasilBaseUrl)
+    public CertificatesClient(AuthHttpClient http, Uri? yggdrasilBaseUrl, string? clientVersion)
     {
         _http = http;
         _yggdrasilBaseUrl = yggdrasilBaseUrl;
+        _headers = AuthHttpClient.ClientVersionHeader(clientVersion);
     }
 
     public async Task<PlayerCertificates> FetchAsync(string accessToken, CancellationToken ct)
@@ -24,7 +26,7 @@ internal sealed class CertificatesClient
             ? new Uri(MojangCertificatesUrl)
             : new Uri(_yggdrasilBaseUrl, "minecraftservices/player/certificates");
 
-        AuthHttpResponse response = await _http.PostJsonAsync(url, "", accessToken, null, ct).ConfigureAwait(false);
+        AuthHttpResponse response = await _http.PostJsonAsync(url, "", accessToken, _headers, ct).ConfigureAwait(false);
         if (!response.IsSuccess)
             throw new AuthServiceException("certificates", response.StatusCode, "Certificate endpoint returned a non-success status.");
 

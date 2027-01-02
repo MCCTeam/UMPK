@@ -25,7 +25,7 @@ public sealed class MinecraftAuthFlow : IMinecraftAuthFlow
         _options = options;
         _http = new AuthHttpClient(options.HttpHandlerFactory);
         _microsoft = new MicrosoftAuthenticator(_http, options.ClientId, options.TimeProvider, options.Logger);
-        _certificates = new CertificatesClient(_http, options.YggdrasilBaseUrl);
+        _certificates = new CertificatesClient(_http, options.YggdrasilBaseUrl, options.ClientVersion);
     }
 
     /// <summary>Runs the configured login flow to completion and caches the resulting session.</summary>

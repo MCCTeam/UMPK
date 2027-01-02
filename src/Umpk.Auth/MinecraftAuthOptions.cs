@@ -22,6 +22,9 @@ public sealed class MinecraftAuthOptions
     /// <summary>The name used for offline logins. Required when <see cref="FlowKind"/> is <see cref="AuthFlowKind.Offline"/>; ignored otherwise.</summary>
     public string? OfflineUsername { get; init; }
 
+    /// <summary>The game version to name in the <c>X-Client-Version</c> header, for example <c>26.4.1</c>. Vanilla sends it from 26.4. Null, the default, sends no header, as earlier versions do. It is sent with the request for player certificates, which is the only request of the game itself here: the launcher makes the others.</summary>
+    public string? ClientVersion { get; init; }
+
     /// <summary>The redirect URI used by the browser flow. Defaults to <see cref="DefaultBrowserRedirectUri"/>, the hosted page registered for <see cref="ClientId"/>: the code arrives in the URL fragment, the page shows it, and the host reads it back through <see cref="IAuthInteraction.GetBrowserAuthCodeAsync"/>.</summary>
     /// <remarks>Override this only when you control the Azure application behind <see cref="ClientId"/> and have registered the replacement. A loopback URI switches the flow to a local listener so the user pastes nothing; see <see cref="BrowserRedirectStrategy"/> for which loopback URIs can actually match a registration.</remarks>
     public Uri BrowserRedirectUri { get; init; } = DefaultBrowserRedirectUri;

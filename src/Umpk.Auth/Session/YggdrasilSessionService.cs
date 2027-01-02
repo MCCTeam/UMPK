@@ -13,12 +13,14 @@ public sealed class YggdrasilSessionService : ISessionAuthenticator, IServerSess
 
     private readonly AuthHttpClient _http;
     private readonly Uri _baseUrl;
+    private readonly IReadOnlyDictionary<string, string>? _headers;
 
     public YggdrasilSessionService(SessionServiceOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
         _http = new AuthHttpClient(options.HttpHandlerFactory);
         _baseUrl = options.BaseUrl ?? new Uri(MojangBase);
+        _headers = AuthHttpClient.ClientVersionHeader(options.ClientVersion);
     }
 
     /// <summary>Client role: proves session ownership to the session server before joining an online-mode server. Sends the access token, profile UUID (undashed), and the SHA-1 server-id hash. A 204 No Content (or any 2xx) is success; anything else raises <see cref="AuthServiceException"/>.</summary>
@@ -33,7 +35,7 @@ public sealed class YggdrasilSessionService : ISessionAuthenticator, IServerSess
             + "\",\"serverId\":\"" + JsonEncode(serverIdHash) + "\"}";
 
         var url = new Uri(_baseUrl, "session/minecraft/join");
-        AuthHttpResponse response = await _http.PostJsonAsync(url, payload, null, null, ct).ConfigureAwait(false);
+        AuthHttpResponse response = await _http.PostJsonAsync(url, payload, null, _headers, ct).ConfigureAwait(false);
         if (!response.IsSuccess)
             throw new AuthServiceException("session_join", response.StatusCode, "Session join was rejected by the session server.");
 
@@ -52,7 +54,7 @@ public sealed class YggdrasilSessionService : ISessionAuthenticator, IServerSess
             query += "&ip=" + Uri.EscapeDataString(clientIp.ToString());
 
         var url = new Uri(_baseUrl, query);
-        AuthHttpResponse response = await _http.GetAsync(url, null, null, ct).ConfigureAwait(false);
+        AuthHttpResponse response = await _http.GetAsync(url, null, _headers, ct).ConfigureAwait(false);
 
         if (response.StatusCode == 204 || string.IsNullOrWhiteSpace(response.Body))
             return null;

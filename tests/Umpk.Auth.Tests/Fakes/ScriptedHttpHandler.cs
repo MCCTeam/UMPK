@@ -46,7 +46,8 @@ public sealed class ScriptedHttpHandler : HttpMessageHandler, IHttpMessageHandle
         string uri = request.RequestUri!.AbsoluteUri;
         string body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         string? auth = request.Headers.Authorization?.Parameter;
-        var recorded = new RecordedRequest(request.Method, request.RequestUri!, body, auth);
+        var recorded = new RecordedRequest(request.Method, request.RequestUri!, body, auth,
+            request.Headers.TryGetValues("X-Client-Version", out IEnumerable<string>? versions) ? string.Join(",", versions) : null);
         _requests.Enqueue(recorded);
 
         foreach (Route route in _routes)
@@ -65,8 +66,8 @@ public sealed class ScriptedHttpHandler : HttpMessageHandler, IHttpMessageHandle
     private sealed record Route(HttpMethod Method, string UriContains, Func<RecordedRequest, CannedResponse> Responder);
 }
 
-/// <summary>A captured request: method, URI, body text, and bearer token (if any).</summary>
-public sealed record RecordedRequest(HttpMethod Method, Uri Uri, string Body, string? BearerToken);
+/// <summary>A captured request: method, URI, body text, bearer token (if any), and client version header (if any).</summary>
+public sealed record RecordedRequest(HttpMethod Method, Uri Uri, string Body, string? BearerToken, string? ClientVersion);
 
 /// <summary>A canned HTTP response.</summary>
 public sealed record CannedResponse(HttpStatusCode Status, string Body);

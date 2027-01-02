@@ -516,8 +516,11 @@ public sealed partial class PacketSurfaceLiveTests(ITestOutputHelper output)
         internal async Task<MetadataValue> SummonAsync(string place, string data, MetadataValueKind kind, Func<EntityDataEntry, bool>? wanted = null)
         {
             bool Matches(EntityDataEntry entry) => entry.Value.Kind == kind && wanted?.Invoke(entry) != false;
+            // An entity that spawns by itself can send a value of the same kind: the size of a large slime is 4.
+            Identifier type = Identifier.Parse(place[..place.IndexOf(' ', StringComparison.Ordinal)]);
+            bool IsSummoned(int id) => !_summoned.Contains(id) && Client.State.Entities.TryGet(id, out Entity? entity) && entity.Type.Id == type;
             ClientboundSetEntityDataPacket packet = await ExpectAsync<ClientboundSetEntityDataPacket>(
-                packet => packet.EntityId != Client.State.Self.EntityId && !_summoned.Contains(packet.EntityId) && packet.Metadata.Entries.Any(Matches), $"summon {place} {data}");
+                packet => IsSummoned(packet.EntityId) && packet.Metadata.Entries.Any(Matches), $"summon {place} {data}");
             _summoned.Add(packet.EntityId);
             Assert.Empty(packet.Metadata.RawTail);
             MetadataValue value = packet.Metadata.Entries.First(Matches).Value;

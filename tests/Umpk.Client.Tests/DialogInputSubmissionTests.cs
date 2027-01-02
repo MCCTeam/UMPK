@@ -125,6 +125,46 @@ public sealed class DialogInputSubmissionTests
         Assert.Empty(sink.Packets);
     }
 
+    // The dialogs name their cancel action in different fields: DialogScreen.onClose runs onCancel, which is the exit action of a button list, the no button of a confirmation and the only button of a notice.
+    [Theory]
+    [InlineData("""type:"minecraft:multi_action",actions:[{label:"go"}],exit_action:{label:"x",action:ACTION}""")]
+    [InlineData("""type:"minecraft:dialog_list",dialogs:[],exit_action:{label:"x",action:ACTION}""")]
+    [InlineData("""type:"minecraft:server_links",exit_action:{label:"x",action:ACTION}""")]
+    [InlineData("""type:"minecraft:confirmation",yes:{label:"y"},no:{label:"n",action:ACTION}""")]
+    [InlineData("""type:"minecraft:notice",action:{label:"ok",action:ACTION}""")]
+    public async Task Cancel_RunsTheCancelActionOfEachDialogType(string fields)
+    {
+        Assert.Equal("me left", await CancelAsync(fields, """{type:"minecraft:run_command",command:"/me left"}"""));
+        Assert.Equal("me said abc 3", await CancelAsync(fields, """{type:"minecraft:dynamic/run_command",template:"/me said $(name) $(num)"}"""));
+        Assert.Equal("umpk:go {a:1}", await CancelAsync(fields, """{type:"minecraft:custom",id:"umpk:go",payload:{a:1}}"""));
+        Assert.Equal("""umpk:go {name:"abc",flag:1b,num:3.0f,pick:"two"}""", await CancelAsync(fields, """{type:"minecraft:dynamic/custom",id:"umpk:go"}"""));
+    }
+
+    [Theory]
+    [InlineData("""type:"minecraft:confirmation",yes:{label:"y",action:ACTION},no:{label:"n"}""")]
+    [InlineData("""type:"minecraft:multi_action",actions:[{label:"go",action:ACTION}]""")]
+    [InlineData("type:\"minecraft:notice\"")]
+    public async Task Cancel_WithoutACancelAction_OnlyCloses(string fields)
+    {
+        Assert.Null(await CancelAsync(fields, """{type:"minecraft:run_command",command:"/me left"}"""));
+    }
+
+    private static async Task<string?> CancelAsync(string fields, string action)
+    {
+        string dialog = $$"""{title:"t",inputs:[{{Inputs}}],{{fields.Replace("ACTION", action, StringComparison.Ordinal)}}}""";
+        (DialogActions actions, RecordingSink sink, ClientState state) = Open(Assert.IsType<Dialog>(DialogNbt.Read(SnbtParser.ParseCompound(dialog))));
+
+        await actions.CancelAsync();
+
+        Assert.False(state.Dialogs.IsShowing);
+        return sink.Packets.Count == 0 ? null : Assert.Single(sink.Packets) switch
+        {
+            ServerboundChatCommandPacket command => command.Command,
+            ServerboundCustomClickActionPacket custom => custom.Id + " " + SnbtPrinter.Print(custom.Payload!),
+            object other => other.ToString(),
+        };
+    }
+
     private static async Task<string> CommandAsync(string template, Dictionary<string, string>? values)
     {
         (DialogActions actions, RecordingSink sink, ClientState state) = Open($$"""{type:"minecraft:dynamic/run_command",template:"{{template}}"}""", Inputs);
@@ -145,7 +185,9 @@ public sealed class DialogInputSubmissionTests
     private static Dialog Read(string action, string inputs) =>
         Assert.IsType<Dialog>(DialogNbt.Read(SnbtParser.ParseCompound($$$"""{type:"minecraft:notice",title:"t",inputs:[{{{inputs}}}],action:{label:"go",action:{{{action}}}}}""")));
 
-    private static (DialogActions Actions, RecordingSink Sink, ClientState State) Open(string action, string inputs)
+    private static (DialogActions Actions, RecordingSink Sink, ClientState State) Open(string action, string inputs) => Open(Read(action, inputs));
+
+    private static (DialogActions Actions, RecordingSink Sink, ClientState State) Open(Dialog dialog)
     {
         JavaVersion version = JavaVersions.V1_21_6;
         var state = new ClientState(new ClientFeatures().Normalized());
@@ -160,7 +202,7 @@ public sealed class DialogInputSubmissionTests
             Logger = NullLogger.Instance,
             Scheduler = new Umpk.Hosting.ChannelSessionScheduler(),
         };
-        state.Dialogs.Show(Read(action, inputs), null);
+        state.Dialogs.Show(dialog, null);
         return (new DialogActions(sink, services, TestChatActions.Build(sink, services)), sink, state);
     }
 }

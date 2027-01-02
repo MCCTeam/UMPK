@@ -44,9 +44,11 @@ public sealed class DialogActions
             ? buttons[buttonIndex]
             : null;
 
-        if (button is null)
-            return DialogClickOutcome.NoButton;
+        return button is null ? DialogClickOutcome.NoButton : await PressAsync(button, values, ct).ConfigureAwait(false);
+    }
 
+    private async Task<DialogClickOutcome> PressAsync(DialogButton button, IReadOnlyDictionary<string, string>? values, CancellationToken ct)
+    {
         // A custom-click identity is the only thing this client's dialog response can carry, so this branch is the only one that sends custom_click_action. It also clears the local dialog state.
         if (button.Action?.Id is not null)
         {
@@ -108,19 +110,24 @@ public sealed class DialogActions
     public Task SubmitActionAsync(Identifier actionId, IReadOnlyDictionary<string, string>? values = null, CancellationToken ct = default) =>
         SendAsync(actionId, BuildPayload(additions: null, values), ct);
 
-    /// <summary>Cancels the shown dialog the way escape does: it triggers the dialog's exit action when it declares one, then clears the local dialog state. A dialog with no exit action sends nothing.</summary>
+    /// <summary>Cancels the shown dialog the way escape does: it closes the dialog and performs its cancel action with the initial input values. The cancel action is that of the exit button, of the "no" button of a confirmation, or of the only button of a notice. A <c>run_command</c> or <c>dynamic/run_command</c> action runs its command. A dialog with no cancel action sends nothing.</summary>
     /// <param name="ct">The cancellation token.</param>
     public Task CancelAsync(CancellationToken ct = default)
     {
-        DialogAction? exit = _services.State.Dialogs.Current?.ExitAction?.Action;
-        if (exit?.Id is not { } id)
-        {
-            _services.State.Dialogs.Clear();
-            return Task.CompletedTask;
-        }
+        if (_services.State.Dialogs.Current is { } dialog && CancelButton(dialog) is { } button)
+            return PressAsync(button, values: null, ct);
 
-        return SendAsync(id, PayloadOf(exit, values: null), ct);
+        _services.State.Dialogs.Clear();
+        return Task.CompletedTask;
     }
+
+    // Dialog.onCancel of each type. A confirmation lists its yes button first.
+    private static DialogButton? CancelButton(Dialog dialog) => dialog.Type.ToString() switch
+    {
+        "minecraft:notice" => dialog.Buttons.FirstOrDefault(),
+        "minecraft:confirmation" => dialog.Buttons.ElementAtOrDefault(1),
+        _ => dialog.ExitAction,
+    };
 
     // custom_click_action is a common packet: it is registered in the configuration phase as well as in play, under its own wire id, and a server can gate the end of configuration on the answer. The response therefore has to be sent in the phase the connection is actually in; the two carry the same bytes but are separate packet identities, so the wrong one has no wire id in the live phase.
     private Task SendAsync(Identifier actionId, NbtCompound? payload, CancellationToken ct)

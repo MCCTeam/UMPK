@@ -356,7 +356,7 @@ public sealed class UmpkClient : IAsyncDisposable
                 OperationCanceledException => CloseReason.Cancelled,
                 _ => CloseReason.Local,
             };
-            RecordDisconnect(new DisconnectInfo { Reason = reason, Fault = ex });
+            RecordDisconnect(new DisconnectInfo { Reason = reason, Message = (ex as ConnectionClosedException)?.Disconnect, Fault = ex });
             await TeardownSessionAsync().ConfigureAwait(false);
             throw;
         }

@@ -10,6 +10,12 @@ namespace Umpk.Client.Commands.Parsing;
 /// <param name="LocalHorizontalCoordinates">26.4 and later: two-part coordinates accept the local <c>^ ^</c> form.</param>
 internal readonly record struct CommandSyntax(bool IsStringKeyed, bool ItemComponents, bool SnbtGrammar, bool ExclusiveTypeTags, bool LocalHorizontalCoordinates)
 {
+    /// <summary>Whether the player may use <c>@</c> selectors.</summary>
+    public bool AllowsSelectors { get; init; } = true;
+
+    /// <summary>Whether an entity type is registered. Null accepts every type.</summary>
+    public Func<string, bool>? IsEntityType { get; init; }
+
     public static CommandSyntax From(ArgumentTypeRegistry registry, IEnumerable<CommandNodeView> nodes)
     {
         // A string-keyed tree carries no parser ids, and the registry that the session holds then belongs to another era.

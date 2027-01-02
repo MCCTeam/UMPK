@@ -22,7 +22,7 @@ internal static class EntitySelectorSyntax
             return isUuid || name.Length is > 0 and <= 16;
         }
 
-        if (!reader.CanRead)
+        if (!syntax.AllowsSelectors || !reader.CanRead)
             return false;
 
         char type = reader.Text[reader.Cursor++];
@@ -37,9 +37,12 @@ internal static class EntitySelectorSyntax
         return true;
     }
 
-    /// <summary>Skips message text. Vanilla also reads the selectors inside a message: it ignores an <c>@</c> that starts none, and rejects the message when one has wrong options.</summary>
+    /// <summary>Skips message text. Vanilla also reads the selectors inside a message: it ignores an <c>@</c> that starts none, and rejects the message when one has wrong options. For a player who may not use selectors the whole message is plain text.</summary>
     public static bool SkipMessage(ref CommandReader reader, in CommandSyntax syntax)
     {
+        if (!syntax.AllowsSelectors)
+            reader.Cursor = reader.Text.Length;
+
         while (reader.CanRead)
         {
             bool startsSelector = reader.Next('@') && reader.Remaining.Length > 1 && IsSelectorType(reader.Remaining[1], syntax);
@@ -231,7 +234,8 @@ internal static class EntitySelectorSyntax
             if (isTag)
                 reader.SkipWhitespace();
 
-            if (!reader.ReadIdentifier(out string id) || (!isTag && id.Length == 0))
+            // Vanilla looks the type up while it parses, but never a tag.
+            if (!reader.ReadIdentifier(out string id) || (!isTag && (id.Length == 0 || syntax.IsEntityType?.Invoke(id) == false)))
                 return false;
 
             if (isTag)

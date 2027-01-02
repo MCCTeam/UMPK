@@ -152,7 +152,7 @@ That is the pattern for the whole entity event family. The event tells you what 
 
 ## The local player
 
-`Self` is not an `Entity`. It is a separate `SelfState` with its own shape, because the local player has state no other entity has: `Health`, `Food`, `Saturation`, `ExperienceLevel`, `GameMode`, `MayFly`, `Flying`, `InstantBuild`, `Invulnerable`, `WalkingSpeed`, `FlyingSpeed`, `HeldSlot`, `ViewDistance`, `SimulationDistance`, `LastDeathLocation`, `EnforcesSecureChat`, `CameraEntityId`, `ActiveEffects` and `ItemCooldowns`, alongside the usual `Position`, `Velocity`, `Yaw`, `Pitch`, `OnGround`, `Sneaking` and `Sprinting`.
+`Self` is not an `Entity`. It is a separate `SelfState` with its own shape, because the local player has state no other entity has: `Health`, `Food`, `Saturation`, `ExperienceLevel`, `GameMode`, `MayFly`, `Flying`, `InstantBuild`, `Invulnerable`, `WalkingSpeed`, `FlyingSpeed`, `HeldSlot`, `ViewDistance`, `SimulationDistance`, `LastDeathLocation`, `EnforcesSecureChat`, `CameraEntityId`, `PermissionLevel`, `ActiveEffects` and `ItemCooldowns`, alongside the usual `Position`, `Velocity`, `Yaw`, `Pitch`, `OnGround`, `Sneaking` and `Sprinting`.
 
 Its events are `HealthChanged`, `ExperienceChanged`, `GameModeChanged`, `AbilitiesChanged`, `HeldSlotChanged`, `PositionCorrected`, `PredictionCorrected`, `Died`, `Respawned` and `ItemCooldownChanged`.
 

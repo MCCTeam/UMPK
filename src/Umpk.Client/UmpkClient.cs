@@ -99,8 +99,7 @@ public sealed class UmpkClient : IAsyncDisposable
         _eventBus = new EventBus(_logger, settings.Options.LoopStallThreshold, settings.Options.DefaultStreamCapacity);
 
         State = new ClientState(settings.Features);
-        State.ServerCommands.SignsInnermostCommand =
-            ChatSigningEras.TryFromFeature(settings.Version.Features.ChatSigning, out ChatSignatureEra commandEra) && commandEra == ChatSignatureEra.V1_19;
+        State.ServerCommands.Profile = CommandClientProfile.For(settings.Version, State);
         // Match the bound packet identity rather than a numeric version or an unimplemented marker. Host-provided sources already supply game ticks.
         bool hasTickControl = settings.Version.Protocol.GetRegistry(ProtocolPhase.Play, PacketFlow.Clientbound)
             .Packets.Any(entry => ReferenceEquals(entry.Type, WorldPackets.Clientbound.TickingState));

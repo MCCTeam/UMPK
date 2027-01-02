@@ -1760,6 +1760,7 @@ Umpk.Client.State.SelfState.LastDeathLocation.get -> (string! Dimension, Umpk.Ge
 Umpk.Client.State.SelfState.MaxAirSupply.get -> int
 Umpk.Client.State.SelfState.MayFly.get -> bool
 Umpk.Client.State.SelfState.OnGround.get -> bool
+Umpk.Client.State.SelfState.PermissionLevel.get -> int
 Umpk.Client.State.SelfState.Pitch.get -> float
 Umpk.Client.State.SelfState.Position.get -> Umpk.Geometry.Vec3d
 Umpk.Client.State.SelfState.Saturation.get -> float

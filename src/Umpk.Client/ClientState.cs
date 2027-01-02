@@ -212,7 +212,7 @@ public sealed class ClientState
             : null;
 
 
-    /// <summary>Initializes inventory and selection when the native client constructs a local player; a repeated join can reuse the existing player.</summary>
+    /// <summary>Initializes inventory, selection and permissions when the native client constructs a local player; a repeated join can reuse the existing player.</summary>
     internal void InitializePlayerInventory(bool replacesExistingPlayer)
     {
         if (_nativePlayerPresent && !replacesExistingPlayer)
@@ -220,6 +220,7 @@ public sealed class ClientState
 
         _inventory?.Clear();
         Self.HeldSlot = 0;
+        Self.PermissionLevel = 0;
         _nativePlayerPresent = true;
     }
 

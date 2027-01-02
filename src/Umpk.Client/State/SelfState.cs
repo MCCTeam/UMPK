@@ -72,6 +72,9 @@ public sealed class SelfState
     /// <summary>Current game mode.</summary>
     public GameMode GameMode { get; internal set; } = GameMode.Survival;
 
+    /// <summary>The operator permission level that the server gave this player, from 0 (none) to 4 (owner). It is 0 for a new player, such as after a respawn, until the server sends the level. Servers send it from 1.9.</summary>
+    public int PermissionLevel { get; internal set; }
+
     /// <summary>Whether the player is currently sneaking (client-driven input state).</summary>
     public bool Sneaking { get; internal set; }
 

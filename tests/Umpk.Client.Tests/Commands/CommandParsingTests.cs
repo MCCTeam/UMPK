@@ -112,6 +112,72 @@ public sealed class CommandParsingTests
         Assert.Empty(tree.GetSignedArguments("say @a[colour=red]"));
     }
 
+    [Theory]
+    [MemberData(nameof(CapturedProtocols))]
+    public void AnEntityType_MustBeRegistered_ButATagNeedNotExist(int protocol)
+    {
+        ServerCommandTree tree = VanillaTree(protocol);
+
+        foreach (string option in (string[])["pig", "!pig", "minecraft:pig", "#minecraft:raiders", "!#plyer", "#a:b"])
+            AssertSigned(tree, $"say hi @e[type={option}]", $"hi @e[type={option}]");
+
+        foreach (string option in (string[])["plyer", "!plyer", "a:pig", "minecraft:plyer", ""])
+            Assert.Empty(tree.GetSignedArguments($"say hi @e[type={option}]"));
+
+        Assert.Empty(tree.GetSignedArguments("msg @a[type=plyer] hi"));
+    }
+
+    [Theory]
+    [InlineData(759, false)]
+    [InlineData(763, false)]
+    [InlineData(765, false)]
+    [InlineData(766, false)]
+    [InlineData(767, true)]
+    [InlineData(768, true)]
+    [InlineData(769, true)]
+    [InlineData(770, true)]
+    [InlineData(771, false)]
+    [InlineData(772, false)]
+    [InlineData(773, false)]
+    [InlineData(774, true)]
+    [InlineData(775, true)]
+    [InlineData(776, true)]
+    [InlineData(777, true)]
+    [InlineData(778, true)]
+    [InlineData(779, true)]
+    public void SelectorPermission_IsCheckedOnlyWhereTheVanillaClientChecksIt(int protocol, bool isChecked)
+    {
+        UmpkClient client = Client(protocol);
+        client.State.ServerCommands.Update(Tree(
+            Node(CommandNodeKind.Root, null, null, [1, 4]),
+            Node(CommandNodeKind.Literal, "msg", null, [2]),
+            Node(CommandNodeKind.Argument, "targets", "minecraft:entity", [3]),
+            Node(CommandNodeKind.Argument, "message", "minecraft:message", []),
+            Node(CommandNodeKind.Literal, "kick", null, [5]),
+            Node(CommandNodeKind.Argument, "targets", "minecraft:game_profile", [3])));
+        ServerCommandTree tree = client.State.ServerCommands.Tree!;
+
+        // The level can change while the tree stays the same.
+        foreach (int level in (int[])[0, 1, 2, 4, 0])
+        {
+            client.State.Self.PermissionLevel = level;
+            bool allowed = !isChecked || level >= 2;
+            foreach (string command in (string[])["msg @a hi", "kick @a hi"])
+                if (allowed)
+                    AssertSigned(tree, command, "hi");
+                else
+                    Assert.Empty(tree.GetSignedArguments(command));
+
+            AssertSigned(tree, "msg Steve hi @a", "hi @a");
+
+            // Without the permission a selector inside a message is plain text, so it cannot be malformed.
+            if (allowed)
+                Assert.Empty(tree.GetSignedArguments("msg Steve look at @e[limit"));
+            else
+                AssertSigned(tree, "msg Steve look at @e[limit", "look at @e[limit");
+        }
+    }
+
     [Fact]
     public void AMessageLongerThan256Characters_IsSignedOnlyBeforeItemComponents()
     {
@@ -269,7 +335,7 @@ public sealed class CommandParsingTests
             name,
             parser is null ? null : new CommandArgumentData(0, parser, ArgumentParserProperties.Empty, null));
 
-    // The tree goes through the session state, which knows how the version signs commands.
+    // The tree goes through the state of an operator's session, which knows how the version parses and signs commands.
     private static ServerCommandTree VanillaTree(int protocol)
     {
         Assert.True(JavaVersions.TryGetByProtocol(protocol, out JavaVersion? version));
@@ -281,9 +347,18 @@ public sealed class CommandParsingTests
         Assert.True(registry.TryGetInbound(wireId, out BoundPacketCodec codec));
         var packet = (ClientboundCommandsPacket)codec.Decode(body, PacketCodecContext.Registryless);
 
-        UmpkClient client = new UmpkClientBuilder().UseVersion(version).UseProfile(new GameProfile(Guid.NewGuid(), "Parser")).Build();
+        UmpkClient client = Client(protocol);
+        client.State.Self.PermissionLevel = 4;
         client.State.ServerCommands.Update(ServerCommandTree.Build(packet.Tree, descriptor.Features.ArgumentTypes));
         return client.State.ServerCommands.Tree!;
+    }
+
+    private static UmpkClient Client(int protocol)
+    {
+        Assert.True(JavaVersions.TryGetByProtocol(protocol, out JavaVersion? version));
+        UmpkClient client = new UmpkClientBuilder().UseVersion(version!).UseProfile(new GameProfile(Guid.NewGuid(), "Parser")).Build();
+        client.State.Registries = JavaGameData.Registries(protocol);
+        return client;
     }
 
     private static string RepoRoot()

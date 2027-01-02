@@ -6,12 +6,12 @@ public sealed class ServerCommandsState
     /// <summary>The current reconstructed server command tree, or null before the server sends one.</summary>
     public ServerCommandTree? Tree { get; internal set; }
 
-    /// <summary>The value every tree of this session gets for <see cref="ServerCommandTree.SignsInnermostCommand"/>.</summary>
-    internal bool SignsInnermostCommand { get; set; }
+    /// <summary>The profile that every tree of this session gets.</summary>
+    internal CommandClientProfile Profile { get; set; } = CommandClientProfile.Unrestricted;
 
     internal void Update(ServerCommandTree tree)
     {
-        tree.SignsInnermostCommand = SignsInnermostCommand;
+        tree.Profile = Profile;
         Tree = tree;
     }
 }

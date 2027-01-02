@@ -24,8 +24,10 @@ public sealed class ServerCommandTree
     /// <summary>Every reconstructed node, indexed by wire index.</summary>
     public IReadOnlyList<CommandNodeView> Nodes => _nodes;
 
-    /// <summary>Whether the message arguments of the innermost redirected command are signed, as in 1.19. From 1.19.1 a redirect back to the root, such as <c>execute ... run</c>, ends the signed part of the command.</summary>
-    internal bool SignsInnermostCommand { get; set; }
+    /// <summary>The client-side facts that parsing and signing depend on.</summary>
+    internal CommandClientProfile Profile { get; set; } = CommandClientProfile.Unrestricted;
+
+    private CommandSyntax CurrentSyntax => _syntax with { AllowsSelectors = Profile.AllowsSelectors(), IsEntityType = Profile.IsEntityType };
 
     /// <summary>Reconstructs a typed tree from the wire node graph. Nodes are created first, then children and redirects are wired by index, so cycles (a redirect pointing back at an ancestor) are safe. The registry resolves parser names on argument nodes; the wire data already carries the resolved name from decode, so this is a straight lift.</summary>
     public static ServerCommandTree Build(CommandTreeData wire, ArgumentTypeRegistry registry)
@@ -104,8 +106,8 @@ public sealed class ServerCommandTree
     public IReadOnlyList<SignedArgumentSpan> GetSignedArguments(string command)
     {
         ArgumentNullException.ThrowIfNull(command);
-        IReadOnlyList<CommandParser.Context> contexts = CommandParser.Parse(Root, command, _syntax);
-        IEnumerable<CommandParser.Context> signed = SignsInnermostCommand
+        IReadOnlyList<CommandParser.Context> contexts = CommandParser.Parse(Root, command, CurrentSyntax);
+        IEnumerable<CommandParser.Context> signed = Profile.SignsInnermostCommand
             ? [contexts[^1]]
             : contexts.Take(1).Concat(contexts.Skip(1).TakeWhile(context => context.Root != Root));
 
@@ -147,7 +149,7 @@ public sealed class ServerCommandTree
         if (cursor < 0 || cursor > input.Length)
             throw new ArgumentOutOfRangeException(nameof(cursor));
 
-        IReadOnlyList<CommandParser.Context> contexts = CommandParser.Parse(Root, input, _syntax);
+        IReadOnlyList<CommandParser.Context> contexts = CommandParser.Parse(Root, input, CurrentSyntax);
         int depth = 0;
         while (depth < contexts.Count - 1 && contexts[depth].End < cursor)
             depth++;

@@ -114,6 +114,11 @@ internal sealed class SelfApplier : IApplier
                 await context.PublishAsync(new EntityStatusChanged(death.EntityId, death.EventId)).ConfigureAwait(false);
                 return true;
 
+            case ClientboundEntityEventPacket { EventId: >= 24 and <= 28 } permission when permission.EntityId == self.EntityId:
+                self.PermissionLevel = permission.EventId - 24;
+                await context.PublishAsync(new EntityStatusChanged(permission.EntityId, permission.EventId)).ConfigureAwait(false);
+                return true;
+
             case ClientboundSetExperiencePacket xp:
                 self.ExperienceProgress = xp.ExperienceProgress;
                 self.ExperienceLevel = xp.Level;

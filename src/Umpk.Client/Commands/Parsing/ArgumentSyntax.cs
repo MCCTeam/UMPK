@@ -2,7 +2,7 @@ using Umpk.Protocol.Java.Packets;
 
 namespace Umpk.Client.Commands.Parsing;
 
-/// <summary>Finds how much text one command argument takes, with the syntax rules of the vanilla parser for its type. Checks that need a registry or the world, such as whether an item exists, are left out. An unknown parser rejects everything, so no command parses past it.</summary>
+/// <summary>Finds how much text one command argument takes, with the syntax rules of the vanilla parser for its type. Checks that need a registry or the world, such as whether an item exists, are left out, except for the entity types in selectors. An unknown parser rejects everything, so no command parses past it.</summary>
 internal sealed class ArgumentSyntax(CommandSyntax syntax)
 {
     private const int MaxMessageLength = 256;

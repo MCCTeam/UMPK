@@ -376,7 +376,10 @@ public sealed partial class VanillaInteractionAcceptanceLiveTests
             if (!NativeActorsEmpty(nativeBefore))
             {
                 nativeStaging = await server.CommandAsync("tp @e[type=!minecraft:player] 8.5 100 4.5", ct);
-                Assert.StartsWith("Teleported ", nativeStaging, StringComparison.Ordinal);
+
+                // The visual item of a give command lives for one tick, so it can be gone by now.
+                if (nativeStaging != "No entity was found")
+                    Assert.StartsWith("Teleported ", nativeStaging, StringComparison.Ordinal);
             }
             await server.ConsoleAsync("kill @e[type=!minecraft:player]", ct);
             string cleanupMarker = "motion-native-cleanup-" + Guid.NewGuid().ToString("N");

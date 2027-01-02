@@ -23,7 +23,7 @@ namespace Umpk.IntegrationTests;
 public sealed partial class VehicleRidingLiveTests(ITestOutputHelper output)
 {
     private const string Name = "UmpkRide";
-    private const int ServerPort = 25664;
+    private const int ServerPort = 25690;
     private static readonly Vec3d s_home = new(0.5, 150, 0.5);
 
     public static TheoryData<string, int> Versions => new()

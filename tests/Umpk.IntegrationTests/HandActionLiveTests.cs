@@ -16,7 +16,7 @@ namespace Umpk.IntegrationTests;
 public sealed partial class HandActionLiveTests(ITestOutputHelper output)
 {
     private const string Username = "UmpkHands";
-    private const int ServerPort = 25650;
+    private const int ServerPort = 25694;
     private const int FirstHotbarSlot = 36;
     private const int OffhandSlot = 45;
 

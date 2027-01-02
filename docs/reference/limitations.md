@@ -142,6 +142,10 @@ The default client policy declines resource packs. The opt-in built-in policy ca
 
 Submerged air budgeting is optimistic for short diagonal segments with startup, turn and settle cost. The controlled `pausebell` course measured 46–47 execution ticks for diagonals that the search and post-plan validator price at roughly 10–14 ticks. The life-safety supervisor correctly interrupts such a route before drowning, but that means a path which appears to schedule reachable breathing stops can still require recovery and replanning. Fixing this requires one conservative, move-type-aware timing model shared by search, validation and continuation pricing; increasing recovery budgets or suppressing the safety check would only hide the mismatch.
 
+### Brittle ice is planned as a permanent floor
+
+Brittle ice (26.4+) breaks after a body has stood on it for a while. The physics engine follows the block updates that the server sends, but the route planner treats the block as a normal floor. A route over brittle ice can therefore lose its floor and need a replan.
+
 ### Smaller sharp edges
 
 `RealmServerAddress.Port` is an `int` while `ServerEndpoint.Port` is a `ushort`, so joining a Realm requires a cast. `Umpk.Protocol.Java.ProtocolViolationException` collides by simple name with `System.Net.ProtocolViolationException`. Three unrelated `ProfileProperty` types exist in different namespaces. `JavaVersions` accepts 77 named versions but `All` has 52 entries, and the aliases return the same object, so a lookup by protocol 47 always reports its representative name as `1.8.9` whichever 1.8.x release the server runs.

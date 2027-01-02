@@ -807,6 +807,7 @@ public sealed class UmpkClient : IAsyncDisposable
             PhysicsConditionsDirty = _pushPhysicsConditions,
             PhysicsPositionDirty = _resyncPhysicsPosition,
             PhysicsVelocityDirty = _applyPhysicsVelocity,
+            SelfEyeHeight = () => _services.EyeHeight,
             StopBlockDestruction = Actions.Interaction.StopDestroyBlockOnLoopAsync,
             CommandCompletions = _commandCompletions,
             Sequences = _sequences,

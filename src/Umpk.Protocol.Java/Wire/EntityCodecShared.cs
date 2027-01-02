@@ -264,32 +264,34 @@ internal static class EntityCodecShared
     /// <param name="items">The era's item-stack wire representation.</param>
     /// <param name="particles">The era's particle decode inputs, or null to capture particles verbatim.</param>
     /// <param name="poses">The native pose-id profile, or null for the 1.20.5 standing-fallback profile.</param>
+    /// <param name="holders">The era's painting-variant and profile decode inputs, or null to keep those values opaque.</param>
     /// <returns>The codec.</returns>
     internal static PacketCodec<ClientboundSetEntityDataPacket> SetEntityDataModern(
         ModernMetadataTable table,
         ComponentWireEra era,
         MetadataItemEra items,
         MetadataParticleEra? particles = null,
-        MetadataPoseEra? poses = null) =>
+        MetadataPoseEra? poses = null,
+        MetadataHolderEra? holders = null) =>
         PacketCodec<ClientboundSetEntityDataPacket>.Of(
             (ref PacketWriter w, ClientboundSetEntityDataPacket p, PacketCodecContext ctx) =>
             {
                 w.WriteVarInt(p.EntityId);
                 EntityMetadataCodec.WriteModern(
                     ref w, p.Metadata, table, NbtWireFormat.JavaRootTagOrString, era,
-                    particles: particles, items: items, context: ctx, poses: poses ?? MetadataPoseEra.V1_20_5);
+                    particles: particles, items: items, context: ctx, poses: poses ?? MetadataPoseEra.V1_20_5, holders: holders);
             },
             (ref PacketReader r, PacketCodecContext ctx) =>
             {
                 int id = r.ReadVarInt();
                 var meta = EntityMetadataCodec.ReadModern(
                     ref r, table, NbtWireFormat.JavaRootTagOrString, era,
-                    particles: particles, items: items, context: ctx, poses: poses ?? MetadataPoseEra.V1_20_5);
+                    particles: particles, items: items, context: ctx, poses: poses ?? MetadataPoseEra.V1_20_5, holders: holders);
                 return new ClientboundSetEntityDataPacket(id, meta);
             },
             WireShape.Of(
                 "varint,metadata",
-                $"{table.ShapeToken},{era},{items.Form},particles={particles?.Icons.ShapeToken ?? "none"},{(poses ?? MetadataPoseEra.V1_20_5).ShapeToken}"));
+                $"{table.ShapeToken},{era},{items.Form},particles={particles?.Icons.ShapeToken ?? "none"},{(poses ?? MetadataPoseEra.V1_20_5).ShapeToken}{(holders is null ? string.Empty : "," + holders.ShapeToken)}"));
 
     /// <summary>A set_entity_data codec whose COMPONENT/OPTIONAL_COMPONENT values are JSON strings rather than network NBT.</summary>
     /// <param name="table">The era's serializer-id table.</param>

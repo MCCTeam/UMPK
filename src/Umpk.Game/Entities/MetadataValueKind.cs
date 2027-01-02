@@ -83,4 +83,7 @@ public enum MetadataValueKind
 
     /// <summary>A resolvable player profile in the 26.2 metadata form: an optional resolved-or-partial game profile plus a player-skin patch.</summary>
     ResolvableProfile,
+
+    /// <summary>An inline painting variant that no registry entry backs. A registered variant reads as <see cref="VarInt"/> holding its registry id.</summary>
+    PaintingVariant,
 }

@@ -65,7 +65,7 @@ public sealed class SessionActions
         return healthBeforeSend > 0f ? RespawnOutcome.NotDead : RespawnOutcome.Unconfirmed;
     }
 
-    /// <summary>Asks the server to send the player's statistics (<c>client_command</c> with the request-stats action). The reply is <c>award_stats</c>, which is not decoded yet, so this is the request half.</summary>
+    /// <summary>Asks the server to send the player's statistics (<c>client_command</c> with the request-stats action). The reply is <c>award_stats</c>, which is decoded from 26.3 and reaches packet observers as <see cref="ClientboundAwardStatsPacket"/>. Older versions leave the reply undecoded.</summary>
     public Task RequestStatisticsAsync(CancellationToken ct = default) =>
         SendClientCommandAsync(ClientCommandAction.RequestStats, ct);
 

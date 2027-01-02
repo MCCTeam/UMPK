@@ -25,53 +25,11 @@ internal static class DeclaredAbsences
                 MarkerReason.HandledElsewhere,
                 "The play plugin message is served by the raw-frame path rather than by a codec: PluginChannelManager matches the observed wire id and reads channel plus body itself, and the pre-1.20.2 server brand is read straight off the observed payload. Both paths run on every session, so a codec here would duplicate working code.");
 
-        bindings.Absent(ProtocolPhase.Play, PacketFlow.Clientbound, Identifier.Minecraft("debug/block_value"))
-            .MarkerFrom(
-                JavaProtocols.V1_21_9,
-                MarkerReason.NoConsumerWorthWriting,
-                "One of the 1.21.9 debug-subscription payloads. A vanilla server sends it only to a client that subscribed through minecraft:debug_subscription_request, and nothing here subscribes, so the frame never arrives.");
-
-        bindings.Absent(ProtocolPhase.Play, PacketFlow.Clientbound, Identifier.Minecraft("debug/chunk_value"))
-            .MarkerFrom(
-                JavaProtocols.V1_21_9,
-                MarkerReason.NoConsumerWorthWriting,
-                "A 1.21.9 debug-subscription payload carrying per-chunk developer values, delivered only to a subscriber. Nothing here subscribes, so there is no consumer worth writing for it.");
-
-        bindings.Absent(ProtocolPhase.Play, PacketFlow.Clientbound, Identifier.Minecraft("debug/entity_value"))
-            .MarkerFrom(
-                JavaProtocols.V1_21_9,
-                MarkerReason.NoConsumerWorthWriting,
-                "A 1.21.9 debug-subscription payload carrying per-entity developer values, delivered only to a subscriber. Nothing here subscribes, so nothing would ever read a decoded one.");
-
-        bindings.Absent(ProtocolPhase.Play, PacketFlow.Clientbound, Identifier.Minecraft("debug/event"))
-            .MarkerFrom(
-                JavaProtocols.V1_21_9,
-                MarkerReason.NoConsumerWorthWriting,
-                "A 1.21.9 debug-subscription payload carrying one-off developer events, delivered only to a subscriber. Nothing here subscribes, so the frame never arrives at all.");
-
-        bindings.Absent(ProtocolPhase.Play, PacketFlow.Clientbound, Identifier.Minecraft("debug_sample"))
-            .MarkerFrom(
-                JavaProtocols.V1_20_5,
-                MarkerReason.NoConsumerWorthWriting,
-                "The 1.20.5 tick-timing debug sample, sent only in reply to minecraft:debug_sample_subscription. Nothing here subscribes, so it never arrives and a decoded sample would have no reader.");
-
-        bindings.Absent(ProtocolPhase.Play, PacketFlow.Clientbound, Identifier.Minecraft("game_test_highlight_pos"))
-            .MarkerFrom(
-                JavaProtocols.V1_21_9,
-                MarkerReason.NoConsumerWorthWriting,
-                "A game-test harness packet a vanilla server emits only while running the developer test framework. It has no gameplay meaning, so nothing would read a decoded value.");
-
         bindings.Absent(ProtocolPhase.Play, PacketFlow.Clientbound, Identifier.Minecraft("move_entity"))
             .MarkerFrom(
                 JavaProtocols.V1_9,
                 MarkerReason.NoConsumerWorthWriting,
                 "Vanilla's zero-delta base entity move, which carries an entity id and nothing else and whose own handler applies no state from it, so discarding it costs nothing observable. The 1.8 spelling minecraft:entity is bound at 47.");
-
-        bindings.Absent(ProtocolPhase.Play, PacketFlow.Clientbound, Identifier.Minecraft("test_instance_block_status"))
-            .MarkerFrom(
-                JavaProtocols.V1_21_5,
-                MarkerReason.NoConsumerWorthWriting,
-                "Part of the 1.21.5 game-test instance-block tooling, which only a developer running the test framework drives, so no gameplay consumer would read it.");
 
         bindings.Absent(ProtocolPhase.Play, PacketFlow.Serverbound, Identifier.Minecraft("custom_payload"))
             .MarkerFrom(
@@ -84,23 +42,5 @@ internal static class DeclaredAbsences
                 JavaProtocols.V1_20_5,
                 MarkerReason.NoConsumerWorthWriting,
                 "The subscribe request for the 1.20.5 debug samples. Nothing here wants the samples, so sending one would only create traffic nobody reads.");
-
-        bindings.Absent(ProtocolPhase.Play, PacketFlow.Serverbound, Identifier.Minecraft("debug_subscription_request"))
-            .MarkerFrom(
-                JavaProtocols.V1_21_9,
-                MarkerReason.NoConsumerWorthWriting,
-                "The 1.21.9 replacement for minecraft:debug_sample_subscription, and the gate for the whole debug payload family. Nothing subscribes, so none of those payloads ever arrive.");
-
-        bindings.Absent(ProtocolPhase.Play, PacketFlow.Serverbound, Identifier.Minecraft("set_test_block"))
-            .MarkerFrom(
-                JavaProtocols.V1_21_5,
-                MarkerReason.NoConsumerWorthWriting,
-                "Part of the 1.21.5 game-test block tooling, driven only by a developer running the test framework, and nothing a client session would ever send.");
-
-        bindings.Absent(ProtocolPhase.Play, PacketFlow.Serverbound, Identifier.Minecraft("test_instance_block_action"))
-            .MarkerFrom(
-                JavaProtocols.V1_21_5,
-                MarkerReason.NoConsumerWorthWriting,
-                "The client half of the 1.21.5 game-test instance-block tooling. Only a developer running the test framework drives it, so nothing a client session would send.");
     }
 }

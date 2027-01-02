@@ -76,10 +76,31 @@ public static partial class UiMiscCodecs
                     r.ReadString(SignLineMaxLength), r.ReadString(SignLineMaxLength));
             });
 
+    /// <summary>Sign update (26.3+): 1.14 block position, four line strings, then the edited side as a <c>SignTextSlot</c> VarInt (back 0, front 1).</summary>
+    public static readonly PacketCodec<ServerboundSignUpdatePacket> SignUpdateV26_3 =
+        PacketCodec<ServerboundSignUpdatePacket>.Of(
+            static (ref PacketWriter w, ServerboundSignUpdatePacket p, PacketCodecContext _) =>
+            {
+                w.WriteBlockPos(p.Pos, BlockPosLayout.Packed114);
+                WriteSignLines(ref w, p);
+                w.WriteVarInt(p.IsFrontText ? 1 : 0);
+            },
+            static (ref PacketReader r, PacketCodecContext _) =>
+            {
+                BlockPos pos = r.ReadBlockPos(BlockPosLayout.Packed114);
+                string line1 = r.ReadString(SignLineMaxLength);
+                string line2 = r.ReadString(SignLineMaxLength);
+                string line3 = r.ReadString(SignLineMaxLength);
+                string line4 = r.ReadString(SignLineMaxLength);
+
+                // Vanilla maps an out-of-range slot id to the first constant, which is the back.
+                return new ServerboundSignUpdatePacket(pos, IsFrontText: r.ReadVarInt() == 1, line1, line2, line3, line4);
+            });
+
     /// <summary>Adds this packet's timelines to the binding table.</summary>
     internal static void DeclareSignUpdate(PacketBindings bindings)
     {
-        // Protocol 47 carries a BlockPos plus four strings, the same framing as 1.9, but each string is component JSON rather than the plain line the record models, so the 1.9 codec would decode raw JSON into Lines. 1.9-1.13.2 uses the pre-1.14 block-pos packing; 1.14+ uses the 1.14 packing; 1.20+ adds the front/back text flag.
+        // Protocol 47 carries a BlockPos plus four strings, the same framing as 1.9, but each string is component JSON rather than the plain line the record models, so the 1.9 codec would decode raw JSON into Lines. 1.9-1.13.2 uses the pre-1.14 block-pos packing; 1.14+ uses the 1.14 packing; 1.20+ adds the front/back text flag; 26.3 moves it behind the lines and types it as a sign text slot id.
         bindings.Packet(UiPackets.Serverbound.SignUpdate)
             .MarkerFrom(
                 JavaProtocols.V1_8,
@@ -87,6 +108,7 @@ public static partial class UiMiscCodecs
                 "1.8 writes each of the four sign lines as an IChatComponent JSON string where the 1.9 codec writes a plain line. The framing is identical, which is exactly why it looks like an off-by-one, and binding the 1.9 form would encode plain text into a field the 1.8 server hands to the JSON deserializer.")
             .From(JavaProtocols.V1_9, UiMiscCodecs.SignUpdateV1_9)
             .From(JavaProtocols.V1_14, UiMiscCodecs.SignUpdateV1_14)
-            .From(JavaProtocols.V1_20, UiMiscCodecs.SignUpdateV1_20);
+            .From(JavaProtocols.V1_20, UiMiscCodecs.SignUpdateV1_20)
+            .From(JavaProtocols.V26_3, UiMiscCodecs.SignUpdateV26_3);
     }
 }

@@ -10,6 +10,7 @@ internal static class ItemBindings
     /// <summary>Adds this family's packet timelines to the binding table.</summary>
     public static void Register(PacketBindings bindings)
     {
+        ContainerCodecs.DeclareBundleItemSelected(bindings);
         ContainerCodecs.DeclareContainerButtonClick(bindings);
         ContainerCodecs.DeclareContainerClick(bindings);
         ContainerCodecs.DeclareContainerClose(bindings);
@@ -18,8 +19,10 @@ internal static class ItemBindings
         ContainerCodecs.DeclareContainerSetSlot(bindings);
         ContainerCodecs.DeclareContainerSlotStateChanged(bindings);
         ContainerCodecs.DeclareCreativeInventoryAction(bindings);
+        ContainerCodecs.DeclareMountScreenOpen(bindings);
         ContainerCodecs.DeclareOpenScreen(bindings);
         ContainerCodecs.DeclareRenameItem(bindings);
+        ContainerCodecs.DeclareSetBeacon(bindings);
         ContainerCodecs.DeclareSetCreativeModeSlot(bindings);
         ContainerCodecs.DeclareSetCursorItem(bindings);
         ContainerCodecs.DeclareSetPlayerInventory(bindings);

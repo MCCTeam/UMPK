@@ -213,6 +213,10 @@ internal sealed class EntityApplier : IApplier
 
                 return true;
 
+            case ClientboundMoveVehiclePacket vehicleMove:
+                await ApplyVehicleCorrectionAsync(store, vehicleMove, context, ct).ConfigureAwait(false);
+                return true;
+
             case ClientboundRotateHeadPacket head:
                 if (store.TryGet(head.EntityId, out Entity? headEntity) && headEntity is not null)
                     headEntity.HeadYaw = SignedPacketAngle(head.HeadYaw);
@@ -270,7 +274,7 @@ internal sealed class EntityApplier : IApplier
 
                 return true;
 
-            // The decoded slot is written into the tracked entity BEFORE the event is published, for the same reason set_entity_data does it: Entity.Equipment is the surface a consumer reads, and publishing an event alone would leave that dictionary permanently empty. Nothing applied this packet on any protocol before, so even the eras that already decoded it (47, and 735 upward) threw the result away. The modern 1.16+ codec cannot name the slot yet and degrades to a raw tail, so it is passed over here rather than recorded under a made-up slot.
+            // The decoded slot is written into the tracked entity BEFORE the event is published, for the same reason set_entity_data does it: Entity.Equipment is the surface a consumer reads, and publishing an event alone would leave that dictionary permanently empty. Nothing applied this packet on any protocol before, so even the eras that already decoded it (47, and 735 upward) threw the result away. The 1.16-26.2 codec cannot name the slot and keeps a raw payload, so it is passed over here rather than recorded under a made-up slot. From 26.3 the decoded slot list has its own arm below.
             case ClientboundSetEquipmentPacket equipment when equipment.LegacyItem is not null:
                 if (store.TryGet(equipment.EntityId, out Entity? equipEntity) && equipEntity is not null)
                 {
@@ -280,6 +284,16 @@ internal sealed class EntityApplier : IApplier
                     await context.PublishAsync(
                         new EntityEquipmentChanged(equipment.EntityId, equipment.LegacySlot)).ConfigureAwait(false);
                 }
+
+                return true;
+
+            case ClientboundSetEquipmentPacket { Slots: { } slots } worn:
+                if (store.TryGet(worn.EntityId, out Entity? wearer) && wearer is not null)
+                    foreach (EquipmentSlotItem slot in slots)
+                    {
+                        wearer.SetEquipment(slot.Slot, slot.Item.IsEmpty ? null : slot.Item);
+                        await context.PublishAsync(new EntityEquipmentChanged(worn.EntityId, slot.Slot)).ConfigureAwait(false);
+                    }
 
                 return true;
 
@@ -732,6 +746,41 @@ internal sealed class EntityApplier : IApplier
             entry = resolved;
 
     }
+
+    /// <summary>Puts the vehicle that the local player controls where the server says it is, and reports the result. The server sends this only to the controlling rider, after it refused a vehicle move.</summary>
+    private static async ValueTask ApplyVehicleCorrectionAsync(EntityStore store, ClientboundMoveVehiclePacket packet, ApplierContext context, CancellationToken ct)
+    {
+        if (context.State.EntityMotion.LocalMount is not { } vehicle)
+            return;
+
+        while (vehicle.Vehicle is { } parent)
+            vehicle = parent;
+
+        if (!store.TryGet(vehicle.Id, out Entity? tracked) || !ReferenceEquals(tracked, vehicle))
+            return;
+
+        var target = new Vec3d(packet.X, packet.Y, packet.Z);
+        bool moved = target.Subtract(vehicle.Position).Length() > VehicleCorrectionThreshold;
+        if (moved)
+        {
+            context.State.EntityTrail.Leave(vehicle, context.State.SessionTick);
+            vehicle.Position = new Vec3d(Math.Clamp(target.X, -WorldLimit, WorldLimit), target.Y, Math.Clamp(target.Z, -WorldLimit, WorldLimit));
+            vehicle.Yaw = packet.Yaw % 360.0F;
+            vehicle.Pitch = Math.Clamp(packet.Pitch, -90.0F, 90.0F);
+            context.State.EntityGeometry.ObservePosition(vehicle, independent: true);
+            context.State.EntityMembership.ObserveShulkerPosition(vehicle);
+        }
+
+        // Vanilla confirms even when the vehicle is already there.
+        await context.Sink.SendAsync(
+            new ServerboundMoveVehiclePacket(vehicle.Position.X, vehicle.Position.Y, vehicle.Position.Z, vehicle.Yaw, vehicle.Pitch, vehicle.OnGround), ct).ConfigureAwait(false);
+        if (moved)
+            await context.PublishAsync(new EntityMoved(vehicle.Id)).ConfigureAwait(false);
+    }
+
+    private const double VehicleCorrectionThreshold = 1.0E-5F;
+
+    private const double WorldLimit = 3.0E7;
 
     private static void ApplyPassengers(EntityStore store, ClientboundSetPassengersPacket packet, ApplierContext context)
     {

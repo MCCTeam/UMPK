@@ -94,7 +94,7 @@ internal readonly record struct ArgumentWire(ArgumentTypeRegistry Registry, bool
             case "minecraft:time":
                 {
                     byte flags = r.ReadByte();
-                    int min = (flags & HasMin) != 0 ? r.ReadInt() : 0;
+                    int min = (flags & HasMin) != 0 ? r.ReadInt() : int.MinValue;
                     return new TimeArgumentProperties(min) { Max = (flags & HasMax) != 0 ? r.ReadInt() : int.MaxValue, BoundFlags = flags };
                 }
 
@@ -166,7 +166,7 @@ internal readonly record struct ArgumentWire(ArgumentTypeRegistry Registry, bool
 
             case TimeArgumentProperties t:
                 {
-                    byte flags = WriteFlags(ref w, t.BoundFlags, hasMin: true, t.Max != int.MaxValue);
+                    byte flags = WriteFlags(ref w, t.BoundFlags, t.Min != int.MinValue, t.Max != int.MaxValue);
                     if ((flags & HasMin) != 0)
                         w.WriteInt(t.Min);
 

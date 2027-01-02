@@ -3,6 +3,7 @@ using Umpk.Nbt;
 using Umpk.Protocol.Java.Packets;
 using Umpk.Text.Serialization;
 using static Umpk.Protocol.Java.Codecs.EntityCodecShared;
+using static Umpk.Protocol.Java.Codecs.ItemPacketCodecShared;
 
 namespace Umpk.Protocol.Java.Codecs;
 
@@ -63,7 +64,7 @@ internal static partial class EntityEquipmentCodecs
     public static readonly PacketCodec<ClientboundSetEquipmentPacket> SetEquipmentV1_13_2 =
         MakeLegacySetEquipment(EntityItemSlotCodec.ReadPresentId, EntityItemSlotCodec.WritePresentId);
 
-    /// <summary>Modern set equipment: entity id then a grouped slot list (top-bit continuation) of modern item stacks. No modern item codec is available yet, so the payload after the entity id is captured raw. TODO(inventory-item-codec).</summary>
+    /// <summary>Modern set equipment: entity id then a grouped slot list (top-bit continuation) of modern item stacks. The payload after the entity id is captured raw.</summary>
     public static readonly PacketCodec<ClientboundSetEquipmentPacket> SetEquipmentV1_16 =
         PacketCodec<ClientboundSetEquipmentPacket>.Of(
             static (ref PacketWriter w, ClientboundSetEquipmentPacket p, PacketCodecContext _) =>
@@ -77,6 +78,53 @@ internal static partial class EntityEquipmentCodecs
                 byte[] raw = r.ReadRemaining().ToArray();
                 return new ClientboundSetEquipmentPacket(id, Umpk.Game.Entities.EquipmentSlot.MainHand, null, raw);
             });
+
+    private const int MoreSlotsFlag = 0x80;
+
+    /// <summary>26.3+ set equipment: the 1.16 layout, decoded. Each entry is a slot byte, whose top bit says that another entry follows, and an item stack.</summary>
+    /// <param name="stacks">The era's item-stack reader and writer.</param>
+    /// <returns>The codec.</returns>
+    internal static PacketCodec<ClientboundSetEquipmentPacket> SetEquipment(StackWire stacks) =>
+        PacketCodec<ClientboundSetEquipmentPacket>.Of(
+            (ref PacketWriter w, ClientboundSetEquipmentPacket p, PacketCodecContext context) =>
+            {
+                w.WriteVarInt(p.EntityId);
+                if (p.Slots is not { } slots)
+                {
+                    w.WriteBytes(p.ModernRaw ?? throw new ProtocolViolationException("Modern equipment requires the slot list or the raw payload."));
+                    return;
+                }
+
+                if (slots.Count == 0)
+                    throw new ProtocolViolationException("Equipment requires at least one slot.");
+
+                for (int i = 0; i < slots.Count; i++)
+                {
+                    w.WriteByte((byte)((int)slots[i].Slot | (i < slots.Count - 1 ? MoreSlotsFlag : 0)));
+                    stacks.Write(ref w, slots[i].Item, context);
+                }
+            },
+            (ref PacketReader r, PacketCodecContext context) =>
+            {
+                int id = r.ReadVarInt();
+                PacketReader start = r;
+                var slots = new List<EquipmentSlotItem>();
+                int header;
+                do
+                {
+                    header = r.ReadByte();
+                    int slot = header & ~MoreSlotsFlag;
+                    if (slot > (int)Umpk.Game.Entities.EquipmentSlot.Saddle)
+                        throw new ProtocolViolationException($"Equipment slot {slot} is not defined.");
+
+                    slots.Add(new EquipmentSlotItem((Umpk.Game.Entities.EquipmentSlot)slot, stacks.Read(ref r, context)));
+                }
+                while ((header & MoreSlotsFlag) != 0);
+
+                byte[] raw = start.ReadBytes(r.Position - start.Position).ToArray();
+                return new ClientboundSetEquipmentPacket(id, Umpk.Game.Entities.EquipmentSlot.MainHand, null, raw) { Slots = slots };
+            },
+            WireShape.Of("varint,slot_list*(byte,stack)", stacks.Form));
 
     /// <summary>Builds a 1.9 through 1.15.2 equipment codec: VarInt entity id, VarInt equipment-slot ordinal, then one item stack in the era's own slot form. Only the item form moves across the three eras, so the head is written once and the slot codec is the parameter.</summary>
     private static PacketCodec<ClientboundSetEquipmentPacket> MakeLegacySetEquipment(
@@ -107,6 +155,8 @@ internal static partial class EntityEquipmentCodecs
             .From(JavaProtocols.V1_13, EntityEquipmentCodecs.SetEquipmentV1_13)
             .From(JavaProtocols.V1_13_2, EntityEquipmentCodecs.SetEquipmentV1_13_2)
             .From(JavaProtocols.V1_16, EntityEquipmentCodecs.SetEquipmentV1_16)
+            .From(JavaProtocols.V26_3, EntityEquipmentCodecs.SetEquipment(StackWire.Components(Table777)))
+            .From(JavaProtocols.V26_4, EntityEquipmentCodecs.SetEquipment(StackWire.Components(Table778)))
             .AliasedAs(Identifier.Minecraft("entity_equipment"))
             .AliasedAs(Identifier.Minecraft("set_equipped_item"), JavaProtocols.V1_9, JavaProtocols.V1_15_2);
     }

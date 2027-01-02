@@ -4,7 +4,7 @@ using static Umpk.Protocol.Java.Codecs.ItemPacketCodecShared;
 namespace Umpk.Protocol.Java.Codecs;
 
 /// <summary>
-/// The 1.21.2+ recipe-display tree: what <c>minecraft:recipe_book_add</c> carries instead of the identifier lists the pre-1.21.2 <c>minecraft:recipe</c> packet sent.
+/// The 1.21.2+ recipe-display tree: what <c>minecraft:recipe_book_add</c>, and from 26.3 the decoded <c>place_ghost_recipe</c> and <c>update_recipes</c>, carry instead of the identifier lists the pre-1.21.2 <c>minecraft:recipe</c> packet sent.
 /// <para>Read and write are exact inverses over the whole tree, so a decoded frame re-encodes byte for byte. Every field consumed by a read branch is retained and emitted by its matching write branch.</para>
 /// </summary>
 internal static class RecipeDisplayCodecs
@@ -254,7 +254,7 @@ internal static class RecipeDisplayCodecs
 
     private const int DisplaySmithing = 4;
 
-    private static RecipeDisplay ReadDisplay(
+    internal static RecipeDisplay ReadDisplay(
         ref PacketReader r, PacketCodecContext context, SlotDisplayTable table, StackReader readStack)
     {
         int typeId = r.ReadVarInt();
@@ -319,7 +319,7 @@ internal static class RecipeDisplayCodecs
         }
     }
 
-    private static void WriteDisplay(
+    internal static void WriteDisplay(
         ref PacketWriter w,
         RecipeDisplay display,
         PacketCodecContext context,
@@ -403,7 +403,7 @@ internal static class RecipeDisplayCodecs
     // Slot display
 
     /// <summary>Reads a slot display. Protocol 768 has eight variants; protocol 775 adds <c>with_any_potion</c>, <c>only_with_component</c>, and <c>dyed</c>.</summary>
-    private static SlotDisplay ReadSlot(
+    internal static SlotDisplay ReadSlot(
         ref PacketReader r, PacketCodecContext context, SlotDisplayTable table, StackReader readStack)
     {
         int typeId = r.ReadVarInt();
@@ -489,7 +489,7 @@ internal static class RecipeDisplayCodecs
         return new SlotDisplay.TagItems(ids);
     }
 
-    private static void WriteSlot(
+    internal static void WriteSlot(
         ref PacketWriter w,
         SlotDisplay slot,
         PacketCodecContext context,
@@ -618,7 +618,7 @@ internal static class RecipeDisplayCodecs
     }
 
     /// <summary>Reads an ingredient holder set: a VarInt of <c>count + 1</c>, where 0 means "a tag, named next" and anything else means that many inline ids.</summary>
-    private static RecipeIngredient ReadHolderSet(ref PacketReader r)
+    internal static RecipeIngredient ReadHolderSet(ref PacketReader r)
     {
         int size = r.ReadVarInt();
         if (size == 0)
@@ -631,7 +631,7 @@ internal static class RecipeDisplayCodecs
         return new RecipeIngredient.Items(ids);
     }
 
-    private static void WriteHolderSet(ref PacketWriter w, RecipeIngredient ingredient)
+    internal static void WriteHolderSet(ref PacketWriter w, RecipeIngredient ingredient)
     {
         switch (ingredient)
         {

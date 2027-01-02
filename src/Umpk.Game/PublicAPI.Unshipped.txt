@@ -3433,3 +3433,6 @@ Umpk.Game.World.ChunkSection.HasBlockBiomes.get -> bool
 Umpk.Game.World.ChunkSection.SetDirectBlockBiomes(int bitsPerEntry, long[]! packedData) -> void
 Umpk.Game.World.ChunkSection.SetIndirectBlockBiomes(int[]! palette, int bitsPerEntry, long[]! packedData) -> void
 Umpk.Game.World.SectionSnapshot.GetBiomeIdAtBlock(int x, int y, int z) -> int
+Umpk.Game.Entities.MetadataValue.AsPaintingVariant() -> Umpk.Game.Items.Components.PaintingVariantDetails!
+Umpk.Game.Entities.MetadataValueKind.PaintingVariant = 27 -> Umpk.Game.Entities.MetadataValueKind
+static Umpk.Game.Entities.MetadataValue.PaintingVariant(Umpk.Game.Items.Components.PaintingVariantDetails! variant) -> Umpk.Game.Entities.MetadataValue

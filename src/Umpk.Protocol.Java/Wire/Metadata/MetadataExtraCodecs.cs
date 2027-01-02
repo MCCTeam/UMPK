@@ -1,10 +1,14 @@
 using Umpk.Game.Entities;
+using Umpk.Nbt;
+using Umpk.Text;
+using Umpk.Text.Serialization;
+using PaintingVariantDetails = Umpk.Game.Items.Components.PaintingVariantDetails;
 
 namespace Umpk.Protocol.Java.Codecs;
 
 /// <summary>
-/// Wire serializers for the entity-metadata value shapes that carry structured payloads beyond the scalar/holder set: the particle serializers and the 26.x <c>RESOLVABLE_PROFILE</c> serializer.
-/// <para><see cref="ReadParticles"/> and <see cref="WriteParticles"/> are wired on every era whose particle option-shape table exists, from 1.21.2 upward. Structured decoding is required because a raw tail would swallow every later metadata entry. <see cref="ReadResolvableProfile"/> stays structural-only for now (see <see cref="ModernMetadataTable.NeedsRawTail"/>).</para>
+/// Wire serializers for the entity-metadata value shapes that carry structured payloads beyond the scalar/holder set: the particle serializers, the <c>RESOLVABLE_PROFILE</c> serializer and the <c>PAINTING_VARIANT</c> holder.
+/// <para><see cref="ReadParticles"/> and <see cref="WriteParticles"/> are wired on every era whose particle option-shape table exists, from 1.21.2 upward. Structured decoding is required because a raw tail would swallow every later metadata entry. <see cref="ReadResolvableProfile"/> and <see cref="ReadPaintingVariant"/> are wired on the eras that pass a <see cref="MetadataHolderEra"/>.</para>
 /// </summary>
 /// <remarks>
 /// Version 26.2 uses these wire shapes:
@@ -14,10 +18,13 @@ namespace Umpk.Protocol.Java.Codecs;
 /// <item>Game profile: UUID, player name, and a property list.</item>
 /// <item>Each property carries name, value, and an optional signature.</item>
 /// <item>Resource texture: one identifier and a slim-model bool.</item>
+/// <item>Painting variant: a holder VarInt, where 0 precedes the inline width, height, asset id, optional title and optional author, and any other value is the registry id plus one.</item>
 /// </list>
 /// </remarks>
 internal static class MetadataExtraCodecs
 {
+    private const int MaxProfileNameLength = 16;
+
     /// <summary>Reads the <c>PARTICLES</c> value: a VarInt count then each particle through the era particle codec. Each decoded particle is boxed into the opaque list <see cref="MetadataValue.Particles"/> carries.</summary>
     internal static MetadataValue ReadParticles(
         ref PacketReader r,
@@ -49,6 +56,49 @@ internal static class MetadataExtraCodecs
 
     }
 
+    /// <summary>Reads the <c>PAINTING_VARIANT</c> holder: a registered variant as its registry id, an inline one as its details.</summary>
+    internal static MetadataValue ReadPaintingVariant(ref PacketReader r, ComponentWireEra era, NbtWireFormat nbt)
+    {
+        int marker = r.ReadVarInt();
+        if (marker < 0)
+            throw new ProtocolViolationException($"Painting-variant holder {marker} is negative.");
+
+        if (marker != 0)
+            return MetadataValue.VarInt(marker - 1);
+
+        int width = r.ReadVarInt();
+        int height = r.ReadVarInt();
+        Identifier assetId = Identifier.Parse(r.ReadString());
+        Component? title = r.ReadBool() ? r.ReadComponent(era, nbt) : null;
+        Component? author = r.ReadBool() ? r.ReadComponent(era, nbt) : null;
+        return MetadataValue.PaintingVariant(new PaintingVariantDetails(width, height, assetId, title, author));
+    }
+
+    /// <summary>Writes a <c>PAINTING_VARIANT</c> holder mirroring <see cref="ReadPaintingVariant"/>.</summary>
+    internal static void WritePaintingVariant(ref PacketWriter w, MetadataValue value, ComponentWireEra era, NbtWireFormat nbt)
+    {
+        if (value.Kind == MetadataValueKind.VarInt)
+        {
+            w.WriteVarInt(checked(value.AsVarInt() + 1));
+            return;
+        }
+
+        PaintingVariantDetails variant = value.AsPaintingVariant();
+        w.WriteVarInt(0);
+        w.WriteVarInt(variant.Width);
+        w.WriteVarInt(variant.Height);
+        w.WriteString(variant.AssetId.ToString());
+        WriteOptionalComponent(ref w, variant.Title, era, nbt);
+        WriteOptionalComponent(ref w, variant.Author, era, nbt);
+    }
+
+    private static void WriteOptionalComponent(ref PacketWriter w, Component? value, ComponentWireEra era, NbtWireFormat nbt)
+    {
+        w.WriteBool(value is not null);
+        if (value is not null)
+            w.WriteComponent(value, era, nbt);
+    }
+
     /// <summary>Reads the <c>RESOLVABLE_PROFILE</c> value: an <c>either</c> (bool true = resolved game profile, false = partial), then a player-skin patch.</summary>
     internal static MetadataValue ReadResolvableProfile(ref PacketReader r)
     {
@@ -60,13 +110,13 @@ internal static class MetadataExtraCodecs
         {
             // GAME_PROFILE = UUID, PLAYER_NAME, PropertyMap.
             id = r.ReadUuid();
-            name = r.ReadString();
+            name = r.ReadString(MaxProfileNameLength);
             properties = ReadPropertyMap(ref r);
         }
         else
         {
             // Partial = optional PLAYER_NAME, optional UUID, PropertyMap.
-            name = r.ReadBool() ? r.ReadString() : null;
+            name = r.ReadBool() ? r.ReadString(MaxProfileNameLength) : null;
             id = r.ReadBool() ? r.ReadUuid() : null;
             properties = ReadPropertyMap(ref r);
         }
@@ -83,14 +133,14 @@ internal static class MetadataExtraCodecs
         if (profile.IsResolved)
         {
             w.WriteUuid(profile.Id ?? throw new ProtocolViolationException("A resolved profile requires a UUID."));
-            w.WriteString(profile.Name ?? throw new ProtocolViolationException("A resolved profile requires a name."));
+            w.WriteString(profile.Name ?? throw new ProtocolViolationException("A resolved profile requires a name."), MaxProfileNameLength);
             WritePropertyMap(ref w, profile.Properties);
         }
         else
         {
             w.WriteBool(profile.Name is not null);
             if (profile.Name is not null)
-                w.WriteString(profile.Name);
+                w.WriteString(profile.Name, MaxProfileNameLength);
 
             w.WriteBool(profile.Id.HasValue);
             if (profile.Id is { } id)

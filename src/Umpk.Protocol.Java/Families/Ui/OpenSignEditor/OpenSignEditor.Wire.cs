@@ -42,7 +42,7 @@ public static partial class UiMiscCodecs
     /// <summary>Adds this packet's timelines to the binding table.</summary>
     internal static void DeclareOpenSignEditor(PacketBindings bindings)
     {
-        // A bare pre-1.14 packed block position from 47 to 404; the front/back flag is a 1.20 addition and the pos packing moves at 1.14.
+        // A bare pre-1.14 packed block position from 47 to 404; the front/back flag is a 1.20 addition and the pos packing moves at 1.14. From 26.3 vanilla types the flag as a SignTextSlot VarInt with back 0 and front 1, which is the same byte.
         bindings.Packet(UiPackets.Clientbound.OpenSignEditor)
             .From(JavaProtocols.V1_8, UiMiscCodecs.OpenSignEditorV1_8)
             .From(JavaProtocols.V1_14, UiMiscCodecs.OpenSignEditorV1_14)

@@ -67,7 +67,7 @@ public sealed record EntityArgumentProperties(bool SingleTarget, bool PlayersOnl
 /// <summary>The <c>minecraft:score_holder</c> parser: a single flags byte (bit 1 = allows-multiple).</summary>
 public sealed record ScoreHolderArgumentProperties(bool AllowsMultiple) : ArgumentParserProperties;
 
-/// <summary>The <c>minecraft:time</c> parser: a big-endian int minimum from 1.19.4.</summary>
+/// <summary>The <c>minecraft:time</c> parser: a big-endian int minimum from 1.19.4. <c>Int32.MinValue</c> means no limit, which is what a 26.4+ node without a minimum decodes to.</summary>
 public sealed record TimeArgumentProperties(int Min) : ArgumentParserProperties
 {
     /// <summary>The largest accepted time in ticks (26.4+). <c>Int32.MaxValue</c> means no limit, which is the only value earlier versions have.</summary>

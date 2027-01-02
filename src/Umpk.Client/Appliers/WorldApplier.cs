@@ -101,8 +101,9 @@ internal sealed class WorldApplier : IApplier
                 return true;
 
             case ClientboundSetTimePacket time:
-                world.SetTime(time.GameTime, time.DayTime);
-                await context.PublishAsync(new TimeChanged(time.GameTime, time.DayTime)).ConfigureAwait(false);
+                long dayTime = time.Clocks is null ? time.DayTime : context.State.WorldClocks.DayTime(world.Dimension.Type.Id);
+                world.SetTime(time.GameTime, dayTime);
+                await context.PublishAsync(new TimeChanged(time.GameTime, dayTime)).ConfigureAwait(false);
                 return true;
 
             case ClientboundWorldBorderPacket border:

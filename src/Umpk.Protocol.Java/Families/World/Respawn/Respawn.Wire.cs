@@ -61,6 +61,9 @@ public static partial class WorldStateCodecs
     /// <summary>768-776 (1.21.2+): the 766 shape plus the trailing sea-level VarInt.</summary>
     public static readonly PacketCodec<ClientboundRespawnPacket> RespawnV1_21_2 = MakeCommonSpawnInfoRespawn(CommonSpawnInfoWire.V1_21_2);
 
+    /// <summary>26.3 (777): the previous game mode becomes an optional VarInt.</summary>
+    internal static readonly PacketCodec<ClientboundRespawnPacket> RespawnV26_3 = MakeCommonSpawnInfoRespawn(CommonSpawnInfoWire.V26_3);
+
     /// <summary>26.4+ (778): the spawn-info block loses the hashed seed and the debug-world bool.</summary>
     public static readonly PacketCodec<ClientboundRespawnPacket> RespawnV26_4 = MakeCommonSpawnInfoRespawn(CommonSpawnInfoWire.V26_4);
 
@@ -234,6 +237,7 @@ public static partial class WorldStateCodecs
             .From(JavaProtocols.V1_20_2, WorldStateCodecs.RespawnV1_20_2)
             .From(JavaProtocols.V1_20_5, WorldStateCodecs.RespawnV1_20_5)
             .From(JavaProtocols.V1_21_2, WorldStateCodecs.RespawnV1_21_2)
+            .From(JavaProtocols.V26_3, WorldStateCodecs.RespawnV26_3)
             .From(JavaProtocols.V26_4, WorldStateCodecs.RespawnV26_4);
     }
 }

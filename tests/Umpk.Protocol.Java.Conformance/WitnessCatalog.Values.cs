@@ -598,4 +598,11 @@ internal static partial class WitnessCatalog
             EquipmentSlot.MainHand,
             new EntityItemSlot(false, 1, 2, 3, null),
             null);
+
+    /// <summary>The decoded slot list of 26.3 and later. Two slots set the continuation bit.</summary>
+    private static object SetEquipmentSlots(int protocol) =>
+        new ClientboundSetEquipmentPacket(0x1234, EquipmentSlot.MainHand, null, null)
+        {
+            Slots = [new EquipmentSlotItem(EquipmentSlot.MainHand, Sword(protocol, 1)), new EquipmentSlotItem(EquipmentSlot.Head, Stone(protocol, 1))],
+        };
 }

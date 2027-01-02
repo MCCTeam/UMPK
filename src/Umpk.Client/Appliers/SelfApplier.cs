@@ -44,6 +44,25 @@ internal sealed class SelfApplier : IApplier
                 await ApplyPositionAsync(pos, context, ct).ConfigureAwait(false);
                 return true;
 
+            case ClientboundPlayerRotationPacket rotation:
+                self.Yaw = rotation.RelativeYaw ? self.Yaw + rotation.Yaw : rotation.Yaw;
+                self.Pitch = Math.Clamp(rotation.RelativePitch ? self.Pitch + rotation.Pitch : rotation.Pitch, -90.0F, 90.0F);
+
+                // Vanilla answers at once with the resolved rotation and both movement flags clear.
+                await context.Sink.SendAsync(
+                    new ServerboundMovePlayerRotPacket(self.Yaw, self.Pitch, OnGround: false, HorizontalCollision: false), ct).ConfigureAwait(false);
+                await context.PublishAsync(new RotationCorrected(self.Yaw, self.Pitch)).ConfigureAwait(false);
+                return true;
+
+            case ClientboundPlayerLookAtPacket look:
+                await ApplyLookAtAsync(look, context).ConfigureAwait(false);
+                return true;
+
+            case ClientboundPlayerCombatKillPacket kill when kill.PlayerId == self.EntityId:
+                self.DeathMessage = kill.Message;
+                await context.PublishAsync(new DeathMessageReceived(kill.Message)).ConfigureAwait(false);
+                return true;
+
             case ClientboundSetEntityMotionPacket motion when motion.EntityId == self.EntityId:
                 self.Velocity = motion.ModernVelocityRaw is { } raw
                     ? LowPrecisionVelocity.Decode(raw)
@@ -147,6 +166,30 @@ internal sealed class SelfApplier : IApplier
             default:
                 return false;
         }
+    }
+
+    /// <summary>Turns the local player toward the packet's target. The next movement report carries the turn, as in vanilla.</summary>
+    private static ValueTask ApplyLookAtAsync(ClientboundPlayerLookAtPacket look, ApplierContext context)
+    {
+        SelfState self = context.State.Self;
+
+        // The server resolved the target against the entity when it sent the packet. A tracked entity can have moved since, which matters for its feet; the eye height of other entities is not tracked, so the packet's point stands for an eye anchor.
+        Vec3d target = look is { EntityId: { } entityId, EntityAnchor: LookAnchor.Feet }
+            && context.State.EntitiesOrNull?.Get(entityId) is { } entity
+                ? entity.Position
+                : look.Target;
+        Vec3d from = look.FromAnchor == LookAnchor.Eyes ? self.Position.Add(0, context.SelfEyeHeight(), 0) : self.Position;
+        Vec3d delta = target.Subtract(from);
+        double horizontal = Math.Sqrt((delta.X * delta.X) + (delta.Z * delta.Z));
+        self.Pitch = WrapDegrees((float)-(Math.Atan2(delta.Y, horizontal) * 180.0 / Math.PI));
+        self.Yaw = WrapDegrees((float)(Math.Atan2(delta.Z, delta.X) * 180.0 / Math.PI) - 90.0F);
+        return context.PublishAsync(new LookAtRequested(new Vec3dTarget(target.X, target.Y, target.Z)));
+    }
+
+    private static float WrapDegrees(float degrees)
+    {
+        float wrapped = degrees % 360.0F;
+        return wrapped >= 180.0F ? wrapped - 360.0F : wrapped < -180.0F ? wrapped + 360.0F : wrapped;
     }
 
     /// <summary>Resolves a server teleport into an absolute self position, rotation and velocity, then re-seeds the physics engine there and confirms the teleport.</summary>

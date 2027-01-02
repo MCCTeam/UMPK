@@ -22,6 +22,9 @@ public static partial class JoinGameCodecs
     /// <summary>26.2-era JoinGame (adds a trailing online-mode boolean).</summary>
     public static readonly PacketCodec<ClientboundLoginPacket> V26_2 = Create(JoinGameWire.Modern with { HasOnlineMode = true });
 
+    /// <summary>26.3-era JoinGame (the spawn-info block writes the previous game mode as an optional VarInt).</summary>
+    internal static readonly PacketCodec<ClientboundLoginPacket> V26_3 = Create(JoinGameWire.Modern with { HasOnlineMode = true, SpawnInfo = CommonSpawnInfoWire.V26_3 });
+
     /// <summary>26.4-era JoinGame (the spawn-info block loses the hashed seed and the debug-world bool).</summary>
     public static readonly PacketCodec<ClientboundLoginPacket> V26_4 = Create(JoinGameWire.Modern with { HasOnlineMode = true, SpawnInfo = CommonSpawnInfoWire.V26_4 });
 
@@ -167,6 +170,7 @@ public static partial class JoinGameCodecs
             .From(JavaProtocols.V1_21_2, JoinGameCodecs.V1_21_2)
             .From(JavaProtocols.V26_1, JoinGameCodecs.V26_1)
             .From(JavaProtocols.V26_2, JoinGameCodecs.V26_2)
+            .From(JavaProtocols.V26_3, JoinGameCodecs.V26_3)
             .From(JavaProtocols.V26_4, JoinGameCodecs.V26_4);
     }
 
@@ -514,6 +518,7 @@ public readonly record struct JoinGameWire(bool Legacy, bool HasOnlineMode)
     /// <inheritdoc />
     public override string ToString() =>
         $"legacy={(Legacy ? 1 : 0)},onlinemode={(HasOnlineMode ? 1 : 0)}"
+        + (SpawnInfo.GameTypesAsVarInt ? ",optprevmode=1" : string.Empty)
         + (SpawnInfo.OmitsSeedAndDebug ? ",noseed=1" : string.Empty); // Written only when set, so the earlier eras keep their pinned shape tokens.
 }
 

@@ -8258,3 +8258,725 @@ static readonly Umpk.Protocol.Java.Codecs.UiMiscCodecs.OpenSignEditorV1_20 -> Um
 Umpk.Protocol.Java.Packets.ServerboundKeyExchangePacket
 Umpk.Protocol.Java.Packets.TimeArgumentProperties.Max.get -> int
 Umpk.Protocol.Java.Packets.TimeArgumentProperties.Max.init -> void
+Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket
+Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket!
+Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket.ClientboundAwardStatsPacket(System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.StatisticValue>! Values) -> void
+Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket.Deconstruct(out System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.StatisticValue>! Values) -> void
+Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket.Values.get -> System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.StatisticValue>!
+Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket.Values.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket
+Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket!
+Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.ClientboundDebugBlockValuePacket(Umpk.Geometry.BlockPos Position, int SubscriptionId, byte[]? Value) -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.Deconstruct(out Umpk.Geometry.BlockPos Position, out int SubscriptionId, out byte[]? Value) -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.Equals(Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.Position.get -> Umpk.Geometry.BlockPos
+Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.Position.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.SubscriptionId.get -> int
+Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.SubscriptionId.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.Value.get -> byte[]?
+Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.Value.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket
+Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket!
+Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.ClientboundDebugChunkValuePacket(Umpk.Geometry.ChunkPos Position, int SubscriptionId, byte[]? Value) -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.Deconstruct(out Umpk.Geometry.ChunkPos Position, out int SubscriptionId, out byte[]? Value) -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.Equals(Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.Position.get -> Umpk.Geometry.ChunkPos
+Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.Position.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.SubscriptionId.get -> int
+Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.SubscriptionId.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.Value.get -> byte[]?
+Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.Value.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket
+Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket!
+Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.ClientboundDebugEntityValuePacket(int EntityId, int SubscriptionId, byte[]? Value) -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.Deconstruct(out int EntityId, out int SubscriptionId, out byte[]? Value) -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.EntityId.get -> int
+Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.EntityId.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.Equals(Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.SubscriptionId.get -> int
+Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.SubscriptionId.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.Value.get -> byte[]?
+Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.Value.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket
+Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket!
+Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.ClientboundDebugEventPacket(int SubscriptionId, byte[]! Value) -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.Deconstruct(out int SubscriptionId, out byte[]! Value) -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.SubscriptionId.get -> int
+Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.SubscriptionId.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.Value.get -> byte[]!
+Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.Value.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket
+Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket!
+Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.ClientboundDebugSamplePacket(System.Collections.Generic.IReadOnlyList<long>! Sample, int SampleType) -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.Deconstruct(out System.Collections.Generic.IReadOnlyList<long>! Sample, out int SampleType) -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.Equals(Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.Sample.get -> System.Collections.Generic.IReadOnlyList<long>!
+Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.Sample.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.SampleType.get -> int
+Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.SampleType.init -> void
+Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket
+Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket!
+Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket.ClientboundGameRuleValuesPacket(System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<Umpk.Identifier, string!>>! Values) -> void
+Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket.Deconstruct(out System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<Umpk.Identifier, string!>>! Values) -> void
+Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket.Values.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<Umpk.Identifier, string!>>!
+Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket.Values.init -> void
+Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket
+Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket!
+Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.AbsolutePos.get -> Umpk.Geometry.BlockPos
+Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.AbsolutePos.init -> void
+Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.ClientboundGameTestHighlightPosPacket(Umpk.Geometry.BlockPos AbsolutePos, Umpk.Geometry.BlockPos RelativePos) -> void
+Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.Deconstruct(out Umpk.Geometry.BlockPos AbsolutePos, out Umpk.Geometry.BlockPos RelativePos) -> void
+Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.RelativePos.get -> Umpk.Geometry.BlockPos
+Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.RelativePos.init -> void
+Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket
+Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket!
+Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket.ClientboundLowDiskSpaceWarningPacket() -> void
+Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket
+Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket!
+Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.ClientboundMountScreenOpenPacket(int ContainerId, int InventoryColumns, int EntityId) -> void
+Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.ContainerId.get -> int
+Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.ContainerId.init -> void
+Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.Deconstruct(out int ContainerId, out int InventoryColumns, out int EntityId) -> void
+Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.EntityId.get -> int
+Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.EntityId.init -> void
+Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.InventoryColumns.get -> int
+Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.InventoryColumns.init -> void
+Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket
+Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket!
+Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.ClientboundMoveMinecartAlongTrackPacket(int EntityId, System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.MinecartStep!>! Steps) -> void
+Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.Deconstruct(out int EntityId, out System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.MinecartStep!>! Steps) -> void
+Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.EntityId.get -> int
+Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.EntityId.init -> void
+Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.Steps.get -> System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.MinecartStep!>!
+Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.Steps.init -> void
+Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket!
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.ClientboundMoveVehiclePacket(double X, double Y, double Z, float Yaw, float Pitch) -> void
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.Deconstruct(out double X, out double Y, out double Z, out float Yaw, out float Pitch) -> void
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.Equals(Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.Pitch.get -> float
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.Pitch.init -> void
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.X.get -> double
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.X.init -> void
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.Y.get -> double
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.Y.init -> void
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.Yaw.get -> float
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.Yaw.init -> void
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.Z.get -> double
+Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.Z.init -> void
+Umpk.Protocol.Java.Packets.ClientboundPlaceGhostRecipePacket.Display.get -> Umpk.Protocol.Java.Packets.RecipeDisplay?
+Umpk.Protocol.Java.Packets.ClientboundPlaceGhostRecipePacket.Display.init -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket!
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket.ClientboundPlayerCombatEndPacket(int Duration) -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket.Deconstruct(out int Duration) -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket.Duration.get -> int
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket.Duration.init -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket!
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket.ClientboundPlayerCombatEnterPacket() -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket!
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.ClientboundPlayerCombatKillPacket(int PlayerId, Umpk.Text.Component! Message) -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.Deconstruct(out int PlayerId, out Umpk.Text.Component! Message) -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.Message.get -> Umpk.Text.Component!
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.Message.init -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.PlayerId.get -> int
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.PlayerId.init -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket!
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.ClientboundPlayerLookAtPacket(Umpk.Protocol.Java.Packets.LookAnchor FromAnchor, Umpk.Geometry.Vec3d Target, int? EntityId, Umpk.Protocol.Java.Packets.LookAnchor EntityAnchor) -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.Deconstruct(out Umpk.Protocol.Java.Packets.LookAnchor FromAnchor, out Umpk.Geometry.Vec3d Target, out int? EntityId, out Umpk.Protocol.Java.Packets.LookAnchor EntityAnchor) -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.EntityAnchor.get -> Umpk.Protocol.Java.Packets.LookAnchor
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.EntityAnchor.init -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.EntityId.get -> int?
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.EntityId.init -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.FromAnchor.get -> Umpk.Protocol.Java.Packets.LookAnchor
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.FromAnchor.init -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.Target.get -> Umpk.Geometry.Vec3d
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.Target.init -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket!
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.ClientboundPlayerRotationPacket(float Yaw, bool RelativeYaw, float Pitch, bool RelativePitch) -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.Deconstruct(out float Yaw, out bool RelativeYaw, out float Pitch, out bool RelativePitch) -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.Pitch.get -> float
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.Pitch.init -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.RelativePitch.get -> bool
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.RelativePitch.init -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.RelativeYaw.get -> bool
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.RelativeYaw.init -> void
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.Yaw.get -> float
+Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.Yaw.init -> void
+Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket
+Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket!
+Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.AccelerationPower.get -> double
+Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.AccelerationPower.init -> void
+Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.ClientboundProjectilePowerPacket(int EntityId, double AccelerationPower) -> void
+Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.Deconstruct(out int EntityId, out double AccelerationPower) -> void
+Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.EntityId.get -> int
+Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.EntityId.init -> void
+Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundSetEquipmentPacket.Slots.get -> System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.EquipmentSlotItem!>?
+Umpk.Protocol.Java.Packets.ClientboundSetEquipmentPacket.Slots.init -> void
+Umpk.Protocol.Java.Packets.ClientboundSetTimePacket.Clocks.get -> System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.WorldClockUpdate>?
+Umpk.Protocol.Java.Packets.ClientboundSetTimePacket.Clocks.init -> void
+Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket
+Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket!
+Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.ClientboundTagQueryPacket(int TransactionId, Umpk.Nbt.NbtCompound? Tag) -> void
+Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.Deconstruct(out int TransactionId, out Umpk.Nbt.NbtCompound? Tag) -> void
+Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.Tag.get -> Umpk.Nbt.NbtCompound?
+Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.Tag.init -> void
+Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.TransactionId.get -> int
+Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.TransactionId.init -> void
+Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket
+Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket!
+Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.ClientboundTestInstanceBlockStatusPacket(Umpk.Text.Component! Status, Umpk.Geometry.BlockPos? Size) -> void
+Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.Deconstruct(out Umpk.Text.Component! Status, out Umpk.Geometry.BlockPos? Size) -> void
+Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.Equals(Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.Size.get -> Umpk.Geometry.BlockPos?
+Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.Size.init -> void
+Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.Status.get -> Umpk.Text.Component!
+Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.Status.init -> void
+Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ClientboundUpdateRecipesPacket.ItemSets.get -> System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.RecipePropertySet!>?
+Umpk.Protocol.Java.Packets.ClientboundUpdateRecipesPacket.ItemSets.init -> void
+Umpk.Protocol.Java.Packets.ClientboundUpdateRecipesPacket.StonecutterRecipes.get -> System.Collections.Generic.IReadOnlyList<Umpk.Protocol.Java.Packets.StonecutterRecipe!>?
+Umpk.Protocol.Java.Packets.ClientboundUpdateRecipesPacket.StonecutterRecipes.init -> void
+Umpk.Protocol.Java.Packets.EquipmentSlotItem
+Umpk.Protocol.Java.Packets.EquipmentSlotItem.<Clone>$() -> Umpk.Protocol.Java.Packets.EquipmentSlotItem!
+Umpk.Protocol.Java.Packets.EquipmentSlotItem.Deconstruct(out Umpk.Game.Entities.EquipmentSlot Slot, out Umpk.Game.Items.ItemStack! Item) -> void
+Umpk.Protocol.Java.Packets.EquipmentSlotItem.Equals(Umpk.Protocol.Java.Packets.EquipmentSlotItem? other) -> bool
+Umpk.Protocol.Java.Packets.EquipmentSlotItem.EquipmentSlotItem(Umpk.Game.Entities.EquipmentSlot Slot, Umpk.Game.Items.ItemStack! Item) -> void
+Umpk.Protocol.Java.Packets.EquipmentSlotItem.Item.get -> Umpk.Game.Items.ItemStack!
+Umpk.Protocol.Java.Packets.EquipmentSlotItem.Item.init -> void
+Umpk.Protocol.Java.Packets.EquipmentSlotItem.Slot.get -> Umpk.Game.Entities.EquipmentSlot
+Umpk.Protocol.Java.Packets.EquipmentSlotItem.Slot.init -> void
+Umpk.Protocol.Java.Packets.LookAnchor
+Umpk.Protocol.Java.Packets.LookAnchor.Eyes = 1 -> Umpk.Protocol.Java.Packets.LookAnchor
+Umpk.Protocol.Java.Packets.LookAnchor.Feet = 0 -> Umpk.Protocol.Java.Packets.LookAnchor
+Umpk.Protocol.Java.Packets.MinecartStep
+Umpk.Protocol.Java.Packets.MinecartStep.<Clone>$() -> Umpk.Protocol.Java.Packets.MinecartStep!
+Umpk.Protocol.Java.Packets.MinecartStep.Deconstruct(out Umpk.Geometry.Vec3d Position, out Umpk.Geometry.Vec3d Movement, out float Yaw, out float Pitch, out float Weight) -> void
+Umpk.Protocol.Java.Packets.MinecartStep.Equals(Umpk.Protocol.Java.Packets.MinecartStep? other) -> bool
+Umpk.Protocol.Java.Packets.MinecartStep.MinecartStep(Umpk.Geometry.Vec3d Position, Umpk.Geometry.Vec3d Movement, float Yaw, float Pitch, float Weight) -> void
+Umpk.Protocol.Java.Packets.MinecartStep.Movement.get -> Umpk.Geometry.Vec3d
+Umpk.Protocol.Java.Packets.MinecartStep.Movement.init -> void
+Umpk.Protocol.Java.Packets.MinecartStep.Pitch.get -> float
+Umpk.Protocol.Java.Packets.MinecartStep.Pitch.init -> void
+Umpk.Protocol.Java.Packets.MinecartStep.Position.get -> Umpk.Geometry.Vec3d
+Umpk.Protocol.Java.Packets.MinecartStep.Position.init -> void
+Umpk.Protocol.Java.Packets.MinecartStep.Weight.get -> float
+Umpk.Protocol.Java.Packets.MinecartStep.Weight.init -> void
+Umpk.Protocol.Java.Packets.MinecartStep.Yaw.get -> float
+Umpk.Protocol.Java.Packets.MinecartStep.Yaw.init -> void
+Umpk.Protocol.Java.Packets.RecipePropertySet
+Umpk.Protocol.Java.Packets.RecipePropertySet.<Clone>$() -> Umpk.Protocol.Java.Packets.RecipePropertySet!
+Umpk.Protocol.Java.Packets.RecipePropertySet.Deconstruct(out Umpk.Identifier Property, out System.Collections.Generic.IReadOnlyList<int>! ItemIds) -> void
+Umpk.Protocol.Java.Packets.RecipePropertySet.Equals(Umpk.Protocol.Java.Packets.RecipePropertySet? other) -> bool
+Umpk.Protocol.Java.Packets.RecipePropertySet.ItemIds.get -> System.Collections.Generic.IReadOnlyList<int>!
+Umpk.Protocol.Java.Packets.RecipePropertySet.ItemIds.init -> void
+Umpk.Protocol.Java.Packets.RecipePropertySet.Property.get -> Umpk.Identifier
+Umpk.Protocol.Java.Packets.RecipePropertySet.Property.init -> void
+Umpk.Protocol.Java.Packets.RecipePropertySet.RecipePropertySet(Umpk.Identifier Property, System.Collections.Generic.IReadOnlyList<int>! ItemIds) -> void
+Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket
+Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket!
+Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.Deconstruct(out int TransactionId, out Umpk.Geometry.BlockPos Position) -> void
+Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.Position.get -> Umpk.Geometry.BlockPos
+Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.Position.init -> void
+Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.ServerboundBlockEntityTagQueryPacket(int TransactionId, Umpk.Geometry.BlockPos Position) -> void
+Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.TransactionId.get -> int
+Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.TransactionId.init -> void
+Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket
+Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket!
+Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.Deconstruct(out int SlotId, out int SelectedItemIndex) -> void
+Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.SelectedItemIndex.get -> int
+Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.SelectedItemIndex.init -> void
+Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.ServerboundBundleItemSelectedPacket(int SlotId, int SelectedItemIndex) -> void
+Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.SlotId.get -> int
+Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.SlotId.init -> void
+Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket
+Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket!
+Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket.Deconstruct(out byte Difficulty) -> void
+Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket.Difficulty.get -> byte
+Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket.Difficulty.init -> void
+Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket.ServerboundChangeDifficultyPacket(byte Difficulty) -> void
+Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket
+Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket!
+Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket.Deconstruct(out Umpk.Game.Players.GameMode Mode) -> void
+Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket.Equals(Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket.Mode.get -> Umpk.Game.Players.GameMode
+Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket.Mode.init -> void
+Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket.ServerboundChangeGameModePacket(Umpk.Game.Players.GameMode Mode) -> void
+Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket
+Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket!
+Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket.Deconstruct(out System.Collections.Generic.IReadOnlyList<int>! SubscriptionIds) -> void
+Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket.ServerboundDebugSubscriptionRequestPacket(System.Collections.Generic.IReadOnlyList<int>! SubscriptionIds) -> void
+Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket.SubscriptionIds.get -> System.Collections.Generic.IReadOnlyList<int>!
+Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket.SubscriptionIds.init -> void
+Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket
+Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket!
+Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.Deconstruct(out int TransactionId, out int EntityId) -> void
+Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.EntityId.get -> int
+Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.EntityId.init -> void
+Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.ServerboundEntityTagQueryPacket(int TransactionId, int EntityId) -> void
+Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.TransactionId.get -> int
+Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.TransactionId.init -> void
+Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket
+Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket!
+Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.Deconstruct(out Umpk.Geometry.BlockPos Position, out int Levels, out bool KeepJigsaws) -> void
+Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.Equals(Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.KeepJigsaws.get -> bool
+Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.KeepJigsaws.init -> void
+Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.Levels.get -> int
+Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.Levels.init -> void
+Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.Position.get -> Umpk.Geometry.BlockPos
+Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.Position.init -> void
+Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.ServerboundJigsawGeneratePacket(Umpk.Geometry.BlockPos Position, int Levels, bool KeepJigsaws) -> void
+Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket
+Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket!
+Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket.Deconstruct(out bool Locked) -> void
+Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket.Locked.get -> bool
+Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket.Locked.init -> void
+Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket.ServerboundLockDifficultyPacket(bool Locked) -> void
+Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket
+Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket!
+Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.Deconstruct(out int? PrimaryEffectId, out int? SecondaryEffectId) -> void
+Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.PrimaryEffectId.get -> int?
+Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.PrimaryEffectId.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.SecondaryEffectId.get -> int?
+Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.SecondaryEffectId.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.ServerboundSetBeaconPacket(int? PrimaryEffectId, int? SecondaryEffectId) -> void
+Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket
+Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket!
+Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.Command.get -> string!
+Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.Command.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.Deconstruct(out int EntityId, out string! Command, out bool TrackOutput) -> void
+Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.EntityId.get -> int
+Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.EntityId.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.ServerboundSetCommandMinecartPacket(int EntityId, string! Command, bool TrackOutput) -> void
+Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.TrackOutput.get -> bool
+Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.TrackOutput.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket!
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Deconstruct(out Umpk.Geometry.BlockPos Position, out Umpk.Identifier Name, out Umpk.Identifier Target, out Umpk.Identifier Pool, out string! FinalState, out string! Joint, out int SelectionPriority, out int PlacementPriority) -> void
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.FinalState.get -> string!
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.FinalState.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Joint.get -> string!
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Joint.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Name.get -> Umpk.Identifier
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Name.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.PlacementPriority.get -> int
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.PlacementPriority.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Pool.get -> Umpk.Identifier
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Pool.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Position.get -> Umpk.Geometry.BlockPos
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Position.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.SelectionPriority.get -> int
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.SelectionPriority.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.ServerboundSetJigsawBlockPacket(Umpk.Geometry.BlockPos Position, Umpk.Identifier Name, Umpk.Identifier Target, Umpk.Identifier Pool, string! FinalState, string! Joint, int SelectionPriority, int PlacementPriority) -> void
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Target.get -> Umpk.Identifier
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Target.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket!
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Action.get -> int
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Action.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Data.get -> string!
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Data.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Deconstruct(out Umpk.Geometry.BlockPos Position, out int Action, out int Mode, out string! Name, out Umpk.Geometry.BlockPos Offset, out Umpk.Geometry.BlockPos Size, out int Mirror, out int Rotation, out string! Data, out bool IgnoreEntities, out bool ShowAir, out bool ShowBoundingBox, out bool Strict, out float Integrity, out long Seed) -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.IgnoreEntities.get -> bool
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.IgnoreEntities.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Integrity.get -> float
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Integrity.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Mirror.get -> int
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Mirror.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Mode.get -> int
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Mode.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Name.get -> string!
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Name.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Offset.get -> Umpk.Geometry.BlockPos
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Offset.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Position.get -> Umpk.Geometry.BlockPos
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Position.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Rotation.get -> int
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Rotation.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Seed.get -> long
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Seed.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.ServerboundSetStructureBlockPacket(Umpk.Geometry.BlockPos Position, int Action, int Mode, string! Name, Umpk.Geometry.BlockPos Offset, Umpk.Geometry.BlockPos Size, int Mirror, int Rotation, string! Data, bool IgnoreEntities, bool ShowAir, bool ShowBoundingBox, bool Strict, float Integrity, long Seed) -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.ShowAir.get -> bool
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.ShowAir.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.ShowBoundingBox.get -> bool
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.ShowBoundingBox.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Size.get -> Umpk.Geometry.BlockPos
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Size.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Strict.get -> bool
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Strict.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket
+Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket!
+Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.Deconstruct(out Umpk.Geometry.BlockPos Position, out int Mode, out string! Message) -> void
+Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.Message.get -> string!
+Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.Message.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.Mode.get -> int
+Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.Mode.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.Position.get -> Umpk.Geometry.BlockPos
+Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.Position.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.ServerboundSetTestBlockPacket(Umpk.Geometry.BlockPos Position, int Mode, string! Message) -> void
+Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket
+Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket!
+Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket.Deconstruct(out int? EntityId) -> void
+Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket.EntityId.get -> int?
+Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket.EntityId.init -> void
+Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket.ServerboundSpectatorActionPacket(int? EntityId) -> void
+Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.<Clone>$() -> Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket!
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Action.get -> int
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Action.init -> void
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Deconstruct(out Umpk.Geometry.BlockPos Position, out int Action, out Umpk.Identifier? Test, out Umpk.Geometry.BlockPos Size, out int Rotation, out bool IgnoreEntities, out int Status, out Umpk.Text.Component? ErrorMessage) -> void
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Equals(Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket? other) -> bool
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.ErrorMessage.get -> Umpk.Text.Component?
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.ErrorMessage.init -> void
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.IgnoreEntities.get -> bool
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.IgnoreEntities.init -> void
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Position.get -> Umpk.Geometry.BlockPos
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Position.init -> void
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Rotation.get -> int
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Rotation.init -> void
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.ServerboundTestInstanceBlockActionPacket(Umpk.Geometry.BlockPos Position, int Action, Umpk.Identifier? Test, Umpk.Geometry.BlockPos Size, int Rotation, bool IgnoreEntities, int Status, Umpk.Text.Component? ErrorMessage) -> void
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Size.get -> Umpk.Geometry.BlockPos
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Size.init -> void
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Status.get -> int
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Status.init -> void
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Test.get -> Umpk.Identifier?
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Test.init -> void
+Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Type.get -> Umpk.Protocol.Java.PacketType!
+Umpk.Protocol.Java.Packets.StatisticValue
+Umpk.Protocol.Java.Packets.StatisticValue.Amount.get -> int
+Umpk.Protocol.Java.Packets.StatisticValue.Amount.init -> void
+Umpk.Protocol.Java.Packets.StatisticValue.Deconstruct(out int TypeId, out int ValueId, out int Amount) -> void
+Umpk.Protocol.Java.Packets.StatisticValue.Equals(Umpk.Protocol.Java.Packets.StatisticValue other) -> bool
+Umpk.Protocol.Java.Packets.StatisticValue.StatisticValue() -> void
+Umpk.Protocol.Java.Packets.StatisticValue.StatisticValue(int TypeId, int ValueId, int Amount) -> void
+Umpk.Protocol.Java.Packets.StatisticValue.TypeId.get -> int
+Umpk.Protocol.Java.Packets.StatisticValue.TypeId.init -> void
+Umpk.Protocol.Java.Packets.StatisticValue.ValueId.get -> int
+Umpk.Protocol.Java.Packets.StatisticValue.ValueId.init -> void
+Umpk.Protocol.Java.Packets.StonecutterRecipe
+Umpk.Protocol.Java.Packets.StonecutterRecipe.<Clone>$() -> Umpk.Protocol.Java.Packets.StonecutterRecipe!
+Umpk.Protocol.Java.Packets.StonecutterRecipe.Deconstruct(out Umpk.Protocol.Java.Packets.RecipeIngredient! Input, out Umpk.Protocol.Java.Packets.SlotDisplay! Option) -> void
+Umpk.Protocol.Java.Packets.StonecutterRecipe.Equals(Umpk.Protocol.Java.Packets.StonecutterRecipe? other) -> bool
+Umpk.Protocol.Java.Packets.StonecutterRecipe.Input.get -> Umpk.Protocol.Java.Packets.RecipeIngredient!
+Umpk.Protocol.Java.Packets.StonecutterRecipe.Input.init -> void
+Umpk.Protocol.Java.Packets.StonecutterRecipe.Option.get -> Umpk.Protocol.Java.Packets.SlotDisplay!
+Umpk.Protocol.Java.Packets.StonecutterRecipe.Option.init -> void
+Umpk.Protocol.Java.Packets.StonecutterRecipe.StonecutterRecipe(Umpk.Protocol.Java.Packets.RecipeIngredient! Input, Umpk.Protocol.Java.Packets.SlotDisplay! Option) -> void
+Umpk.Protocol.Java.Packets.WorldClockUpdate
+Umpk.Protocol.Java.Packets.WorldClockUpdate.ClockId.get -> int
+Umpk.Protocol.Java.Packets.WorldClockUpdate.ClockId.init -> void
+Umpk.Protocol.Java.Packets.WorldClockUpdate.Deconstruct(out int ClockId, out long TotalTicks, out float PartialTick, out float Rate) -> void
+Umpk.Protocol.Java.Packets.WorldClockUpdate.Equals(Umpk.Protocol.Java.Packets.WorldClockUpdate other) -> bool
+Umpk.Protocol.Java.Packets.WorldClockUpdate.PartialTick.get -> float
+Umpk.Protocol.Java.Packets.WorldClockUpdate.PartialTick.init -> void
+Umpk.Protocol.Java.Packets.WorldClockUpdate.Rate.get -> float
+Umpk.Protocol.Java.Packets.WorldClockUpdate.Rate.init -> void
+Umpk.Protocol.Java.Packets.WorldClockUpdate.TotalTicks.get -> long
+Umpk.Protocol.Java.Packets.WorldClockUpdate.TotalTicks.init -> void
+Umpk.Protocol.Java.Packets.WorldClockUpdate.WorldClockUpdate() -> void
+Umpk.Protocol.Java.Packets.WorldClockUpdate.WorldClockUpdate(int ClockId, long TotalTicks, float PartialTick, float Rate) -> void
+override Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.EquipmentSlotItem.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.EquipmentSlotItem.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.EquipmentSlotItem.ToString() -> string!
+override Umpk.Protocol.Java.Packets.MinecartStep.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.MinecartStep.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.MinecartStep.ToString() -> string!
+override Umpk.Protocol.Java.Packets.RecipePropertySet.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.RecipePropertySet.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.RecipePropertySet.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.ToString() -> string!
+override Umpk.Protocol.Java.Packets.StatisticValue.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.StonecutterRecipe.Equals(object? obj) -> bool
+override Umpk.Protocol.Java.Packets.StonecutterRecipe.GetHashCode() -> int
+override Umpk.Protocol.Java.Packets.StonecutterRecipe.ToString() -> string!
+override Umpk.Protocol.Java.Packets.WorldClockUpdate.GetHashCode() -> int
+static Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket? left, Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket? left, Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket? left, Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket? left, Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket? left, Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket? left, Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket? left, Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket? left, Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket? left, Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket? left, Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket? left, Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket? left, Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket? left, Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket? left, Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket? left, Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket? left, Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket? left, Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket? left, Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket? left, Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket? left, Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket? left, Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket? left, Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket? left, Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket? left, Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket? left, Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket? left, Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket? left, Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket? left, Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket? left, Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket? left, Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket? left, Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket? left, Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket? left, Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket? left, Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket? left, Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket? left, Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket? left, Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket? left, Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.operator !=(Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket? left, Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket.operator ==(Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket? left, Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.EquipmentSlotItem.operator !=(Umpk.Protocol.Java.Packets.EquipmentSlotItem? left, Umpk.Protocol.Java.Packets.EquipmentSlotItem? right) -> bool
+static Umpk.Protocol.Java.Packets.EquipmentSlotItem.operator ==(Umpk.Protocol.Java.Packets.EquipmentSlotItem? left, Umpk.Protocol.Java.Packets.EquipmentSlotItem? right) -> bool
+static Umpk.Protocol.Java.Packets.MinecartStep.operator !=(Umpk.Protocol.Java.Packets.MinecartStep? left, Umpk.Protocol.Java.Packets.MinecartStep? right) -> bool
+static Umpk.Protocol.Java.Packets.MinecartStep.operator ==(Umpk.Protocol.Java.Packets.MinecartStep? left, Umpk.Protocol.Java.Packets.MinecartStep? right) -> bool
+static Umpk.Protocol.Java.Packets.RecipePropertySet.operator !=(Umpk.Protocol.Java.Packets.RecipePropertySet? left, Umpk.Protocol.Java.Packets.RecipePropertySet? right) -> bool
+static Umpk.Protocol.Java.Packets.RecipePropertySet.operator ==(Umpk.Protocol.Java.Packets.RecipePropertySet? left, Umpk.Protocol.Java.Packets.RecipePropertySet? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket? left, Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket? left, Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket? left, Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket? left, Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket? left, Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket? left, Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket? left, Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket? left, Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket? left, Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket? left, Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket? left, Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket? left, Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket? left, Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket? left, Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket? left, Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket? left, Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket? left, Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket? left, Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket? left, Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket? left, Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket? left, Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket? left, Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket? left, Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket? left, Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket? left, Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket? left, Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket? left, Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket? left, Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.operator !=(Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket? left, Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket.operator ==(Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket? left, Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket? right) -> bool
+static Umpk.Protocol.Java.Packets.StatisticValue.operator !=(Umpk.Protocol.Java.Packets.StatisticValue left, Umpk.Protocol.Java.Packets.StatisticValue right) -> bool
+static Umpk.Protocol.Java.Packets.StatisticValue.operator ==(Umpk.Protocol.Java.Packets.StatisticValue left, Umpk.Protocol.Java.Packets.StatisticValue right) -> bool
+static Umpk.Protocol.Java.Packets.StonecutterRecipe.operator !=(Umpk.Protocol.Java.Packets.StonecutterRecipe? left, Umpk.Protocol.Java.Packets.StonecutterRecipe? right) -> bool
+static Umpk.Protocol.Java.Packets.StonecutterRecipe.operator ==(Umpk.Protocol.Java.Packets.StonecutterRecipe? left, Umpk.Protocol.Java.Packets.StonecutterRecipe? right) -> bool
+static Umpk.Protocol.Java.Packets.WorldClockUpdate.operator !=(Umpk.Protocol.Java.Packets.WorldClockUpdate left, Umpk.Protocol.Java.Packets.WorldClockUpdate right) -> bool
+static Umpk.Protocol.Java.Packets.WorldClockUpdate.operator ==(Umpk.Protocol.Java.Packets.WorldClockUpdate left, Umpk.Protocol.Java.Packets.WorldClockUpdate right) -> bool
+static readonly Umpk.Protocol.Java.Codecs.UiMiscCodecs.SignUpdateV26_3 -> Umpk.Protocol.Java.Codecs.PacketCodec<Umpk.Protocol.Java.Packets.ServerboundSignUpdatePacket!>!
+static readonly Umpk.Protocol.Java.Packets.EntityPackets.Clientbound.MoveMinecartAlongTrack -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundMoveMinecartAlongTrackPacket!>!
+static readonly Umpk.Protocol.Java.Packets.EntityPackets.Clientbound.MoveVehicle -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundMoveVehiclePacket!>!
+static readonly Umpk.Protocol.Java.Packets.EntityPackets.Clientbound.PlayerCombatEnd -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEndPacket!>!
+static readonly Umpk.Protocol.Java.Packets.EntityPackets.Clientbound.PlayerCombatEnter -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundPlayerCombatEnterPacket!>!
+static readonly Umpk.Protocol.Java.Packets.EntityPackets.Clientbound.PlayerCombatKill -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundPlayerCombatKillPacket!>!
+static readonly Umpk.Protocol.Java.Packets.EntityPackets.Clientbound.PlayerLookAt -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundPlayerLookAtPacket!>!
+static readonly Umpk.Protocol.Java.Packets.EntityPackets.Clientbound.PlayerRotation -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundPlayerRotationPacket!>!
+static readonly Umpk.Protocol.Java.Packets.EntityPackets.Clientbound.ProjectilePower -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundProjectilePowerPacket!>!
+static readonly Umpk.Protocol.Java.Packets.EntityPackets.Serverbound.EntityTagQuery -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundEntityTagQueryPacket!>!
+static readonly Umpk.Protocol.Java.Packets.EntityPackets.Serverbound.SetCommandMinecart -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundSetCommandMinecartPacket!>!
+static readonly Umpk.Protocol.Java.Packets.EntityPackets.Serverbound.SpectatorAction -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundSpectatorActionPacket!>!
+static readonly Umpk.Protocol.Java.Packets.ItemPackets.Clientbound.MountScreenOpen -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundMountScreenOpenPacket!>!
+static readonly Umpk.Protocol.Java.Packets.ItemPackets.Serverbound.BundleItemSelected -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundBundleItemSelectedPacket!>!
+static readonly Umpk.Protocol.Java.Packets.ItemPackets.Serverbound.SetBeacon -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundSetBeaconPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Clientbound.AwardStats -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundAwardStatsPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Clientbound.DebugBlockValue -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundDebugBlockValuePacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Clientbound.DebugChunkValue -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundDebugChunkValuePacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Clientbound.DebugEntityValue -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundDebugEntityValuePacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Clientbound.DebugEvent -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundDebugEventPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Clientbound.DebugSample -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundDebugSamplePacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Clientbound.GameRuleValues -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundGameRuleValuesPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Clientbound.GameTestHighlightPos -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundGameTestHighlightPosPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Clientbound.LowDiskSpaceWarning -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundLowDiskSpaceWarningPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Clientbound.TagQuery -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundTagQueryPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Clientbound.TestInstanceBlockStatus -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ClientboundTestInstanceBlockStatusPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.BlockEntityTagQuery -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundBlockEntityTagQueryPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.ChangeDifficulty -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundChangeDifficultyPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.ChangeGameMode -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundChangeGameModePacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.DebugSubscriptionRequest -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundDebugSubscriptionRequestPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.JigsawGenerate -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundJigsawGeneratePacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.LockDifficulty -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundLockDifficultyPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.SetJigsawBlock -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundSetJigsawBlockPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.SetStructureBlock -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundSetStructureBlockPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.SetTestBlock -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundSetTestBlockPacket!>!
+static readonly Umpk.Protocol.Java.Packets.WorldPackets.Serverbound.TestInstanceBlockAction -> Umpk.Protocol.Java.PacketType<Umpk.Protocol.Java.Packets.ServerboundTestInstanceBlockActionPacket!>!
+~override Umpk.Protocol.Java.Packets.StatisticValue.Equals(object obj) -> bool
+~override Umpk.Protocol.Java.Packets.StatisticValue.ToString() -> string
+~override Umpk.Protocol.Java.Packets.WorldClockUpdate.Equals(object obj) -> bool
+~override Umpk.Protocol.Java.Packets.WorldClockUpdate.ToString() -> string

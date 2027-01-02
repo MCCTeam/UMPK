@@ -2526,3 +2526,30 @@ Umpk.Client.Snapshots.WeatherSnapshot.RainLevel.init -> void
 Umpk.Client.Snapshots.WeatherSnapshot.ThunderLevel.get -> float
 Umpk.Client.Snapshots.WeatherSnapshot.ThunderLevel.init -> void
 Umpk.Client.Snapshots.WeatherSnapshot.WeatherSnapshot(float RainLevel, float ThunderLevel, bool IsRaining) -> void
+Umpk.Client.Events.DeathMessageReceived
+Umpk.Client.Events.DeathMessageReceived.<Clone>$() -> Umpk.Client.Events.DeathMessageReceived!
+Umpk.Client.Events.DeathMessageReceived.DeathMessageReceived(Umpk.Text.Component! Message) -> void
+Umpk.Client.Events.DeathMessageReceived.Deconstruct(out Umpk.Text.Component! Message) -> void
+Umpk.Client.Events.DeathMessageReceived.Equals(Umpk.Client.Events.DeathMessageReceived? other) -> bool
+Umpk.Client.Events.DeathMessageReceived.Message.get -> Umpk.Text.Component!
+Umpk.Client.Events.DeathMessageReceived.Message.init -> void
+Umpk.Client.Events.RotationCorrected
+Umpk.Client.Events.RotationCorrected.<Clone>$() -> Umpk.Client.Events.RotationCorrected!
+Umpk.Client.Events.RotationCorrected.Deconstruct(out float Yaw, out float Pitch) -> void
+Umpk.Client.Events.RotationCorrected.Equals(Umpk.Client.Events.RotationCorrected? other) -> bool
+Umpk.Client.Events.RotationCorrected.Pitch.get -> float
+Umpk.Client.Events.RotationCorrected.Pitch.init -> void
+Umpk.Client.Events.RotationCorrected.RotationCorrected(float Yaw, float Pitch) -> void
+Umpk.Client.Events.RotationCorrected.Yaw.get -> float
+Umpk.Client.Events.RotationCorrected.Yaw.init -> void
+Umpk.Client.State.SelfState.DeathMessage.get -> Umpk.Text.Component?
+override Umpk.Client.Events.DeathMessageReceived.Equals(object? obj) -> bool
+override Umpk.Client.Events.DeathMessageReceived.GetHashCode() -> int
+override Umpk.Client.Events.DeathMessageReceived.ToString() -> string!
+override Umpk.Client.Events.RotationCorrected.Equals(object? obj) -> bool
+override Umpk.Client.Events.RotationCorrected.GetHashCode() -> int
+override Umpk.Client.Events.RotationCorrected.ToString() -> string!
+static Umpk.Client.Events.DeathMessageReceived.operator !=(Umpk.Client.Events.DeathMessageReceived? left, Umpk.Client.Events.DeathMessageReceived? right) -> bool
+static Umpk.Client.Events.DeathMessageReceived.operator ==(Umpk.Client.Events.DeathMessageReceived? left, Umpk.Client.Events.DeathMessageReceived? right) -> bool
+static Umpk.Client.Events.RotationCorrected.operator !=(Umpk.Client.Events.RotationCorrected? left, Umpk.Client.Events.RotationCorrected? right) -> bool
+static Umpk.Client.Events.RotationCorrected.operator ==(Umpk.Client.Events.RotationCorrected? left, Umpk.Client.Events.RotationCorrected? right) -> bool

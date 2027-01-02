@@ -72,6 +72,9 @@ internal sealed partial class EntityMotionState
     /// <summary>The bounded interaction picker cannot reconstruct the local rider's native position or shared-root filtering.</summary>
     public bool IsLocalMountUnresolved => _localMountUnresolved;
 
+    /// <summary>The entity that the local player rides, when it is tracked.</summary>
+    public Entity? LocalMount => _localMountVehicle;
+
     public void ObserveLocalPassengers(int selfId, int vehicleId, IReadOnlyList<int> passengerIds, Entity? vehicle = null)
     {
         if (passengerIds.Contains(selfId))

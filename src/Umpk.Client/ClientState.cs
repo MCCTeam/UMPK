@@ -195,6 +195,9 @@ public sealed class ClientState
 
     internal Internal.WorldTickState WorldTicks { get; } = new();
 
+    /// <summary>The world clocks that give the day time from 26.3.</summary>
+    internal Internal.WorldClockState WorldClocks { get; } = new();
+
     internal Identifier? WorldDimension => _worldDimension;
 
     internal long PlayerLifetime { get; private set; }
@@ -280,6 +283,7 @@ public sealed class ClientState
         EntityGeometry.Clear();
         EntityMembership.Clear();
         WorldTicks.Reset();
+        WorldClocks.ResetClocks();
         Scoreboard.Clear();
         Maps.Clear();
 
@@ -320,6 +324,8 @@ public sealed class ClientState
         EntityGeometry.Clear();
         EntityMembership.Clear();
         WorldTicks.Reset();
+        WorldClocks.Clear();
+        Self.DeathMessage = null;
 
         // The chat-signing counters describe ONE connection's profile key: the coordinator that owns them is built per connect and per negotiated version. Leaving them behind lets a 1.19.3 session that rotated once reconnect to a 1.19.2 server and report ProfileKeyRotationSupported == false beside ProfileKeyRotations == 1, plus a refresh instant belonging to a key this session never held.
         Chat.ResetProfileKeyState();

@@ -20,6 +20,7 @@ internal sealed class ConnectionApplier : IApplier
         {
             // Observed, not claimed: the world applier still owns world time, and it is gated on the Terrain feature plus a built world. The tick-rate estimate must survive both, so it is recorded here (this applier always runs, first, and before join) and the packet is passed on.
             context.State.Server.RecordGameTime(tick.GameTime, context.Time.GetTimestamp(), context.Time);
+            context.State.WorldClocks.Apply(tick);
             return false;
         }
 
@@ -92,6 +93,7 @@ internal sealed class ConnectionApplier : IApplier
             case ClientboundConfigRegistryDataPacket registry:
                 context.State.RegistryTags.RecordConfigurationContents();
                 context.State.ToolTransformers.RecordContents(registry);
+                context.State.WorldClocks.RecordContents(registry);
                 if (registry.Registry == RegistryIds.DimensionType)
                     InstallServerRegistry(
                         DimensionTypes.FromPackedEntries(registry.Entries, context.Version.Version.Protocol), context,
@@ -382,6 +384,7 @@ internal sealed class ConnectionApplier : IApplier
         context.State.InitializePlayerInventory(replacesExistingPlayer: true);
 
         // As on join, resolve/install the required world first. An invalid replacement must leave the previous player and world coherent while the required packet fault ends the connection.
+        context.State.Self.DeathMessage = null;
         ClearSprintLatch(context.State.Self);
         ClearEffectsIfThePlayerEntityWasDestroyed(respawn, context);
         SeedSelfAttributes(context);

@@ -106,6 +106,9 @@ public sealed class SelfState
     /// <summary>The current view distance advertised by the server.</summary>
     public int ViewDistance { get; internal set; }
 
+    /// <summary>The server's message for the local player's latest death, or null after a respawn and before the first death. Set from 26.3, where the packet that carries it is decoded.</summary>
+    public Umpk.Text.Component? DeathMessage { get; internal set; }
+
     /// <summary>The current simulation distance advertised by the server.</summary>
     public int SimulationDistance { get; internal set; }
 

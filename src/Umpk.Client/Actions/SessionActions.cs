@@ -72,7 +72,7 @@ public sealed class SessionActions
         SendClientCommandAsync(ClientCommandAction.RequestStats, ct);
 
     /// <summary>Asks the server for the values of its game rules. The reply is <c>game_rule_values</c>, which reaches packet observers as <see cref="ClientboundGameRuleValuesPacket"/>. A vanilla server answers only a player with operator rights.</summary>
-    /// <exception cref="ActionNotSupportedException">The negotiated version is older than 26.3; ask <see cref="ClientActionCapabilities.CanSetGameRules"/> first.</exception>
+    /// <exception cref="ActionNotSupportedException">The negotiated version is older than 26.1; ask <see cref="ClientActionCapabilities.CanSetGameRules"/> first.</exception>
     public Task RequestGameRulesAsync(CancellationToken ct = default)
     {
         RequireGameRules(nameof(RequestGameRulesAsync));
@@ -82,7 +82,7 @@ public sealed class SessionActions
     /// <summary>Asks the server to change game rules. A vanilla server drops the request of a player without operator rights and any value that the rule cannot hold, and tells every operator about each rule that it changed.</summary>
     /// <param name="values">Each game rule id with its new value in text form, for example <c>minecraft:keep_inventory</c> and <c>true</c>. 26.4.1 accepts at most 256 registered rules of 64 characters each.</param>
     /// <param name="ct">Cancels the send.</param>
-    /// <exception cref="ActionNotSupportedException">The negotiated version is older than 26.3; ask <see cref="ClientActionCapabilities.CanSetGameRules"/> first.</exception>
+    /// <exception cref="ActionNotSupportedException">The negotiated version is older than 26.1; ask <see cref="ClientActionCapabilities.CanSetGameRules"/> first.</exception>
     public Task SetGameRulesAsync(IReadOnlyList<KeyValuePair<Identifier, string>> values, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(values);

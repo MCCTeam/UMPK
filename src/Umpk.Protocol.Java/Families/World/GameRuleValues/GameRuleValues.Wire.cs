@@ -4,8 +4,8 @@ namespace Umpk.Protocol.Java.Codecs;
 
 public static partial class WorldStateCodecs
 {
-    /// <summary>Game rule values (26.3+): a counted map of rule id to value text.</summary>
-    internal static readonly PacketCodec<ClientboundGameRuleValuesPacket> GameRuleValuesV26_3 =
+    /// <summary>Game rule values (26.1+): a counted map of rule id to value text.</summary>
+    internal static readonly PacketCodec<ClientboundGameRuleValuesPacket> GameRuleValuesV26_1 =
         PacketCodec<ClientboundGameRuleValuesPacket>.Of(
             static (ref PacketWriter w, ClientboundGameRuleValuesPacket p, PacketCodecContext _) =>
             {
@@ -26,6 +26,6 @@ public static partial class WorldStateCodecs
     internal static void DeclareGameRuleValues(PacketBindings bindings)
     {
         bindings.Packet(WorldPackets.Clientbound.GameRuleValues)
-            .From(JavaProtocols.V26_3, WorldStateCodecs.GameRuleValuesV26_3);
+            .From(JavaProtocols.V26_1, WorldStateCodecs.GameRuleValuesV26_1);
     }
 }

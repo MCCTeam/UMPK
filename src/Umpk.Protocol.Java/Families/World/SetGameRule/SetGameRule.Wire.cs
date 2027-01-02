@@ -11,8 +11,8 @@ public static partial class WorldStateCodecs
 
     private static readonly Identifier GameRuleRegistry = Identifier.Minecraft("game_rule");
 
-    /// <summary>Game rule request (26.3-26.4): a counted list of rule id and value text.</summary>
-    internal static readonly PacketCodec<ServerboundSetGameRulePacket> SetGameRuleV26_3 =
+    /// <summary>Game rule request (26.1-26.4): a counted list of rule id and value text.</summary>
+    internal static readonly PacketCodec<ServerboundSetGameRulePacket> SetGameRuleV26_1 =
         PacketCodec<ServerboundSetGameRulePacket>.Of(
             static (ref PacketWriter w, ServerboundSetGameRulePacket p, PacketCodecContext _) =>
             {
@@ -81,7 +81,7 @@ public static partial class WorldStateCodecs
     {
         // 26.4.1 replaced the rule name with its registry id and added both limits.
         bindings.Packet(WorldPackets.Serverbound.SetGameRule)
-            .From(JavaProtocols.V26_3, WorldStateCodecs.SetGameRuleV26_3)
+            .From(JavaProtocols.V26_1, WorldStateCodecs.SetGameRuleV26_1)
             .From(JavaProtocols.V26_4_1, WorldStateCodecs.SetGameRuleV26_4_1);
     }
 }

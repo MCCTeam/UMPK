@@ -101,7 +101,7 @@ public sealed class ClientActionCapabilities
     /// <summary>Whether <see cref="Actions.InteractionActions.SwapHandsAsync"/> can send. False on 47, which has no offhand.</summary>
     public bool CanSwapHands { get; }
 
-    /// <summary>Whether <see cref="Actions.SessionActions.SetGameRulesAsync"/> and <see cref="Actions.SessionActions.RequestGameRulesAsync"/> can send (26.3+).</summary>
+    /// <summary>Whether <see cref="Actions.SessionActions.SetGameRulesAsync"/> and <see cref="Actions.SessionActions.RequestGameRulesAsync"/> can send (26.1+).</summary>
     public bool CanSetGameRules { get; }
 
     /// <summary>Whether <see cref="Actions.InteractionActions.SpectatorTeleportAsync"/> can send.</summary>

@@ -28,6 +28,7 @@ public sealed class Java26_3PlayPacketNativeTests
     [
         "minecraft:sign_update", "minecraft:open_sign_editor", "minecraft:login", "minecraft:respawn", "minecraft:set_entity_data", "minecraft:animate",
         "minecraft:set_equipment", "minecraft:place_ghost_recipe", "minecraft:update_recipes", "minecraft:set_time", "minecraft:update_advancements",
+        "minecraft:game_rule_values",
     ];
 
     public static TheoryData<string, int> Rows()
@@ -279,6 +280,20 @@ public sealed class Java26_3PlayPacketNativeTests
             Assert.Equal(123456, time.GameTime);
             Assert.Equal([new WorldClockUpdate(0, 6000, 0.5f, 1f), new WorldClockUpdate(1, 100, 0f, 0f)], time.Clocks!);
             Assert.Empty(Decode<ClientboundSetTimePacket>("set-time-only", protocol).Clocks!);
+        }
+    }
+
+    /// <summary>The game rule values have the same packet class from 26.1 to 26.4.1, and no codec before it.</summary>
+    [Fact]
+    public void GameRuleValuesStartAt775()
+    {
+        NativeCase row = Case("game-rules", 777);
+        Assert.False(BoundCodec.IsImplementedAt(774, ProtocolPhase.Play, row.Flow, row.Packet));
+        foreach (int protocol in new[] { 775, 776 })
+        {
+            var packet = Assert.IsType<ClientboundGameRuleValuesPacket>(Read(protocol, row));
+            Assert.Equal(Decode<ClientboundGameRuleValuesPacket>("game-rules", 777).Values, packet.Values);
+            Assert.Equal(row.Body, Write(protocol, row, packet));
         }
     }
 

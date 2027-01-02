@@ -85,9 +85,6 @@ internal static class IntentionalMarkers
         new(ProtocolPhase.Play, PacketFlow.Clientbound, "debug_sample", MarkerReason.NoConsumerWorthWriting, Between(766, 776),
             "The 1.20.5 tick-timing debug sample, sent only in reply to minecraft:debug_sample_subscription. Nothing in UMPK subscribes, so it never arrives."),
 
-        new(ProtocolPhase.Play, PacketFlow.Clientbound, "game_rule_values", MarkerReason.KnownGap, Between(775, 776),
-            "The 26.1 game-rule broadcast. Unbound on 26.1 and 26.2, together with its serverbound partner minecraft:set_game_rule, so a consumer never learns the server's rule values."),
-
         new(ProtocolPhase.Play, PacketFlow.Clientbound, "game_test_highlight_pos", MarkerReason.NoConsumerWorthWriting, Between(773, 776),
             "A game-test harness packet a vanilla server emits only while running the developer test framework. It has no gameplay meaning, so nothing would read a decoded value."),
 
@@ -211,9 +208,6 @@ internal static class IntentionalMarkers
 
         new(ProtocolPhase.Play, PacketFlow.Serverbound, "set_command_minecart", MarkerReason.KnownGap, Between(393, 776),
             "The operator-only command-block minecart edit. Its stationary twin minecraft:set_command_block IS bound, so this is a remaining hole in a family that is otherwise wired rather than a misbinding."),
-
-        new(ProtocolPhase.Play, PacketFlow.Serverbound, "set_game_rule", MarkerReason.KnownGap, Between(775, 776),
-            "The 26.1 client request to change a game rule. Unbound on 26.1 and 26.2 with its clientbound partner minecraft:game_rule_values. Neither half exists, so the feature is absent there rather than one-directional."),
 
         new(ProtocolPhase.Play, PacketFlow.Serverbound, "set_jigsaw_block", MarkerReason.KnownGap, Between(477, 776),
             "The creative-only jigsaw block edit, unbound below 26.3 together with minecraft:jigsaw_generate."),

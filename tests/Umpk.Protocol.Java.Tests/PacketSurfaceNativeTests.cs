@@ -2,6 +2,8 @@ using System.Buffers;
 using System.Text.Json;
 using Umpk.Data.Java;
 using Umpk.Game.Entities;
+using Umpk.Game.Items;
+using Umpk.Game.Items.Components;
 using Umpk.Game.Registries;
 using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Packets;
@@ -9,11 +11,11 @@ using Umpk.Protocol.Java.Tests.Support;
 using Umpk.TestKit;
 using Umpk.Text;
 using Xunit;
-using PaintingVariantDetails = Umpk.Game.Items.Components.PaintingVariantDetails;
+using ResolvableProfile = Umpk.Game.Entities.ResolvableProfile;
 
 namespace Umpk.Protocol.Java.Tests;
 
-/// <summary>Decodes and re-encodes packets that each release's own vanilla codecs wrote: painting variants from 1.21, resolvable profiles from 1.21.9, the world clocks of 26.1 and 26.2, and the game rule request.</summary>
+/// <summary>Decodes and re-encodes packets that each release's own vanilla codecs wrote: painting variants from 1.21, resolvable profiles from 1.21.9, the world clocks of 26.1 and 26.2, the game rule request from 26.1, and the worn items from 1.16 to 26.2.</summary>
 public sealed class PacketSurfaceNativeTests
 {
     private static readonly Lazy<IReadOnlyList<NativeCase>> Cases = new(ReadCases);
@@ -25,6 +27,8 @@ public sealed class PacketSurfaceNativeTests
     public static TheoryData<string, int> Profiles() => Select(static row => row.Name == "profile-resolved");
 
     public static TheoryData<string, int> Times() => Select(static row => row.Name == "set-time");
+
+    public static TheoryData<string, int> Equipment() => Select(static row => row.Name == "equipment");
 
     public static TheoryData<string, int> GameRules() => Select(static row => row.Name == "game-rule-set");
 
@@ -115,10 +119,64 @@ public sealed class PacketSurfaceNativeTests
         Assert.Equal([new(Identifier.Minecraft("keep_inventory"), "true"), new(Identifier.Minecraft("random_tick_speed"), "12")], request.Values);
     }
 
-    [Fact]
-    public void GameRuleRequestStartsAt777AndChangesItsFormAt779()
+    [Theory]
+    [MemberData(nameof(Equipment))]
+    public void EquipmentDecodes(string name, int protocol)
     {
-        Assert.False(BoundCodec.IsImplementedAt(776, ProtocolPhase.Play, PacketFlow.Serverbound, "minecraft:set_game_rule"));
+        NativeCase row = Case(name, protocol);
+        var packet = Assert.IsType<ClientboundSetEquipmentPacket>(Read(protocol, row));
+        List<(EquipmentSlot, string, int)> expected = [(EquipmentSlot.MainHand, "diamond_sword", 1), (EquipmentSlot.Head, "air", 0), (EquipmentSlot.OffHand, "stone", 3)];
+        if (protocol >= 766)
+            expected.Add((EquipmentSlot.Body, "stone", 2));
+        if (protocol >= 770)
+            expected.Add((EquipmentSlot.Saddle, "saddle", 1));
+
+        Assert.Equal(321, packet.EntityId);
+        Assert.Equal(expected, packet.Slots!.Select(static slot => (slot.Slot, slot.Item.IsEmpty ? "air" : slot.Item.Item.Id.Path, slot.Item.Count)));
+        Assert.Equal(7, Damage(packet.Slots![0].Item));
+
+        // A caller that fills only the raw list writes the same body.
+        Assert.Equal(row.Body, Write(protocol, row, packet with { Slots = null }));
+    }
+
+    /// <summary>The slot byte indexes the slots of the release: the body slot exists from 1.20.5 and the saddle slot from 1.21.5.</summary>
+    [Theory]
+    [InlineData(754, 5)]
+    [InlineData(765, 5)]
+    [InlineData(766, 6)]
+    [InlineData(769, 6)]
+    [InlineData(770, 7)]
+    [InlineData(778, 7)]
+    public void EquipmentRejectsASlotThatTheReleaseDoesNotHave(int protocol, byte last)
+    {
+        NativeCase row = Case("equipment", 776);
+        var packet = Assert.IsType<ClientboundSetEquipmentPacket>(Read(protocol, row with { Body = [7, last, 0] }));
+        Assert.Equal((EquipmentSlot)last, Assert.Single(packet.Slots!).Slot);
+
+        Assert.Throws<ProtocolViolationException>(() => Read(protocol, row with { Body = [7, (byte)(last + 1), 0] }));
+        Assert.Throws<ProtocolViolationException>(() => Write(protocol, row, packet with { Slots = [packet.Slots![0] with { Slot = (EquipmentSlot)(last + 1) }] }));
+    }
+
+    /// <summary>Each item form of the equipment packet fails on the frame of its neighbour or reads other items.</summary>
+    [Theory]
+    [InlineData(765, 758)]
+    [InlineData(758, 765)]
+    [InlineData(766, 765)]
+    [InlineData(765, 766)]
+    public void EquipmentFormsDoNotReadEachOther(int reader, int writer)
+    {
+        NativeCase row = Case("equipment", writer);
+        ClientboundSetEquipmentPacket? packet = null;
+
+        Exception? error = Record.Exception(() => packet = (ClientboundSetEquipmentPacket)Read(reader, row));
+
+        Assert.True(error is not null || packet!.Slots!.Count != 3 + (writer >= 766 ? 1 : 0) || Damage(packet.Slots[0].Item) != 7, "the neighbour reads the same items");
+    }
+
+    [Fact]
+    public void GameRuleRequestStartsAt775AndChangesItsFormAt779()
+    {
+        Assert.False(BoundCodec.IsImplementedAt(774, ProtocolPhase.Play, PacketFlow.Serverbound, "minecraft:set_game_rule"));
         NativeCase named = Case("game-rule-set", 778);
         NativeCase numbered = Case("game-rule-set", 779);
 
@@ -154,6 +212,10 @@ public sealed class PacketSurfaceNativeTests
         Assert.Throws<ProtocolViolationException>(() => Read(779, newer with { Body = [0x81, 0x02, .. body[2..], .. body[2..8]] }));
         Assert.Throws<ProtocolViolationException>(() => Read(779, newer with { Body = [0x01, 0x3B, 0x01, 0x31] }));
     }
+
+    /// <summary>The damage of a stack, which is a member of the item data before 1.20.5.</summary>
+    private static int Damage(ItemStack stack) =>
+        stack.Components.TryGet(DataComponents.LegacyNbt, out LegacyNbtComponent? data) ? data.Nbt.GetInt("Damage") : stack.Damage;
 
     private static TheoryData<string, int> Select(Func<NativeCase, bool> wanted)
     {

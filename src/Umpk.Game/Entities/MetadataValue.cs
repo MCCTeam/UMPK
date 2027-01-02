@@ -114,6 +114,14 @@ public readonly struct MetadataValue : IEquatable<MetadataValue>
         return new(MetadataValueKind.PaintingVariant, 0, 0, 0, 0, variant, true);
     }
 
+    /// <summary>An inline wolf variant.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="variant"/> is null.</exception>
+    public static MetadataValue WolfVariant(WolfVariantDetails variant)
+    {
+        ArgumentNullException.ThrowIfNull(variant);
+        return new(MetadataValueKind.WolfVariant, 0, 0, 0, 0, variant, true);
+    }
+
     /// <summary>Three-float rotations.</summary>
     public static MetadataValue Rotations(Rotations value) => new(MetadataValueKind.Rotations, 0, value.X, value.Y, value.Z, null, true);
 
@@ -207,6 +215,9 @@ public readonly struct MetadataValue : IEquatable<MetadataValue>
 
     /// <summary>Reads a <see cref="MetadataValueKind.PaintingVariant"/> value.</summary>
     public PaintingVariantDetails AsPaintingVariant() => (PaintingVariantDetails)Require(MetadataValueKind.PaintingVariant)._ref!;
+
+    /// <summary>Reads a <see cref="MetadataValueKind.WolfVariant"/> value.</summary>
+    public WolfVariantDetails AsWolfVariant() => (WolfVariantDetails)Require(MetadataValueKind.WolfVariant)._ref!;
 
     /// <summary>Reads a <see cref="MetadataValueKind.Rotations"/> value.</summary>
     public Rotations AsRotations() { var v = Require(MetadataValueKind.Rotations); return new Rotations(v._f1, v._f2, v._f3); }

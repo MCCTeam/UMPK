@@ -34,17 +34,18 @@ internal sealed record MetadataItemEra(
     ItemPacketCodecShared.StackWriter Write,
     string Form);
 
-/// <summary>The serializers of one era whose values carry more than the table's shape says: the painting-variant holder and the resolvable profile.</summary>
+/// <summary>The serializers of one era whose values carry more than the table's shape says: the painting-variant and wolf-variant holders and the resolvable profile.</summary>
 /// <remarks>Passed in like the particle and item eras. Null belongs to the versions before 1.21, whose painting variant is a plain registry id and which have no profile serializer.</remarks>
 /// <param name="PaintingVariantId">The serializer id of <c>PAINTING_VARIANT</c>, whose value is a holder: 0 and an inline variant, or the registry id plus one.</param>
 /// <param name="PaintingText">Whether an inline variant carries the optional title and author behind its asset id (1.21.2+).</param>
-internal sealed record MetadataHolderEra(int PaintingVariantId, bool PaintingText = true)
+/// <param name="WolfVariantId">The serializer id of <c>WOLF_VARIANT</c> while its value is a holder of the same form (1.21-1.21.4), or null. The other versions write the registry id itself.</param>
+internal sealed record MetadataHolderEra(int PaintingVariantId, bool PaintingText = true, int? WolfVariantId = null)
 {
-    /// <summary>767 (1.21/1.21.1), where the painting variant became a holder. 1.20.5 writes the registry id itself.</summary>
-    internal static MetadataHolderEra V1_21 { get; } = new(PaintingVariantId: 26, PaintingText: false);
+    /// <summary>767 (1.21/1.21.1), where the painting and wolf variants became holders. 1.20.5 writes the registry ids themselves.</summary>
+    internal static MetadataHolderEra V1_21 { get; } = new(PaintingVariantId: 26, PaintingText: false, WolfVariantId: 23);
 
     /// <summary>768-769 (1.21.2-1.21.4).</summary>
-    internal static MetadataHolderEra V1_21_2 { get; } = new(PaintingVariantId: 26);
+    internal static MetadataHolderEra V1_21_2 { get; } = new(PaintingVariantId: 26, WolfVariantId: 23);
 
     /// <summary>770-772 (1.21.5-1.21.8).</summary>
     internal static MetadataHolderEra V1_21_5 { get; } = new(PaintingVariantId: 30);
@@ -59,7 +60,7 @@ internal sealed record MetadataHolderEra(int PaintingVariantId, bool PaintingTex
     internal static MetadataHolderEra V26_1 { get; } = new(PaintingVariantId: 34);
 
     /// <summary>This era's contribution to the wire shape.</summary>
-    internal string ShapeToken => $"painting={PaintingVariantId}{(PaintingText ? string.Empty : ",untitled")},profile";
+    internal string ShapeToken => $"painting={PaintingVariantId}{(PaintingText ? string.Empty : ",untitled")}{(WolfVariantId is { } wolf ? $",wolf={wolf}" : string.Empty)},profile";
 }
 
 /// <summary>The entity-metadata serializer table and value codecs. Two eras: the 1.8 packed <c>type&lt;&lt;5 | index</c> format terminated by <c>0x7f</c>, and the modern <c>index byte, VarInt serializer id, value</c> format terminated by <c>0xff</c>.</summary>
@@ -215,6 +216,12 @@ internal static class EntityMetadataCodec
                 continue;
             }
 
+            if (holders is not null && serializerId == holders.WolfVariantId)
+            {
+                entries.Add(new EntityDataEntry(index, MetadataExtraCodecs.ReadWolfVariant(ref r), serializerId));
+                continue;
+            }
+
             if ((serializer == ModernMetadataSerializer.ItemStack && (items is null || context is null))
                 || ModernMetadataTable.NeedsRawTail(serializer, particles is not null && context is not null))
             {
@@ -260,6 +267,8 @@ internal static class EntityMetadataCodec
                 ? entry.WireSerializerId
                 : entry.Value.Kind == MetadataValueKind.PaintingVariant && holders is not null
                     ? holders.PaintingVariantId
+                    : entry.Value.Kind == MetadataValueKind.WolfVariant && holders?.WolfVariantId is { } wolfId
+                    ? wolfId
                     : table.SerializerId(SerializerFor(entry.Value.Kind));
             w.WriteVarInt(serializerId);
             switch (entry.Value.Kind)
@@ -282,6 +291,9 @@ internal static class EntityMetadataCodec
                 case MetadataValueKind.PaintingVariant when holders is not null:
                 case MetadataValueKind.VarInt when serializerId == holders?.PaintingVariantId:
                     MetadataExtraCodecs.WritePaintingVariant(ref w, entry.Value, component, nbt, holders!.PaintingText);
+                    break;
+                case MetadataValueKind.WolfVariant or MetadataValueKind.VarInt when holders?.WolfVariantId is { } wolf && serializerId == wolf:
+                    MetadataExtraCodecs.WriteWolfVariant(ref w, entry.Value);
                     break;
                 default:
                     WriteModernValue(ref w, entry.Value, nbt, component, componentJson, blockPos);

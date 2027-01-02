@@ -3906,3 +3906,24 @@ static Umpk.Game.Items.DataComponents.Weapon.get -> Umpk.Game.Items.DataComponen
 static Umpk.Game.Items.DataComponents.WolfSoundVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
 static Umpk.Game.Items.DataComponents.WolfVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
 static Umpk.Game.Items.DataComponents.ZombieNautilusVariant.get -> Umpk.Game.Items.DataComponentType<Umpk.Game.Items.Components.RegistryHolderComponent!>!
+override Umpk.Game.Items.Components.WolfVariantDetails.Equals(object? obj) -> bool
+override Umpk.Game.Items.Components.WolfVariantDetails.GetHashCode() -> int
+override Umpk.Game.Items.Components.WolfVariantDetails.ToString() -> string!
+static Umpk.Game.Entities.MetadataValue.WolfVariant(Umpk.Game.Items.Components.WolfVariantDetails! variant) -> Umpk.Game.Entities.MetadataValue
+static Umpk.Game.Items.Components.WolfVariantDetails.operator !=(Umpk.Game.Items.Components.WolfVariantDetails? left, Umpk.Game.Items.Components.WolfVariantDetails? right) -> bool
+static Umpk.Game.Items.Components.WolfVariantDetails.operator ==(Umpk.Game.Items.Components.WolfVariantDetails? left, Umpk.Game.Items.Components.WolfVariantDetails? right) -> bool
+Umpk.Game.Entities.MetadataValue.AsWolfVariant() -> Umpk.Game.Items.Components.WolfVariantDetails!
+Umpk.Game.Entities.MetadataValueKind.WolfVariant = 28 -> Umpk.Game.Entities.MetadataValueKind
+Umpk.Game.Items.Components.WolfVariantDetails
+Umpk.Game.Items.Components.WolfVariantDetails.AngryTexture.get -> Umpk.Identifier
+Umpk.Game.Items.Components.WolfVariantDetails.AngryTexture.init -> void
+Umpk.Game.Items.Components.WolfVariantDetails.Biomes.get -> Umpk.Game.Items.Components.HolderSetRef!
+Umpk.Game.Items.Components.WolfVariantDetails.Biomes.init -> void
+Umpk.Game.Items.Components.WolfVariantDetails.<Clone>$() -> Umpk.Game.Items.Components.WolfVariantDetails!
+Umpk.Game.Items.Components.WolfVariantDetails.Deconstruct(out Umpk.Identifier WildTexture, out Umpk.Identifier TameTexture, out Umpk.Identifier AngryTexture, out Umpk.Game.Items.Components.HolderSetRef! Biomes) -> void
+Umpk.Game.Items.Components.WolfVariantDetails.Equals(Umpk.Game.Items.Components.WolfVariantDetails? other) -> bool
+Umpk.Game.Items.Components.WolfVariantDetails.TameTexture.get -> Umpk.Identifier
+Umpk.Game.Items.Components.WolfVariantDetails.TameTexture.init -> void
+Umpk.Game.Items.Components.WolfVariantDetails.WildTexture.get -> Umpk.Identifier
+Umpk.Game.Items.Components.WolfVariantDetails.WildTexture.init -> void
+Umpk.Game.Items.Components.WolfVariantDetails.WolfVariantDetails(Umpk.Identifier WildTexture, Umpk.Identifier TameTexture, Umpk.Identifier AngryTexture, Umpk.Game.Items.Components.HolderSetRef! Biomes) -> void

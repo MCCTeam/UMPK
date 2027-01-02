@@ -86,4 +86,7 @@ public enum MetadataValueKind
 
     /// <summary>An inline painting variant that no registry entry backs. A registered variant reads as <see cref="VarInt"/> holding its registry id.</summary>
     PaintingVariant,
+
+    /// <summary>An inline wolf variant that no registry entry backs (1.21 to 1.21.4). A registered variant reads as <see cref="VarInt"/> holding its registry id.</summary>
+    WolfVariant,
 }

@@ -235,6 +235,17 @@ public sealed record PaintingVariantDetails(
     Component? Title,
     Component? Author);
 
+/// <summary>The inline form of a wolf variant from 1.21 to 1.21.4 (<c>WolfVariant.DIRECT_STREAM_CODEC</c>).</summary>
+/// <param name="WildTexture">The texture of an untamed wolf.</param>
+/// <param name="TameTexture">The texture of a tamed wolf.</param>
+/// <param name="AngryTexture">The texture of an angry wolf.</param>
+/// <param name="Biomes">The biomes in which the variant spawns.</param>
+public sealed record WolfVariantDetails(
+    Identifier WildTexture,
+    Identifier TameTexture,
+    Identifier AngryTexture,
+    HolderSetRef Biomes);
+
 /// <summary>The inline (direct-holder) form of a jukebox song (<c>JukeboxSong.DIRECT_STREAM_CODEC</c>).</summary>
 /// <param name="Sound">The song's sound event.</param>
 /// <param name="Description">The song's description component.</param>

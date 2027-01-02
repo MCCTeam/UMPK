@@ -3,6 +3,7 @@ using Umpk.Nbt;
 using Umpk.Text;
 using Umpk.Text.Serialization;
 using PaintingVariantDetails = Umpk.Game.Items.Components.PaintingVariantDetails;
+using WolfVariantDetails = Umpk.Game.Items.Components.WolfVariantDetails;
 
 namespace Umpk.Protocol.Java.Codecs;
 
@@ -99,6 +100,39 @@ internal static class MetadataExtraCodecs
 
         WriteOptionalComponent(ref w, variant.Title, era, nbt);
         WriteOptionalComponent(ref w, variant.Author, era, nbt);
+    }
+
+    /// <summary>Reads a <c>WOLF_VARIANT</c> holder: the registry id plus one, or 0 and an inline variant.</summary>
+    internal static MetadataValue ReadWolfVariant(ref PacketReader r)
+    {
+        int marker = r.ReadVarInt();
+        if (marker < 0)
+            throw new ProtocolViolationException($"Wolf-variant holder {marker} is negative.");
+
+        return marker != 0
+            ? MetadataValue.VarInt(marker - 1)
+            : MetadataValue.WolfVariant(new WolfVariantDetails(
+                Identifier.Parse(r.ReadString()),
+                Identifier.Parse(r.ReadString()),
+                Identifier.Parse(r.ReadString()),
+                ItemComponentCodecs.ReadHolderSetRef(ref r)));
+    }
+
+    /// <summary>Writes a <c>WOLF_VARIANT</c> holder mirroring <see cref="ReadWolfVariant"/>.</summary>
+    internal static void WriteWolfVariant(ref PacketWriter w, MetadataValue value)
+    {
+        if (value.Kind == MetadataValueKind.VarInt)
+        {
+            w.WriteVarInt(checked(value.AsVarInt() + 1));
+            return;
+        }
+
+        WolfVariantDetails variant = value.AsWolfVariant();
+        w.WriteVarInt(0);
+        w.WriteString(variant.WildTexture.ToString());
+        w.WriteString(variant.TameTexture.ToString());
+        w.WriteString(variant.AngryTexture.ToString());
+        ItemComponentCodecs.WriteHolderSetRef(ref w, variant.Biomes);
     }
 
     private static void WriteOptionalComponent(ref PacketWriter w, Component? value, ComponentWireEra era, NbtWireFormat nbt)

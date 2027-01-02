@@ -153,7 +153,7 @@ internal static partial class ItemComponentCodecs
     }
 
     /// <summary>A holder set starts with a VarInt marker: 0 means a tag identifier follows, while <c>n</c> means <c>n - 1</c> direct holder ids. The zero value selects the tag branch rather than an empty list.</summary>
-    private static HolderSetRef ReadHolderSetRef(ref PacketReader reader)
+    internal static HolderSetRef ReadHolderSetRef(ref PacketReader reader)
     {
         int marker = reader.ReadVarInt();
         if (marker == 0)
@@ -170,7 +170,7 @@ internal static partial class ItemComponentCodecs
         return new HolderSetRef(null, ids);
     }
 
-    private static void WriteHolderSetRef(ref PacketWriter writer, HolderSetRef set)
+    internal static void WriteHolderSetRef(ref PacketWriter writer, HolderSetRef set)
     {
         if (set.Tag is { } tag)
         {

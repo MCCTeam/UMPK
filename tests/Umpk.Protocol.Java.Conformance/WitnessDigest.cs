@@ -157,6 +157,7 @@ internal static class WitnessDigest
             MetadataValueKind.Particles => value.AsParticles(),
             MetadataValueKind.ResolvableProfile => value.AsResolvableProfile(),
             MetadataValueKind.PaintingVariant => value.AsPaintingVariant(),
+            MetadataValueKind.WolfVariant => value.AsWolfVariant(),
             _ => throw new NotSupportedException($"The witness digest has no arm for metadata kind {value.Kind}."),
         };
 

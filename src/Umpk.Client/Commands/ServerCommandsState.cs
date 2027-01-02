@@ -6,5 +6,12 @@ public sealed class ServerCommandsState
     /// <summary>The current reconstructed server command tree, or null before the server sends one.</summary>
     public ServerCommandTree? Tree { get; internal set; }
 
-    internal void Update(ServerCommandTree tree) => Tree = tree;
+    /// <summary>The value every tree of this session gets for <see cref="ServerCommandTree.SignsInnermostCommand"/>.</summary>
+    internal bool SignsInnermostCommand { get; set; }
+
+    internal void Update(ServerCommandTree tree)
+    {
+        tree.SignsInnermostCommand = SignsInnermostCommand;
+        Tree = tree;
+    }
 }

@@ -6,6 +6,9 @@ namespace Umpk.Text;
 /// <summary>An immutable text component: a typed <see cref="ComponentContent"/> body, a <see cref="Style"/>, and an ordered list of child components (the <c>extra</c> array). One model carries every kind of text the protocol transports, including chat, titles, item names, and kick reasons.</summary>
 public sealed record Component
 {
+    // Component.STRING_SIZE_LIMIT.
+    private const int PlainTextLimit = 1_048_576;
+
     /// <summary>Creates a component from a content body, a style, and children.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="content"/>, <paramref name="style"/>, or <paramref name="children"/> is null.</exception>
     public Component(ComponentContent content, Style style, IReadOnlyList<Component> children)
@@ -74,12 +77,12 @@ public sealed record Component
     /// <summary>The shared empty component (empty literal text, empty style, no children).</summary>
     public static Component Empty { get; } = new(TextContent.Empty);
 
-    /// <summary>Flattens this component tree to plain text, resolving translation keys through <paramref name="translations"/> (or leaving them as fallback/key when null or unresolved) and substituting positional arguments (<c>%s</c> and <c>%1$s</c> forms). Style, click, and hover data is dropped. Embedded <c>§</c> codes stay verbatim in the output.</summary>
+    /// <summary>Flattens this component tree to plain text, resolving translation keys through <paramref name="translations"/> (or leaving them as fallback/key when null or unresolved) and substituting positional arguments (<c>%s</c> and <c>%1$s</c> forms). Style, click, and hover data is dropped. Embedded <c>§</c> codes stay verbatim in the output. The result holds at most 1048576 characters, from at most 65536 text parts, the limits of vanilla's <c>Component.getString()</c>.</summary>
     public string ToPlainText(ITranslationSource? translations = null)
     {
         var sb = new StringBuilder();
         var options = ComponentFlattenOptions.For(translations) with { DecodeLegacyCodes = false };
-        ComponentFlattener.Flatten(this, new PlainTextSink(sb), options);
+        ComponentFlattener.FlattenWithin(this, new PlainTextSink(sb), options, PlainTextLimit);
         return sb.ToString();
     }
 

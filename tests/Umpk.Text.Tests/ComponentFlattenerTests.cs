@@ -291,4 +291,82 @@ public sealed class ComponentFlattenerTests
 
         Assert.Equal(texts, viaList.Select(r => r.Text));
     }
+
+    // Each level repeats its only argument, so depth n holds 2^n copies of the leaf.
+    private static Component Doubling(Component leaf, int depth)
+    {
+        Component component = leaf;
+        for (int i = 0; i < depth; i++)
+            component = new Component(new TranslatableContent("missing", "%1$s%1$s", [component]));
+
+        return component;
+    }
+
+    [Fact]
+    public void Flatten_StopsAfterTheVanillaPartLimit()
+    {
+        IReadOnlyList<StyledRun> runs = ComponentFlattener.Flatten(Doubling(Component.Text("x"), 40));
+
+        Assert.Equal(65536, runs.Count);
+    }
+
+    [Fact]
+    public void Flatten_AtThePartLimit_IsComplete_AndOnePastItLosesTheLastPart()
+    {
+        Component full = Doubling(Component.Text("x"), 16);
+        var tail = new Component(new TextContent(string.Empty), Style.Empty, [full, Component.Text("tail")]);
+
+        Assert.Equal(65536, ComponentFlattener.Flatten(full).Count);
+        Assert.Equal(new string('x', 65536), tail.ToPlainText());
+    }
+
+    [Fact]
+    public void Flatten_CountsALegacyCodedTextAsOnePart()
+    {
+        IReadOnlyList<StyledRun> runs = ComponentFlattener.Flatten(Doubling(Component.Text("\u00a7ax\u00a7by"), 17));
+
+        Assert.Equal(2 * 65536, runs.Count);
+    }
+
+    [Fact]
+    public void ToPlainText_CutsTheTextAtTheVanillaCharacterLimit()
+    {
+        var component = new Component(
+            new TextContent(new string('a', 1_048_570)),
+            Style.Empty,
+            [Component.Text("0123456789"), Component.Text("never")]);
+
+        Assert.Equal(new string('a', 1_048_570) + "012345", component.ToPlainText());
+    }
+
+    [Fact]
+    public void ToPlainText_OfAnExponentialComponent_KeepsTheVanillaPrefix()
+    {
+        Assert.Equal(new string('x', 65536), Doubling(Component.Text("x"), 60).ToPlainText());
+        Assert.Equal(1_048_576, Doubling(Component.Text(new string('y', 100)), 60).ToPlainText().Length);
+    }
+
+    [Fact]
+    public void Flatten_OfAnExponentialComponentWithoutText_Terminates()
+    {
+        Assert.Empty(ComponentFlattener.Flatten(Doubling(Component.Empty, 60)));
+    }
+
+    [Fact]
+    public void Flatten_OfRepeatedLongLiteralSegments_IsBounded()
+    {
+        var leaf = new Component(new TranslatableContent("missing", new string('z', 100_000) + "%%", []));
+
+        long characters = ComponentFlattener.Flatten(Doubling(leaf, 60)).Sum(run => (long)run.Text.Length);
+
+        Assert.InRange(characters, 1_048_576, 16_777_216);
+    }
+
+    [Fact]
+    public void Flatten_WithAPositionTooLargeForAnInteger_DoesNotThrow()
+    {
+        var component = new Component(new TranslatableContent("missing", "a%99999999999$sb", [Component.Text("x")]));
+
+        Assert.Equal("ab", component.ToPlainText());
+    }
 }

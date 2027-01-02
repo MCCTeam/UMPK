@@ -54,7 +54,9 @@ public Task<CompletionResult> CompleteAsync(string input, int cursor, Cancellati
 public IReadOnlyList<SignedArgumentSpan> GetSignedArguments(string commandBody);
 ```
 
-`CompleteAsync` merges three sources: suggestions from your own host commands registered on `client.Commands`, a local walk of the server's declared command tree, and a server tab-complete round trip when the tree says the token needs one. If the server round trip fails, it logs at debug and returns the local results rather than throwing. `GetSignedArguments` tells you which arguments of a command the server tree marks signable, which is what the send path uses to decide between the two 1.20.5+ command packets.
+`CompleteAsync` merges three sources: suggestions from your own host commands registered on `client.Commands`, a local walk of the server's declared command tree, and a server tab-complete round trip when the tree says the token needs one. If the server round trip fails, it logs at debug and returns the local results rather than throwing. Only the newest round trip is live. A second `CompleteAsync` call cancels the request of the first, as the vanilla client does, and the first call then returns its local results. Suggestions that the tree itself carries (the `minecraft:literal` provider of 26.4) need no round trip.
+
+`GetSignedArguments` tells you which arguments of a command the server tree marks signable, which is what the send path uses to decide between the two 1.20.5+ command packets. It parses the command as vanilla does, so selectors, coordinates, quoted strings, JSON and NBT may contain spaces. A command that vanilla's parser rejects has no signed arguments, and neither does one that needs an argument type UMPK does not know. Messages behind `execute ... run` are signed on 1.19 only, because vanilla stops at a redirect to the command root from 1.19.1. Names that only a registry or the server can check, such as an item id, are not verified. Selectors are parsed as for a player who may use them, so a message with a malformed selector, such as `@e[limit`, has no signed argument for a player without that permission either.
 
 ## What changed at 1.19
 

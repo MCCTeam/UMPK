@@ -15,7 +15,7 @@ The tree itself carries no version information. Only the serializers know that c
 
 ## Main entry points
 
-`Component` holds a `ComponentContent`, a `Style` and an `IReadOnlyList<Component>` of children. `Component.Text(string)` and `Component.Translatable(key, params args)` are the two shorthands you will reach for; `Component.Empty` is the shared empty one. `ToPlainText` flattens the tree the way vanilla's `Component.getString()` does and drops all styling.
+`Component` holds a `ComponentContent`, a `Style` and an `IReadOnlyList<Component>` of children. `Component.Text(string)` and `Component.Translatable(key, params args)` are the two shorthands you will reach for; `Component.Empty` is the shared empty one. `ToPlainText` flattens the tree the way vanilla's `Component.getString()` does and drops all styling. Both `ToPlainText` and `ComponentFlattener` stop after 65,536 text parts, and `ToPlainText` also stops at 1,048,576 characters. These are the limits of vanilla 26.4, applied on every version, because a translation that repeats its arguments lets a small component expand without bound.
 
 `ComponentContent` is an abstract record with six subclasses: `TextContent`, `TranslatableContent`, `KeybindContent`, `ScoreContent`, `SelectorContent` and `NbtContent`. `IComponentContentVisitor<TResult>` gives you an exhaustive dispatch over all six through `ComponentContent.Accept`.
 

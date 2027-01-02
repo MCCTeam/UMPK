@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Umpk.Client.Commands.Parsing;
 using Umpk.Commands;
 using Umpk.Protocol.Java.Packets;
 
@@ -8,11 +9,13 @@ namespace Umpk.Client.Commands;
 public sealed class ServerCommandTree
 {
     private readonly CommandNodeView[] _nodes;
+    private readonly CommandSyntax _syntax;
 
-    private ServerCommandTree(CommandNodeView root, CommandNodeView[] nodes)
+    private ServerCommandTree(CommandNodeView root, CommandNodeView[] nodes, CommandSyntax syntax)
     {
         Root = root;
         _nodes = nodes;
+        _syntax = syntax;
     }
 
     /// <summary>The root node of the reconstructed tree.</summary>
@@ -20,6 +23,9 @@ public sealed class ServerCommandTree
 
     /// <summary>Every reconstructed node, indexed by wire index.</summary>
     public IReadOnlyList<CommandNodeView> Nodes => _nodes;
+
+    /// <summary>Whether the message arguments of the innermost redirected command are signed, as in 1.19. From 1.19.1 a redirect back to the root, such as <c>execute ... run</c>, ends the signed part of the command.</summary>
+    internal bool SignsInnermostCommand { get; set; }
 
     /// <summary>Reconstructs a typed tree from the wire node graph. Nodes are created first, then children and redirects are wired by index, so cycles (a redirect pointing back at an ancestor) are safe. The registry resolves parser names on argument nodes; the wire data already carries the resolved name from decode, so this is a straight lift.</summary>
     public static ServerCommandTree Build(CommandTreeData wire, ArgumentTypeRegistry registry)
@@ -59,33 +65,28 @@ public sealed class ServerCommandTree
             }
         }
 
-        return new ServerCommandTree(nodes[wire.RootIndex], nodes);
+        return new ServerCommandTree(nodes[wire.RootIndex], nodes, CommandSyntax.From(registry, nodes));
     }
 
-    /// <summary>Computes local completions at the cursor: literal children whose text extends the token under the cursor. Argument tokens that are locally resolvable contribute nothing here (there is no static value set to complete from); nodes needing server data are handled by <see cref="NeedsServerCompletion"/> and the client's TabComplete round trip.</summary>
+    /// <summary>Computes local completions at the cursor: literal children whose text extends the token under the cursor, and the fixed suggestions that an argument with a <c>minecraft:literal</c> provider (26.4+) carries in the tree. Other argument tokens contribute nothing here; nodes needing server data are handled by <see cref="NeedsServerCompletion"/> and the client's TabComplete round trip.</summary>
     /// <remarks>A RESTRICTED node (<c>FLAG_RESTRICTED = 32</c>, 1.21.6 onward) remains eligible for completion. The flag marks commands that require elevation; it does not state that the current player lacks permission. Permission confirmation occurs when the command is sent, not while completing it.</remarks>
     public CompletionResult CompleteLocally(string input, int cursor)
     {
-        ArgumentNullException.ThrowIfNull(input);
-        if (cursor < 0 || cursor > input.Length)
-            throw new ArgumentOutOfRangeException(nameof(cursor));
-
-        WalkState state = Walk(input, cursor);
-        if (state.Frontier is null)
-            return CompletionResult.Empty;
-
-        int tokenStart = state.LastTokenStart;
-        string prefix = input.Substring(tokenStart, cursor - tokenStart);
+        (CommandNodeView parent, int tokenStart) = FindCompletionPoint(input, cursor);
+        string prefix = input[tokenStart..cursor];
 
         var builder = ImmutableArray.CreateBuilder<CompletionSuggestion>();
-        foreach (CommandNodeView child in state.Frontier.EffectiveChildren)
+        foreach (CommandNodeView child in parent.Children)
         {
-            if (child.Kind != CommandNodeKind.Literal || child.Name is null)
+            if (child.Kind == CommandNodeKind.Literal && child.Name is { } name && name.StartsWith(prefix, StringComparison.Ordinal))
+                builder.Add(new CompletionSuggestion(name, tokenStart, cursor, null));
+
+            if (child.Argument?.SuggestionLiterals is not { } literals)
                 continue;
 
-            if (child.Name.StartsWith(prefix, StringComparison.Ordinal))
-                builder.Add(new CompletionSuggestion(child.Name, tokenStart, cursor, null));
-
+            foreach (string literal in literals)
+                if (MatchesAnyWord(literal, prefix) && !string.Equals(literal, prefix, StringComparison.Ordinal))
+                    builder.Add(new CompletionSuggestion(literal, tokenStart, cursor, null));
         }
 
         return builder.Count == 0
@@ -95,39 +96,24 @@ public sealed class ServerCommandTree
 
     /// <summary>Whether completion at the cursor requires the server round trip: the token under the cursor falls on an argument node whose suggestions are server-provided (an <c>ask_server</c> custom suggestion provider, or an argument type whose values only the server knows).</summary>
     /// <remarks>Restricted argument nodes count too, for the same reason <see cref="CompleteLocally"/> offers restricted literals: the flag marks a command as needing elevation, not as forbidden to this session, and vanilla's suggestion source holds the permission that satisfies it. Skipping them stopped the round trip from ever being made under an elevated command, which is indistinguishable from a server that answered nothing.</remarks>
-    public bool NeedsServerCompletion(string input, int cursor)
-    {
-        ArgumentNullException.ThrowIfNull(input);
-        if (cursor < 0 || cursor > input.Length)
-            throw new ArgumentOutOfRangeException(nameof(cursor));
+    public bool NeedsServerCompletion(string input, int cursor) =>
+        FindCompletionPoint(input, cursor).Parent.Children.Any(static child => child.Kind == CommandNodeKind.Argument && ArgumentNeedsServer(child));
 
-        WalkState state = Walk(input, cursor);
-        if (state.Frontier is null)
-            return false;
-
-        foreach (CommandNodeView child in state.Frontier.EffectiveChildren)
-            if (child.Kind == CommandNodeKind.Argument && ArgumentNeedsServer(child))
-                return true;
-
-        return false;
-    }
-
-    /// <summary>Extracts the argument spans of <paramref name="command"/> that must be signed: the values of argument nodes whose parser is a signed argument (<c>minecraft:message</c>). The command is the text without a leading slash. Returns spans in left-to-right order.</summary>
+    /// <summary>Extracts the argument spans of <paramref name="command"/> that must be signed: the values of argument nodes whose parser is a signed argument (<c>minecraft:message</c>). The command is the text without a leading slash. Returns spans in left-to-right order, and none when the command does not parse.</summary>
+    /// <remarks>From 1.19.1 vanilla signs nothing behind a redirect to the root, so <c>execute ... run say hi</c> has no signed argument.</remarks>
     public IReadOnlyList<SignedArgumentSpan> GetSignedArguments(string command)
     {
         ArgumentNullException.ThrowIfNull(command);
+        IReadOnlyList<CommandParser.Context> contexts = CommandParser.Parse(Root, command, _syntax);
+        IEnumerable<CommandParser.Context> signed = SignsInnermostCommand
+            ? [contexts[^1]]
+            : contexts.Take(1).Concat(contexts.Skip(1).TakeWhile(context => context.Root != Root));
+
         var result = new List<SignedArgumentSpan>();
-        WalkForParse(command, node =>
-        {
-            if (node.MatchedNode.Kind == CommandNodeKind.Argument &&
-                node.MatchedNode.ParserName is { } parser &&
-                IsSignedArgument(parser) &&
-                node.MatchedNode.Name is { } name)
-            {
-                string value = command.Substring(node.Start, node.Length);
-                result.Add(new SignedArgumentSpan(name, value, node.Start, node.Length));
-            }
-        });
+        foreach (CommandParser.Context context in signed)
+            foreach ((CommandNodeView node, int start, int end) in context.Nodes)
+                if (node is { Kind: CommandNodeKind.Argument, ParserName: { } parser, Name: { } name } && IsSignedArgument(parser))
+                    result.Add(new SignedArgumentSpan(name, command[start..end], start, end - start));
 
         return result;
     }
@@ -137,6 +123,10 @@ public sealed class ServerCommandTree
 
     private static bool ArgumentNeedsServer(CommandNodeView argument)
     {
+        // The tree already holds every suggestion of a minecraft:literal provider, and a provider replaces the suggestions of the argument type.
+        if (argument.Argument?.SuggestionLiterals is not null)
+            return false;
+
         // A custom suggestion provider is by definition server-driven unless it is a known local one. Vanilla's local providers are ask_server (round trip), summonable entities, and available sounds/biomes; only the ask_server provider needs the live exchange, and unknown providers default to ask_server. All of these need the server, so any custom suggestion provider marks the node as server-completed.
         if (argument.Argument?.SuggestionProvider is not null)
             return true;
@@ -150,114 +140,46 @@ public sealed class ServerCommandTree
         };
     }
 
-    private readonly record struct WalkState(CommandNodeView? Frontier, int LastTokenStart);
-
-    private readonly record struct MatchedToken(CommandNodeView MatchedNode, int Start, int Length);
-
-    /// <summary>Walks the tree along <paramref name="input"/> up to <paramref name="cursor"/>, returning the frontier node whose children complete the token under the cursor and the start index of that token. Whitespace-delimited; greedy string/message arguments consume the remainder.</summary>
-    private WalkState Walk(string input, int cursor)
+    /// <summary>Finds the node whose children complete the token under the cursor, and where that token starts, the way Brigadier's <c>CommandContextBuilder.findSuggestionContext</c> does.</summary>
+    private (CommandNodeView Parent, int TokenStart) FindCompletionPoint(string input, int cursor)
     {
-        CommandNodeView current = Root;
-        int pos = 0;
+        ArgumentNullException.ThrowIfNull(input);
+        if (cursor < 0 || cursor > input.Length)
+            throw new ArgumentOutOfRangeException(nameof(cursor));
 
-        while (true)
+        IReadOnlyList<CommandParser.Context> contexts = CommandParser.Parse(Root, input, _syntax);
+        int depth = 0;
+        while (depth < contexts.Count - 1 && contexts[depth].End < cursor)
+            depth++;
+
+        CommandParser.Context context = contexts[depth];
+        if (context.End < cursor && context.Nodes.Count > 0)
+            return (context.Nodes[^1].Node, context.End + 1);
+
+        CommandNodeView parent = context.Root;
+        foreach ((CommandNodeView node, int start, int end) in context.Nodes)
         {
-            // Skip spaces.
-            while (pos < cursor && input[pos] == ' ')
-                pos++;
+            if (start <= cursor && cursor <= end)
+                return (parent, start);
 
-            int tokenStart = pos;
-            if (pos >= cursor)
-                return new WalkState(current, tokenStart);
-
-            // Read the token up to the next space or the cursor.
-            int tokenEnd = pos;
-            while (tokenEnd < input.Length && input[tokenEnd] != ' ')
-                tokenEnd++;
-
-            // The token under the cursor (not yet followed by a space): complete from here.
-            if (tokenEnd >= cursor)
-                return new WalkState(current, tokenStart);
-
-            string token = input.Substring(tokenStart, tokenEnd - tokenStart);
-            CommandNodeView? next = MatchChild(current, token, input, tokenStart, out int consumedEnd);
-            if (next is null)
-            {
-                // No child matches; the frontier is the current node so its children can still be listed.
-                return new WalkState(current, tokenStart);
-            }
-
-            current = next;
-            pos = consumedEnd;
-        }
-    }
-
-    /// <summary>Walks the whole command, invoking <paramref name="onMatch"/> for each matched node with its consumed span. Used for signed-argument extraction (full parse, no cursor).</summary>
-    private void WalkForParse(string command, Action<MatchedToken> onMatch)
-    {
-        CommandNodeView current = Root;
-        int pos = 0;
-
-        while (pos < command.Length)
-        {
-            while (pos < command.Length && command[pos] == ' ')
-                pos++;
-
-            if (pos >= command.Length)
-                break;
-
-            int tokenStart = pos;
-            int tokenEnd = pos;
-            while (tokenEnd < command.Length && command[tokenEnd] != ' ')
-                tokenEnd++;
-
-            string token = command.Substring(tokenStart, tokenEnd - tokenStart);
-            CommandNodeView? next = MatchChild(current, token, command, tokenStart, out int consumedEnd);
-            if (next is null)
-                break;
-
-            onMatch(new MatchedToken(next, tokenStart, consumedEnd - tokenStart));
-            current = next;
-            pos = consumedEnd;
-        }
-    }
-
-    /// <summary>Matches a token against a node's effective children, preferring a literal exact match, then the first argument child. Returns the matched child and the input index the match consumed to (greedy string/message arguments consume the rest of the line).</summary>
-    private static CommandNodeView? MatchChild(CommandNodeView node, string token, string input, int tokenStart, out int consumedEnd)
-    {
-        foreach (CommandNodeView child in node.EffectiveChildren)
-            if (child.Kind == CommandNodeKind.Literal &&
-                string.Equals(child.Name, token, StringComparison.Ordinal))
-            {
-                consumedEnd = tokenStart + token.Length;
-                return child;
-            }
-
-        foreach (CommandNodeView child in node.EffectiveChildren)
-        {
-            if (child.Kind != CommandNodeKind.Argument)
-                continue;
-
-            if (ConsumesRemainder(child))
-            {
-                consumedEnd = input.Length;
-                return child;
-            }
-
-            consumedEnd = tokenStart + token.Length;
-            return child;
+            parent = node;
         }
 
-        consumedEnd = tokenStart + token.Length;
-        return null;
+        return (parent, Math.Min(context.Start, cursor));
     }
 
-    private static bool ConsumesRemainder(CommandNodeView argument)
+    // SuggestionContext.matchesSubStr: the prefix matches at the start of the text or after a separator, in any case.
+    private static bool MatchesAnyWord(string text, string prefix)
     {
-        if (string.Equals(argument.ParserName, "minecraft:message", StringComparison.Ordinal))
-            return true;
+        for (int index = 0; index >= 0;)
+        {
+            if (text.AsSpan(index).StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return true;
 
-        // A greedy brigadier:string consumes the remainder of the line.
-        return argument.Argument?.Properties is StringArgumentProperties { Kind: BrigadierStringKind.GreedyPhrase };
+            int separator = text.AsSpan(index).IndexOfAny('.', '_', '/');
+            index = separator < 0 ? -1 : index + separator + 1;
+        }
+
+        return false;
     }
 }

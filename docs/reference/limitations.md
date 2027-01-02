@@ -87,17 +87,7 @@ The host is the literal string `unknown` and the port is 0. An event consumer th
 
 ### There is no "spawned and ready" event
 
-`JoinedGame` fires when the play phase begins and the login packet has been applied. That is earlier than the moment you usually care about, which is when the server has actually placed your player in the world. Nothing in `Umpk.Client.Events` signals that: there is `JoinedGame`, `Respawned`, `Died`, `PositionCorrected`, and no distinct readiness event.
-
-A consumer can work around it by treating the first position correction as the spawn signal:
-
-```csharp
-IDisposable subscription = client.Events.Subscribe<PositionCorrected>(_ => MarkSpawned());
-```
-
-with a comment noting that the subscription has to be armed before connecting, because `ConnectAsync` returns as soon as the login phase finishes while the join packet and the initial teleport are still in flight. Subscribe after starting and you can miss the teleport and wait forever.
-
-This remains a workaround. If you need a ready signal, arm the subscription before you connect.
+`JoinedGame` fires when the login packet of the play phase has been applied. That is earlier than the moment you usually care about, and no event in `Umpk.Client.Events` marks that later moment. Two members do. `UmpkClient.Spawned` completes when the server has placed the player for the first time in a session. `State.Self.IsLoaded` is true when the terrain has arrived too and the server accepts actions; it starts over after a respawn and a dimension change, and you have to poll it.
 
 ### Logging out leaves a second copy of the token
 
@@ -145,6 +135,20 @@ Submerged air budgeting is optimistic for short diagonal segments with startup, 
 ### Brittle ice is planned as a permanent floor
 
 Brittle ice (26.4+) breaks after a body has stood on it for a while. The physics engine follows the block updates that the server sends, but the route planner treats the block as a normal floor. A route over brittle ice can therefore lose its floor and need a replan.
+
+### Some vanilla state is not modelled
+
+These parts of the vanilla client have no equivalent here. The client keeps the raw packet where one exists, and it never answers with a guess.
+
+- Title packets of 1.9 to 1.16.5 are recognized but not decoded, because several actions share one packet there.
+- Number formats of scoreboard objectives are decoded but not applied to a score.
+- The seat of a rider ignores the pose of the vehicle: a rearing horse, a sitting camel, the bobbing of a strider, the size of a phantom, and a vehicle that itself rides another.
+- The position of a remote entity is the one that the server reported last. Vanilla draws it there over several ticks.
+- `GetBlockEntity` returns null below 1.21.5. `GetBlockEntityNbt` works on every version.
+- Equipment on 1.8 to 1.15.2 arrives as the legacy item type.
+- Completions for particles, loot tables and dialogs are requested from the server on every version, where vanilla 26.x answers some of them itself.
+- A command from a dialog runs at once. Vanilla asks the player first when the command needs a permission.
+- An accepted code of conduct is not stored for the next connection to the same server.
 
 ### Smaller sharp edges
 

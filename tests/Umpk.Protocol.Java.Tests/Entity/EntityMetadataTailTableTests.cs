@@ -72,9 +72,9 @@ public class EntityMetadataTailTableTests
     }
 
     [Fact]
-    public void ResolvableProfile_RawTails_AtShiftedId()
+    public void ResolvableProfile_Decodes_AtShiftedId()
     {
-        // A metadata stream whose entry uses RESOLVABLE_PROFILE (id 36 on 1.21.9) must raw-tail from that entry onward and re-encode byte-exact, proving the shifted id resolves to the raw-tail serializer rather than being mis-decoded as a scalar.
+        // A metadata stream whose entry uses RESOLVABLE_PROFILE (id 36 on 1.21.9) must decode as a profile and leave the value behind it readable. A profile that the frame cuts short is refused.
         var buffer = new System.Buffers.ArrayBufferWriter<byte>();
         var w = new PacketWriter(buffer);
         w.WriteVarInt(1);        // entity id
@@ -82,19 +82,21 @@ public class EntityMetadataTailTableTests
         w.WriteVarInt(0);        // serializer BYTE
         w.WriteSByte(9);         // value
         w.WriteByte(1);          // index 1
-        w.WriteVarInt(36);       // serializer RESOLVABLE_PROFILE on 1.21.9 (raw-tail trigger)
-        w.WriteBytes([0x01, 0x02, 0x03]);
-        w.WriteByte(0xFF);       // terminator (inside the raw tail)
+        w.WriteVarInt(36);       // serializer RESOLVABLE_PROFILE on 1.21.9
+        w.WriteBytes([0x00, 0x01, 0x01, 0x56, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]); // partial: the name "V", no id, no properties, an empty skin patch
+        w.WriteByte(0xFF);       // terminator
         byte[] wire = buffer.WrittenSpan.ToArray();
 
         var reader = new PacketReader(wire);
         var decoded = EntityDataCodecs.SetEntityDataV1_21_9.Decode(ref reader, PacketCodecContext.Registryless);
         Assert.Equal(0, reader.Remaining);
-        Assert.Single(decoded.Metadata.Entries);
-        Assert.NotEmpty(decoded.Metadata.RawTail);
+        Assert.Equal(2, decoded.Metadata.Entries.Count);
+        Assert.Empty(decoded.Metadata.RawTail);
+        Assert.Equal("V", decoded.Metadata.Entries[1].Value.AsResolvableProfile().Name);
 
         byte[] reencoded = CodecRoundTrip.Encode(EntityDataCodecs.SetEntityDataV1_21_9, decoded);
         Assert.Equal(wire, reencoded);
+        Assert.Throws<ProtocolViolationException>(() => CodecRoundTrip.Decode(EntityDataCodecs.SetEntityDataV1_21_9, wire[..^4]));
     }
 
     [Fact]

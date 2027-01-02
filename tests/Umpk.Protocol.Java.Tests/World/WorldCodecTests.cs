@@ -45,11 +45,12 @@ public class WorldCodecTests
     [Fact]
     public void SetTime_ClockMapBody_PreservesRawBytes()
     {
-        byte[] clock = [0x02, 0x00, 0x01, 0x02, 0x03];
+        byte[] clock = [0x01, 0x00, 0xF0, 0x2E, 0x00, 0x00, 0x00, 0x00, 0x3F, 0x80, 0x00, 0x00];
         var p = new ClientboundSetTimePacket(42L, 0L, false, clock);
         var d = CodecRoundTrip.Cycle(WorldStateCodecs.SetTimeV26_1, p);
         Assert.Equal(p.GameTime, d.GameTime);
         Assert.Equal(clock, d.ClockUpdates);
+        Assert.Equal([new WorldClockUpdate(0, 6000, 0, 1)], d.Clocks);
     }
 
     [Fact]
@@ -57,7 +58,8 @@ public class WorldCodecTests
     {
         var p = new ClientboundSetTimePacket(42L, 0L, false, []);
         var d = CodecRoundTrip.Cycle(WorldStateCodecs.SetTimeV26_1, p);
-        Assert.Empty(d.ClockUpdates);
+        Assert.Empty(d.Clocks!);
+        Assert.Equal([0x00], d.ClockUpdates);
     }
 
     // Default spawn position.

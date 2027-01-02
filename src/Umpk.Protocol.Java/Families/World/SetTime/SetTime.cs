@@ -17,14 +17,14 @@ public static partial class WorldPackets
 
 // Time, spawn, respawn, and difficulty
 
-/// <summary>Time update. The 1.8/1.21.5 shape carries <see cref="GameTime"/> and <see cref="DayTime"/> (with a 1.21.5-only tick-day-time flag); the 26.2 shape drops those two and carries a per-world-clock map (<see cref="ClockUpdates"/>) as raw payload bytes, which 26.3+ also decodes into <see cref="Clocks"/>. The clock registry is host state, so the packet cannot say which clock is the day time.</summary>
+/// <summary>Time update. The 1.8/1.21.5 shape carries <see cref="GameTime"/> and <see cref="DayTime"/> (with a 1.21.5-only tick-day-time flag); the 26.1 shape drops those two and carries a per-world-clock map, both as raw payload bytes (<see cref="ClockUpdates"/>) and decoded (<see cref="Clocks"/>). The clock registry is host state, so the packet cannot say which clock is the day time.</summary>
 public sealed record ClientboundSetTimePacket(
     long GameTime,
     long DayTime,
     bool TickDayTime,
     byte[] ClockUpdates) : IPacket
 {
-    /// <summary>The changed world clocks in wire order (26.3+), or null on earlier versions. A 26.3+ frame encodes from this list when it is set, and from <see cref="ClockUpdates"/> otherwise.</summary>
+    /// <summary>The changed world clocks in wire order (26.1+), or null on earlier versions. A 26.1+ frame encodes from this list when it is set, and from <see cref="ClockUpdates"/> otherwise.</summary>
     public IReadOnlyList<WorldClockUpdate>? Clocks { get; init; }
 
     /// <inheritdoc />

@@ -102,7 +102,6 @@ public sealed class Java26_3PlayPacketNativeTests
     [InlineData("respawn-previous-spectator")]
     [InlineData("animate-1")]
     [InlineData("animate-2")]
-    [InlineData("entity-data-painting-registered")]
     public void Protocol776DoesNotWriteTheSameBody(string name)
     {
         NativeCase row = Case(name, 777);

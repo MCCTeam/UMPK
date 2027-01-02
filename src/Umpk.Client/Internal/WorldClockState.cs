@@ -4,7 +4,7 @@ using Umpk.Protocol.Java.Packets;
 
 namespace Umpk.Client.Internal;
 
-/// <summary>The world clocks of a 26.3+ session. The server names each clock by its id in the synchronized <c>minecraft:world_clock</c> registry and sends only the clocks that changed, so the client advances the others from the game time. The day time of a dimension is the clock that its dimension type names.</summary>
+/// <summary>The world clocks of a 26.1+ session. The server names each clock by its id in the synchronized <c>minecraft:world_clock</c> registry and sends only the clocks that changed, so the client advances the others from the game time. The day time of a dimension is the clock that its dimension type names.</summary>
 internal sealed class WorldClockState
 {
     private const string DefaultClockKey = "default_clock";

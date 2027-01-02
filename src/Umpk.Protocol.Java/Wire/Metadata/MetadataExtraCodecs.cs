@@ -18,7 +18,7 @@ namespace Umpk.Protocol.Java.Codecs;
 /// <item>Game profile: UUID, player name, and a property list.</item>
 /// <item>Each property carries name, value, and an optional signature.</item>
 /// <item>Resource texture: one identifier and a slim-model bool.</item>
-/// <item>Painting variant: a holder VarInt, where 0 precedes the inline width, height, asset id, optional title and optional author, and any other value is the registry id plus one.</item>
+/// <item>Painting variant: a holder VarInt, where 0 precedes the inline width, height, asset id, optional title and optional author (the two texts from 1.21.2), and any other value is the registry id plus one.</item>
 /// </list>
 /// </remarks>
 internal static class MetadataExtraCodecs
@@ -57,7 +57,7 @@ internal static class MetadataExtraCodecs
     }
 
     /// <summary>Reads the <c>PAINTING_VARIANT</c> holder: a registered variant as its registry id, an inline one as its details.</summary>
-    internal static MetadataValue ReadPaintingVariant(ref PacketReader r, ComponentWireEra era, NbtWireFormat nbt)
+    internal static MetadataValue ReadPaintingVariant(ref PacketReader r, ComponentWireEra era, NbtWireFormat nbt, bool text)
     {
         int marker = r.ReadVarInt();
         if (marker < 0)
@@ -69,13 +69,16 @@ internal static class MetadataExtraCodecs
         int width = r.ReadVarInt();
         int height = r.ReadVarInt();
         Identifier assetId = Identifier.Parse(r.ReadString());
+        if (!text)
+            return MetadataValue.PaintingVariant(new PaintingVariantDetails(width, height, assetId, null, null));
+
         Component? title = r.ReadBool() ? r.ReadComponent(era, nbt) : null;
         Component? author = r.ReadBool() ? r.ReadComponent(era, nbt) : null;
         return MetadataValue.PaintingVariant(new PaintingVariantDetails(width, height, assetId, title, author));
     }
 
     /// <summary>Writes a <c>PAINTING_VARIANT</c> holder mirroring <see cref="ReadPaintingVariant"/>.</summary>
-    internal static void WritePaintingVariant(ref PacketWriter w, MetadataValue value, ComponentWireEra era, NbtWireFormat nbt)
+    internal static void WritePaintingVariant(ref PacketWriter w, MetadataValue value, ComponentWireEra era, NbtWireFormat nbt, bool text)
     {
         if (value.Kind == MetadataValueKind.VarInt)
         {
@@ -84,10 +87,16 @@ internal static class MetadataExtraCodecs
         }
 
         PaintingVariantDetails variant = value.AsPaintingVariant();
+        if (!text && (variant.Title is not null || variant.Author is not null))
+            throw new ProtocolViolationException("An inline painting variant has no title or author before 1.21.2.");
+
         w.WriteVarInt(0);
         w.WriteVarInt(variant.Width);
         w.WriteVarInt(variant.Height);
         w.WriteString(variant.AssetId.ToString());
+        if (!text)
+            return;
+
         WriteOptionalComponent(ref w, variant.Title, era, nbt);
         WriteOptionalComponent(ref w, variant.Author, era, nbt);
     }

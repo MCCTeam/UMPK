@@ -35,15 +35,31 @@ internal sealed record MetadataItemEra(
     string Form);
 
 /// <summary>The serializers of one era whose values carry more than the table's shape says: the painting-variant holder and the resolvable profile.</summary>
-/// <remarks>Passed in like the particle and item eras. Null keeps the earlier reading, where a painting variant surfaces as its raw wire marker and a profile ends the structured decode.</remarks>
+/// <remarks>Passed in like the particle and item eras. Null belongs to the versions before 1.21, whose painting variant is a plain registry id and which have no profile serializer.</remarks>
 /// <param name="PaintingVariantId">The serializer id of <c>PAINTING_VARIANT</c>, whose value is a holder: 0 and an inline variant, or the registry id plus one.</param>
-internal sealed record MetadataHolderEra(int PaintingVariantId)
+/// <param name="PaintingText">Whether an inline variant carries the optional title and author behind its asset id (1.21.2+).</param>
+internal sealed record MetadataHolderEra(int PaintingVariantId, bool PaintingText = true)
 {
-    /// <summary>777 (26.3) onward.</summary>
-    internal static MetadataHolderEra V26_3 { get; } = new(PaintingVariantId: 34);
+    /// <summary>767 (1.21/1.21.1), where the painting variant became a holder. 1.20.5 writes the registry id itself.</summary>
+    internal static MetadataHolderEra V1_21 { get; } = new(PaintingVariantId: 26, PaintingText: false);
+
+    /// <summary>768-769 (1.21.2-1.21.4).</summary>
+    internal static MetadataHolderEra V1_21_2 { get; } = new(PaintingVariantId: 26);
+
+    /// <summary>770-772 (1.21.5-1.21.8).</summary>
+    internal static MetadataHolderEra V1_21_5 { get; } = new(PaintingVariantId: 30);
+
+    /// <summary>773 (1.21.9/1.21.10), the first version with a profile serializer.</summary>
+    internal static MetadataHolderEra V1_21_9 { get; } = new(PaintingVariantId: 29);
+
+    /// <summary>774 (1.21.11).</summary>
+    internal static MetadataHolderEra V1_21_11 { get; } = new(PaintingVariantId: 30);
+
+    /// <summary>775 (26.1) onward.</summary>
+    internal static MetadataHolderEra V26_1 { get; } = new(PaintingVariantId: 34);
 
     /// <summary>This era's contribution to the wire shape.</summary>
-    internal string ShapeToken => $"painting={PaintingVariantId},profile";
+    internal string ShapeToken => $"painting={PaintingVariantId}{(PaintingText ? string.Empty : ",untitled")},profile";
 }
 
 /// <summary>The entity-metadata serializer table and value codecs. Two eras: the 1.8 packed <c>type&lt;&lt;5 | index</c> format terminated by <c>0x7f</c>, and the modern <c>index byte, VarInt serializer id, value</c> format terminated by <c>0xff</c>.</summary>
@@ -195,7 +211,7 @@ internal static class EntityMetadataCodec
 
             if (holders is not null && serializerId == holders.PaintingVariantId)
             {
-                entries.Add(new EntityDataEntry(index, MetadataExtraCodecs.ReadPaintingVariant(ref r, component, nbt), serializerId));
+                entries.Add(new EntityDataEntry(index, MetadataExtraCodecs.ReadPaintingVariant(ref r, component, nbt, holders.PaintingText), serializerId));
                 continue;
             }
 
@@ -265,7 +281,7 @@ internal static class EntityMetadataCodec
                     break;
                 case MetadataValueKind.PaintingVariant when holders is not null:
                 case MetadataValueKind.VarInt when serializerId == holders?.PaintingVariantId:
-                    MetadataExtraCodecs.WritePaintingVariant(ref w, entry.Value, component, nbt);
+                    MetadataExtraCodecs.WritePaintingVariant(ref w, entry.Value, component, nbt, holders!.PaintingText);
                     break;
                 default:
                     WriteModernValue(ref w, entry.Value, nbt, component, componentJson, blockPos);

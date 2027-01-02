@@ -195,7 +195,7 @@ public sealed class ClientState
 
     internal Internal.WorldTickState WorldTicks { get; } = new();
 
-    /// <summary>The world clocks that give the day time from 26.3.</summary>
+    /// <summary>The world clocks that give the day time from 26.1.</summary>
     internal Internal.WorldClockState WorldClocks { get; } = new();
 
     internal Identifier? WorldDimension => _worldDimension;

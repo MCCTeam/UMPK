@@ -21,4 +21,12 @@ public interface IComponentContentVisitor<out TResult>
 
     /// <summary>Visits NBT content.</summary>
     TResult VisitNbt(NbtContent content);
+
+    /// <summary>Visits object content. Without an implementation the visitor gets what stands in for the picture: the fallback's content, or the picture's description as text.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="content"/> is null.</exception>
+    TResult VisitObject(ObjectContent content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        return content.Fallback is { } fallback ? fallback.Content.Accept(this) : VisitText(new TextContent(content.Picture.Description));
+    }
 }

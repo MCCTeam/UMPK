@@ -7,7 +7,7 @@ using Umpk.Text.Serialization;
 namespace Umpk.Protocol.Java.Codecs;
 
 /// <summary>Reads, writes and hashes the text inside item components.</summary>
-/// <remarks>The text model has no member for some native values, such as <c>shadow_color</c>, an <c>object</c> content or a numeric <c>with</c> argument. A received text that the model cannot rebuild byte for byte therefore keeps its received NBT. That NBT is used as long as the model still encodes to what it encoded to on receipt, so an edited text always follows the model.</remarks>
+/// <remarks>The text model does not keep every native spelling, such as an explicit default or a lone text inside a compound. A received text that the model cannot rebuild byte for byte therefore keeps its received NBT. That NBT is used as long as the model still encodes to what it encoded to on receipt, so an edited text always follows the model.</remarks>
 internal static class ItemTextCodec
 {
     private static readonly ConditionalWeakTable<Component, ReceivedText> Received = new();

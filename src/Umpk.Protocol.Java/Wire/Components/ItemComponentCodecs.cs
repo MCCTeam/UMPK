@@ -592,7 +592,7 @@ internal static partial class ItemComponentCodecs
                 return false;
             if (!compound.ContainsKey("text") && compound.TryGet("translate", out NbtString? _) && compound.TryGet("with", out NbtTag? arguments))
             {
-                // Legacy NbtOps compresses homogeneous numeric arguments into array tags; the text model does not read those arguments.
+                // Legacy NbtOps compresses homogeneous numeric arguments into array tags. A hash of the array tag is not the hash of the argument list.
                 if (arguments is NbtByteArray bytes && bytes.Value.Length != 0
                     || arguments is NbtIntArray integers && integers.Value.Length != 0
                     || arguments is NbtLongArray longs && longs.Value.Length != 0)

@@ -233,4 +233,34 @@ public sealed class ComponentNbtTests
         Assert.Throws<ArgumentNullException>(() => ComponentNbt.To(null!));
         Assert.Throws<ComponentFormatException>(() => ComponentNbt.From(new NbtList()));
     }
+
+    /// <summary>Vanilla leaves out a count of one from 26.1 (<c>ItemStackTemplate</c>) and always writes it from 1.20.5 to 1.21.11 (<c>ItemStack</c>).</summary>
+    [Theory]
+    [InlineData(ComponentWireEra.Modern, false)]
+    [InlineData(ComponentWireEra.Modern, true)]
+    [InlineData(ComponentWireEra.Legacy, false)]
+    [InlineData(ComponentWireEra.Legacy, true)]
+    public void A_Show_Item_Event_Keeps_Whether_The_Count_Was_Written(ComponentWireEra era, bool written)
+    {
+        var item = new NbtCompound();
+        item.PutString("id", "minecraft:stone");
+        if (written)
+            item.PutInt("count", 1);
+
+        var hover = new NbtCompound();
+        if (era == ComponentWireEra.Legacy)
+            hover.Put("contents", item);
+        else
+            hover = item;
+
+        hover.PutString("action", "show_item");
+        var wire = new NbtCompound();
+        wire.PutString("text", "x");
+        wire.Put(era == ComponentWireEra.Legacy ? "hoverEvent" : "hover_event", hover);
+
+        Component decoded = ComponentNbt.From(wire, era);
+
+        Assert.Equal(new HoverShowItem("minecraft:stone", 1, null), decoded.Style.HoverEvent);
+        Assert.True(wire.Equals(ComponentNbt.To(decoded, era)));
+    }
 }

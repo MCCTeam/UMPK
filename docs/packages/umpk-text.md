@@ -17,7 +17,7 @@ The tree itself carries no version information. Only the serializers know that c
 
 `Component` holds a `ComponentContent`, a `Style` and an `IReadOnlyList<Component>` of children. `Component.Text(string)` and `Component.Translatable(key, params args)` are the two shorthands you will reach for; `Component.Empty` is the shared empty one. `ToPlainText` flattens the tree the way vanilla's `Component.getString()` does and drops all styling. Both `ToPlainText` and `ComponentFlattener` stop after 65,536 text parts, and `ToPlainText` also stops at 1,048,576 characters. These are the limits of vanilla 26.4, applied on every version, because a translation that repeats its arguments lets a small component expand without bound.
 
-`ComponentContent` is an abstract record with six subclasses: `TextContent`, `TranslatableContent`, `KeybindContent`, `ScoreContent`, `SelectorContent` and `NbtContent`. `IComponentContentVisitor<TResult>` gives you an exhaustive dispatch over all six through `ComponentContent.Accept`.
+`ComponentContent` is an abstract record with seven subclasses: `TextContent`, `TranslatableContent`, `KeybindContent`, `ScoreContent`, `SelectorContent`, `NbtContent` and `ObjectContent` (the sprites and player heads of 1.21.9). `IComponentContentVisitor<TResult>` gives you an exhaustive dispatch over all seven through `ComponentContent.Accept`; a visitor without `VisitObject` gets the text that stands in for the picture.
 
 `Style` is a record with `Color`, `Bold`, `Italic`, `Underlined`, `Strikethrough`, `Obfuscated`, `Font`, `Insertion`, `ClickEvent` and `HoverEvent`. `Style.Empty` is the neutral one, `IsEmpty` tests for it, and `ApplyTo(parent)` resolves this style against an inherited one.
 

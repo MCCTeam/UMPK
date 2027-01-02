@@ -15,6 +15,12 @@ internal static class ComponentSerializationNames
         _ => throw new ComponentFormatException($"Unknown click action {action}"),
     };
 
+    // ARGB.colorFromFloat.
+    internal static int PackArgb(float red, float green, float blue, float alpha) =>
+        (Channel(alpha) << 24) | (Channel(red) << 16) | (Channel(green) << 8) | Channel(blue);
+
+    private static int Channel(float value) => (int)MathF.Floor(value * 255f) & 0xFF;
+
     internal static string SourceKey(NbtDataSource source) => source switch
     {
         NbtDataSource.Block => "block",

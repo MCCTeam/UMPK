@@ -1,6 +1,6 @@
 namespace Umpk.Text;
 
-/// <summary>The formatting attached to a <see cref="Component"/>: color, the five boolean decorations, font, insertion, and click/hover events. Every field is optional. Null means "inherit from the parent", so a boolean can be true, false (explicit off), or unset. <see cref="Empty"/> is the all-null style.</summary>
+/// <summary>The formatting attached to a <see cref="Component"/>: color, shadow color, the five boolean decorations, font, insertion, and click/hover events. Every field is optional. Null means "inherit from the parent", so a boolean can be true, false (explicit off), or unset. <see cref="Empty"/> is the all-null style.</summary>
 public sealed record Style
 {
     /// <summary>The empty style with every field unset. Used as the default for a component.</summary>
@@ -8,6 +8,9 @@ public sealed record Style
 
     /// <summary>The color, or null to inherit.</summary>
     public TextColor? Color { get; init; }
+
+    /// <summary>The color of the text shadow as ARGB, or null to inherit. On the wire from 1.21.4.</summary>
+    public int? ShadowColor { get; init; }
 
     /// <summary>Bold on/off, or null to inherit.</summary>
     public bool? Bold { get; init; }
@@ -39,6 +42,7 @@ public sealed record Style
     /// <summary>True when every field is unset.</summary>
     public bool IsEmpty =>
         Color is null
+        && ShadowColor is null
         && Bold is null
         && Italic is null
         && Underlined is null
@@ -63,6 +67,7 @@ public sealed record Style
         return new Style
         {
             Color = Color ?? parent.Color,
+            ShadowColor = ShadowColor ?? parent.ShadowColor,
             Bold = Bold ?? parent.Bold,
             Italic = Italic ?? parent.Italic,
             Underlined = Underlined ?? parent.Underlined,

@@ -61,7 +61,7 @@ public static class ComponentNbt
                 return Component.Text(str.Value);
 
             case NbtNumeric num:
-                return Component.Text(num.AsDouble.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                return Component.Text(JavaNumberText.Format(num));
 
             case NbtList list:
                 return ReadListComponent(list, era);
@@ -111,12 +111,7 @@ public static class ComponentNbt
         if (c.TryGet("translate", out NbtString? translate))
         {
             string? fallback = c.TryGet("fallback", out NbtString? fb) ? fb.Value : null;
-            var args = new List<Component>();
-            if (c.GetList("with") is NbtList with)
-                foreach (NbtTag arg in with)
-                    args.Add(ReadComponent(arg, era));
-
-            return new TranslatableContent(translate.Value, fallback, args);
+            return new TranslatableContent(translate.Value, fallback, ReadArguments(c, era));
         }
 
         if (c.GetCompound("score") is NbtCompound score)
@@ -136,10 +131,55 @@ public static class ComponentNbt
             bool interpret = c.GetBool("interpret");
             Component? sep = c.TryGet("separator", out NbtTag? sepTag) ? ReadComponent(sepTag, era) : null;
             (NbtDataSource source, string value) = ReadNbtSource(c);
-            return new NbtContent(nbtPath.Value, interpret, sep, source, value);
+            return new NbtContent(nbtPath.Value, interpret, sep, source, value) { Plain = c.GetBool("plain") };
         }
 
+        if (c.TryGet("sprite", out NbtString? sprite))
+            return new ObjectContent(new AtlasSpritePicture(sprite.Value, c.TryGet("atlas", out NbtString? atlas) ? atlas.Value : AtlasSpritePicture.DefaultAtlas), ReadFallback(c, era));
+
+        if (c.TryGet("player", out NbtTag? player))
+            return new ObjectContent(new PlayerHeadPicture(player, !c.TryGet("hat", out NbtNumeric? hat) || hat.AsSByte != 0), ReadFallback(c, era));
+
         return TextContent.Empty;
+    }
+
+    private static Component? ReadFallback(NbtCompound c, ComponentWireEra era) =>
+        c.TryGet("fallback", out NbtTag? fallback) ? ReadComponent(fallback, era) : null;
+
+    /// <summary>Reads the translation arguments. Before 1.21.5 vanilla packs arguments that are all bytes, all ints or all longs into the matching array tag.</summary>
+    private static List<Component> ReadArguments(NbtCompound c, ComponentWireEra era)
+    {
+        if (!c.TryGet("with", out NbtTag? with))
+            return [];
+
+        return with switch
+        {
+            NbtList list => [.. list.Select(arg => arg is NbtNumeric number ? Argument(number) : ReadComponent(arg, era))],
+            NbtByteArray bytes => [.. bytes.Value.Select(static value => Argument(new NbtByte(value)))],
+            NbtIntArray ints => [.. ints.Value.Select(static value => Argument(new NbtInt(value)))],
+            NbtLongArray longs => [.. longs.Value.Select(static value => Argument(new NbtLong(value)))],
+            _ => [],
+        };
+    }
+
+    private static Component Argument(NbtNumeric number) => new(TextContent.FromNumber(number));
+
+    private static NbtTag WriteArguments(IReadOnlyList<Component> args, ComponentWireEra era)
+    {
+        var with = new NbtList();
+        foreach (Component arg in args)
+            with.Add(arg.Content is TextContent { Number: { } number } && arg.Style.IsEmpty && arg.Children.Count == 0 ? number : To(arg, era));
+
+        if (era == ComponentWireEra.Modern)
+            return with;
+
+        return with.ElementType switch
+        {
+            NbtTagType.Byte => new NbtByteArray([.. with.Select(static tag => ((NbtNumeric)tag).AsSByte)]),
+            NbtTagType.Int => new NbtIntArray([.. with.Select(static tag => ((NbtNumeric)tag).AsInt)]),
+            NbtTagType.Long => new NbtLongArray([.. with.Select(static tag => ((NbtNumeric)tag).AsLong)]),
+            _ => with,
+        };
     }
 
     private static (NbtDataSource Source, string Value) ReadNbtSource(NbtCompound c)
@@ -161,6 +201,9 @@ public static class ComponentNbt
         var style = new StyleBuilder();
         if (c.TryGet("color", out NbtString? color))
             style.Color = TextColor.Parse(color.Value);
+
+        if (c.TryGet("shadow_color", out NbtTag? shadow))
+            style.ShadowColor = ReadShadowColor(shadow);
 
         style.Bold = ReadOptionalBool(c, "bold");
         style.Italic = ReadOptionalBool(c, "italic");
@@ -184,6 +227,15 @@ public static class ComponentNbt
 
         return style.Build();
     }
+
+    // Vanilla writes the packed number and also accepts the four channels red, green, blue and alpha between 0 and 1.
+    private static int ReadShadowColor(NbtTag tag) => tag switch
+    {
+        NbtNumeric packed => packed.AsInt,
+        NbtList { Count: 4 } channels when channels.All(static channel => channel is NbtNumeric) => ComponentSerializationNames.PackArgb(
+            ((NbtNumeric)channels[0]).AsFloat, ((NbtNumeric)channels[1]).AsFloat, ((NbtNumeric)channels[2]).AsFloat, ((NbtNumeric)channels[3]).AsFloat),
+        _ => throw new ComponentFormatException("'shadow_color' must be a number or a list of four numbers"),
+    };
 
     private static bool? ReadOptionalBool(NbtCompound c, string key) =>
         c.TryGet(key, out NbtNumeric? n) ? n.AsSByte != 0 : null;
@@ -247,7 +299,7 @@ public static class ComponentNbt
             return new HoverShowItem(shorthand.Value, 1, null);
 
         string id = source.GetString("id");
-        int count = source.TryGet("count", out NbtNumeric? cnt) ? cnt.AsInt : 1;
+        bool hasCount = source.TryGet("count", out NbtNumeric? count);
         NbtTag? data = null;
         if (source.TryGet("components", out NbtTag? comps))
             data = comps;
@@ -255,7 +307,7 @@ public static class ComponentNbt
         else if (source.TryGet("tag", out NbtTag? tag))
             data = tag;
 
-        return new HoverShowItem(id.Length == 0 ? "minecraft:air" : id, count, data);
+        return new HoverShowItem(id.Length == 0 ? "minecraft:air" : id, hasCount ? count!.AsInt : 1, data) { CountIsImplied = !hasCount };
     }
 
     private static HoverShowEntity ReadShowEntity(NbtCompound c, ComponentWireEra era)
@@ -317,13 +369,7 @@ public static class ComponentNbt
                     c.PutString("fallback", translatable.Fallback);
 
                 if (translatable.Args.Count > 0)
-                {
-                    var with = new NbtList();
-                    foreach (Component arg in translatable.Args)
-                        with.Add(To(arg, era));
-
-                    c.Put("with", with);
-                }
+                    c.Put("with", WriteArguments(translatable.Args, era));
 
                 break;
 
@@ -350,9 +396,39 @@ public static class ComponentNbt
                 if (nbt.Interpret)
                     c.PutBool("interpret", true);
 
+                if (nbt.Plain)
+                    c.PutBool("plain", true);
+
                 c.PutString(ComponentSerializationNames.SourceKey(nbt.Source), nbt.SourceValue);
                 if (nbt.Separator is not null)
                     c.Put("separator", To(nbt.Separator, era));
+
+                break;
+
+            case ObjectContent picture:
+                WritePicture(c, picture.Picture);
+                if (picture.Fallback is not null)
+                    c.Put("fallback", To(picture.Fallback, era));
+
+                break;
+        }
+    }
+
+    private static void WritePicture(NbtCompound c, ObjectPicture picture)
+    {
+        switch (picture)
+        {
+            case AtlasSpritePicture sprite:
+                if (sprite.Atlas != AtlasSpritePicture.DefaultAtlas)
+                    c.PutString("atlas", sprite.Atlas);
+
+                c.PutString("sprite", sprite.Sprite);
+                break;
+
+            case PlayerHeadPicture head:
+                c.Put("player", head.Player);
+                if (!head.Hat)
+                    c.PutBool("hat", false);
 
                 break;
         }
@@ -362,6 +438,9 @@ public static class ComponentNbt
     {
         if (style.Color is TextColor color)
             c.PutString("color", color.Serialize());
+
+        if (style.ShadowColor is int shadow)
+            c.PutInt("shadow_color", shadow);
 
         if (style.Bold is bool bold)
             c.PutBool("bold", bold);
@@ -454,7 +533,9 @@ public static class ComponentNbt
                 break;
             case HoverShowItem item:
                 c.PutString("id", item.ItemId);
-                c.PutInt("count", item.Count);
+                if (!item.CountIsImplied)
+                    c.PutInt("count", item.Count);
+
                 if (item.Data is not null)
                     c.Put("components", item.Data);
 
@@ -479,7 +560,9 @@ public static class ComponentNbt
             case HoverShowItem item:
                 var itemCompound = new NbtCompound();
                 itemCompound.PutString("id", item.ItemId);
-                itemCompound.PutInt("count", item.Count);
+                if (!item.CountIsImplied)
+                    itemCompound.PutInt("count", item.Count);
+
                 if (item.Data is not null)
                     itemCompound.Put("tag", item.Data);
 

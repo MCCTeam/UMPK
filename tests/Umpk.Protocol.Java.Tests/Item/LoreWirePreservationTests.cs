@@ -201,7 +201,7 @@ public sealed class LoreWirePreservationTests
     [Theory]
     [InlineData(false, "AQoHAAR3aXRoAAAAAQEIAAl0cmFuc2xhdGUADHByb2JlLm5hdGl2ZQA=")]
     [InlineData(true, "AQoJAAVleHRyYQoAAAABBwAEd2l0aAAAAAEBCAAJdHJhbnNsYXRlAAxwcm9iZS5uYXRpdmUACAAEdGV4dAAEUm9vdAA=")]
-    public void OriginalLegacyNumericArrayArgumentsStayUnresolvedAfterTheirModelIsLost(bool nested, string payload)
+    public void OriginalLegacyNumericArrayArgumentsHaveNoSemanticHash(bool nested, string payload)
     {
         var context = Context(766);
         byte[] original = Convert.FromBase64String(payload);
@@ -210,7 +210,7 @@ public sealed class LoreWirePreservationTests
         Component translated = nested ? Assert.Single(line.Children) : line;
         var content = Assert.IsType<TranslatableContent>(translated.Content);
         Assert.Equal("probe.native", content.Key);
-        Assert.Empty(content.Args);
+        Assert.Equal(new NbtByte(1), Assert.IsType<TextContent>(Assert.Single(content.Args).Content).Number);
 
         Assert.Equal(original, EncodeLore(ItemComponentCodecs.LoreLegacy, lore, context));
         Assert.Throws<ComponentHashUnavailableException>(() => ItemComponentCodecs.LoreLegacy.Hash(new HashOps(), lore, context));
@@ -229,7 +229,8 @@ public sealed class LoreWirePreservationTests
         byte[] original = EncodeRawLore(component);
         var context = Context(766);
         LoreComponent lore = DecodeLore(ItemComponentCodecs.LoreLegacy, original, context);
-        Assert.Empty(Assert.IsType<TranslatableContent>(Assert.Single(lore.Lines).Content).Args);
+        Component argument = Assert.Single(Assert.IsType<TranslatableContent>(Assert.Single(lore.Lines).Content).Args);
+        Assert.Equal(longArray ? new NbtLong(42) : new NbtInt(42), Assert.IsType<TextContent>(argument.Content).Number);
 
         Assert.Equal(original, EncodeLore(ItemComponentCodecs.LoreLegacy, lore, context));
         Assert.Throws<ComponentHashUnavailableException>(() => ItemComponentCodecs.LoreLegacy.Hash(new HashOps(), lore, context));

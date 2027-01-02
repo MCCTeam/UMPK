@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using Umpk.Nbt;
+using Umpk.Text.Serialization;
 
 namespace Umpk.Text;
 
@@ -31,8 +33,19 @@ public sealed record TextContent : ComponentContent
         Text = text;
     }
 
+    /// <summary>Creates the content of a numeric translation argument. Its text is the text that vanilla shows for the number.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="number"/> is null.</exception>
+    public static TextContent FromNumber(NbtNumeric number)
+    {
+        ArgumentNullException.ThrowIfNull(number);
+        return new TextContent(JavaNumberText.Format(number)) { Number = number };
+    }
+
     /// <summary>The literal text.</summary>
     public string Text { get; }
+
+    /// <summary>The number behind <see cref="Text"/> when a translation argument arrived as a number, otherwise null. The NBT wire form writes such an argument as a number again. A number and its text are different arguments, so the two contents are not equal.</summary>
+    public NbtNumeric? Number { get; private init; }
 
     /// <inheritdoc/>
     public override string TypeName => "text";
@@ -45,7 +58,7 @@ public sealed record TextContent : ComponentContent
     }
 }
 
-/// <summary>A localizable message (<c>translatable</c>): a translation key, optional literal fallback, and substitution arguments. Arguments are components; a plain value is wrapped as literal text.</summary>
+/// <summary>A localizable message (<c>translatable</c>): a translation key, optional literal fallback, and substitution arguments. Arguments are components; a plain value is wrapped as literal text, and a number also keeps its numeric form in <see cref="TextContent.Number"/>.</summary>
 public sealed record TranslatableContent : ComponentContent
 {
     /// <summary>Creates translatable content.</summary>
@@ -203,6 +216,9 @@ public sealed record NbtContent : ComponentContent
 
     /// <summary>Whether resolved strings are themselves parsed as components.</summary>
     public bool Interpret { get; }
+
+    /// <summary>Whether resolved values are shown as plain text without the colors of pretty-printed NBT. On the wire from 26.1, and never together with <see cref="Interpret"/>.</summary>
+    public bool Plain { get; init; }
 
     /// <summary>The optional separator component; null if absent.</summary>
     public Component? Separator { get; }

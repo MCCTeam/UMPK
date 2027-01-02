@@ -92,6 +92,14 @@ public static class ComponentFlattener
                 AppendRun(nbt.NbtPath, style, sink, ref budget);
                 break;
 
+            case ObjectContent { Fallback: { } fallback }:
+                AppendComponent(fallback, style, sink, options, ref budget);
+                break;
+
+            case ObjectContent { Picture: var picture }:
+                AppendRun(picture.Description, style, sink, ref budget);
+                break;
+
             case ScoreContent:
                 // No live scoreboard here; resolving against game state is a host concern.
                 break;

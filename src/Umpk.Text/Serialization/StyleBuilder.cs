@@ -5,6 +5,8 @@ internal sealed class StyleBuilder
 {
     public TextColor? Color { get; set; }
 
+    public int? ShadowColor { get; set; }
+
     public bool? Bold { get; set; }
 
     public bool? Italic { get; set; }
@@ -26,6 +28,7 @@ internal sealed class StyleBuilder
     public Style Build() => new()
     {
         Color = Color,
+        ShadowColor = ShadowColor,
         Bold = Bold,
         Italic = Italic,
         Underlined = Underlined,

@@ -1,10 +1,65 @@
 #nullable enable
+abstract Umpk.Text.ObjectPicture.<Clone>$() -> Umpk.Text.ObjectPicture!
+abstract Umpk.Text.ObjectPicture.Description.get -> string!
+const Umpk.Text.AtlasSpritePicture.DefaultAtlas = "minecraft:blocks" -> string!
+override sealed Umpk.Text.AtlasSpritePicture.Equals(Umpk.Text.ObjectPicture? other) -> bool
+override sealed Umpk.Text.ObjectContent.Equals(Umpk.Text.ComponentContent? other) -> bool
+override sealed Umpk.Text.PlayerHeadPicture.Equals(Umpk.Text.ObjectPicture? other) -> bool
+override Umpk.Text.AtlasSpritePicture.<Clone>$() -> Umpk.Text.AtlasSpritePicture!
+override Umpk.Text.AtlasSpritePicture.Description.get -> string!
+override Umpk.Text.AtlasSpritePicture.Equals(object? obj) -> bool
+override Umpk.Text.AtlasSpritePicture.GetHashCode() -> int
+override Umpk.Text.AtlasSpritePicture.ToString() -> string!
+override Umpk.Text.ObjectContent.<Clone>$() -> Umpk.Text.ObjectContent!
+override Umpk.Text.ObjectContent.Accept<TResult>(Umpk.Text.IComponentContentVisitor<TResult>! visitor) -> TResult
+override Umpk.Text.ObjectContent.Equals(object? obj) -> bool
+override Umpk.Text.ObjectContent.GetHashCode() -> int
+override Umpk.Text.ObjectContent.ToString() -> string!
+override Umpk.Text.ObjectContent.TypeName.get -> string!
+override Umpk.Text.ObjectPicture.Equals(object? obj) -> bool
+override Umpk.Text.ObjectPicture.GetHashCode() -> int
+override Umpk.Text.ObjectPicture.ToString() -> string!
+override Umpk.Text.PlayerHeadPicture.<Clone>$() -> Umpk.Text.PlayerHeadPicture!
+override Umpk.Text.PlayerHeadPicture.Description.get -> string!
+override Umpk.Text.PlayerHeadPicture.Equals(object? obj) -> bool
+override Umpk.Text.PlayerHeadPicture.GetHashCode() -> int
+override Umpk.Text.PlayerHeadPicture.ToString() -> string!
+static Umpk.Text.AtlasSpritePicture.operator !=(Umpk.Text.AtlasSpritePicture? left, Umpk.Text.AtlasSpritePicture? right) -> bool
+static Umpk.Text.AtlasSpritePicture.operator ==(Umpk.Text.AtlasSpritePicture? left, Umpk.Text.AtlasSpritePicture? right) -> bool
+static Umpk.Text.ObjectContent.operator !=(Umpk.Text.ObjectContent? left, Umpk.Text.ObjectContent? right) -> bool
+static Umpk.Text.ObjectContent.operator ==(Umpk.Text.ObjectContent? left, Umpk.Text.ObjectContent? right) -> bool
+static Umpk.Text.ObjectPicture.operator !=(Umpk.Text.ObjectPicture? left, Umpk.Text.ObjectPicture? right) -> bool
+static Umpk.Text.ObjectPicture.operator ==(Umpk.Text.ObjectPicture? left, Umpk.Text.ObjectPicture? right) -> bool
+static Umpk.Text.PlayerHeadPicture.operator !=(Umpk.Text.PlayerHeadPicture? left, Umpk.Text.PlayerHeadPicture? right) -> bool
+static Umpk.Text.PlayerHeadPicture.operator ==(Umpk.Text.PlayerHeadPicture? left, Umpk.Text.PlayerHeadPicture? right) -> bool
+Umpk.Text.AtlasSpritePicture
+Umpk.Text.AtlasSpritePicture.Atlas.get -> string!
+Umpk.Text.AtlasSpritePicture.AtlasSpritePicture(string! sprite, string! atlas = "minecraft:blocks") -> void
+Umpk.Text.AtlasSpritePicture.Equals(Umpk.Text.AtlasSpritePicture? other) -> bool
+Umpk.Text.AtlasSpritePicture.Sprite.get -> string!
+Umpk.Text.IComponentContentVisitor<TResult>.VisitObject(Umpk.Text.ObjectContent! content) -> TResult
 Umpk.Text.LayeredTranslationSource
 Umpk.Text.LayeredTranslationSource.LayerCount.get -> int
 Umpk.Text.LayeredTranslationSource.LayeredTranslationSource(params Umpk.Text.ITranslationSource![]! layers) -> void
 Umpk.Text.LayeredTranslationSource.SetLayer(int index, Umpk.Text.ITranslationSource! source) -> void
 Umpk.Text.LayeredTranslationSource.this[int index].get -> Umpk.Text.ITranslationSource!
 Umpk.Text.LayeredTranslationSource.TryResolve(string! key, out string? template) -> bool
+Umpk.Text.NbtContent.Plain.get -> bool
+Umpk.Text.NbtContent.Plain.init -> void
+Umpk.Text.ObjectContent
+Umpk.Text.ObjectContent.Equals(Umpk.Text.ObjectContent? other) -> bool
+Umpk.Text.ObjectContent.Fallback.get -> Umpk.Text.Component?
+Umpk.Text.ObjectContent.ObjectContent(Umpk.Text.ObjectPicture! picture, Umpk.Text.Component? fallback = null) -> void
+Umpk.Text.ObjectContent.Picture.get -> Umpk.Text.ObjectPicture!
+Umpk.Text.ObjectPicture
+Umpk.Text.ObjectPicture.ObjectPicture(Umpk.Text.ObjectPicture! original) -> void
+Umpk.Text.PlayerHeadPicture
+Umpk.Text.PlayerHeadPicture.Equals(Umpk.Text.PlayerHeadPicture? other) -> bool
+Umpk.Text.PlayerHeadPicture.Hat.get -> bool
+Umpk.Text.PlayerHeadPicture.Player.get -> Umpk.Nbt.NbtTag!
+Umpk.Text.PlayerHeadPicture.PlayerHeadPicture(Umpk.Nbt.NbtTag! player, bool hat = true) -> void
+Umpk.Text.Style.ShadowColor.get -> int?
+Umpk.Text.Style.ShadowColor.init -> void
 Umpk.Text.TranslationTable
 Umpk.Text.TranslationTable.Count.get -> int
 Umpk.Text.TranslationTable.TryResolve(string! key, out string? template) -> bool
@@ -349,7 +404,12 @@ virtual Umpk.Text.ComponentContent.PrintMembers(System.Text.StringBuilder! build
 virtual Umpk.Text.HoverEvent.EqualityContract.get -> System.Type!
 virtual Umpk.Text.HoverEvent.Equals(Umpk.Text.HoverEvent? other) -> bool
 virtual Umpk.Text.HoverEvent.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Umpk.Text.ObjectPicture.EqualityContract.get -> System.Type!
+virtual Umpk.Text.ObjectPicture.Equals(Umpk.Text.ObjectPicture? other) -> bool
+virtual Umpk.Text.ObjectPicture.PrintMembers(System.Text.StringBuilder! builder) -> bool
 ~override Umpk.Text.ComponentFlattenOptions.Equals(object obj) -> bool
 ~override Umpk.Text.ComponentFlattenOptions.ToString() -> string
 ~override Umpk.Text.StyledRun.Equals(object obj) -> bool
 ~override Umpk.Text.StyledRun.ToString() -> string
+Umpk.Text.TextContent.Number.get -> Umpk.Nbt.NbtNumeric?
+static Umpk.Text.TextContent.FromNumber(Umpk.Nbt.NbtNumeric! number) -> Umpk.Text.TextContent!

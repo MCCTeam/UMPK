@@ -126,7 +126,7 @@ public sealed class LoreMiningIdentitySessionTests
             Assert.False(action.IsCompleted);
             Assert.Same(original, session.Client.State.Inventory.GetSlot(36));
 
-            // Native post-stream equality is true, but the public text model has lost the primitive argument's native branch.
+            // Native post-stream equality is true, but the lore codec does not count a primitive argument as a complete identity.
             await DeliverPrimitiveLore(session, scenario);
             Assert.NotSame(original, session.Client.State.Inventory.GetSlot(36));
             var abort = Assert.IsType<ServerboundPlayerActionPacket>(Assert.Single(await session.Tick()));
@@ -168,10 +168,7 @@ public sealed class LoreMiningIdentitySessionTests
             Assert.Equal("Root", Assert.IsType<TextContent>(line.Content).Text);
         var content = Assert.IsType<TranslatableContent>(translated.Content);
         Assert.Equal("probe.native", content.Key);
-        if (session.Protocol == 766)
-            Assert.Empty(content.Args);
-        else
-            Assert.Equal("1", Assert.IsType<TextContent>(Assert.Single(content.Args).Content).Text);
+        Assert.Equal("1", Assert.IsType<TextContent>(Assert.Single(content.Args).Content).Text);
         var roundTrip = new ArrayBufferWriter<byte>();
         var writer = new PacketWriter(roundTrip);
         codec.Encode(ref writer, packet, context);

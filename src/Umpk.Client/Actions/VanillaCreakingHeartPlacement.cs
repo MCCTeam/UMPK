@@ -28,8 +28,7 @@ internal static class VanillaCreakingHeartPlacement
         if (!schema)
             return false;
         BlockPropertyDefinition heartAxis = block.Properties[protocol == 769 ? 1 : 0];
-        // Protocol 768's unresolved creaking domain leaves all packed domains unavailable. The source-bound family/schema and every native grid suffice for this result-only path.
-        if (protocol != 768 && (heartAxis.Values.Count != 3 || heartAxis.Values[0] != "x" || heartAxis.Values[1] != "y" || heartAxis.Values[2] != "z"))
+        if (heartAxis.Values.Count != 3 || heartAxis.Values[0] != "x" || heartAxis.Values[1] != "y" || heartAxis.Values[2] != "z")
             return false;
         for (int state = block.MinStateId; state <= block.MaxStateId; state++)
             if (grids.GetCollisionGrid(new BlockState(blocks, state)) is not { CanonicalFullBlock: true })

@@ -39,6 +39,8 @@ Write a failing test before changing behavior, and retain the failure output. Fo
 
 `--codec-key` is still required by the extractor, but it is candidate provenance only. It is not a runtime binding decision: `PacketRegistrar` no longer accepts it, and the generated descriptor does not carry it. The extraction output is input to review, not an automatic verdict. Write or update the curated `features.json` and add the release name to `data/java/versions.json`. A changed feature axis can affect many protocols, so decide that change before making it.
 
+Then add the release to `BlockReportTests`. `python3 tools/extraction/block_report_digest.py /tmp/mc-reports-<protocol>/reports/blocks.json` prints the block count and the digest for the row. The dataset keeps only the names of block properties. `data/java/shared/block-attributes.json` holds their values, and a block with an unknown property gets no values at all. `verify` does not report such a block, but this test does.
+
 3. Measure the default item stack sizes as described in the [extraction guide](../../tools/extraction/README.md#item-stack-sizes). `verify` refuses a flattened protocol without `item-stack-sizes.json`.
 
 4. Verify the dataset and compare it with the previous protocol.

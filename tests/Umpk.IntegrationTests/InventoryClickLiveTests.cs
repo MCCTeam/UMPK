@@ -19,7 +19,7 @@ namespace Umpk.IntegrationTests;
 /// <summary>Against real vanilla servers: the slots that the client predicts for a click are the slots that the server computes.</summary>
 /// <remarks>
 /// <para>From 1.17.1 the server answers each slot or cursor that differs from the prediction with a packet of its own, so a correct prediction gets no such packet. Through 1.16.5 the server only compares the clicked stack and then hides its changes, so each scene ends with a click that the server must reject. The rejection brings the whole window, and it must equal what the client predicted.</para>
-/// <para>A scene is a block to open (or the player's own window), the items to hold, and the clicks. The items are <c>m0</c> to <c>m26</c> for the main inventory and <c>h0</c> to <c>h8</c> for the hotbar. Each click is a letter and a window slot, see <see cref="Session.RunAsync"/>. A trailing <c>?</c> marks a click that depends on data the server never sends, <c>=</c> one that changes nothing, and <c>+</c> one after which the server fills the result slot.</para>
+/// <para>A scene is a block to open (or the player's own window), the items to hold, and the clicks. The items are <c>m0</c> to <c>m26</c> for the main inventory and <c>h0</c> to <c>h8</c> for the hotbar. Each click is a letter and a window slot, see <see cref="Session.RunAsync"/>. A trailing <c>?</c> marks a click that depends on data the server never sends, <c>=</c> one that changes nothing, <c>+</c> one after which the server fills the result slot, and <c>*</c> one that changes slots and makes the server send the whole window.</para>
 /// </remarks>
 [Collection(LiveServerCollection.Name)]
 public sealed class InventoryClickLiveTests(ITestOutputHelper output)
@@ -78,7 +78,7 @@ public sealed class InventoryClickLiveTests(ITestOutputHelper output)
         if (protocol >= 766)
             yield return new("cleared cursor", null, "m0:stone*10 m1:dirt*3", "l9 c q10 l36 c");
         yield return new("drag", null, "m0:stone*10", "l9 dl10,11,12 l9 l10 dr13,14 l15 l9 dl16");
-        yield return new("player grid", null, $"m0:{log}*3 m1:{log}*2", protocol < 335 ? "l9 l1 ! q0 l10 l1 ! l0 l20 q1" : "l9 l1+ q0 l10 l1+ l0 l20 q1");
+        yield return new("player grid", null, $"m0:{log}*3 m1:{log}*2", protocol < 335 ? "l9 l1* q0* l10 l1* l0* l20 q1*" : "l9 l1+ q0 l10 l1+ l0 l20 q1");
 
         yield return new("chest", "chest", "m0:stone*10 h1:stone*60 m3:iron_sword", "q27 q55 q30 q0 q1", Slots: 27);
         yield return new("chest number keys", "chest", "m0:stone*10 h1:dirt*3", "q27 s0,1 s0,0", Slots: 27);
@@ -193,7 +193,7 @@ public sealed class InventoryClickLiveTests(ITestOutputHelper output)
                 }
 
                 char mark = click[^1];
-                string body = mark is '?' or '=' or '+' ? click[..^1] : click;
+                string body = mark is '?' or '=' or '+' or '*' ? click[..^1] : click;
                 if (body[0] == 'b')
                     await client.Actions.Inventory.ClickContainerButtonAsync(Number(body[1..]), ct: ct);
                 else
@@ -203,7 +203,7 @@ public sealed class InventoryClickLiveTests(ITestOutputHelper output)
                         results.Add(await client.Actions.Inventory.ClickAsync(action, ct));
                     bool incomplete = results.Any(result => result.TouchedServerAuthoritativeSlot);
                     bool changed = results.Any(result => result.ChangedSlots.Count > 0);
-                    if (incomplete != (mark == '?'))
+                    if (incomplete != (mark is '?' or '*'))
                         problems.Add($"{click}: the prediction is {(incomplete ? "incomplete" : "complete")}");
                     if (changed == (mark is '?' or '='))
                         problems.Add($"{click}: the prediction changes {(changed ? "a slot" : "no slot")}");
@@ -212,7 +212,7 @@ public sealed class InventoryClickLiveTests(ITestOutputHelper output)
                 await SettleAsync();
                 // Through 1.16.5 many menus send their slots in the middle of an accepted click, so only the rejection is a correction.
                 string[] corrections = [.. _answers.Where(answer => UsesTransactions ? answer == "rejection" : answer != $"slot {scene.ResultSlot}")];
-                if (mark != '?' && corrections.Length > 0)
+                if (mark is not ('?' or '*') && corrections.Length > 0)
                     problems.Add($"{click}: {string.Join(", ", corrections)} against {Describe()}");
                 if (mark == '+' && !UsesTransactions)
                     await WaitAsync(() => !client.State.Inventory.GetSlot(scene.ResultSlot).IsEmpty, $"the result of {scene.Name}");

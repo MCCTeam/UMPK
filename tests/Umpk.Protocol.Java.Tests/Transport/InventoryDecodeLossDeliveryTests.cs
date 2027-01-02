@@ -255,6 +255,12 @@ public sealed class InventoryDecodeLossDeliveryTests
         writer.WriteVarInt(0);
         writer.WriteVarInt(UnmodeledComponent);
         writer.WriteVarInt(0);
+
+        // The other slots and the carried stack follow the slot with the unmodeled component.
+        if (wireId == Contents && !unmodeledCarried)
+            for (int i = 0; i < itemCount!.Value; i++)
+                writer.WriteVarInt(0);
+
         return bytes.WrittenSpan.ToArray();
     }
 

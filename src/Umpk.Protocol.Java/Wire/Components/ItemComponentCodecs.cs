@@ -801,7 +801,7 @@ internal static partial class ItemComponentCodecs
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
-            int count = reader.ReadVarInt();
+            int count = reader.ReadCount(2);
             var map = new Dictionary<string, string>(count);
             for (int i = 0; i < count; i++)
             {
@@ -879,8 +879,8 @@ internal static partial class ItemComponentCodecs
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
-            var stacks = new List<ItemStack>();
-            int count = reader.ReadVarInt();
+            int count = reader.ReadCount();
+            var stacks = new List<ItemStack>(count);
             for (int i = 0; i < count; i++)
                 stacks.Add(form == NestedStackForm.Template
                     ? ItemStackCodecs.ReadTemplateStack(ref reader, context, Table)
@@ -921,7 +921,7 @@ internal static partial class ItemComponentCodecs
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
-            int count = reader.ReadVarInt();
+            int count = reader.ReadCount(max: MaxContainerSlots);
             var entries = new List<ContainerSlotEntry>(count);
             for (int slot = 0; slot < count; slot++)
             {
@@ -1104,7 +1104,7 @@ internal static partial class ItemComponentCodecs
         {
             string? name = reader.ReadBool() ? reader.ReadString(16) : null;
             Guid? id = reader.ReadBool() ? reader.ReadUuid() : null;
-            int propertyCount = reader.ReadVarInt();
+            int propertyCount = reader.ReadLoopCount(3, MaxProfileProperties);
             var properties = new List<Umpk.Game.Items.Components.ProfileProperty>(propertyCount);
             for (int i = 0; i < propertyCount; i++)
             {
@@ -1244,7 +1244,7 @@ internal static partial class ItemComponentCodecs
 
         private static IReadOnlyList<Umpk.Game.Items.Components.ProfileProperty> ReadProperties(ref PacketReader reader)
         {
-            int propertyCount = reader.ReadVarInt();
+            int propertyCount = reader.ReadLoopCount(3, MaxProfileProperties);
             var properties = new List<Umpk.Game.Items.Components.ProfileProperty>(propertyCount);
             for (int i = 0; i < propertyCount; i++)
             {
@@ -1477,6 +1477,12 @@ internal static partial class ItemComponentCodecs
     /// <remarks>Both directions matter. On DECODE the generic reader's plausibility guard only bounds a claimed count by the bytes remaining, and an explosion is five wire bytes at its smallest while a decoded element is a reference, so a hostile count inside a large frame allocates several times the frame before a single element is read. On encode, peers reject more than 256 elements and close the connection. Refusing before writing a byte keeps that failure local.</remarks>
     private const int MaxExplosions = 256;
 
+    /// <summary>The slot limit of a container component.</summary>
+    private const int MaxContainerSlots = 256;
+
+    /// <summary>The property limit of a game profile.</summary>
+    internal const int MaxProfileProperties = 16;
+
     /// <summary>Unbounded wire lists cap their initial allocation at 65536 so a claimed count cannot force a larger allocation before elements are read. Color lists have no element-count cap, so this allocation bound is the only limit to mirror; capping their count would reject otherwise valid frames.</summary>
     private const int MaxInitialCollectionSize = 65536;
 
@@ -1579,7 +1585,7 @@ internal static partial class ItemComponentCodecs
     {
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
-            int ruleCount = reader.ReadVarInt();
+            int ruleCount = reader.ReadCount(3);
             var rules = new List<NbtCompound>(ruleCount);
             for (int i = 0; i < ruleCount; i++)
                 rules.Add(ReadRule(ref reader));
@@ -1698,7 +1704,7 @@ internal static partial class ItemComponentCodecs
                 return tagged;
             }
 
-            int count = marker - 1;
+            int count = reader.CheckCount(marker - 1);
             for (int i = 0; i < count; i++)
                 list.Add(new NbtInt(reader.ReadVarInt()));
 
@@ -1729,7 +1735,7 @@ internal static partial class ItemComponentCodecs
 
         public override object Decode(ref PacketReader reader, PacketCodecContext context)
         {
-            int count = reader.ReadVarInt();
+            int count = reader.ReadCount(12);
             var modifiers = new List<AttributeModifierEntry>(count);
             for (int i = 0; i < count; i++)
             {

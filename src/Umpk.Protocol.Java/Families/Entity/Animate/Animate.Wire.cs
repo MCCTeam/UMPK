@@ -8,7 +8,7 @@ namespace Umpk.Protocol.Java.Codecs;
 
 internal static partial class EntityStateCodecs
 {
-    // 26.3 numbers wake up, critical hit and magic critical hit 0 to 2, where earlier versions use 2, 4 and 5. Later ids have no meaning yet and move above the earlier range, so they stay distinct and encode back.
+    // 26.3 numbers wake up, critical hit and magic critical hit 0 to 2, where earlier versions use 2, 4 and 5. Vanilla ignores every later id. Those ids move above the earlier range, so they do not look like an earlier action, and encode back. The last three do not fit and share the highest number.
     private const int RenumberedActions = 3;
 
     private static byte ReadActionV26_3(byte wire) => wire switch
@@ -16,8 +16,7 @@ internal static partial class EntityStateCodecs
         0 => 2,
         1 => 4,
         2 => 5,
-        <= byte.MaxValue - RenumberedActions => (byte)(wire + RenumberedActions),
-        _ => throw new ProtocolViolationException($"Animation action {wire} is not defined."),
+        _ => (byte)Math.Min(byte.MaxValue, wire + RenumberedActions),
     };
 
     private static byte WriteActionV26_3(byte action) => action switch

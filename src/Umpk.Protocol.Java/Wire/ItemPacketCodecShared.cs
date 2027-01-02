@@ -10,6 +10,12 @@ namespace Umpk.Protocol.Java.Codecs;
 /// <summary>Shared helpers for the item/container packet codecs: the per-era component tables, the stack reader/writer plumbing (legacy / varintId / component stacks), item-cost read/write, and the per-packet era factory helpers used across the container, merchant, recipe and use-item families.</summary>
 internal static class ItemPacketCodecShared
 {
+    // Vanilla accepts at most this many changed slots in one click from 1.17.1.
+    private const int MaxChangedSlots = 128;
+
+    // The smallest offer has one byte for each of its two stacks and two flags, then the use count and its limit as ints.
+    private const int MinOfferBytes = 12;
+
     internal static ItemComponentTable Table770 => ItemStackCodecs.ComponentsV1_21_5;
 
     internal static ItemComponentTable Table776 => ItemStackCodecs.ComponentsV26_2;
@@ -106,7 +112,7 @@ internal static class ItemPacketCodecShared
             {
                 int id = r.ReadVarInt();
                 int state = r.ReadVarInt();
-                int count = r.ReadVarInt();
+                int count = r.ReadCount();
                 var items = new ItemStack[count];
                 try
                 {
@@ -190,7 +196,7 @@ internal static class ItemPacketCodecShared
                 short slot = r.ReadShort();
                 byte button = r.ReadByte();
                 int mode = r.ReadVarInt();
-                int changedCount = r.ReadVarInt();
+                int changedCount = r.ReadCount(3, MaxChangedSlots);
                 for (int i = 0; i < changedCount; i++)
                 {
                     _ = r.ReadShort();
@@ -230,7 +236,7 @@ internal static class ItemPacketCodecShared
                 short slot = r.ReadShort();
                 byte button = r.ReadByte();
                 int mode = r.ReadVarInt();
-                int changedCount = r.ReadVarInt();
+                int changedCount = r.ReadCount(3, MaxChangedSlots);
                 var changed = new PredictedSlot[changedCount];
                 for (int i = 0; i < changedCount; i++)
                 {
@@ -372,7 +378,7 @@ internal static class ItemPacketCodecShared
             (ref PacketReader r, PacketCodecContext c) =>
             {
                 int id = r.ReadVarInt();
-                int count = r.ReadVarInt();
+                int count = r.ReadCount(MinOfferBytes);
                 var list = new List<MerchantOffer>(count);
                 for (int i = 0; i < count; i++)
                 {
@@ -405,7 +411,7 @@ internal static class ItemPacketCodecShared
     {
         int itemId = ItemCodecPrimitives.ReadHolderId(ref reader);
         int count = reader.ReadVarInt();
-        int predicateCount = reader.ReadVarInt();
+        int predicateCount = reader.ReadCount();
         var patch = new List<DataComponentEntry>(predicateCount);
         for (int i = 0; i < predicateCount; i++)
         {
@@ -606,7 +612,7 @@ internal static class ItemPacketCodecShared
             {
                 int id = r.ReadByte();
                 int state = r.ReadVarInt();
-                int count = r.ReadVarInt();
+                int count = r.ReadCount();
                 var items = new ItemStack[count];
                 try
                 {
@@ -652,7 +658,7 @@ internal static class ItemPacketCodecShared
                 short slot = r.ReadShort();
                 byte button = r.ReadByte();
                 int mode = r.ReadVarInt();
-                int changedCount = r.ReadVarInt();
+                int changedCount = r.ReadCount(3, withStateId ? MaxChangedSlots : int.MaxValue);
                 var changed = new PredictedSlot[changedCount];
                 for (int i = 0; i < changedCount; i++)
                 {
@@ -748,7 +754,7 @@ internal static class ItemPacketCodecShared
             (ref PacketReader r, PacketCodecContext c) =>
             {
                 int id = r.ReadVarInt();
-                int count = era.LegacyList ? r.ReadByte() : r.ReadVarInt();
+                int count = era.LegacyList ? r.CheckCount(r.ReadByte(), MinOfferBytes) : r.ReadCount(MinOfferBytes);
                 var list = new List<MerchantOffer>(count);
                 for (int i = 0; i < count; i++)
                 {
@@ -816,7 +822,7 @@ internal static class ItemPacketCodecShared
             (ref PacketReader r, PacketCodecContext c) =>
             {
                 int id = r.ReadVarInt();
-                int count = r.ReadVarInt();
+                int count = r.ReadCount(MinOfferBytes);
                 var list = new List<MerchantOffer>(count);
                 for (int i = 0; i < count; i++)
                 {

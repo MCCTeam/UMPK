@@ -7,6 +7,13 @@ public static partial class WorldBlockCodecs
 {
     private const int StructureDataMaxLength = 128;
 
+    private const int MaxStructureExtent = 48;
+
+    private static BlockPos ReadClampedBytes(ref PacketReader r, int min) => new(
+        Math.Clamp(r.ReadSByte(), min, MaxStructureExtent),
+        Math.Clamp(r.ReadSByte(), min, MaxStructureExtent),
+        Math.Clamp(r.ReadSByte(), min, MaxStructureExtent));
+
     private static void WriteSignedBytes(ref PacketWriter w, BlockPos value)
     {
         w.WriteSByte(checked((sbyte)value.X));
@@ -14,7 +21,7 @@ public static partial class WorldBlockCodecs
         w.WriteSByte(checked((sbyte)value.Z));
     }
 
-    /// <summary>Structure block edit (26.3+): the position, action, mode, name, offset and size as signed bytes, mirror, rotation, data, integrity, seed and a flags byte (ignore entities 1, show air 2, show bounding box 4, strict 8).</summary>
+    /// <summary>Structure block edit (26.3+): the position, action, mode, name, offset and size as signed bytes, mirror, rotation, data, integrity, seed and a flags byte (ignore entities 1, show air 2, show bounding box 4, strict 8). Vanilla clamps the offset, size and integrity, wraps the rotation around and refuses an unknown action, mode or mirror.</summary>
     internal static readonly PacketCodec<ServerboundSetStructureBlockPacket> SetStructureBlockV26_3 =
         PacketCodec<ServerboundSetStructureBlockPacket>.Of(
             static (ref PacketWriter w, ServerboundSetStructureBlockPacket p, PacketCodecContext _) =>
@@ -35,15 +42,15 @@ public static partial class WorldBlockCodecs
             static (ref PacketReader r, PacketCodecContext _) =>
             {
                 BlockPos position = r.ReadBlockPos(BlockPosLayout.Packed114);
-                int action = r.ReadVarInt();
-                int mode = r.ReadVarInt();
+                int action = r.ReadOrdinal(4);
+                int mode = r.ReadOrdinal(4);
                 string name = r.ReadString();
-                BlockPos offset = new(r.ReadSByte(), r.ReadSByte(), r.ReadSByte());
-                BlockPos size = new(r.ReadSByte(), r.ReadSByte(), r.ReadSByte());
-                int mirror = r.ReadVarInt();
-                int rotation = r.ReadVarInt();
+                BlockPos offset = ReadClampedBytes(ref r, -MaxStructureExtent);
+                BlockPos size = ReadClampedBytes(ref r, 0);
+                int mirror = r.ReadOrdinal(3);
+                int rotation = r.ReadWrappedId(4);
                 string data = r.ReadString(StructureDataMaxLength);
-                float integrity = r.ReadFloat();
+                float integrity = Math.Clamp(r.ReadFloat(), 0f, 1f);
                 long seed = r.ReadVarLong();
                 byte flags = r.ReadByte();
                 return new ServerboundSetStructureBlockPacket(

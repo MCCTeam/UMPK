@@ -87,7 +87,7 @@ Play Clientbound 0x10 minecraft:commands CommandTreeCodecs.V1_21_6 src:synth w:5
     reject:P770(ProtocolViolationException) reject:P776(Argument=8C817404)
 Play Clientbound 0x11 minecraft:container_close ContainerCodecs.ContainerCloseClientModern src:none
 Play Clientbound 0x12 minecraft:container_set_content MakeContainerSetContent(Table773) src:synth w:143 ok ContainerSetContent{CarriedItem=ItemStack{Book=null,Components=[1:DataComponentEntry{IsRemoval=f h=60BCA9E8
-    reject:P771(1:40C6760F) reject:P774(NbtFormatException)
+    reject:P771(1:40C6760F) reject:P774(ProtocolViolationException)
 Play Clientbound 0x13 minecraft:container_set_data ContainerCodecs.ContainerSetDataModern src:none
 Play Clientbound 0x14 minecraft:container_set_slot MakeContainerSetSlot(Table773) src:synth w:51 ok ContainerSetSlot{ContainerId=15,IsLegacy=false,Item=ItemStack{Book=null,Components=[2:DataCompon h=CE119AFC
     reject:P771(1:DataComponentEntry{IsRemoval=false) reject:P774(read:31)
@@ -114,7 +114,7 @@ Play Clientbound 0x2F minecraft:light_update WorldStateCodecs.LightUpdateV1_20 s
 Play Clientbound 0x30 minecraft:login JoinGameCodecs.V1_21_2 src:none
 Play Clientbound 0x31 minecraft:map_item_data WorldMapCodecs.MapItemDataV1_21_5 src:none
 Play Clientbound 0x32 minecraft:merchant_offers MakeMerchantOffers(Table773) src:synth w:170 ok MerchantOffers{ContainerId=3,Offers=MerchantOffers{CanRestock=true,Experience=40,IsRegularVillag h=7C52A3AF
-    reject:P771(Result=DA8F9B3D) reject:P774(NbtFormatException)
+    reject:P771(Result=DA8F9B3D) reject:P774(ProtocolViolationException)
 Play Clientbound 0x33 minecraft:move_entity_pos EntityMoveCodecs.MoveEntityPosV1_9 src:none
 Play Clientbound 0x34 minecraft:move_entity_pos_rot EntityMoveCodecs.MoveEntityPosRotV1_9 src:none
 Play Clientbound 0x36 minecraft:move_entity_rot EntityMoveCodecs.MoveEntityRot src:none

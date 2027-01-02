@@ -37,7 +37,7 @@ public static partial class WorldEffectCodecs
                 float y = r.ReadFloat();
                 float z = r.ReadFloat();
                 float strength = r.ReadFloat();
-                int count = r.ReadInt();
+                int count = r.CheckCount(r.ReadInt(), 3);
                 var blocks = new ExplosionBlock[count];
                 for (int i = 0; i < count; i++)
                     blocks[i] = new ExplosionBlock(r.ReadSByte(), r.ReadSByte(), r.ReadSByte());
@@ -115,11 +115,7 @@ public static partial class WorldEffectCodecs
         double y = doubleCenter ? r.ReadDouble() : r.ReadFloat();
         double z = doubleCenter ? r.ReadDouble() : r.ReadFloat();
         float strength = r.ReadFloat();
-        int count = r.ReadVarInt();
-        if (count < 0 || count > (r.Remaining / 3) + 1)
-            throw new ProtocolViolationException(
-                $"Explosion block count {count} is implausible for {r.Remaining} remaining bytes.");
-
+        int count = r.ReadCount(3);
         var blocks = new ExplosionBlock[count];
         for (int i = 0; i < count; i++)
             blocks[i] = new ExplosionBlock(r.ReadSByte(), r.ReadSByte(), r.ReadSByte());

@@ -237,7 +237,8 @@ internal static partial class ItemStackCodecs
         if (added == 0 && removed == 0)
             return prototype.Count == 0 ? DataComponentMap.Empty : DataComponentMap.FromPrototype(prototype);
 
-        var patch = new List<DataComponentEntry>(added + removed);
+        // Vanilla sizes its map from the sum and then loops on each count, so one count may be negative.
+        var patch = new List<DataComponentEntry>(reader.CheckCount(unchecked(added + removed)));
 
         // Measured defaults supply the effective stack state. Removed unmodeled defaults still need a marker so their wire removal survives a byte-identical round trip.
         Dictionary<DataComponentType, object>? removalPrototype = null;
@@ -437,6 +438,8 @@ internal static partial class ItemStackCodecs
 
     // Hashed stack for 1.21.5+ container clicks
 
+    private const int MaxHashedComponents = 256;
+
     /// <summary>Reads a hashed stack (VarInt count-or-0-empty via optional bool? No: optional wrapper).</summary>
     public static HashedStackValue ReadHashedStack(ref PacketReader reader, PacketCodecContext context)
     {
@@ -447,7 +450,7 @@ internal static partial class ItemStackCodecs
         int itemId = ItemCodecPrimitives.ReadHolderId(ref reader);
         int count = reader.ReadVarInt();
         var added = new List<(int ComponentId, int Hash)>();
-        int addedCount = reader.ReadVarInt();
+        int addedCount = reader.ReadCount(5, MaxHashedComponents);
         for (int i = 0; i < addedCount; i++)
         {
             int componentId = reader.ReadVarInt();
@@ -456,7 +459,7 @@ internal static partial class ItemStackCodecs
         }
 
         var removed = new List<int>();
-        int removedCount = reader.ReadVarInt();
+        int removedCount = reader.ReadCount(1, MaxHashedComponents);
         for (int i = 0; i < removedCount; i++)
             removed.Add(reader.ReadVarInt());
 

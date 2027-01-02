@@ -123,6 +123,9 @@ internal static class RecipeDisplayCodecs
         internal int IdOf(SlotDisplayKind kind) => Array.IndexOf(_kinds, kind);
     }
 
+    // The smallest entry has one byte for each of its id, display type, three slots, group, category, requirement flag and flags.
+    private const int MinEntryBytes = 9;
+
     /// <summary>Reads one recipe-book-add body: the entry list, then the replace flag.</summary>
     /// <param name="r">The reader, positioned at the start of the packet body.</param>
     /// <param name="context">The codec context, for the era's item-stack reader.</param>
@@ -134,7 +137,7 @@ internal static class RecipeDisplayCodecs
         SlotDisplayTable table,
         StackReader readStack)
     {
-        int count = r.ReadVarInt();
+        int count = r.ReadCount(MinEntryBytes);
         var entries = new List<RecipeBookEntry>(count);
         for (int i = 0; i < count; i++)
             entries.Add(ReadEntry(ref r, context, table, readStack));
@@ -189,7 +192,7 @@ internal static class RecipeDisplayCodecs
         List<RecipeIngredient>? requirements = null;
         if (r.ReadBool())
         {
-            int ingredients = r.ReadVarInt();
+            int ingredients = r.ReadCount();
             requirements = new List<RecipeIngredient>(ingredients);
             for (int i = 0; i < ingredients; i++)
                 requirements.Add(ReadHolderSet(ref r));
@@ -379,7 +382,7 @@ internal static class RecipeDisplayCodecs
     private static SlotDisplay[] ReadSlotList(
         ref PacketReader r, PacketCodecContext context, SlotDisplayTable table, StackReader readStack)
     {
-        int count = r.ReadVarInt();
+        int count = r.ReadCount();
         var slots = new SlotDisplay[count];
         for (int i = 0; i < count; i++)
             slots[i] = ReadSlot(ref r, context, table, readStack);
@@ -482,7 +485,7 @@ internal static class RecipeDisplayCodecs
         if (size == 0)
             return new SlotDisplay.Tag(r.ReadString());
 
-        var ids = new int[size - 1];
+        var ids = new int[r.CheckCount(size - 1)];
         for (int i = 0; i < ids.Length; i++)
             ids[i] = r.ReadVarInt();
 
@@ -624,7 +627,7 @@ internal static class RecipeDisplayCodecs
         if (size == 0)
             return new RecipeIngredient.Tag(r.ReadString());
 
-        var ids = new int[size - 1];
+        var ids = new int[r.CheckCount(size - 1)];
         for (int i = 0; i < ids.Length; i++)
             ids[i] = r.ReadVarInt();
 

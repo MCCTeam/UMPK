@@ -402,7 +402,7 @@ internal static class WorldCodecShared
 
     internal static long[] ReadLongArray(ref PacketReader r)
     {
-        int len = r.ReadVarInt();
+        int len = r.ReadCount(sizeof(long));
         var values = new long[len];
         for (int i = 0; i < len; i++)
             values[i] = r.ReadLong();
@@ -424,7 +424,7 @@ internal static class WorldCodecShared
 
     internal static byte[][] ReadNibbleArrays(ref PacketReader r)
     {
-        int count = r.ReadVarInt();
+        int count = r.ReadCount(LightArrayLength);
         var arrays = new byte[count][];
         for (int i = 0; i < count; i++)
         {

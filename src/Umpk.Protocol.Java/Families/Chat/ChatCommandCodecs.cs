@@ -34,6 +34,9 @@ public static partial class ChatCommandCodecs
     /// <summary>The fixed signature width from 1.19.3 onward.</summary>
     private const int SignatureBytes = 256;
 
+    /// <summary>The most signed arguments one command carries.</summary>
+    private const int MaxSignedArguments = 8;
+
     /// <summary>The 20-bit last-seen acknowledgement bitset, ceil(20/8) = 3 bytes on the wire.</summary>
     private const int AckBitsetBytes = 3;
 
@@ -53,7 +56,7 @@ public static partial class ChatCommandCodecs
 
     private static SignedCommandArgument[] ReadFixedWidthArguments(ref PacketReader r)
     {
-        int count = r.ReadVarInt();
+        int count = r.ReadCount(1 + SignatureBytes, MaxSignedArguments);
         var arguments = new SignedCommandArgument[count];
         for (int i = 0; i < count; i++)
         {

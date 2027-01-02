@@ -676,10 +676,7 @@ public static partial class ChunkCodecs
         try
         {
             var reader = new PacketReader(tail);
-            int count = reader.ReadVarInt();
-            if (count < 0 || count > 4096)
-                return [];
-
+            int count = reader.ReadCount(5);
             var result = new List<ChunkBlockEntity>(count);
             for (int i = 0; i < count; i++)
             {

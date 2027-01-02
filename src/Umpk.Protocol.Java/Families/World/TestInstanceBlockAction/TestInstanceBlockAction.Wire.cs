@@ -8,7 +8,7 @@ namespace Umpk.Protocol.Java.Codecs;
 
 public static partial class WorldBlockCodecs
 {
-    /// <summary>Test instance action (26.3+): the position, the action, then the block data: optional test id, size, rotation, ignore-entities flag, status and optional error.</summary>
+    /// <summary>Test instance action (26.3+): the position, the action, then the block data: optional test id, size, rotation, ignore-entities flag, status and optional error. Vanilla reads an unknown action or status as the first one and wraps the rotation around.</summary>
     internal static readonly PacketCodec<ServerboundTestInstanceBlockActionPacket> TestInstanceBlockActionV26_3 =
         PacketCodec<ServerboundTestInstanceBlockActionPacket>.Of(
             static (ref PacketWriter w, ServerboundTestInstanceBlockActionPacket p, PacketCodecContext _) =>
@@ -28,12 +28,12 @@ public static partial class WorldBlockCodecs
             {
                 return new ServerboundTestInstanceBlockActionPacket(
                     r.ReadBlockPos(BlockPosLayout.Packed114),
-                    r.ReadVarInt(),
+                    r.ReadIdOrFirst(7),
                     r.ReadOptionalStruct(static (ref PacketReader tr) => Identifier.Parse(tr.ReadString())),
                     new BlockPos(r.ReadVarInt(), r.ReadVarInt(), r.ReadVarInt()),
-                    r.ReadVarInt(),
+                    r.ReadWrappedId(4),
                     r.ReadBool(),
-                    r.ReadVarInt(),
+                    r.ReadIdOrFirst(3),
                     r.ReadOptional(static (ref PacketReader mr) => mr.ReadComponent(ComponentWireEra.Modern, NbtWireFormat.JavaRootTagOrString)));
             },
             WireShape.Of("block_pos,varint,opt_identifier,3*varint,varint,bool,varint,opt_component"));

@@ -5,7 +5,7 @@ namespace Umpk.Protocol.Java.Codecs;
 
 public static partial class WorldBlockCodecs
 {
-    /// <summary>Test block edit (26.3+): the position, the mode and the message.</summary>
+    /// <summary>Test block edit (26.3+): the position, the mode and the message. Vanilla reads an unknown mode as start.</summary>
     internal static readonly PacketCodec<ServerboundSetTestBlockPacket> SetTestBlockV26_3 =
         PacketCodec<ServerboundSetTestBlockPacket>.Of(
             static (ref PacketWriter w, ServerboundSetTestBlockPacket p, PacketCodecContext _) =>
@@ -15,7 +15,7 @@ public static partial class WorldBlockCodecs
                 w.WriteString(p.Message);
             },
             static (ref PacketReader r, PacketCodecContext _) =>
-                new ServerboundSetTestBlockPacket(r.ReadBlockPos(BlockPosLayout.Packed114), r.ReadVarInt(), r.ReadString()),
+                new ServerboundSetTestBlockPacket(r.ReadBlockPos(BlockPosLayout.Packed114), r.ReadIdOrFirst(4), r.ReadString()),
             WireShape.Of("block_pos,varint,string"));
 
     /// <summary>Adds this packet's timelines to the binding table.</summary>

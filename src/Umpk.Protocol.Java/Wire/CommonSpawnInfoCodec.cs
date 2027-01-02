@@ -71,9 +71,9 @@ public static class CommonSpawnInfoCodec
         sbyte prevGameType;
         if (wire.GameTypesAsVarInt)
         {
-            gameType = CheckGameType(r.ReadVarInt());
+            gameType = GameTypeOf(r.ReadVarInt());
             int previous = r.ReadVarInt();
-            prevGameType = previous == 0 ? (sbyte)-1 : CheckGameType(previous - 1);
+            prevGameType = previous == 0 ? (sbyte)-1 : GameTypeOf(previous - 1);
         }
         else
         {
@@ -110,9 +110,8 @@ public static class CommonSpawnInfoCodec
     internal static BlockPos UnpackBlockPos(long packed) =>
         new((int)(packed >> 38), (int)(packed << 52 >> 52), (int)(packed << 26 >> 38));
 
-    private static sbyte CheckGameType(int id) => id is >= 0 and <= sbyte.MaxValue
-        ? (sbyte)id
-        : throw new ProtocolViolationException($"Game type id {id} is out of range.");
+    // Vanilla reads an unknown game type as survival.
+    private static sbyte GameTypeOf(int id) => id is >= 0 and <= 3 ? (sbyte)id : (sbyte)0;
 
     private static void WriteLastDeath(ref PacketWriter w, CommonPlayerSpawnInfo info)
     {

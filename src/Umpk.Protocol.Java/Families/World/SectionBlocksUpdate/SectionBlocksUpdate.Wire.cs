@@ -28,7 +28,7 @@ public static partial class WorldBlockCodecs
             {
                 int cx = r.ReadInt();
                 int cz = r.ReadInt();
-                int count = r.ReadVarInt();
+                int count = r.ReadCount(3);
                 var changes = new SectionBlockChange[count];
                 for (int i = 0; i < count; i++)
                 {
@@ -87,7 +87,7 @@ public static partial class WorldBlockCodecs
 
     private static SectionBlockChange[] ReadModernSectionChanges(ref PacketReader r)
     {
-        int count = r.ReadVarInt();
+        int count = r.ReadCount();
         var changes = new SectionBlockChange[count];
         for (int i = 0; i < count; i++)
         {

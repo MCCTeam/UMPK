@@ -224,37 +224,25 @@ internal static class EntityCodecShared
         }
     }
 
-    /// <summary>Reads a 26.3+ entity position path.</summary>
-    /// <exception cref="ProtocolViolationException">The type ordinal is not a known position-path form.</exception>
+    /// <summary>Reads a 26.3+ entity position path. Vanilla reads an unknown type as the linear path.</summary>
+    /// <exception cref="ProtocolViolationException">A stepped path has no step or more steps than the payload can hold.</exception>
     internal static EntityPositionPath ReadPositionPath(ref PacketReader r, bool hasStartFlag = false)
     {
-        int type = r.ReadVarInt();
-        switch (type)
+        if (r.ReadIdOrFirst(2) == 0)
+            return new EntityPositionPath.Linear(ReadPathVec3(ref r));
+
+        int count = r.ReadCount(25);
+        if (count == 0)
+            throw new ProtocolViolationException("A stepped position path has no step.");
+
+        var steps = new PositionPathStep[count];
+        for (int i = 0; i < count; i++)
         {
-            case 0:
-                return new EntityPositionPath.Linear(ReadPathVec3(ref r));
-
-            case 1:
-                {
-                    int count = r.ReadVarInt();
-                    if (count <= 0 || (long)count * 25 > r.Remaining)
-                        throw new ProtocolViolationException(
-                            $"26.3 entity_position_sync knot count {count} is implausible for {r.Remaining} remaining byte(s).");
-
-                    var steps = new PositionPathStep[count];
-                    for (int i = 0; i < count; i++)
-                    {
-                        Vec3d position = ReadPathVec3(ref r);
-                        steps[i] = new PositionPathStep(position, r.ReadVarInt());
-                    }
-
-                    return new EntityPositionPath.Stepped(steps) { StartImmediately = hasStartFlag && r.ReadBool() };
-                }
-
-            default:
-                throw new ProtocolViolationException(
-                    $"Unknown position path type {type} in entity_position_sync.");
+            Vec3d position = ReadPathVec3(ref r);
+            steps[i] = new PositionPathStep(position, r.ReadVarInt());
         }
+
+        return new EntityPositionPath.Stepped(steps) { StartImmediately = hasStartFlag && r.ReadBool() };
     }
 
     /// <summary>The 1.20.3+ set-entity-data codec (network-NBT COMPONENT values). <paramref name="particles"/> supplies the era's particle option-shape and item-component tables; passing it is what makes a PARTICLE / PARTICLES metadata value decode structurally instead of collapsing the rest of the list into a raw tail.</summary>

@@ -159,10 +159,7 @@ internal static partial class ItemComponentCodecs
         if (marker == 0)
             return new HolderSetRef(Identifier.Parse(reader.ReadString()), []);
 
-        int count = marker - 1;
-        if (count < 0)
-            throw new ProtocolViolationException($"A holder set carries a negative entry count ({count}).");
-
+        int count = reader.CheckCount(marker - 1);
         var ids = new int[count];
         for (int i = 0; i < count; i++)
             ids[i] = reader.ReadVarInt();

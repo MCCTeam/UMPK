@@ -197,10 +197,7 @@ internal static class MetadataExtraCodecs
 
     private static IReadOnlyList<Umpk.Game.Entities.ProfileProperty> ReadPropertyMap(ref PacketReader r)
     {
-        int count = r.ReadVarInt();
-        if (count < 0 || count > r.Remaining + 1)
-            throw new ProtocolViolationException($"Property-map count {count} is implausible for {r.Remaining} remaining bytes.");
-
+        int count = r.ReadLoopCount(3, ItemComponentCodecs.MaxProfileProperties);
         var properties = new Umpk.Game.Entities.ProfileProperty[count];
         for (int i = 0; i < count; i++)
         {

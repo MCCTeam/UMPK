@@ -24,7 +24,7 @@ internal static partial class ContainerCodecs
             static (ref PacketReader r, PacketCodecContext c) =>
             {
                 int id = r.ReadByte();
-                int count = r.ReadShort();
+                int count = r.CheckCount(r.ReadShort());
                 var items = new ItemStack[count];
                 for (int i = 0; i < count; i++)
                     items[i] = ItemStackCodecs.ReadLegacyStack(ref r, c);
@@ -52,7 +52,7 @@ internal static partial class ContainerCodecs
             (ref PacketReader r, PacketCodecContext c) =>
             {
                 int id = r.ReadByte();
-                int count = r.ReadShort();
+                int count = r.CheckCount(r.ReadShort());
                 var items = new ItemStack[count];
                 for (int i = 0; i < count; i++)
                     items[i] = ItemStackCodecs.ReadShortIdStack(ref r, c);
@@ -74,7 +74,7 @@ internal static partial class ContainerCodecs
             (ref PacketReader r, PacketCodecContext c) =>
             {
                 int id = r.ReadByte();
-                int count = r.ReadShort();
+                int count = r.CheckCount(r.ReadShort());
                 var items = new ItemStack[count];
                 for (int i = 0; i < count; i++)
                     items[i] = ItemStackCodecs.ReadPresentIdStack(ref r, c);
@@ -96,7 +96,7 @@ internal static partial class ContainerCodecs
             (ref PacketReader r, PacketCodecContext c) =>
             {
                 int id = r.ReadByte();
-                int count = r.ReadShort();
+                int count = r.CheckCount(r.ReadShort());
                 var items = new ItemStack[count];
                 for (int i = 0; i < count; i++)
                     items[i] = ItemStackCodecs.ReadPresentIdStack(ref r, c);

@@ -9,6 +9,27 @@ public sealed class ClientPolicies
 {
     /// <summary>The policy that decides how to respond to server resource-pack pushes.</summary>
     public ResourcePackPolicy ResourcePack { get; set; } = ResourcePackPolicy.Decline;
+
+    /// <summary>The policy that decides whether to accept the code of conduct of a server (1.21.9 and later). The default accepts none.</summary>
+    public CodeOfConductPolicy CodeOfConduct { get; set; } = CodeOfConductPolicy.Decline;
+}
+
+/// <summary>How a server's code of conduct is answered. A server that has one does not let a player join before the player accepts it, so a refusal ends the connection with a <see cref="Umpk.Protocol.Java.ConnectionClosedException"/> that carries the text in <see cref="Umpk.Protocol.Java.ConnectionClosedException.CodeOfConduct"/>.</summary>
+public sealed class CodeOfConductPolicy
+{
+    /// <summary>Builds a policy from a decision callback.</summary>
+    /// <param name="decide">Receives the text and returns whether the player accepts it. It can wait for a person: the client keeps the connection alive until then. A server can ask again each time it returns the player to the configuration phase. The token is cancelled when the connection ends first.</param>
+    public CodeOfConductPolicy(Func<string, CancellationToken, ValueTask<bool>> decide)
+    {
+        ArgumentNullException.ThrowIfNull(decide);
+        Decide = decide;
+    }
+
+    /// <summary>The decision callback invoked for each code of conduct.</summary>
+    public Func<string, CancellationToken, ValueTask<bool>> Decide { get; }
+
+    /// <summary>A policy that accepts no code of conduct.</summary>
+    public static CodeOfConductPolicy Decline { get; } = new(static (_, _) => ValueTask.FromResult(false));
 }
 
 /// <summary>Controls reconnect behavior after a session ends.</summary>

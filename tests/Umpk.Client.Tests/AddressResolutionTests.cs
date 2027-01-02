@@ -81,13 +81,38 @@ public sealed class AddressResolutionTests
         Assert.Equal(requested, factory.Requested);
     }
 
-    private static UmpkClient Client(FakeJavaServer server, IServerAddressResolver resolver, IConnectionFactory factory) =>
+    /// <summary>An <c>_o</c> property names the address before a redirect, so vanilla 26.4 <c>ServerConnectionDetails.remoteConnection</c> drops one that came with a transfer when the new address is not redirected. That holds for a port the resolver never sees and for a failed lookup too.</summary>
+    [Theory]
+    [InlineData("node.example", 25570, false, "node.example?token=abc")]
+    [InlineData("node.example", 25565, true, "node.example?token=abc")]
+    [InlineData("node.example", 25565, false, "srv-target.example?token=abc&_o=node.example%3A25565")]
+    public async Task HandshakeDropsAStaleOriginAddress(string host, int port, bool lookupFails, string expected)
+    {
+        using var cts = new CancellationTokenSource(Budget);
+        await using FakeJavaServer server = FakeJavaServer.Create();
+        RecordingResolver resolver = lookupFails
+            ? RecordingResolver.Throwing(new InvalidOperationException("no record"))
+            : new RecordingResolver(new ServerEndpoint("srv-target.example", 25599));
+        await using UmpkClient client = Client(server, resolver, new RecordingConnectionFactory(server.ClientPipe), JavaVersions.V26_4);
+        var requested = new ServerEndpoint(host, (ushort)port) { Properties = new Dictionary<string, string> { ["token"] = "abc", ["_o"] = "old.example:1" } };
+
+        Task connect = client.ConnectAsync(requested, cts.Token);
+        InboundFrame frame = await server.NextFrameAsync(cts.Token);
+        await cts.CancelAsync();
+        await Assert.ThrowsAnyAsync<Exception>(() => connect);
+
+        var reader = new PacketReader(frame.Payload);
+        _ = reader.ReadVarInt();
+        Assert.Equal(expected, reader.ReadString(1024));
+    }
+
+    private static UmpkClient Client(FakeJavaServer server, IServerAddressResolver resolver, IConnectionFactory factory, JavaVersion? version = null) =>
         new UmpkClientBuilder()
-            .UseVersion(Version)
+            .UseVersion(version ?? Version)
             .UseProfile(new GameProfile(Guid.NewGuid(), "Tester"))
             .UseConnectionFactory(factory)
             .UseAddressResolver(resolver)
-            .UseStaticRegistries(JavaGameData.Registries(Version.Version.Protocol))
+            .UseStaticRegistries(JavaGameData.Registries((version ?? Version).Version.Protocol))
             .Build();
 
     /// <summary>Drives a connect through handshake, login and configuration (mirroring <c>UnloadedChunkTickGateTests.JoinAsync</c>) and returns the decoded handshake/intention packet, which is frame 1 of what the client sends. Stops once <see cref="UmpkClient.ConnectAsync"/> itself completes; none of these tests need the play-phase join packet.</summary>

@@ -63,6 +63,9 @@ public sealed record JavaLoginOptions
     /// <summary>The per-session cookie store used in login and configuration.</summary>
     public CookieStore? Cookies { get; init; }
 
+    /// <summary>Decides whether to accept the code of conduct a 1.21.9+ server can require. <see langword="null"/> accepts none. See <see cref="JavaConfigurationOptions.AcceptCodeOfConduct"/>.</summary>
+    public Func<string, CancellationToken, ValueTask<bool>>? AcceptCodeOfConduct { get; init; }
+
     /// <summary>Whether the handshake intention is a server-directed transfer rather than a normal login.</summary>
     public bool TransferIntent { get; init; }
 
@@ -80,6 +83,7 @@ public sealed record JavaLoginOptions
         AnnounceBrand = ClientBrand,
         PlayRegistries = PlayRegistries,
         Cookies = Cookies,
+        AcceptCodeOfConduct = AcceptCodeOfConduct,
         BeforePlay = BeforePlay,
     };
 }
@@ -417,6 +421,12 @@ public static class JavaClientLogin
             ? -1
             : WireIdOf(configIn, Identifier.Minecraft("registry_data"));
 
+        // From 26.4 a server can send its command tree here as well as in play. The tree belongs to the connection, so it stays in use in play.
+        int commandsId = options.PacketObserver is null
+            ? -1
+            : WireIdOf(configIn, LoginFamilyPackets.Config.Commands.Id);
+        int codeOfConductId = WireIdOf(configIn, ConfigurationPackets.Clientbound.CodeOfConduct.Id);
+
         // Send client information immediately so the server can proceed. Skipped on a play-to-configuration re-entry, where vanilla's client sends the acknowledgement and nothing else: see JavaConfigurationOptions.AnnounceClientInformation. Brand BEFORE client information, which is the order vanilla sends them in; see JavaConfigurationOptions.AnnounceBrand.
         if (options.AnnounceBrand is { } clientBrand)
         {
@@ -434,7 +444,9 @@ public static class JavaClientLogin
             await SendAsync(connection, descriptor, ProtocolPhase.Configuration,
                 announce.ToConfigurationPacket(), ct).ConfigureAwait(false);
 
-        await foreach (InboundFrame frame in connection.ReceiveFramesAsync(ct).ConfigureAwait(false))
+        using CancellationTokenSource phase = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var codeOfConduct = new CodeOfConductQuestion();
+        await foreach (InboundFrame frame in ReceiveConfigurationFramesAsync(connection, descriptor, codeOfConduct, phase).ConfigureAwait(false))
         {
             if (frame.WireId == keepAliveId && keepAliveId >= 0)
             {
@@ -484,12 +496,30 @@ public static class JavaClientLogin
                     connection, storeEntry, frame.Payload, BindingContext(connection));
                 options.Cookies?.Set(store.Key, store.Payload);
             }
+            else if (frame.WireId == codeOfConductId && codeOfConductId >= 0)
+            {
+                if (codeOfConduct.Text is not null)
+                    throw new ProtocolViolationException("The server sent a second code of conduct in one configuration phase.");
+                if (!configIn.TryGetInbound(codeOfConductId, out BoundPacketCodec conductEntry) || !conductEntry.IsImplemented)
+                    throw new ProtocolViolationException("configuration code_of_conduct has no implemented codec.");
+
+                var conduct = (ClientboundCodeOfConductPacket)DecodeRequired(
+                    connection, conductEntry, frame.Payload, BindingContext(connection));
+                if (options.PacketObserver is { } observer)
+                    await observer(new ObservedConfigurationPacket(conduct, frame.WireId, frame.Payload.Length), ct).ConfigureAwait(false);
+
+                codeOfConduct.Text = conduct.Text;
+                codeOfConduct.Decision = options.AcceptCodeOfConduct is { } decide
+                    ? decide(conduct.Text, phase.Token).AsTask()
+                    : Task.FromResult(false);
+            }
             else if ((frame.WireId == showDialogId && showDialogId >= 0)
                 || (frame.WireId == clearDialogId && clearDialogId >= 0)
                 || (frame.WireId == customPayloadId && customPayloadId >= 0)
                 || (frame.WireId == registryDataId && registryDataId >= 0)
                 || (frame.WireId == updateTagsId && updateTagsId >= 0)
                 || (frame.WireId == enabledFeaturesId && enabledFeaturesId >= 0)
+                || (frame.WireId == commandsId && commandsId >= 0)
                 || (frame.WireId == transferId && transferId >= 0)
                 || (frame.WireId == resourcePackPushId && resourcePackPushId >= 0))
             {
@@ -526,6 +556,62 @@ public static class JavaClientLogin
         }
 
         throw new ConnectionClosedException(CloseReason.SocketEof, "Server closed during configuration.");
+    }
+
+    /// <summary>The code of conduct of one configuration phase: its text once the server sent it, and the decision while it is open.</summary>
+    private sealed class CodeOfConductQuestion
+    {
+        public string? Text { get; set; }
+
+        public Task<bool>? Decision { get; set; }
+    }
+
+    /// <summary>Streams the frames of one configuration phase and answers the code of conduct between two frames, as soon as the host has decided. Frames keep flowing while the decision is open, because the server drops a client that leaves its keep-alives unanswered. Ends <paramref name="phase"/> with the stream.</summary>
+    /// <exception cref="ConnectionClosedException">The host did not accept the code of conduct.</exception>
+    private static async IAsyncEnumerable<InboundFrame> ReceiveConfigurationFramesAsync(
+        JavaConnection connection, ProtocolDescriptor descriptor, CodeOfConductQuestion question, CancellationTokenSource phase)
+    {
+        CancellationToken ct = phase.Token;
+        IAsyncEnumerator<InboundFrame> frames = connection.ReceiveFramesAsync(ct).GetAsyncEnumerator(ct);
+        Task<bool> next = Task.FromResult(false);
+        try
+        {
+            while (true)
+            {
+                next = frames.MoveNextAsync().AsTask();
+                while (question.Decision is { } decision && await Task.WhenAny(decision, next).ConfigureAwait(false) == decision)
+                {
+                    question.Decision = null;
+                    if (!await decision.ConfigureAwait(false))
+                    {
+                        await connection.CloseAsync(CloseReason.Local, CancellationToken.None).ConfigureAwait(false);
+                        throw new ConnectionClosedException(
+                            CloseReason.Local, "The server requires its code of conduct to be accepted, and the client did not accept it.")
+                        {
+                            CodeOfConduct = question.Text,
+                        };
+                    }
+
+                    await SendAsync(connection, descriptor, ProtocolPhase.Configuration,
+                        new ServerboundAcceptCodeOfConductPacket(), ct).ConfigureAwait(false);
+                }
+
+                if (!await next.ConfigureAwait(false))
+                    yield break;
+
+                yield return frames.Current;
+            }
+        }
+        finally
+        {
+            await phase.CancelAsync().ConfigureAwait(false);
+            await ((Task)next).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await frames.DisposeAsync().ConfigureAwait(false);
+
+            // The host's decision can still be open when the server ends the phase. Its cancellation is not a fault of the session.
+            _ = question.Decision?.ContinueWith(
+                static abandoned => abandoned.Exception, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        }
     }
 
     private static async ValueTask<byte[]?> ResolveCookieAsync(

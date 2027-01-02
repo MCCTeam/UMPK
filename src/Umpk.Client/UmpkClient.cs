@@ -381,12 +381,10 @@ public sealed class UmpkClient : IAsyncDisposable
 
         // Resolve once and use the result for both the socket and intention packet. SRV discovery is attempted only for the default port; a resolver failure falls back to the supplied address.
         ServerEndpoint target = endpoint;
-        IReadOnlyDictionary<string, string>? serverProperties = endpoint.Properties;
         if (endpoint.Port == ServerEndpoint.DefaultJavaPort)
             try
             {
                 target = await _settings.Resolver.ResolveAsync(endpoint, connectLinked.Token).ConfigureAwait(false);
-                serverProperties = ConnectionProperties.ForResolved(endpoint, target);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -449,7 +447,7 @@ public sealed class UmpkClient : IAsyncDisposable
             Username = _settings.Profile.Name,
             ServerHost = target.Host,
             ServerPort = target.Port,
-            ServerProperties = serverProperties,
+            ServerProperties = endpoint.ResolvedTo(target).Properties,
             ProfileId = _settings.Profile.Id,
             Authenticator = _settings.Authenticator,
             Credentials = _settings.Credentials,
@@ -465,6 +463,7 @@ public sealed class UmpkClient : IAsyncDisposable
             // Whatever a host claimed while this client was Created. An empty collection preserves the driver's default "not understood" response.
             LoginQueries = LoginQueries,
             Cookies = Cookies,
+            AcceptCodeOfConduct = _settings.Policies.CodeOfConduct.Decide,
             TransferIntent = transferIntent,
             BeforePlay = CommitConfigurationRegistriesAsync,
             // Only reaches the wire on a version that HAS a configuration phase. The pre-1.20.2 eras announce the brand in play instead, which is done below once play is live.
@@ -863,6 +862,7 @@ public sealed class UmpkClient : IAsyncDisposable
                 AnnounceClientInformation = null,
                 PlayRegistries = _settings.StaticRegistries,
                 Cookies = Cookies,
+                AcceptCodeOfConduct = _settings.Policies.CodeOfConduct.Decide,
                 BeforePlay = CommitConfigurationRegistriesAsync,
             },
             ct).ConfigureAwait(false);

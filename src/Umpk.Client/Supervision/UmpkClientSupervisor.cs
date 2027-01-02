@@ -286,7 +286,7 @@ public sealed class UmpkClientSupervisor : IAsyncDisposable
                 expectedProfile: profile,
                 transferHop: transferHop + 1).ConfigureAwait(false);
         }
-        catch (ConnectionClosedException ex) when (ex.Reason == CloseReason.DisconnectMessage)
+        catch (ConnectionClosedException ex) when (ex.Reason == CloseReason.DisconnectMessage || ex.CodeOfConduct is not null)
         {
             DisconnectInfo info = client.LastDisconnect
                 ?? new DisconnectInfo { Reason = ex.Reason, Message = ex.Disconnect, Fault = ex };

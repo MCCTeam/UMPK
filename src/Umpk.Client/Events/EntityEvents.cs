@@ -20,7 +20,7 @@ public sealed record EntityEffectApplied(int EntityId, int EffectId, int Amplifi
 /// <summary>Raised when a status effect is removed from an entity.</summary>
 public sealed record EntityEffectRemoved(int EntityId, int EffectId) : IClientEvent;
 
-/// <summary>Raised when an item entity is picked up by a collector.</summary>
+/// <summary>Raised when an item, arrow or experience orb is picked up by a collector. From 1.16 an item of which only a part was taken stays in the entity store, and from 1.17 an experience orb stays until the server removes it.</summary>
 public sealed record ItemPickedUp(int ItemEntityId, int CollectorEntityId, int Amount) : IClientEvent;
 
 /// <summary>Raised when an entity's passenger/vehicle graph changes.</summary>

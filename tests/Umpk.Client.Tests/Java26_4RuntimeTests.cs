@@ -13,6 +13,7 @@ using Umpk.Hosting;
 using Umpk.Protocol.Java;
 using Umpk.Protocol.Java.Codecs;
 using Umpk.Protocol.Java.Packets;
+using Umpk.TestKit.Server;
 using Xunit;
 
 namespace Umpk.Client.Tests;
@@ -134,6 +135,69 @@ public sealed class Java26_4RuntimeTests
     }
 
     [Theory]
+    [InlineData(778)]
+    [InlineData(779)]
+    public async Task ConfigurationCommandsReachPlayFromBothEntries(int protocol)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        CancellationToken ct = cts.Token;
+        Assert.True(JavaVersions.TryGetByProtocol(protocol, out JavaVersion? version));
+        ProtocolDescriptor descriptor = version!.Protocol;
+        await using FakeJavaServer server = FakeJavaServer.Create();
+        await using UmpkClient client = ScriptedServer.BuildClient(server, version: version);
+
+        Task connect = client.ConnectAsync(new ServerEndpoint("test", 25565), ct);
+        await server.NextFrameAsync(ct); // handshake
+        server.ServerConnection.SetPhase(ProtocolPhase.Login);
+        await server.NextFrameAsync(ct); // hello
+        await ScriptedServer.SendAsync(server, descriptor, ProtocolPhase.Login, new ClientboundLoginFinishedPacket(Guid.NewGuid(), "Tester", [], null), ct);
+        await server.NextFrameAsync(ct); // login_acknowledged
+        server.ServerConnection.SetPhase(ProtocolPhase.Configuration);
+        await ScriptedServer.SendAsync(server, descriptor, ProtocolPhase.Configuration, new ClientboundConfigCommandsPacket(OneCommand("first")), ct);
+        await FinishConfigurationAsync(server, descriptor, ct);
+        await ScriptedServer.SendPlayReadinessFrameAsync(server, descriptor, ct);
+        await connect.WaitAsync(ct);
+
+        Assert.Equal("first", CommandName(client));
+
+        var playing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using IDisposable subscription = client.Events.Subscribe<PhaseChanged>(change =>
+        {
+            if (change.Phase == ProtocolPhase.Play)
+                playing.TrySetResult();
+        });
+        await ScriptedServer.SendAsync(server, descriptor, ProtocolPhase.Play, new ClientboundStartConfigurationPacket(), ct);
+        await server.NextFrameAsync(ct); // configuration_acknowledged
+        server.ServerConnection.SetPhase(ProtocolPhase.Configuration);
+        await ScriptedServer.SendAsync(server, descriptor, ProtocolPhase.Configuration, new ClientboundConfigCommandsPacket(OneCommand("second")), ct);
+        await FinishConfigurationAsync(server, descriptor, ct);
+        await playing.Task.WaitAsync(ct);
+
+        Assert.Equal("second", CommandName(client));
+    }
+
+    private static CommandTreeData OneCommand(string name) => new(
+        [
+            new CommandNodeData(CommandNodeKind.Root, 0, [1], 0, null, null),
+            new CommandNodeData(CommandNodeKind.Literal, 5, [], 0, name, null),
+        ],
+        0);
+
+    private static string? CommandName(UmpkClient client) => client.State.ServerCommands.Tree?.Root.Children.Single().Name;
+
+    private static async Task FinishConfigurationAsync(FakeJavaServer server, ProtocolDescriptor descriptor, CancellationToken ct)
+    {
+        await ScriptedServer.SendAsync(server, descriptor, ProtocolPhase.Configuration, new ClientboundFinishConfigurationPacket(), ct);
+        int finish = ScriptedServer.ServerboundId(descriptor, ProtocolPhase.Configuration, ConfigurationPackets.Serverbound.FinishConfiguration);
+        while ((await server.NextFrameAsync(ct)).WireId != finish)
+        {
+            // The announcements of the first entry come before the acknowledgement.
+        }
+
+        server.ServerConnection.SetPhase(ProtocolPhase.Play);
+    }
+
+    [Theory]
     [InlineData(ProtocolPhase.Play)]
     [InlineData(ProtocolPhase.Configuration)]
     public async Task TransferEventCarriesTheProperties(ProtocolPhase phase)
@@ -148,19 +212,6 @@ public sealed class Java26_4RuntimeTests
             : new ClientboundConfigTransferPacket("next", 25570) { Properties = properties });
 
         Assert.Equal("abc", seen!.Properties["token"]);
-    }
-
-    [Fact]
-    public void RedirectedConnectionNamesTheAddressTheUserTyped()
-    {
-        var typed = new ServerEndpoint("play.example.test", 25565) { Properties = new Dictionary<string, string> { ["token"] = "abc", ["_o"] = "old:1" } };
-
-        IReadOnlyDictionary<string, string> redirected = ConnectionProperties.ForResolved(typed, new ServerEndpoint("node.example.test", 25570))!;
-        IReadOnlyDictionary<string, string> direct = ConnectionProperties.ForResolved(typed, typed)!;
-
-        Assert.Equal(new Dictionary<string, string> { ["token"] = "abc", ["_o"] = "play.example.test:25565" }, redirected);
-        Assert.Equal(new Dictionary<string, string> { ["token"] = "abc" }, direct);
-        Assert.Null(ConnectionProperties.ForResolved(new ServerEndpoint("plain", 1), new ServerEndpoint("plain", 1)));
     }
 
     [Theory]

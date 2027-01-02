@@ -40,6 +40,9 @@ public sealed class ServerStatus
     /// <summary>The reported <c>enforcesSecureChat</c> flag. False when absent.</summary>
     public bool EnforcesSecureChat { get; init; }
 
+    /// <summary>The reported <c>contact</c>, which tells players how to reach the operator (26.4 and later). Null when absent or malformed.</summary>
+    public string? Contact { get; init; }
+
     /// <summary>Parses the status JSON into a <see cref="ServerStatus"/>. Parsing is total: a malformed sub-object yields null (or an empty collection) for that field rather than failing the whole parse.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="json"/> is null.</exception>
     public static ServerStatus Parse(string json, TimeSpan latency)
@@ -54,6 +57,7 @@ public sealed class ServerStatus
         Component? description = null;
         ReadOnlyMemory<byte> favicon = ReadOnlyMemory<byte>.Empty;
         bool enforcesSecureChat = false;
+        string? contact = null;
 
         try
         {
@@ -124,6 +128,16 @@ public sealed class ServerStatus
                 catch (Exception)
                 {
                 }
+
+                try
+                {
+                    if (root.TryGetProperty("contact", out JsonElement contactElement) && contactElement.ValueKind == JsonValueKind.String)
+                        contact = contactElement.GetString();
+
+                }
+                catch (Exception)
+                {
+                }
             }
         }
         catch (JsonException)
@@ -143,6 +157,7 @@ public sealed class ServerStatus
             Description = description,
             Favicon = favicon,
             EnforcesSecureChat = enforcesSecureChat,
+            Contact = contact,
         };
     }
 

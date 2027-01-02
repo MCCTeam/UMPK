@@ -4,6 +4,7 @@ using Umpk.Client.Internal;
 using Umpk.Client.Navigation;
 using Umpk.Data.Java;
 using Umpk.Game.Entities;
+using Umpk.Game.Items;
 using Umpk.Game.Players;
 using Umpk.Game.Registries;
 using Umpk.Geometry;
@@ -342,7 +343,12 @@ internal sealed class EntityApplier : IApplier
                 return true;
 
             case ClientboundTakeItemEntityPacket pickup:
-                if (store.Remove(pickup.ItemEntityId) is { } pickedUp)
+                ItemPickupProfile pickupProfile = ItemPickupProfile.ForProtocol(context.Version.Version.Protocol);
+                if (store.TryGet(pickup.ItemEntityId, out Entity? taken) && taken is not null
+                    && pickupProfile.ShrinksItemStack && TryShrinkItem(taken, pickup.Amount ?? 0, context))
+                    await context.PublishAsync(new EntityMetadataChanged(pickup.ItemEntityId)).ConfigureAwait(false);
+                else if (!(pickupProfile.KeepsExperienceOrb && taken?.Type.Id == ExperienceOrbType)
+                    && store.Remove(pickup.ItemEntityId) is { } pickedUp)
                 {
                     context.State.PacketBases.Remove(pickedUp);
                     context.State.EntityMotion.Remove(pickedUp);
@@ -460,6 +466,7 @@ internal sealed class EntityApplier : IApplier
 
     private static readonly Identifier PlayerType = Identifier.Minecraft("player");
     private static readonly Identifier ExperienceOrbType = Identifier.Minecraft("experience_orb");
+    private static readonly Identifier ItemType = Identifier.Minecraft("item");
     private static readonly Identifier PaintingType = Identifier.Minecraft("painting");
 
     private static ValueTask SpawnAsync(
@@ -538,6 +545,17 @@ internal sealed class EntityApplier : IApplier
         store.Add(entity);
         context.State.EntityGeometry.RefreshPlacementEnvelopes(store);
         await context.PublishAsync(new EntitySpawned(entityId, entity)).ConfigureAwait(false);
+    }
+
+    /// <summary>Takes <paramref name="amount"/> items off a dropped item, and returns whether any are left. An item whose stack is unknown counts as empty, as the default stack of the vanilla entity does.</summary>
+    private static bool TryShrinkItem(Entity entity, int amount, ApplierContext context)
+    {
+        if (entity.Type.Id != ItemType || entity.CarriedItem is not ItemStack stack || stack.Shrink(amount) is not { IsEmpty: false } rest
+            || !context.MetadataKeys.TryResolveIndex(entity.Type, EntityMetadataKeys.CarriedItem, out int index))
+            return false;
+
+        ApplyMetadata(entity, new EntityMetadataList([new EntityDataEntry(index, MetadataValue.Slot(rest))], []), context);
+        return true;
     }
 
     private static void ApplyMetadata(Entity entity, EntityMetadataList metadata, ApplierContext context)

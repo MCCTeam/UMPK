@@ -56,6 +56,17 @@ internal sealed class SelfApplier : IApplier
                 context.PhysicsVelocityDirty();
                 return true;
 
+            // Observed, not claimed: the world applier publishes the explosion. The packet carries the knockback of this player through 26.3, and vanilla adds it in every game mode because the server sends none to a flying creative player or a spectator. A non-finite knockback is ignored, as vanilla does from 1.21.11.
+            case ClientboundExplodePacket explode:
+                Vec3d knockback = explode.Knockback ?? new Vec3d(explode.LegacyMotionX, explode.LegacyMotionY, explode.LegacyMotionZ);
+                if (knockback != Vec3d.Zero && double.IsFinite(knockback.X) && double.IsFinite(knockback.Y) && double.IsFinite(knockback.Z))
+                {
+                    self.Velocity = self.Velocity.Add(knockback);
+                    context.PhysicsVelocityDirty();
+                }
+
+                return false;
+
             case ClientboundUseBedPacket bed when bed.PlayerId == self.EntityId && LegacyPlayerGeometryProfile.Supports(context.Version.Version.Protocol):
                 Vec3d beforeSleep = self.Position;
                 TrackedLegacySelfGeometry sleeping = context.State.GetLegacySelfGeometry(context.Version.Version.Protocol)!;

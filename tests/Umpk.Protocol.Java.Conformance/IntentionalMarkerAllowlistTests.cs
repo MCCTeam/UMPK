@@ -177,14 +177,14 @@ public sealed class IntentionalMarkerAllowlistTests
             .GroupBy(a => a.Reason)
             .ToDictionary(g => g.Key, g => g.Count());
 
-        // The enabled-feature codec removes one KnownGap on protocols 761–763; all other marker reasons retain their exact totals. 26.4 and 26.4.1 each extend the same forty 26.3 rows.
-        Assert.Equal(66, IntentionalMarkers.All.Count);
-        Assert.Equal(1132, IntentionalMarkers.All.Sum(a => a.Protocols.Count));
+        // The enabled-feature codec removes one KnownGap on protocols 761–763; all other marker reasons retain their exact totals. 26.4 and 26.4.1 each extend the same thirty-eight 26.3 rows. The code-of-conduct pair has codecs on all seven protocols that carry it, so it has no row.
+        Assert.Equal(64, IntentionalMarkers.All.Count);
+        Assert.Equal(1118, IntentionalMarkers.All.Sum(a => a.Protocols.Count));
         Assert.Equal(2, byReason[MarkerReason.HandledElsewhere]);
         Assert.Equal(4, byReason[MarkerReason.WrongCodecWouldBeWorse]);
         Assert.Equal(2, byReason[MarkerReason.DatasetArtifact]);
         Assert.Equal(12, byReason[MarkerReason.NoConsumerWorthWriting]);
-        Assert.Equal(46, byReason[MarkerReason.KnownGap]);
+        Assert.Equal(44, byReason[MarkerReason.KnownGap]);
     }
 
     private static Dictionary<(ProtocolPhase, PacketFlow, string), SortedSet<int>> ActualMarkers()

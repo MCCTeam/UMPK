@@ -99,6 +99,16 @@ public class LoginFamilyCodecTests
     }
 
     [Fact]
+    public void CodeOfConduct_RoundTrips()
+    {
+        byte[] bytes = CodecRoundTrip.Encode(ConfigurationCodecs.CodeOfConduct, new ClientboundCodeOfConductPacket("Be kind é"));
+        Assert.Equal([10, .. "Be kind é"u8], bytes);
+        Assert.Equal("Be kind é", CodecRoundTrip.Cycle(ConfigurationCodecs.CodeOfConduct, new ClientboundCodeOfConductPacket("Be kind é")).Text);
+        Assert.Empty(CodecRoundTrip.Encode(ConfigurationCodecs.AcceptCodeOfConduct, new ServerboundAcceptCodeOfConductPacket()));
+        _ = CodecRoundTrip.Cycle(ConfigurationCodecs.AcceptCodeOfConduct, new ServerboundAcceptCodeOfConductPacket());
+    }
+
+    [Fact]
     public void ResetChat_RoundTrips_Empty()
     {
         byte[] bytes = CodecRoundTrip.Encode(ConfigurationCodecs.ResetChat, new ClientboundConfigResetChatPacket());

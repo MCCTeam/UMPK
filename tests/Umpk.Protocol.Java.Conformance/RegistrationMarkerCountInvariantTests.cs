@@ -26,7 +26,8 @@ public sealed class RegistrationMarkerCountInvariantTests
         Assert.Equal((103, 8), (i47, m47));
         // Tick-state and tick-step now have codecs in both modern gate protocols.
         Assert.Equal((208, 28), (i770, m770));
-        Assert.Equal((216, 40), (i776, m776));
+        // Both halves of the code of conduct have codecs from 773.
+        Assert.Equal((218, 38), (i776, m776));
     }
 
     private static (int Implemented, int Markers) Count(JavaVersion version)

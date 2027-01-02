@@ -197,6 +197,8 @@ Umpk.Client.ClientOptions.StatusPingTimeout.get -> System.TimeSpan
 Umpk.Client.ClientOptions.StatusPingTimeout.set -> void
 Umpk.Client.ClientPolicies
 Umpk.Client.ClientPolicies.ClientPolicies() -> void
+Umpk.Client.ClientPolicies.CodeOfConduct.get -> Umpk.Client.CodeOfConductPolicy!
+Umpk.Client.ClientPolicies.CodeOfConduct.set -> void
 Umpk.Client.ClientPolicies.ResourcePack.get -> Umpk.Client.ResourcePackPolicy!
 Umpk.Client.ClientPolicies.ResourcePack.set -> void
 Umpk.Client.ClientSessionCreatedEventArgs
@@ -253,6 +255,9 @@ Umpk.Client.ClientSupervisorOptions.ReconnectPolicy.get -> Umpk.Client.IReconnec
 Umpk.Client.ClientSupervisorOptions.ReconnectPolicy.set -> void
 Umpk.Client.ClientSupervisorOptions.TimeProvider.get -> System.TimeProvider!
 Umpk.Client.ClientSupervisorOptions.TimeProvider.set -> void
+Umpk.Client.CodeOfConductPolicy
+Umpk.Client.CodeOfConductPolicy.CodeOfConductPolicy(System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<bool>>! decide) -> void
+Umpk.Client.CodeOfConductPolicy.Decide.get -> System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<bool>>!
 Umpk.Client.Commands.ClientCommandSource
 Umpk.Client.Commands.ClientCommandSource.GetService<T>() -> T?
 Umpk.Client.Commands.ClientCommandSource.ReplyAsync(Umpk.Text.Component! message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
@@ -2195,6 +2200,7 @@ static Umpk.Client.Actions.DialogActions.ClassifyClientSideAction(Umpk.Game.Dial
 static Umpk.Client.Chat.ChatStandingRule.Classify(Umpk.Client.Events.ChatMessageReceived! message) -> Umpk.Client.Chat.ChatStanding
 static Umpk.Client.Chat.ChatStandingRule.Classify(Umpk.Client.Events.ChatVerification verification, Umpk.Client.Events.ChatCategory category) -> Umpk.Client.Chat.ChatStanding
 static Umpk.Client.Chat.ChatStandingRule.IsHidable(Umpk.Client.Chat.ChatStanding standing) -> bool
+static Umpk.Client.CodeOfConductPolicy.Decline.get -> Umpk.Client.CodeOfConductPolicy!
 static Umpk.Client.Commands.ServerCommandTree.Build(Umpk.Protocol.Java.Packets.CommandTreeData! wire, Umpk.Protocol.Java.Packets.ArgumentTypeRegistry! registry) -> Umpk.Client.Commands.ServerCommandTree!
 static Umpk.Client.Commands.SignedArgumentSpan.operator !=(Umpk.Client.Commands.SignedArgumentSpan left, Umpk.Client.Commands.SignedArgumentSpan right) -> bool
 static Umpk.Client.Commands.SignedArgumentSpan.operator ==(Umpk.Client.Commands.SignedArgumentSpan left, Umpk.Client.Commands.SignedArgumentSpan right) -> bool

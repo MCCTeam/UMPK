@@ -41,12 +41,6 @@ internal static class IntentionalMarkers
     internal static IReadOnlyList<MarkerAllowance> All { get; } =
     [
         // Configuration phase
-        new(ProtocolPhase.Configuration, PacketFlow.Clientbound, "code_of_conduct", MarkerReason.KnownGap, From(773),
-            "The 26.x code-of-conduct prompt. Unimplemented on both flows, so a server that requires a code of conduct cannot be joined at all. Not a misbinding: no protocol binds either half. Recorded as a residual by U16."),
-
-        new(ProtocolPhase.Configuration, PacketFlow.Serverbound, "accept_code_of_conduct", MarkerReason.KnownGap, From(773),
-            "The client half of the 26.x code-of-conduct handshake, unimplemented with its clientbound partner above. Until both land, joining a server that requires one is impossible rather than degraded."),
-
         new(ProtocolPhase.Configuration, PacketFlow.Serverbound, "bundle_delimiter", MarkerReason.DatasetArtifact, Only(765),
             "Vanilla has no serverbound configuration bundle delimiter; the bundler wraps clientbound play traffic only. The dataset row is a curation artifact, so a marker is the correct outcome and binding anything here would invent a packet. Flagged by U16 for deletion at source."),
 

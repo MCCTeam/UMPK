@@ -23,7 +23,7 @@ Nothing depends on `Umpk.Client` except the `Umpk` meta package.
 
 `Umpk.Client.Supervision.UmpkClientSupervisor` owns a session across many connections instead of one. `StartAsync` runs the first attempt inline and arms a background reconnect watch; `ReconnectAsync` tears the current session down and dials a fresh one, optionally on a new endpoint; `StopAsync` ends it for good. It takes an `IClientSessionFactory` rather than a client, because a `UmpkClient` resolves its version, wire index and identity at construction, so a reconnect that switches account or lands on a server with a different version has to build a new one. `IReconnectPolicyProvider` is consulted after every unexpected disconnect (and again after every failed retry), and `ConnectFailedException` / `LoginRejectedException` (both a `SessionStartException`, alongside `VersionResolutionException`) are what a caller catches instead of pattern-matching `ConnectionClosedException.Reason` by hand. See [a minimal bot](../getting-started/minimal-bot.md) for why the sample there does not use it.
 
-Server-directed transfers are surfaced by every client but are followed only when `ClientSupervisorOptions.FollowServerTransfers` is enabled. A followed hop creates a fresh client with the same profile, copies owned cookie bytes into the destination session, uses the transfer handshake intent, and is bounded by `MaxTransferHops`. This is independent of ordinary reconnect policy. A 26.4 transfer can also carry connection properties. `ServerTransferRequested.Properties` reports them, and a followed hop passes them on through `ServerEndpoint.Properties`.
+Server-directed transfers are surfaced by every client but are followed only when `ClientSupervisorOptions.FollowServerTransfers` is enabled. A followed hop creates a fresh client with the same profile, copies owned cookie bytes into the destination session, uses the transfer handshake intent, and is bounded by `MaxTransferHops`. This is independent of ordinary reconnect policy. A 26.4 transfer can also carry connection properties. `ServerTransferRequested.Properties` reports them, and a followed hop passes them on through `ServerEndpoint.Properties`. `ServerEndpoint.Parse` also reads them from an address such as `user@host:port?key=value`.
 
 `UmpkClient.State` is the read model. `Self` (position, health, food, game mode, abilities, effects), `World`, `Entities`, `Inventory`, `Server` (brand, latency, keep-alive timing, ticks per second), `Chat`, `Dialogs`, `TabList`, `Scoreboard`, `BossBars`, `Maps`, `Advancements`, `Recipes`, `ServerCommands` and `Registries`.
 
@@ -123,6 +123,15 @@ The default resource pack policy is `ResourcePackPolicy.Decline`: accepting netw
 ```
 
 The built-in downloader accepts only HTTP(S), reports `Accepted` before the fetch, enforces the body limit even when no content length is supplied, verifies a supplied SHA-1, and publishes a verified cache entry with an atomic rename. It reports `Downloaded`, never `SuccessfullyLoaded`, because this headless client does not apply visual assets. Set `Download = false` for acceptance without a fetch; set `Accept = false` to decline. `ResourcePackPolicy.Accept` remains as the older explicit shortcut that claims `SuccessfullyLoaded` without downloading, and should be used only when the host itself owns that claim.
+
+The default code of conduct policy is `CodeOfConductPolicy.Decline`. A 1.21.9 or later server that has a code of conduct does not let a player join before the player accepts it, so `ConnectAsync` then throws a `ConnectionClosedException` whose `CodeOfConduct` property holds the text. Under a supervisor this is a `LoginRejectedException`, and it stops reconnect attempts. To accept, show the text to the person who decides and return their answer:
+
+```csharp
+.ConfigurePolicies(p => p.CodeOfConduct = new CodeOfConductPolicy(
+    async (text, ct) => await AskTheUserAsync(text, ct)))
+```
+
+The client keeps the connection alive while the callback waits.
 
 `Stream<TEvent>` without an explicit capacity uses `ClientOptions.DefaultStreamCapacity` and `StreamFullPolicy.DropOldest`. A slow consumer silently loses the oldest events, and a `StreamLagged` event tells you it happened. Pass `StreamFullPolicy.Throw` if losing events is worse than failing.
 

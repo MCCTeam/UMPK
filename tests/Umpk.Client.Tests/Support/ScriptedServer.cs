@@ -16,11 +16,12 @@ internal static class ScriptedServer
 {
     public static JavaVersion Version => JavaVersions.V1_21_11;
 
-    public static UmpkClient BuildClient(FakeJavaServer server, GameProfile? profile = null) => new UmpkClientBuilder()
-        .UseVersion(Version)
+    public static UmpkClient BuildClient(FakeJavaServer server, GameProfile? profile = null, JavaVersion? version = null, Action<ClientPolicies>? policies = null) => new UmpkClientBuilder()
+        .UseVersion(version ?? Version)
         .UseProfile(profile ?? new GameProfile(Guid.NewGuid(), "Tester"))
         .UseConnectionFactory(new PipeConnectionFactory(server.ClientPipe))
-        .UseStaticRegistries(JavaGameData.Registries(Version.Version.Protocol))
+        .UseStaticRegistries(JavaGameData.Registries((version ?? Version).Version.Protocol))
+        .ConfigurePolicies(policies ?? (static _ => { }))
         .ConfigureFeatures(f =>
         {
             f.Physics = false;
@@ -105,6 +106,10 @@ internal static class ScriptedServer
         await DriveToPlayAsync(server, ct).ConfigureAwait(false);
         await server.DisposeAsync();
     }
+
+    /// <summary>The wire id of a serverbound packet.</summary>
+    public static int ServerboundId(ProtocolDescriptor descriptor, ProtocolPhase phase, PacketType type)
+        => descriptor.GetRegistry(phase, PacketFlow.Serverbound).Packets.Single(packet => packet.Item2.Id == type.Id).Item1;
 
     public static async Task SendAsync<TPacket>(
         FakeJavaServer server, ProtocolDescriptor descriptor, ProtocolPhase phase, TPacket packet, CancellationToken ct)

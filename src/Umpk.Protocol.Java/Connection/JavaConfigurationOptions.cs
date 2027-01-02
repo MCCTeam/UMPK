@@ -5,7 +5,7 @@ public sealed record JavaConfigurationOptions
 {
     /// <summary>
     /// Invoked, in frame order and awaited, for each configuration-phase packet the driver decodes but does not itself act on, so a host can track configuration-phase state instead of losing it.
-    /// <para>The driver only decodes what it needs: the 1.21.6+ dialog pair (<c>minecraft:show_dialog</c> and <c>minecraft:clear_dialog</c>), the brand-bearing <c>minecraft:custom_payload</c>, and <c>minecraft:registry_data</c>. Other configuration traffic stays frame-level.</para>
+    /// <para>The driver only decodes what it needs: the 1.21.6+ dialog pair (<c>minecraft:show_dialog</c> and <c>minecraft:clear_dialog</c>), the brand-bearing <c>minecraft:custom_payload</c>, <c>minecraft:registry_data</c>, the 26.4+ <c>minecraft:commands</c>, and the 1.21.9+ <c>minecraft:code_of_conduct</c>. Other configuration traffic stays frame-level.</para>
     /// </summary>
     public Func<ObservedConfigurationPacket, CancellationToken, ValueTask>? PacketObserver { get; init; }
 
@@ -27,6 +27,12 @@ public sealed record JavaConfigurationOptions
 
     /// <summary>The per-session cookie store used by configuration request/store obligations.</summary>
     public CookieStore? Cookies { get; init; }
+
+    /// <summary>
+    /// Decides whether to accept the code of conduct a 1.21.9+ server can require, given its text. True sends the acceptance. False, or <see langword="null"/> here, closes the connection with a <see cref="ConnectionClosedException"/> that carries the text in <see cref="ConnectionClosedException.CodeOfConduct"/>.
+    /// <para>The driver keeps answering the server while the decision is open, so it can wait for a person. The token is cancelled when the phase ends first.</para>
+    /// </summary>
+    public Func<string, CancellationToken, ValueTask<bool>>? AcceptCodeOfConduct { get; init; }
 
     /// <summary>Awaited at the terminal configuration frame while transport reads remain gated. The returned registry view is installed before the first play packet can decode.</summary>
     public Func<CancellationToken, ValueTask<Umpk.Game.Registries.RegistryAccess?>>? BeforePlay { get; init; }

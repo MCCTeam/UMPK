@@ -13,7 +13,7 @@ body:
     attributes:
       label: UMPK version or commit
       description: Give the package version or full commit hash.
-      placeholder: 0.12.0-beta or a full commit hash
+      placeholder: 0.12.0-beta.1 or a full commit hash
     validations:
       required: true
   - type: input

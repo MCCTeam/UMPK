@@ -5,7 +5,7 @@ namespace Umpk.Hosting;
 /// <summary>The default <see cref="ISessionScheduler"/>: an unbounded channel drained by one long-running task. Work runs strictly serialized in FIFO order. Disposal stops accepting new work, drains what was already queued, and awaits the loop.</summary>
 public sealed class ChannelSessionScheduler : ISessionScheduler
 {
-    private static readonly AsyncLocal<ChannelSessionScheduler?> CurrentScheduler = new();
+    private static readonly AsyncLocal<RunningItem?> CurrentItem = new();
 
     private readonly Channel<WorkItem> _work = Channel.CreateUnbounded<WorkItem>(new UnboundedChannelOptions
     {
@@ -24,7 +24,7 @@ public sealed class ChannelSessionScheduler : ISessionScheduler
         _loop = Task.Run(DrainAsync);
     }
 
-    public bool IsCurrent => ReferenceEquals(CurrentScheduler.Value, this);
+    public bool IsCurrent => CurrentItem.Value is { IsRunning: true } item && ReferenceEquals(item.Owner, this);
 
     public void Post(Action work)
     {
@@ -104,12 +104,13 @@ public sealed class ChannelSessionScheduler : ISessionScheduler
 
     private async Task DrainAsync()
     {
-        CurrentScheduler.Value = this;
         await foreach (var item in _work.Reader.ReadAllAsync().ConfigureAwait(false))
         {
             if (item.CancellationToken.IsCancellationRequested)
                 continue;
 
+            var running = new RunningItem(this);
+            CurrentItem.Value = running;
             try
             {
                 if (item.Synchronous is not null)
@@ -123,7 +124,21 @@ public sealed class ChannelSessionScheduler : ISessionScheduler
             {
                 _errorSink?.Invoke(exception);
             }
+            finally
+            {
+                running.IsRunning = false;
+            }
         }
+    }
+
+    /// <summary>Marks one work item, so that work which outlives the item no longer counts as running on the loop.</summary>
+    private sealed class RunningItem(ChannelSessionScheduler owner)
+    {
+        private volatile bool _isRunning = true;
+
+        public ChannelSessionScheduler Owner => owner;
+
+        public bool IsRunning { get => _isRunning; set => _isRunning = value; }
     }
 
     private readonly record struct WorkItem(Action? Synchronous, Func<Task>? Asynchronous, CancellationToken CancellationToken);

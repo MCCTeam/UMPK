@@ -113,14 +113,16 @@ public static class DialogNbt
         var options = new List<DialogOption>();
         DialogNumberRange? range = null;
         string initial;
+        string onTrue = "true";
+        string onFalse = "false";
 
         switch (kind)
         {
             case DialogInputKind.Boolean:
                 {
-                    // The submitted value is on_true/on_false, not "true"/"false": a server can map the checkbox onto any pair of strings.
-                    string onTrue = element.TryGet("on_true", out NbtString? t) ? t.Value : "true";
-                    string onFalse = element.TryGet("on_false", out NbtString? f) ? f.Value : "false";
+                    // A command template gets on_true/on_false, not "true"/"false": a server can map the checkbox onto any pair of strings.
+                    onTrue = element.TryGet("on_true", out NbtString? t) ? t.Value : onTrue;
+                    onFalse = element.TryGet("on_false", out NbtString? f) ? f.Value : onFalse;
                     initial = element.GetBool("initial") ? onTrue : onFalse;
                     break;
                 }
@@ -140,7 +142,7 @@ public static class DialogNbt
                             break;
                         }
 
-                    initial = preselected?.Id ?? string.Empty;
+                    initial = (preselected ?? options.FirstOrDefault())?.Id ?? string.Empty;
                     break;
                 }
 
@@ -151,7 +153,7 @@ public static class DialogNbt
                     float? step = element.ContainsKey("step") ? element.GetFloat("step") : null;
                     float? seeded = element.ContainsKey("initial") ? element.GetFloat("initial") : null;
                     range = new DialogNumberRange(start, end, step, seeded);
-                    initial = (seeded ?? start).ToString(CultureInfo.InvariantCulture);
+                    initial = InitialNumber(range).ToString(CultureInfo.InvariantCulture);
                     break;
                 }
 
@@ -160,7 +162,19 @@ public static class DialogNbt
                 break;
         }
 
-        return new DialogInput(key.Value, kind, type, label, initial, options, range);
+        return new DialogInput(key.Value, kind, type, label, initial, options, range) { OnTrue = onTrue, OnFalse = onFalse };
+    }
+
+    // The value the slider starts with. Without a step vanilla keeps only the slider position, so the value goes through it and can lose its last bit.
+    private static float InitialNumber(DialogNumberRange range)
+    {
+        float initial = range.Initial ?? ((range.Start + range.End) / 2);
+        if (range.Step is not null || range.Start == range.End)
+            return initial;
+
+        float width = range.End - range.Start;
+        float slider = (initial - range.Start) / width;
+        return range.Start + (slider * width);
     }
 
     private static DialogButton? ReadButton(NbtCompound? element)

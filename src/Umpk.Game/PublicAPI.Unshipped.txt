@@ -161,6 +161,10 @@ Umpk.Game.Dialogs.DialogInput.DialogInput(string! Key, Umpk.Game.Dialogs.DialogI
 Umpk.Game.Dialogs.DialogInput.Equals(Umpk.Game.Dialogs.DialogInput? other) -> bool
 Umpk.Game.Dialogs.DialogInput.InitialValue.get -> string!
 Umpk.Game.Dialogs.DialogInput.InitialValue.init -> void
+Umpk.Game.Dialogs.DialogInput.OnFalse.get -> string!
+Umpk.Game.Dialogs.DialogInput.OnFalse.init -> void
+Umpk.Game.Dialogs.DialogInput.OnTrue.get -> string!
+Umpk.Game.Dialogs.DialogInput.OnTrue.init -> void
 Umpk.Game.Dialogs.DialogInput.Key.get -> string!
 Umpk.Game.Dialogs.DialogInput.Key.init -> void
 Umpk.Game.Dialogs.DialogInput.Kind.get -> Umpk.Game.Dialogs.DialogInputKind

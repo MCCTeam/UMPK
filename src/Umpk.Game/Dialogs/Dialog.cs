@@ -76,7 +76,7 @@ public sealed record DialogOption(string Id, Component? Display, bool IsInitial)
 /// <param name="Initial">The preselected value, when the server set one.</param>
 public sealed record DialogNumberRange(float Start, float End, float? Step, float? Initial);
 
-/// <summary>One input control of a dialog. <see cref="InitialValue"/> is the string the vanilla client would submit for this control before the user touches it, so a consumer can build a complete response without re-deriving per-kind defaults: a boolean resolves through its <c>on_true</c>/<c>on_false</c> strings, a single option through its preselected option id, and a number range through its initial (or start) value.</summary>
+/// <summary>One input control of a dialog. <see cref="InitialValue"/> is the string the vanilla client would submit for this control before the user touches it, so a consumer can build a complete response without re-deriving per-kind defaults: a boolean resolves through its <c>on_true</c>/<c>on_false</c> strings, a single option through its preselected (or first) option id, and a number range through its initial value, or the middle of the range without one.</summary>
 /// <param name="Key">The payload key this control writes to.</param>
 /// <param name="Kind">The control kind.</param>
 /// <param name="Type">The control's raw <c>type</c> id, kept so an unmodelled kind is still identifiable.</param>
@@ -91,7 +91,14 @@ public sealed record DialogInput(
     Component? Label,
     string InitialValue,
     IReadOnlyList<DialogOption> Options,
-    DialogNumberRange? Range);
+    DialogNumberRange? Range)
+{
+    /// <summary>The text that stands for a selected checkbox in a command template.</summary>
+    public string OnTrue { get; init; } = "true";
+
+    /// <summary>The text that stands for an unselected checkbox in a command template.</summary>
+    public string OnFalse { get; init; } = "false";
+}
 
 /// <summary>What a dialog button triggers. <see cref="Value"/> carries the single string argument of the simple kinds (url, command, page, clipboard text, dialog id); <see cref="Id"/> and <see cref="Additions"/> carry the custom-click identity and its fixed payload members.</summary>
 /// <param name="Kind">The action kind.</param>

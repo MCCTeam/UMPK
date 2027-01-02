@@ -156,6 +156,8 @@ That is the pattern for the whole entity event family. The event tells you what 
 
 Its events are `HealthChanged`, `ExperienceChanged`, `GameModeChanged`, `AbilitiesChanged`, `HeldSlotChanged`, `PositionCorrected`, `PredictionCorrected`, `Died`, `Respawned` and `ItemCooldownChanged`.
 
+After `Died`, the respawn is your decision: call `Actions.Session.RespawnAsync`. The one exception is a server that turned the death screen off with its immediate-respawn game rule (1.15+). `Self.ImmediateRespawn` is then true, and the client asks for the respawn itself as soon as the player dies, as the vanilla client does. Wait for `Respawned` in both cases.
+
 ## What survives a phase change
 
 From 1.20.2 a server can send the client back into the configuration phase mid-session. UMPK follows vanilla's own division of what dies and what does not, because it is a wire consequence rather than a judgement call.

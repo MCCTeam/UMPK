@@ -112,6 +112,12 @@ public sealed class SelfState
     /// <summary>The server's message for the local player's latest death, or null after a respawn and before the first death. Set from 26.3, where the packet that carries it is decoded.</summary>
     public Umpk.Text.Component? DeathMessage { get; internal set; }
 
+    /// <summary>Whether the server turned the death screen off (1.15+, the immediate-respawn game rule). The client then asks for the respawn itself as soon as the player dies, as vanilla does. While this is false, a respawn needs <see cref="Actions.SessionActions.RespawnAsync"/>.</summary>
+    public bool ImmediateRespawn { get; internal set; }
+
+    /// <summary>Whether the immediate respawn was already requested for the current death.</summary>
+    internal bool RespawnRequested { get; set; }
+
     /// <summary>The current simulation distance advertised by the server.</summary>
     public int SimulationDistance { get; internal set; }
 

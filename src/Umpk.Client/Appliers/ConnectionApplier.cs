@@ -343,6 +343,9 @@ internal sealed class ConnectionApplier : IApplier
         self.SimulationDistance = join.SimulationDistance;
         self.EnforcesSecureChat = join.EnforcesSecureChat;
         self.GameMode = (Game.Players.GameMode)join.SpawnInfo.GameType;
+        self.ImmediateRespawn = !join.ShowDeathScreen;
+        self.RespawnRequested = false;
+        self.DeathMessage = null;
 
         self.HasSpawned = true;
         ClearSprintLatch(self);
@@ -414,6 +417,7 @@ internal sealed class ConnectionApplier : IApplier
 
         // As on join, resolve/install the required world first. An invalid replacement must leave the previous player and world coherent while the required packet fault ends the connection.
         context.State.Self.DeathMessage = null;
+        context.State.Self.RespawnRequested = false;
         ClearSprintLatch(context.State.Self);
         ClearEffectsIfThePlayerEntityWasDestroyed(respawn, context);
         SeedSelfAttributes(context);

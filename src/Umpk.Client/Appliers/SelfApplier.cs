@@ -35,6 +35,8 @@ internal sealed class SelfApplier : IApplier
                 self.HealthObserved = true;
                 self.NutritionObservationLifetime = context.State.PlayerLifetime;
                 await context.PublishAsync(new HealthChanged(health.Health, health.Food, health.Saturation)).ConfigureAwait(false);
+                if (health.Health <= 0)
+                    await RequestImmediateRespawnAsync(context, ct).ConfigureAwait(false);
                 if (wasAlive && health.Health <= 0)
                     await context.PublishAsync(new Died()).ConfigureAwait(false);
 
@@ -60,6 +62,7 @@ internal sealed class SelfApplier : IApplier
 
             case ClientboundPlayerCombatKillPacket kill when kill.PlayerId == self.EntityId:
                 self.DeathMessage = kill.Message;
+                await RequestImmediateRespawnAsync(context, ct).ConfigureAwait(false);
                 await context.PublishAsync(new DeathMessageReceived(kill.Message)).ConfigureAwait(false);
                 return true;
 
@@ -323,6 +326,17 @@ internal sealed class SelfApplier : IApplier
 
     }
 
+    /// <summary>Asks for the respawn when the server turned the death screen off, once for each death. Vanilla does so from the kill packet, and from its tick while the player is dead without a death screen. With the death screen on, the respawn is the host's decision.</summary>
+    private static async ValueTask RequestImmediateRespawnAsync(ApplierContext context, CancellationToken ct)
+    {
+        SelfState self = context.State.Self;
+        if (!self.ImmediateRespawn || self.RespawnRequested)
+            return;
+
+        self.RespawnRequested = true;
+        await context.Sink.SendAsync(new ServerboundClientCommandPacket(ClientCommandAction.PerformRespawn), ct).ConfigureAwait(false);
+    }
+
     private static void ApplyAbilities(ClientboundPlayerAbilitiesPacket abilities, SelfState self)
     {
         byte flags = abilities.Flags;
@@ -343,6 +357,13 @@ internal sealed class SelfApplier : IApplier
             context.State.Self.GameMode = mode;
             context.PhysicsConditionsDirty();
             await context.PublishAsync(new GameModeChanged(mode)).ConfigureAwait(false);
+            return;
+        }
+
+        // Reason 11 = the immediate-respawn game rule: 0 shows the death screen, any other value turns it off.
+        if (packet.Event == 11)
+        {
+            context.State.Self.ImmediateRespawn = packet.Param != 0.0F;
             return;
         }
 

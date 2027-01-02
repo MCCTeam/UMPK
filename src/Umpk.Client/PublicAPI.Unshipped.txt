@@ -2554,3 +2554,4 @@ static Umpk.Client.Events.DeathMessageReceived.operator !=(Umpk.Client.Events.De
 static Umpk.Client.Events.DeathMessageReceived.operator ==(Umpk.Client.Events.DeathMessageReceived? left, Umpk.Client.Events.DeathMessageReceived? right) -> bool
 static Umpk.Client.Events.RotationCorrected.operator !=(Umpk.Client.Events.RotationCorrected? left, Umpk.Client.Events.RotationCorrected? right) -> bool
 static Umpk.Client.Events.RotationCorrected.operator ==(Umpk.Client.Events.RotationCorrected? left, Umpk.Client.Events.RotationCorrected? right) -> bool
+Umpk.Client.State.SelfState.ImmediateRespawn.get -> bool
